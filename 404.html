@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Bucket List</title>
+    <style id="expo-reset">
+      html, body { height: 100%; }
+      /* The app scrolls inside its own views, never the page. */
+      body { overflow: hidden; background: #f5f3ee; }
+      #root { display: flex; height: 100%; flex: 1; }
+    </style>
+    <style>
+      /* What is on screen while the app is fetched: see src/ui/shell/firstPaint.ts. */
+      #first-paint {
+        position: fixed; inset: 0; z-index: 10; pointer-events: none;
+        display: flex; align-items: center; justify-content: center;
+        background: #f5f3ee; transition: opacity 140ms ease-out;
+      }
+      #first-paint svg { opacity: 0; animation: laid 200ms ease-out 120ms forwards; }
+      #first-paint .tick { stroke-dasharray: 40; stroke-dashoffset: 40; animation: ticked 420ms ease-out 420ms forwards; }
+      @keyframes laid { to { opacity: 1; } }
+      @keyframes ticked { to { stroke-dashoffset: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        #first-paint, #first-paint svg, #first-paint .tick { animation: none; transition: none; opacity: 1; stroke-dashoffset: 0; }
+      }
+    </style>
+  <link rel="icon" href="/bucket-list-app/favicon.ico"/></head>
+  <body>
+    <noscript>
+      <style>#first-paint { display: none; }</style>
+      Bucket List needs JavaScript to run.
+    </noscript>
+    <!-- A card off the desk, on the paper of the page being opened. -->
+    <div id="first-paint" role="status" aria-label="Opening Bucket List">
+      <svg width="104" height="84" viewBox="0 0 104 84" aria-hidden="true">
+        <g transform="rotate(-2.5 52 42)">
+          <rect x="8" y="10" width="88" height="66" rx="3" fill="#46301c" opacity="0.16" />
+          <rect x="6" y="6" width="88" height="66" rx="3" fill="#fffdf8" />
+          <path d="M6 24H94" stroke="#e5484d" stroke-width="1.6" />
+          <path d="M40 41H82M40 57H72" stroke="#e2ded4" stroke-width="3" stroke-linecap="round" />
+          <path d="M17 34.5L30 34L30.5 47.5L17.5 48Z" fill="none" stroke="#6f6a60" stroke-width="1.6" stroke-linejoin="round" />
+          <path class="tick" d="M18 40Q22 42 24 47Q28 36 36 29" fill="none" stroke="#2f7d5b" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+        </g>
+      </svg>
+    </div>
+    <script>
+      // The same papers as sage, page and shop in src/ui.
+      (function (path) {
+        var paper = /^\/me(\/|$)/.test(path) ? '#dbe4ce'
+          : /^\/(friends|user|group)(\/|$)/.test(path) ? '#eddfd5'
+          : /^\/(discover|community)(\/|$)/.test(path) ? '#d3e1e6' : '';
+        if (!paper) return;
+        document.getElementById('first-paint').style.background = paper;
+      })(location.pathname.replace(/^\/bucket-list-app(?=\/)/, '')); // the folder it has on GitHub Pages
+    </script>
+    <div id="root"></div>
+  <script src="/bucket-list-app/_expo/static/js/web/__expo-metro-runtime-a75cbb0a3bb0b930e7b6db73a09a7b53.js" defer></script><script src="/bucket-list-app/_expo/static/js/web/index-24dfca1a7d56c0dae756ad26237643be.js" defer></script>
+</body>
+</html>
