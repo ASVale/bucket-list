@@ -1,0 +1,82 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+
+import { font } from '@/theme/fonts';
+
+import { haptic } from '../shared/haptics';
+import { SheetImage } from '../shared/SheetImage';
+import type { Sheet } from '../shared/sheets';
+import { enamelSheet, type Enamel } from './draw/room';
+import { C } from './palette';
+
+const TONES = {
+  green: { fill: C.green, line: C.cream, ink: C.cream },
+  claret: { fill: '#7C172B', line: C.goldPale, ink: C.cream },
+  cream: { fill: '#F3EBD5', line: C.claretInk, ink: C.claretInk },
+} as const;
+
+export function plateSheet(label: string, tone: keyof typeof TONES, w: number, h: number): Sheet {
+  const { fill, line } = TONES[tone];
+  const look: Enamel = { fill, line, chips: 2, screws: w > 210 };
+  return enamelSheet(w, h, label.slice(0, 12), look);
+}
+
+/** An enamel sign that does something. */
+export function Plate({ label, spoken, tone = 'green', w, h = 48, size = 19, onPress, style, children }: {
+  label: string;
+  spoken?: string;
+  tone?: keyof typeof TONES;
+  w: number;
+  h?: number;
+  size?: number;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}) {
+  const { ink } = TONES[tone];
+  const pad = w > 210 ? 22 : 9;
+  // Lettered to fit, as a signwriter would.
+  const letters = Math.min(size, ((w - pad * 2) / label.length - 0.9) / 0.42);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken ?? label}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [{ width: w, height: h, transform: [{ translateY: pressed ? 1.5 : 0 }] }, style]}>
+      <SheetImage sheet={plateSheet(label, tone, w, h)} />
+      <View style={[styles.middle, { paddingHorizontal: pad }]}>
+        {children ?? (
+          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.word, { color: ink, fontSize: letters, lineHeight: letters * 1.35 }]}>
+            {label}
+          </Text>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Something smaller to do, written and underlined. */
+export function Scrawl({ label, spoken, onPress, colour = C.biro, style }: { label: string; spoken?: string; onPress: () => void; colour?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken ?? label}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.scrawl, { opacity: pressed ? 0.55 : 1 }, style]}>
+      <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.written, { color: colour, borderBottomColor: colour }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  word: { fontFamily: font.anton.regular, letterSpacing: 0.9, textTransform: 'uppercase', textAlign: 'center' },
+  scrawl: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
+  written: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: 22, borderBottomWidth: 1.2, paddingHorizontal: 3 },
+});

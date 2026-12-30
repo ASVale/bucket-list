@@ -1,0 +1,225 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+
+import type { ItemView } from '@/core';
+import { Art } from '@/ui/pictures/Art';
+import { useArtwork } from '@/ui/pictures/useArtwork';
+
+import { haptic } from '../shared/haptics';
+import { CueMark, Die, Plate, SwelledRule } from './Drawn';
+import type { Box, CreditsLayout } from './layout';
+import { C } from './palette';
+import { face, fitLine, fitName, leading, setAside } from './type';
+import { lettered, PlateButton } from './TitleCard';
+import type { Wording } from './wording';
+
+/** The last names run out; black; then somebody is still there. */
+const [RUN, BLACK] = [900, 620];
+
+/** The button at the foot of the screen: the one thing up there in full projector light. */
+export function StingButton({ box, words, scale, onPress }: { box: Box; words: Wording; scale: number; onPress(): void }) {
+  return (
+    <View style={[styles.dock, { left: box.x, top: box.y, width: box.w, height: box.h }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={words.stingLabel}
+        onPress={() => {
+          haptic.tap();
+          onPress();
+        }}
+        style={({ pressed }) => [styles.plate, styles.whole, { opacity: pressed ? 0.8 : 1 }]}>
+        <Plate width={box.w} height={box.h} look="lit" />
+        <View><Die size={25} /></View>
+        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.plateText, lettered(fitLine(words.sting, box.w - 78, 16.5 * scale, 0.11))]}>{words.sting}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export interface StingProps {
+  layout: CreditsLayout;
+  room: { w: number; h: number };
+  words: Wording;
+  items: readonly ItemView[];
+  pick(): ItemView | null;
+  onTake(item: ItemView): void;
+  onOpen(item: ItemView): void;
+  onAdd(): void;
+  onVote?: () => void;
+  onClose(): void;
+}
+
+/** Stay in your seat: a scene after the credits, in which one of them turns up. */
+export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd, onVote, onClose }: StingProps) {
+  const reduced = useReducedMotion();
+  const [scene, setScene] = useState<{ round: number; item: ItemView | null; shown: boolean }>(() => ({ round: 0, item: pick(), shown: false }));
+  const { round, item, shown } = scene;
+  const roll = useSharedValue(0);
+  const cue = useSharedValue(0);
+  const { screen } = layout;
+  const wait = reduced ? 350 : (round ? 520 : RUN) + BLACK;
+
+  useEffect(() => {
+    const timers = [setTimeout(() => {
+      haptic.thud();
+      setScene((now) => ({ ...now, shown: true }));
+    }, wait)];
+    if (!reduced) {
+      roll.set(0);
+      roll.set(withTiming(1, { duration: round ? 520 : RUN, easing: Easing.in(Easing.quad) }));
+      // Two marks, as the projectionist would see them.
+      cue.set(withDelay(wait - 480, withSequence(withTiming(1, { duration: 20 }), withDelay(90, withTiming(0, { duration: 20 })), withDelay(130, withTiming(1, { duration: 20 })), withDelay(90, withTiming(0, { duration: 20 })))));
+      for (let at = 1; at <= 7; at += 1) timers.push(setTimeout(() => haptic.step(), (round ? 520 : RUN) * Math.sqrt(at / 8)));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [round, reduced, wait, roll, cue]);
+
+  const runners = useMemo(() => {
+    const step = Math.max(1, Math.floor(items.length / 9));
+    return items.filter((_, at) => at % step === round % step).slice(0, 9);
+  }, [items, round]);
+  const running = useAnimatedStyle(() => ({
+    opacity: interpolate(roll.get(), [0, 0.1, 1], [0, 1, 1]),
+    transform: [{ translateY: interpolate(roll.get(), [0, 1], [screen.h * 0.55, -9 * 62 - 60]) }],
+  }));
+  const marking = useAnimatedStyle(() => ({ opacity: cue.get() }));
+
+  const again = () => {
+    haptic.tap();
+    setScene({ round: round + 1, item: pick(), shown: false });
+  };
+
+  return (
+    <Animated.View entering={FadeIn.duration(260)} accessibilityViewIsModal aria-modal style={[styles.room, { width: room.w, height: room.h }]}>
+      <View style={[styles.screen, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }]}>
+        {!shown && !reduced ? (
+          <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.runners, running]}>
+            {runners.map((one) => <Text key={one.id} numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.runner, { fontSize: fitLine(one.title, screen.w - 44, 24, 0.06) }]}>{one.title}</Text>)}
+          </Animated.View>
+        ) : null}
+        <Animated.View pointerEvents="none" style={[styles.cue, marking]}><CueMark seed={0.37} size={34} filled /></Animated.View>
+        {shown ? (
+          <Scene key={round} {...{ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, onClose }} onAgain={again} />
+        ) : (
+          <Text accessibilityLiveRegion="polite" style={styles.unseen}>{words.sting}</Text>
+        )}
+      </View>
+    </Animated.View>
+  );
+}
+
+function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, onAgain, onClose }: {
+  item: ItemView | null; reduced: boolean; onAgain(): void;
+} & Pick<StingProps, 'layout' | 'words' | 'onTake' | 'onOpen' | 'onAdd' | 'onVote' | 'onClose'>) {
+  const { screen, scale } = layout;
+  const width = Math.min(screen.w - 40, 470);
+  const up = useSharedValue(0);
+  const ready = useRef(up);
+  useEffect(() => {
+    ready.current.set(withTiming(1, { duration: reduced ? 200 : 1100, easing: Easing.out(Easing.cubic) }));
+  }, [reduced]);
+  const appearing = useAnimatedStyle(() => ({ opacity: up.get(), transform: [{ scale: reduced ? 1 : 0.93 + up.get() * 0.07 }] }));
+  const after = useAnimatedStyle(() => ({ opacity: interpolate(up.get(), [0.6, 1], [0, 1], 'clamp') }));
+
+  const [nothing, coat] = words.noSting;
+  const title = item?.title ?? nothing;
+  const small = screen.h < 600;
+  const name = fitName(title, width, Math.round((layout.wide ? 62 : small ? 34 : 46) * scale), 18, 4, 0.05);
+  const aside = item ? setAside(words.cardAside(item), width, 17 * scale).text : coat;
+  const button = Math.min(width, 340);
+  return (
+    <View accessibilityLiveRegion="polite" style={styles.scene}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, appearing]}><Glow width={screen.w} height={screen.h} /></Animated.View>
+      <Animated.View style={[styles.reveal, appearing]}>
+        {item?.picture && !small ? <Frame item={item} width={Math.min(width, 260)} /> : null}
+        <Text maxFontSizeMultiplier={1} style={[styles.label, { fontSize: 12 * scale }]}>{words.scene}</Text>
+        <Pressable
+          disabled={!item}
+          accessibilityRole={item ? 'button' : undefined}
+          accessibilityLabel={item ? `${item.title}, ${aside}` : undefined}
+          accessibilityHint={item ? 'Opens its card' : undefined}
+          onPress={() => item && onOpen(item)}
+          style={styles.name}>
+          <Text numberOfLines={name.cut} maxFontSizeMultiplier={1} style={[styles.nameText, { width, fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
+        </Pressable>
+        <SwelledRule width={180} />
+        <Text maxFontSizeMultiplier={1} style={[styles.aside, { fontSize: 17 * scale, lineHeight: 23 * scale, maxWidth: width }]}>{aside}</Text>
+      </Animated.View>
+      <Animated.View style={[styles.buttons, { width: button, marginTop: small ? 20 : 38 }, after]}>
+        {item ? (
+          <>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${words.take}: ${item.title}`} onPress={() => onTake(item)} style={({ pressed }) => [styles.plate, { width: button, height: 54, opacity: pressed ? 0.8 : 1 }]}>
+              <Plate width={button} height={54} look="lit" />
+              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.plateText, lettered(fitLine(words.take, button - 40, 15 * scale, 0.11))]}>{words.take}</Text>
+            </Pressable>
+            <PlateButton label="Another scene" says="Another scene: pick again" width={button} scale={scale} onPress={onAgain} />
+          </>
+        ) : (
+          <PlateButton label={words.add} width={button} scale={scale} onPress={onAdd} />
+        )}
+        <View style={styles.quiet}>
+          {onVote && item ? <Aside label={words.vote} says="Choose it together instead" onPress={onVote} /> : null}
+          <Aside label="Back to the credits" onPress={onClose} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+function Aside({ label, says, onPress }: { label: string; says?: string; onPress(): void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} onPress={onPress} style={({ pressed }) => [styles.asideButton, { opacity: pressed ? 0.5 : 1 }]}>
+      <Text maxFontSizeMultiplier={1.1} style={styles.asideLink}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Frame({ item, width }: { item: ItemView; width: number }) {
+  const art = useArtwork(item);
+  const height = Math.round(width / 1.85);
+  return <View style={[styles.frame, { width, height }]}>{art && art !== 'waiting' ? <Art art={art} width={width - 8} height={height - 8} /> : null}</View>;
+}
+
+/** What light there is on an empty screen. */
+function Glow({ width, height }: { width: number; height: number }) {
+  return (
+    <Svg width={width} height={height}>
+      <Defs>
+        <RadialGradient id="sting-glow" cx="50%" cy="42%" rx="62%" ry="40%">
+          <Stop offset="0" stopColor="#5A4C2E" stopOpacity={0.5} />
+          <Stop offset="0.5" stopColor="#2A2316" stopOpacity={0.36} />
+          <Stop offset="1" stopColor="#050403" stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Rect width={width} height={height} fill="url(#sting-glow)" />
+    </Svg>
+  );
+}
+
+const light = { width: 0, height: 0 };
+const styles = StyleSheet.create({
+  dock: { position: 'absolute' },
+  whole: { flex: 1 },
+  plate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, paddingHorizontal: 18 },
+  plateText: { fontFamily: face.name, color: C.ink, flexShrink: 1 },
+  // Only the screen goes black. The room round it stays, with whoever is in it.
+  room: { position: 'absolute', left: 0, top: 0 },
+  screen: { position: 'absolute', backgroundColor: '#050403', overflow: 'hidden', justifyContent: 'center' },
+  runners: { position: 'absolute', left: 20, right: 20, top: 0 },
+  runner: { height: 62, fontFamily: face.name, letterSpacing: 1.2, color: C.lamp, textAlign: 'center' },
+  cue: { position: 'absolute', right: 26, top: 64 },
+  unseen: { position: 'absolute', opacity: 0 },
+  scene: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  reveal: { alignItems: 'center' },
+  label: { fontFamily: face.role, color: C.gold, letterSpacing: 2.8 },
+  name: { minHeight: 44, justifyContent: 'center', marginTop: 10, marginBottom: 12 },
+  nameText: { paddingVertical: 22, marginVertical: -22, fontFamily: face.name, color: C.lamp, textAlign: 'center', textShadowColor: 'rgba(255,244,214,0.5)', textShadowRadius: 20, textShadowOffset: light },
+  aside: { fontFamily: face.aside, color: C.soft, textAlign: 'center', marginTop: 10 },
+  buttons: { gap: 12 },
+  quiet: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 22 },
+  asideButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  asideLink: { fontFamily: face.aside, fontSize: 16, color: C.soft, textDecorationLine: 'underline', textDecorationColor: C.rule },
+  frame: { padding: 3, marginBottom: 22, borderWidth: 0.8, borderColor: 'rgba(246,241,226,0.55)' },
+});

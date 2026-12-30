@@ -1,0 +1,190 @@
+import type { TrackerSeed } from '@/core/tracker';
+import type { Collection, Item } from '@/core/types';
+
+// Sample data for season 2025/26. It will be replaced by the seed pipeline,
+// which will record the source and date.
+// Kit colours are approximations. Ground names are the long-standing common
+// name where a sponsor name changes often (Bournemouth, Brighton, Huddersfield,
+// Reading, Wigan and others); Everton's, Bolton's, Coventry's, Doncaster's and
+// Chesterfield's sponsored names should be checked.
+
+type Row = [id: string, title: string, ground: string, short: string, colourA: string, colourB: string];
+
+const premierLeague: Row[] = [
+  ['arsenal', 'Arsenal', 'Emirates Stadium', 'Arsenal', '#EF0107', '#FFFFFF'],
+  ['aston-villa', 'Aston Villa', 'Villa Park', 'Aston Villa', '#670E36', '#95BFE5'],
+  ['bournemouth', 'Bournemouth', 'Dean Court', 'Bournemouth', '#DA291C', '#000000'],
+  ['brentford', 'Brentford', 'Gtech Community Stadium', 'Brentford', '#E30613', '#FFFFFF'],
+  ['brighton', 'Brighton', 'Falmer Stadium', 'Brighton', '#0057B8', '#FFFFFF'],
+  ['burnley', 'Burnley', 'Turf Moor', 'Burnley', '#6C1D45', '#99D6EA'],
+  ['chelsea', 'Chelsea', 'Stamford Bridge', 'Chelsea', '#034694', '#FFFFFF'],
+  ['crystal-palace', 'Crystal Palace', 'Selhurst Park', 'C. Palace', '#1B458F', '#C4122E'],
+  ['everton', 'Everton', 'Hill Dickinson Stadium', 'Everton', '#003399', '#FFFFFF'],
+  ['fulham', 'Fulham', 'Craven Cottage', 'Fulham', '#FFFFFF', '#000000'],
+  ['leeds-united', 'Leeds United', 'Elland Road', 'Leeds', '#FFFFFF', '#1D428A'],
+  ['liverpool', 'Liverpool', 'Anfield', 'Liverpool', '#C8102E', '#FFFFFF'],
+  ['manchester-city', 'Manchester City', 'Etihad Stadium', 'Man City', '#6CABDD', '#FFFFFF'],
+  ['manchester-united', 'Manchester United', 'Old Trafford', 'Man Utd', '#DA291C', '#FFFFFF'],
+  ['newcastle-united', 'Newcastle United', "St James' Park", 'Newcastle', '#241F20', '#FFFFFF'],
+  ['nottingham-forest', 'Nottingham Forest', 'City Ground', 'Nottm Forest', '#DD0000', '#FFFFFF'],
+  ['sunderland', 'Sunderland', 'Stadium of Light', 'Sunderland', '#EB172B', '#FFFFFF'],
+  ['tottenham-hotspur', 'Tottenham Hotspur', 'Tottenham Hotspur Stadium', 'Spurs', '#FFFFFF', '#132257'],
+  ['west-ham-united', 'West Ham United', 'London Stadium', 'West Ham', '#7A263A', '#1BB1E7'],
+  ['wolverhampton-wanderers', 'Wolverhampton Wanderers', 'Molineux', 'Wolves', '#FDB913', '#231F20'],
+];
+
+const championship: Row[] = [
+  ['birmingham-city', 'Birmingham City', "St Andrew's", 'Birmingham', '#0000FF', '#FFFFFF'],
+  ['blackburn-rovers', 'Blackburn Rovers', 'Ewood Park', 'Blackburn', '#009EE0', '#FFFFFF'],
+  ['bristol-city', 'Bristol City', 'Ashton Gate', 'Bristol City', '#E2231A', '#FFFFFF'],
+  ['charlton-athletic', 'Charlton Athletic', 'The Valley', 'Charlton', '#D4021D', '#FFFFFF'],
+  ['coventry-city', 'Coventry City', 'CBS Arena', 'Coventry', '#78C7EB', '#FFFFFF'],
+  ['derby-county', 'Derby County', 'Pride Park', 'Derby', '#FFFFFF', '#000000'],
+  ['hull-city', 'Hull City', 'MKM Stadium', 'Hull', '#F5A12D', '#000000'],
+  ['ipswich-town', 'Ipswich Town', 'Portman Road', 'Ipswich', '#0033A0', '#FFFFFF'],
+  ['leicester-city', 'Leicester City', 'King Power Stadium', 'Leicester', '#003090', '#FFFFFF'],
+  ['middlesbrough', 'Middlesbrough', 'Riverside Stadium', 'Boro', '#E11B22', '#FFFFFF'],
+  ['millwall', 'Millwall', 'The Den', 'Millwall', '#001D5E', '#FFFFFF'],
+  ['norwich-city', 'Norwich City', 'Carrow Road', 'Norwich', '#FFF200', '#00A650'],
+  ['oxford-united', 'Oxford United', 'Kassam Stadium', 'Oxford Utd', '#FFD100', '#002147'],
+  ['portsmouth', 'Portsmouth', 'Fratton Park', 'Portsmouth', '#001489', '#FFFFFF'],
+  ['preston-north-end', 'Preston North End', 'Deepdale', 'Preston', '#FFFFFF', '#1C2C5B'],
+  ['queens-park-rangers', 'Queens Park Rangers', 'Loftus Road', 'QPR', '#1D5BA4', '#FFFFFF'],
+  ['sheffield-united', 'Sheffield United', 'Bramall Lane', 'Sheff Utd', '#EE2737', '#FFFFFF'],
+  ['sheffield-wednesday', 'Sheffield Wednesday', 'Hillsborough', 'Sheff Wed', '#0E00F7', '#FFFFFF'],
+  ['southampton', 'Southampton', "St Mary's Stadium", 'Southampton', '#D71920', '#FFFFFF'],
+  ['stoke-city', 'Stoke City', 'bet365 Stadium', 'Stoke', '#E03A3E', '#FFFFFF'],
+  ['swansea-city', 'Swansea City', 'Swansea.com Stadium', 'Swansea', '#FFFFFF', '#121212'],
+  ['watford', 'Watford', 'Vicarage Road', 'Watford', '#FBEE23', '#ED2127'],
+  ['west-bromwich-albion', 'West Bromwich Albion', 'The Hawthorns', 'West Brom', '#122F67', '#FFFFFF'],
+  ['wrexham', 'Wrexham', 'Racecourse Ground', 'Wrexham', '#C8102E', '#FFFFFF'],
+];
+
+const leagueOne: Row[] = [
+  ['afc-wimbledon', 'AFC Wimbledon', 'Plough Lane', 'Wimbledon', '#0033A0', '#FFD100'],
+  ['barnsley', 'Barnsley', 'Oakwell', 'Barnsley', '#D71921', '#FFFFFF'],
+  ['blackpool', 'Blackpool', 'Bloomfield Road', 'Blackpool', '#F68712', '#FFFFFF'],
+  ['bolton-wanderers', 'Bolton Wanderers', 'Toughsheet Community Stadium', 'Bolton', '#FFFFFF', '#263C7E'],
+  ['bradford-city', 'Bradford City', 'Valley Parade', 'Bradford', '#7A2039', '#FFBF00'],
+  ['burton-albion', 'Burton Albion', 'Pirelli Stadium', 'Burton', '#FFD100', '#000000'],
+  ['cardiff-city', 'Cardiff City', 'Cardiff City Stadium', 'Cardiff', '#0070B5', '#FFFFFF'],
+  ['doncaster-rovers', 'Doncaster Rovers', 'Eco-Power Stadium', 'Doncaster', '#E2001A', '#FFFFFF'],
+  ['exeter-city', 'Exeter City', 'St James Park', 'Exeter', '#D2010D', '#FFFFFF'],
+  ['huddersfield-town', 'Huddersfield Town', 'Kirklees Stadium', 'Huddersfield', '#0E63AD', '#FFFFFF'],
+  ['leyton-orient', 'Leyton Orient', 'Brisbane Road', 'Orient', '#E3001B', '#FFFFFF'],
+  ['lincoln-city', 'Lincoln City', 'Sincil Bank', 'Lincoln', '#E2001A', '#FFFFFF'],
+  ['luton-town', 'Luton Town', 'Kenilworth Road', 'Luton', '#F78F1E', '#002D62'],
+  ['mansfield-town', 'Mansfield Town', 'Field Mill', 'Mansfield', '#FFD200', '#0047AB'],
+  ['northampton-town', 'Northampton Town', 'Sixfields Stadium', 'Northampton', '#7C1D3E', '#FFFFFF'],
+  ['peterborough-united', 'Peterborough United', 'London Road', 'Peterborough', '#0054A6', '#FFFFFF'],
+  ['plymouth-argyle', 'Plymouth Argyle', 'Home Park', 'Plymouth', '#00563F', '#FFFFFF'],
+  ['port-vale', 'Port Vale', 'Vale Park', 'Port Vale', '#FFFFFF', '#000000'],
+  ['reading', 'Reading', 'Madejski Stadium', 'Reading', '#004494', '#FFFFFF'],
+  ['rotherham-united', 'Rotherham United', 'New York Stadium', 'Rotherham', '#D0021B', '#FFFFFF'],
+  ['stevenage', 'Stevenage', 'Broadhall Way', 'Stevenage', '#FFFFFF', '#C8102E'],
+  ['stockport-county', 'Stockport County', 'Edgeley Park', 'Stockport', '#005BAC', '#FFFFFF'],
+  ['wigan-athletic', 'Wigan Athletic', 'DW Stadium', 'Wigan', '#1D59AF', '#FFFFFF'],
+  ['wycombe-wanderers', 'Wycombe Wanderers', 'Adams Park', 'Wycombe', '#6CABDD', '#002D62'],
+];
+
+const leagueTwo: Row[] = [
+  ['accrington-stanley', 'Accrington Stanley', 'Crown Ground', 'Accrington', '#E30613', '#FFFFFF'],
+  ['barnet', 'Barnet', 'The Hive', 'Barnet', '#F5A100', '#000000'],
+  ['barrow', 'Barrow', 'Holker Street', 'Barrow', '#0057A8', '#FFFFFF'],
+  ['bristol-rovers', 'Bristol Rovers', 'Memorial Stadium', 'Bristol Rvrs', '#003399', '#FFFFFF'],
+  ['bromley', 'Bromley', 'Hayes Lane', 'Bromley', '#FFFFFF', '#000000'],
+  ['cambridge-united', 'Cambridge United', 'Abbey Stadium', 'Cambridge', '#FDB913', '#000000'],
+  ['cheltenham-town', 'Cheltenham Town', 'Whaddon Road', 'Cheltenham', '#DA020E', '#FFFFFF'],
+  ['chesterfield', 'Chesterfield', 'SMH Group Stadium', 'Chesterfield', '#005BAC', '#FFFFFF'],
+  ['colchester-united', 'Colchester United', 'Colchester Community Stadium', 'Colchester', '#0057B8', '#FFFFFF'],
+  ['crawley-town', 'Crawley Town', 'Broadfield Stadium', 'Crawley', '#D71920', '#FFFFFF'],
+  ['crewe-alexandra', 'Crewe Alexandra', 'Gresty Road', 'Crewe', '#D0021B', '#FFFFFF'],
+  ['fleetwood-town', 'Fleetwood Town', 'Highbury Stadium', 'Fleetwood', '#E30613', '#FFFFFF'],
+  ['gillingham', 'Gillingham', 'Priestfield Stadium', 'Gillingham', '#0033A0', '#FFFFFF'],
+  ['grimsby-town', 'Grimsby Town', 'Blundell Park', 'Grimsby', '#000000', '#FFFFFF'],
+  ['harrogate-town', 'Harrogate Town', 'Wetherby Road', 'Harrogate', '#FFDD00', '#000000'],
+  ['milton-keynes-dons', 'Milton Keynes Dons', 'Stadium MK', 'MK Dons', '#FFFFFF', '#CC0000'],
+  ['newport-county', 'Newport County', 'Rodney Parade', 'Newport', '#F5A200', '#000000'],
+  ['notts-county', 'Notts County', 'Meadow Lane', 'Notts County', '#000000', '#FFFFFF'],
+  ['oldham-athletic', 'Oldham Athletic', 'Boundary Park', 'Oldham', '#004B9B', '#FFFFFF'],
+  ['salford-city', 'Salford City', 'Moor Lane', 'Salford', '#D81E05', '#FFFFFF'],
+  ['shrewsbury-town', 'Shrewsbury Town', 'New Meadow', 'Shrewsbury', '#0066B2', '#FDB913'],
+  ['swindon-town', 'Swindon Town', 'County Ground', 'Swindon', '#DC161B', '#FFFFFF'],
+  ['tranmere-rovers', 'Tranmere Rovers', 'Prenton Park', 'Tranmere', '#FFFFFF', '#00539F'],
+  ['walsall', 'Walsall', 'Bescot Stadium', 'Walsall', '#E1001A', '#FFFFFF'],
+];
+
+const divisions: [group: string, rows: Row[]][] = [
+  ['Premier League', premierLeague],
+  ['Championship', championship],
+  ['League One', leagueOne],
+  ['League Two', leagueTwo],
+];
+
+const items: Item[] = divisions
+  .flatMap(([group, rows]) => rows.map((row) => ({ group, row })))
+  .map(({ group, row: [id, title, ground, short, colourA, colourB] }, index) => ({
+    id,
+    title,
+    subtitle: ground,
+    group,
+    facts: { number: index + 1, short, colourA, colourB },
+  }));
+
+export const collection: Collection = {
+  id: 'grounds',
+  title: 'The 92',
+  kind: 'set',
+  formId: 'scarf-rail',
+  ranked: false,
+  wording: { done: 'got', todo: 'need', noun: 'ground' },
+  items,
+};
+
+export const seed: TrackerSeed = {
+  // The shortlist, in order.
+  queueFirst: ['aston-villa', 'newcastle-united', 'everton', 'preston-north-end', 'grimsby-town', 'accrington-stanley', 'harrogate-town'],
+  done: [
+    { itemId: 'fulham', doneAt: '2025-09-20T17:00:00.000Z', sentiment: 'loved', note: 'Best walk to any ground, along the river.' },
+    { itemId: 'liverpool', doneAt: '2025-03-08T17:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'wrexham', doneAt: '2026-02-14T17:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'portsmouth', doneAt: '2025-11-29T17:00:00.000Z', sentiment: 'loved', note: 'Old wooden seats and a proper racket.' },
+    { itemId: 'crystal-palace', doneAt: '2024-10-26T16:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'tottenham-hotspur', doneAt: '2024-04-28T15:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'arsenal', doneAt: '2024-01-20T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'brentford', doneAt: '2024-12-14T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'brighton', doneAt: '2025-04-19T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'chelsea', doneAt: '2024-02-24T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'manchester-united', doneAt: '2024-09-01T17:00:00.000Z', sentiment: 'liked', note: 'Roof leaked on us.' },
+    { itemId: 'west-ham-united', doneAt: '2025-01-11T17:00:00.000Z', sentiment: 'meh', note: 'Binoculars advised.' },
+    { itemId: 'millwall', doneAt: '2024-03-02T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'norwich-city', doneAt: '2024-08-17T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'ipswich-town', doneAt: '2024-03-16T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'queens-park-rangers', doneAt: '2024-04-06T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'sheffield-wednesday', doneAt: '2024-11-09T17:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'sheffield-united', doneAt: '2025-02-01T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'birmingham-city', doneAt: '2025-08-16T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'bristol-city', doneAt: '2025-10-04T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'charlton-athletic', doneAt: '2025-10-25T16:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'southampton', doneAt: '2024-09-28T16:00:00.000Z', sentiment: 'meh' },
+    { itemId: 'watford', doneAt: '2025-12-06T17:00:00.000Z', sentiment: 'meh' },
+    { itemId: 'stoke-city', doneAt: '2026-01-17T17:00:00.000Z', sentiment: 'meh' },
+    { itemId: 'afc-wimbledon', doneAt: '2024-01-06T17:00:00.000Z', sentiment: 'loved' },
+    { itemId: 'leyton-orient', doneAt: '2024-02-10T17:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'luton-town', doneAt: '2025-09-06T16:00:00.000Z', sentiment: 'liked' },
+    { itemId: 'reading', doneAt: '2024-10-05T16:00:00.000Z', sentiment: 'meh' },
+    { itemId: 'wycombe-wanderers', doneAt: '2025-03-29T17:00:00.000Z' },
+    { itemId: 'stevenage', doneAt: '2025-04-05T16:00:00.000Z' },
+    { itemId: 'northampton-town', doneAt: '2025-08-30T16:00:00.000Z' },
+    { itemId: 'peterborough-united', doneAt: '2026-03-07T17:00:00.000Z' },
+    { itemId: 'exeter-city', doneAt: '2026-04-11T16:00:00.000Z' },
+    { itemId: 'plymouth-argyle', doneAt: '2026-04-25T16:00:00.000Z' },
+    { itemId: 'barnet', doneAt: '2026-08-08T16:00:00.000Z' },
+    { itemId: 'bromley', doneAt: '2026-08-29T16:00:00.000Z' },
+    { itemId: 'gillingham', doneAt: '2026-09-19T16:00:00.000Z' },
+    { itemId: 'colchester-united', doneAt: '2026-10-10T16:00:00.000Z' },
+    { itemId: 'cambridge-united', doneAt: '2026-10-31T17:00:00.000Z' },
+    { itemId: 'swindon-town', doneAt: '2026-11-21T17:00:00.000Z' },
+    { itemId: 'crawley-town', doneAt: '2026-12-12T17:00:00.000Z' },
+  ],
+};

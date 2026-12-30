@@ -1,0 +1,42 @@
+# Bucket List
+
+Lists of things you have done or want to do, where every list looks like its subject. Films are closing credits, countries are a gold scratch map, football grounds are scarves on a rail, recipes sit on a hob.
+
+**Open it: https://asvale.github.io/bucket-list-app/**
+
+No account is needed. Choose "Have a look round first" and start ticking things off.
+
+<p>
+  <img src="readme-images/home.jpg" width="260" alt="The home screen, with a different object for each list" />
+  <img src="readme-images/films.jpg" width="260" alt="A list of films set out as closing credits" />
+</p>
+
+## Put it on your phone
+
+- **iPhone or iPad:** open the link in Safari, tap Share, then "Add to Home Screen".
+- **Android:** open the link in Chrome, tap the three dots, then "Add to Home screen".
+
+Do this before you start ticking, and then always open it from the icon. On an iPhone the icon and the browser can keep separate lists.
+
+## Before you rely on it
+
+This is a prototype.
+
+- **Your lists stay in the browser you use, on that one device.** Nothing is sent to a server, because there isn't one yet.
+- **Two people cannot see each other's lists yet.** The friends, groups and comments in the app are invented, to show how it will look.
+- **Clearing your browser's site data deletes your lists.** A private window forgets them when you close it, and Safari may clear them if you have not opened the app for a week or so.
+- **Signing in is a demonstration.** Any email address works, no email is sent, and the code appears on the screen.
+- **It has only been checked in Chrome on a computer**, at the size of a phone. Safari, and real phones, have not been tried.
+- The first visit downloads several megabytes, so use Wi-Fi if you can.
+
+## Run it from source
+
+You need [Node](https://nodejs.org) 22.13 or newer.
+
+```bash
+npm install
+npm run web      # then open http://localhost:8081
+npm run check    # types, lint and tests
+```
+
+It is an [Expo](https://expo.dev) app written in TypeScript. The lists are in `src/forms`, the screens in `src/ui`, and the rules behind them in `src/core`. Some comments in the code mention design notes that are not published here.

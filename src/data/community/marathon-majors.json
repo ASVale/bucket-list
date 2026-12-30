@@ -1,0 +1,35 @@
+{
+  "id": "marathon-majors",
+  "title": "World Marathon Majors",
+  "description": "The big city marathons, from Boston to Tokyo.",
+  "kind": "set",
+  "formId": "plain",
+  "ranked": false,
+  "wording": {
+    "done": "run",
+    "todo": "to run",
+    "noun": "marathon"
+  },
+  "interests": [
+    "sport",
+    "cities"
+  ],
+  "source": {
+    "name": "Wikidata",
+    "url": "https://www.wikidata.org/",
+    "licence": "CC0 1.0",
+    "retrieved": "2026-12-29",
+    "query": "SELECT ?i ?iLabel WHERE { { ?i wdt:P361 ?majors . ?majors rdfs:label \"World Marathon Majors\"@en . ?i wdt:P31 ?t } UNION { VALUES ?i { wd:Q19730276 } } }"
+  },
+  "itemCount": 8,
+  "items": [
+    {"id":"berlin-marathon","title":"Berlin Marathon"},
+    {"id":"boston-marathon","title":"Boston Marathon"},
+    {"id":"cape-town-marathon","title":"Cape Town Marathon"},
+    {"id":"chicago-marathon","title":"Chicago Marathon"},
+    {"id":"london-marathon","title":"London Marathon"},
+    {"id":"new-york-city-marathon","title":"New York City Marathon"},
+    {"id":"sydney-marathon","title":"Sydney Marathon"},
+    {"id":"tokyo-marathon","title":"Tokyo Marathon"}
+  ]
+}

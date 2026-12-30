@@ -1,0 +1,77 @@
+import { useEffect } from 'react';
+import { Pressable, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+
+import { SheetImage } from '../shared/SheetImage';
+import { flareSheet, lipSheet, matchboxSheet, matchSheet, TRAY } from './draw/room';
+import { Laid } from './Laid';
+import type { HobLayout } from './layout';
+import { C } from './palette';
+import { Letter } from './Words';
+
+/** The front of the worktop, with the matches on it: press the box and one is struck. */
+export function Matchbox({ layout, words, why, label, note, striking, busy, disabled, onStrike }: {
+  layout: HobLayout;
+  words: string;
+  why: string;
+  label: string;
+  /** What it will choose from, if that is not everything. */
+  note: string;
+  /** Goes up by one each time. */
+  striking: number;
+  /** They are choosing. */
+  busy: boolean;
+  disabled: boolean;
+  onStrike(): void;
+}) {
+  const { width, lip, side } = layout;
+  const [w, h] = [width < 350 ? 150 : 172, 50];
+  return (
+    <View style={{ position: 'absolute', left: 0, bottom: 0, width, height: lip.h, zIndex: 1 }}>
+      <View pointerEvents="none"><Laid sheet={lipSheet(width, lip.h)} w={width} /></View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        aria-disabled={disabled}
+        disabled={disabled}
+        onPress={onStrike}
+        style={({ pressed }) => ({ position: 'absolute', left: side + 2, top: 9, width: w + TRAY, height: h, opacity: disabled && !busy ? 0.55 : 1, transform: [{ rotate: '-1.6deg' }, { translateY: pressed ? 1.5 : 0 }] })}>
+        <SheetImage sheet={matchboxSheet(w, h)} />
+        <View pointerEvents="none" style={{ marginLeft: 43, marginRight: TRAY + 8, height: h - 3, justifyContent: 'center' }}>
+          <Letter as="match" size={width < 350 ? 16.5 : 19} caps track={4} leading={1.24} colour={C.red} numberOfLines={1} adjustsFontSizeToFit>{words}</Letter>
+          <Letter as="small" size={12} colour="#3A1D08" leading={1.1} numberOfLines={1} adjustsFontSizeToFit>{why}</Letter>
+        </View>
+        {striking > 0 ? <Struck key={striking} w={w} h={h} /> : null}
+      </Pressable>
+      {note ? (
+        <View pointerEvents="none" style={{ position: 'absolute', left: side + w + TRAY + 14, right: side, top: 9, height: h, justifyContent: 'center' }}>
+          <Letter as="pen" size={15} leading={1.12} colour={C.boardInk} align="right" numberOfLines={3}>{note}</Letter>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Along the side of the box, and it catches. */
+function Struck({ w, h }: { w: number; h: number }) {
+  const still = useReducedMotion();
+  const drag = useSharedValue(0);
+  const fire = useSharedValue(0);
+  useEffect(() => {
+    if (still) return;
+    drag.set(withTiming(1, { duration: 260, easing: Easing.in(Easing.quad) }));
+    fire.set(withDelay(230, withSequence(withTiming(1.15, { duration: 90 }), withTiming(0.92, { duration: 160 }), withTiming(1, { duration: 420 }), withTiming(0, { duration: 420 }))));
+  }, [still, drag, fire]);
+  const match = useAnimatedStyle(() => ({
+    opacity: fire.value === 0 && drag.value === 1 ? 0 : Math.min(1, drag.value * 8),
+    transform: [{ translateX: w * 0.12 + drag.value * w * 0.62 }, { translateY: h - 9 - drag.value * 3 }, { rotate: `${-26 - drag.value * 8}deg` }],
+  }));
+  const flare = useAnimatedStyle(() => ({ opacity: Math.min(1, fire.value), transform: [{ translateX: w * 0.74 - 18 }, { translateY: h - 41 }, { scale: 0.5 + fire.value * 0.6 }] }));
+  if (still) return null;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+      <Animated.View style={[{ position: 'absolute', width: 62, height: 9, transformOrigin: 'left' }, match]}><SheetImage sheet={matchSheet()} first /></Animated.View>
+      <Animated.View style={[{ position: 'absolute', width: 44, height: 44 }, flare]}><SheetImage sheet={flareSheet()} first /></Animated.View>
+    </View>
+  );
+}

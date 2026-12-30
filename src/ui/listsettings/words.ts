@@ -1,0 +1,74 @@
+import { countOf, type Pace, type ReminderSettings, type Visibility, type Wording } from '@/core';
+import type { BackendError } from '@/services/backend/types';
+
+/** What finishing in time takes, in a sentence. */
+export function paceSentence(pace: Pace, { noun, done }: Wording): string {
+  const left = countOf(pace.remaining, noun);
+  const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  if (pace.status === 'finished') return `Nothing left: every ${noun} on it is ${done}.`;
+  if (pace.status === 'late' || !pace.needed) return `The day has gone, with ${left} left. Give it a new one?`;
+  if (pace.daysLeft <= 7) return `${sentence(left)} to go in ${pace.daysLeft === 1 ? 'the one day' : `the ${pace.daysLeft} days`} left.`;
+  const { count, every, per } = pace.needed;
+  const rate = `${countOf(count, noun)} ${every > 1 ? `every ${every} ${per}s` : `a ${per}`}`;
+  const standing =
+    pace.status === 'behind'
+      ? ` You are ${pace.catchUp} behind that.`
+      : pace.status === 'ahead'
+        ? ' You are ahead of that.'
+        : '';
+  return `${sentence(rate)} gets you there.${standing}`;
+}
+
+export const SHARING: readonly { visibility: Visibility; title: string; who: string }[] = [
+  { visibility: 'private', title: 'Only me', who: 'Nobody else can see it, or that it exists.' },
+  {
+    visibility: 'friends',
+    title: 'Friends',
+    who: 'People you have both agreed to be friends with see what is on it, what you have ticked and when, and how you rated it.',
+  },
+  {
+    visibility: 'group',
+    title: 'A group',
+    who: 'Everyone in one group sees all that and can tick things too. Each tick says who made it.',
+  },
+  {
+    visibility: 'public',
+    title: 'Anyone',
+    who: 'Anybody using the app can see what is on it, what you have ticked and when, and how you rated it.',
+  },
+];
+
+/** What reminders this list will bring, given the choices made for the whole app. */
+export function reminderSentence(settings: ReminderSettings, muted: boolean): string {
+  if (!settings.enabled) return 'Reminders are switched off for the whole app, so this list stays quiet too.';
+  if (muted) return 'This list keeps quiet, whatever is due on it.';
+  const when = [
+    settings.eveningBefore ? 'the evening before' : null,
+    settings.morningOf ? 'on the morning' : null,
+    settings.overdue ? 'once if you miss it' : null,
+  ].filter(Boolean);
+  const due =
+    when.length === 0 ? null : `When something is due: ${when.join(', ').replace(/, ([^,]*)$/, ' and $1')}.`;
+  const pace = settings.paceCheckIns ? 'At most once a week if you fall behind your finish date.' : null;
+  return [due, pace].filter(Boolean).join(' ') || 'Every kind of reminder is switched off at the moment.';
+}
+
+/** Why sharing could not be changed. */
+export function sharingProblem(error: BackendError): string {
+  switch (error.kind) {
+    case 'not-signed-in':
+      return 'Sharing needs an account, so that people know whose list it is.';
+    case 'offline':
+      return 'You are offline. Nothing was changed; try again when you are back.';
+    case 'rate-limited':
+      return 'That is a lot of changes at once. Give it a minute, then try again.';
+    case 'not-found':
+      return 'That group is no longer there.';
+    case 'not-allowed':
+      return error.reason === 'finish-sign-up'
+        ? 'Finish making your account first: it only needs a username.'
+        : 'You cannot share it there.';
+    default:
+      return 'That did not work, so nothing was changed. Try again.';
+  }
+}

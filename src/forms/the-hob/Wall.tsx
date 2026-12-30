@@ -1,0 +1,138 @@
+import { useEffect } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+
+import type { Collection } from '@/core';
+
+import { ChromeButton } from '../shared/ChromeButton';
+import { haptic } from '../shared/haptics';
+import { SheetImage } from '../shared/SheetImage';
+import type { FormTab, FormTabId, FormTabs } from '../shared/tabs';
+import { jarSheet, pointerSheet, timerSheet } from './draw/larder';
+import { shelfSheet, signSheet, wallSheet } from './draw/room';
+import { Laid } from './Laid';
+import type { HobLayout } from './layout';
+import { C } from './palette';
+import { Tape } from './Tape';
+import { Letter } from './Words';
+
+/** The tiled wall: whose kitchen it is, and the two enamel signs that are the tabs. */
+export function Wall({ layout, collection, tabs, onTab, onBack, onFlip }: { layout: HobLayout; collection: Collection; tabs: FormTabs; onTab(id: FormTabId): void; onBack(): void; onFlip(): void }) {
+  const { width, wall, side, wide } = layout;
+  const { signs } = wall;
+  const gap = 8;
+  const w = Math.floor((signs.w - gap) / 2);
+  const right = wide ? width - signs.x + 6 : side - 4;
+  return (
+    <>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}><SheetImage sheet={wallSheet(width, wall.h)} /></View>
+      <View style={[styles.head, { left: side - 8, right, top: wall.top, height: wall.title }]}>
+        <ChromeButton kind="back" color={C.wallInk} onPress={onBack} />
+        <View style={styles.name}>
+          <Letter as="title" accessibilityRole="header" size={wide ? 30 : 27} leading={1.14} colour={C.wallInk} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.62} style={{ flexShrink: 1, paddingRight: 3 }}>
+            {collection.title}
+          </Letter>
+          {collection.sharedWith ? (
+            <Letter as="pen" size={16} colour={C.wallSoft} numberOfLines={1} style={{ marginLeft: 7, marginTop: 7, flexShrink: 0 }}>{`& ${collection.sharedWith}’s`}</Letter>
+          ) : null}
+        </View>
+        <ChromeButton kind="flip" color={C.wallInk} onPress={onFlip} />
+      </View>
+      <View {...tabs.listProps} style={{ position: 'absolute', left: signs.x, top: signs.y, width: signs.w, height: signs.h, flexDirection: 'row', justifyContent: 'space-between' }}>
+        {[tabs.todo, tabs.done].map((one) => <Sign key={one.id} tab={one} onTab={onTab} w={w} h={signs.h} />)}
+      </View>
+    </>
+  );
+}
+
+function Sign({ tab, onTab, w, h }: { tab: FormTab; onTab(id: FormTabId): void; w: number; h: number }) {
+  // A plate has just gone up behind it: it knocks on its screws.
+  const knock = useSharedValue(1);
+  useEffect(() => knock.set(withSequence(withTiming(1.05, { duration: 80 }), withSpring(1, { damping: 8, stiffness: 260 }))), [tab.count, knock]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: knock.value }] }));
+  return (
+    <Animated.View style={style}>
+      <Pressable
+        {...tab.props}
+        onPress={() => {
+          haptic.tap();
+          onTab(tab.id);
+        }}
+        style={{ width: w, height: h, justifyContent: 'center' }}>
+        <SheetImage sheet={signSheet(w, h, tab.selected)} />
+        <View pointerEvents="none" style={styles.sign}>
+          <Letter as="sign" size={18} caps track={9} colour={tab.selected ? '#FBF7E9' : C.green} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flexShrink: 1 }}>{tab.label}</Letter>
+          <Letter as="figure" size={19} colour={tab.selected ? C.tape : C.red} style={{ marginLeft: 9 }}>{tab.count}</Letter>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+/** Which way the timer points: 20, 40, 60, any. */
+export const STOPS = [-120, -40, 40, 120];
+
+/** On a phone: a timer and a jar on the shelf, each saying what is asked of the list. Press one to choose. */
+export function Shelf({ layout, stop, time, jars, any, jar, asking, onTime, onJars, onClear }: {
+  layout: HobLayout;
+  stop: number;
+  time: string;
+  jars: string;
+  /** Nothing has been asked for: the jar is shut. */
+  any: boolean;
+  /** What is in the jar. */
+  jar: string;
+  asking: boolean;
+  onTime(): void;
+  onJars(): void;
+  onClear(): void;
+}) {
+  const { width, wall, side, grow } = layout;
+  const clear = asking ? 46 : 0;
+  const each = Math.floor((width - side * 2 - clear - 6) / 2);
+  const tall = Math.round(56 * Math.min(grow, 1.2));
+  const top = wall.shelfY - tall;
+  const timer = timerSheet(46);
+  const pointer = pointerSheet(27);
+  return (
+    <>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: wall.shelfY }}><Laid sheet={shelfSheet(width)} w={width} /></View>
+      <View style={{ position: 'absolute', left: side, top, flexDirection: 'row', gap: 6 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Time to cook: ${time}. Choose`} onPress={onTime} style={[styles.control, { width: each, height: tall }]}>
+          <View style={{ width: 46, height: 46 }}>
+            <SheetImage sheet={timer} />
+            <View style={{ position: 'absolute', left: 9.5, top: 9.5, width: 27, height: 27, transform: [{ rotate: `${STOPS[stop]}deg` }] }}><SheetImage sheet={pointer} /></View>
+          </View>
+          <Asked w={each - 54} title="Time" words={time} on={stop < 3} tilt={-1.2} />
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={`What’s in it: ${jars}. Choose`} onPress={onJars} style={[styles.control, { width: each, height: tall }]}>
+          <View style={{ width: 38, height: 50 }}><SheetImage sheet={jarSheet(jar, 38, 50, !any)} /></View>
+          <Asked w={each - 46} title="What’s in it" words={jars} on={!any} tilt={0.9} />
+        </Pressable>
+        {asking ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear the filters" onPress={onClear} style={{ width: 44, height: tall, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 9 }}>
+            <Letter as="pen" size={16} colour={C.red} style={{ textDecorationLine: 'underline' }}>clear</Letter>
+          </Pressable>
+        ) : null}
+      </View>
+    </>
+  );
+}
+
+function Asked({ w, title, words, on, tilt }: { w: number; title: string; words: string; on: boolean; tilt: number }) {
+  return (
+    <View style={{ marginLeft: 7, marginBottom: 5 }}>
+      <Letter as="sign" size={11.5} caps track={8} colour={C.wallSoft} style={{ marginBottom: 2, marginLeft: 3 }}>{title}</Letter>
+      <Tape w={w} h={27} tone={on ? C.tape : C.masking} tilt={tilt}>
+        <Letter as="pen" size={16} colour={C.tapeInk} numberOfLines={1} style={{ paddingLeft: 8, paddingRight: 5 }}>{words}</Letter>
+      </Tape>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
+  name: { flex: 1, flexDirection: 'row', alignItems: 'center', marginLeft: 2, overflow: 'hidden' },
+  sign: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, marginTop: -1 },
+  control: { flexDirection: 'row', alignItems: 'flex-end' },
+});

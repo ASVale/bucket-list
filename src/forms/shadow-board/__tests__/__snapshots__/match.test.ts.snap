@@ -1,0 +1,28 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`toolFor the sample list uses a good spread of tools 1`] = `
+{
+  "assemble-bookcase": "screwdriver",
+  "bleed-radiators": "spanner",
+  "build-raised-bed": "saw",
+  "change-smoke-alarm-batteries": "tester",
+  "clear-the-gutters": "trowel",
+  "curtain-rail-in-bedroom": "drill",
+  "fix-dripping-bath-tap": "wrench",
+  "fix-squeaky-stair": "hammer",
+  "hang-the-big-mirror": "level",
+  "jet-wash-the-patio": "lance",
+  "mend-the-back-gate": "hammer",
+  "oil-the-worktop": "brush",
+  "paint-the-front-door": "brush",
+  "paint-the-hallway": "roller",
+  "put-up-spice-shelf": "drill",
+  "rehang-wardrobe-door": "screwdriver",
+  "replace-kitchen-tap-washer": "wrench",
+  "reseal-the-bath": "gun",
+  "sort-the-loft": "torch",
+  "tidy-cables-behind-telly": "pliers",
+  "top-up-loft-insulation": "knife",
+  "treat-the-fence": "brush",
+}
+`;
