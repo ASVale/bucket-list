@@ -103,6 +103,7 @@ function exportList(own: OwnList): ExportedList {
   return {
     title: own.collection.title,
     visibility: own.visibility,
+    ...(typeof own.tracker.lookBack === 'boolean' ? { onYourCalendar: own.tracker.lookBack } : {}),
     items: toViews(own.collection, own.tracker).map((view) => ({
       title: view.title,
       status: view.status === 'done' ? 'done' : 'to do',

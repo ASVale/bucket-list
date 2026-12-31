@@ -5,6 +5,7 @@
  * in SVG with its lettering as text. Nothing here is pressed or read aloud: the
  * card it sits on says what it is.
  */
+import { useId } from 'react';
 import { Text, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -65,6 +66,8 @@ export interface SignProps {
 
 export function Sign({ year, width, kind, label, pencilled = false, on, rise = RISE }: SignProps) {
   const ready = useFontsReady(LETTERING);
+  // Its own: a browser finds nothing in the first of two by one name, when that one is on a page that is hidden.
+  const stud = `lapEntryStud${useId().replace(/\W/g, '')}`;
   const u = width / UNITS;
   const tall = BOARD[kind];
   const height = signHeight(width, kind, !!label, rise);
@@ -83,7 +86,7 @@ export function Sign({ year, width, kind, label, pencilled = false, on, rise = R
     <View aria-hidden style={{ width, height, transformOrigin: 'top center', transform: [{ rotate: '-1.4deg' }] }}>
       <Svg width={width} height={height} viewBox={`0 0 ${UNITS} ${(height / u).toFixed(2)}`}>
         <Defs>
-          <RadialGradient id="lapEntryStud" cx="35%" cy="30%" r="80%">
+          <RadialGradient id={stud} cx="35%" cy="30%" r="80%">
             <Stop offset="0" stopColor="#FFF3C4" />
             <Stop offset="0.45" stopColor="#E2BC5E" />
             <Stop offset="1" stopColor="#8C661C" />
@@ -130,7 +133,7 @@ export function Sign({ year, width, kind, label, pencilled = false, on, rise = R
             ) : null}
           </>
         )}
-        <Circle cx={126} cy={7} r={line(4.6, 2.6)} fill="url(#lapEntryStud)" />
+        <Circle cx={126} cy={7} r={line(4.6, 2.6)} fill={`url(#${stud})`} />
         <Circle cx={126} cy={7} r={line(4.6, 2.6)} fill="none" stroke="#6B4E12" strokeWidth={line(0.6, 0.5)} opacity={0.7} />
       </Svg>
       {ready ? (

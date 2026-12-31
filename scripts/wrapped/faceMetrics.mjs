@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Reads the font files the lap of honour is set in and writes how wide each
-// character is, and where the baseline sits, to src/ui/wrapped/lap/metrics.ts.
+// character is, and where the baseline sits, to src/ui/wrapped/lap/metrics.ts;
+// and the same for the things on the calendar, to src/ui/calendar/art/metrics.ts.
 // Cards use it to fit words of any length without measuring anything on the
-// device. Run it again after adding a face to FACES:
+// device. Run it again after adding a face to FACES or CALENDAR:
 //
 //   node scripts/wrapped/faceMetrics.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -33,6 +34,19 @@ const FACES = {
   IMFellEnglish_400Regular_Italic: 'im-fell-english/400Regular_Italic',
   IMFellEnglishSC_400Regular: 'im-fell-english-sc/400Regular',
   Anton_400Regular: 'anton/400Regular',
+};
+
+/** On the calendar's own things. A file of their own, so that neither screen brings the other's. */
+const CALENDAR = {
+  BarlowCondensed_700Bold: 'barlow-condensed/700Bold',
+  Jost_700Bold: 'jost/700Bold',
+  Caveat_700Bold: 'caveat/700Bold',
+  Fraunces_600SemiBold_Italic: 'fraunces/600SemiBold_Italic',
+  DMSerifDisplay_400Regular: 'dm-serif-display/400Regular',
+  PermanentMarker_400Regular: 'permanent-marker/400Regular',
+  IMFellEnglishSC_400Regular: 'im-fell-english-sc/400Regular',
+  Anton_400Regular: 'anton/400Regular',
+  YesevaOne_400Regular: 'yeseva-one/400Regular',
 };
 
 /** Printable ASCII, then the few marks the app's own words use. */
@@ -87,14 +101,14 @@ function read(file) {
   return { ascent: +(ascent / unitsPerEm).toFixed(3), descent: +(descent / unitsPerEm).toFixed(3), widths };
 }
 
-const lines = Object.entries(FACES).map(([name, where]) => {
-  const { ascent, descent, widths } = read(path.join(root, 'node_modules/@expo-google-fonts', where, `${name}.ttf`));
-  return `  ${name}: { ascent: ${ascent}, descent: ${descent}, widths: [${widths.join(',')}] },`;
-});
-
-writeFileSync(
-  path.join(root, 'src/ui/wrapped/lap/metrics.ts'),
-  `// Written by scripts/wrapped/faceMetrics.mjs from the font files. Do not edit by hand.
+for (const [faces, to] of [[FACES, 'src/ui/wrapped/lap/metrics.ts'], [CALENDAR, 'src/ui/calendar/art/metrics.ts']]) {
+  const lines = Object.entries(faces).map(([name, where]) => {
+    const { ascent, descent, widths } = read(path.join(root, 'node_modules/@expo-google-fonts', where, `${name}.ttf`));
+    return `  ${name}: { ascent: ${ascent}, descent: ${descent}, widths: [${widths.join(',')}] },`;
+  });
+  writeFileSync(
+    path.join(root, to),
+    `// Written by scripts/wrapped/faceMetrics.mjs from the font files. Do not edit by hand.
 // For each face: how far the top and bottom of a line are from the baseline (in
 // ems), and the width of each character of CHARS (in thousandths of an em).
 export const CHARS = ${JSON.stringify(CHARS)};
@@ -103,5 +117,6 @@ export const FACE_METRICS: Record<string, { ascent: number; descent: number; wid
 ${lines.join('\n')}
 };
 `,
-);
-console.log(`wrote metrics for ${lines.length} faces`);
+  );
+  console.log(`wrote metrics for ${lines.length} faces to ${to}`);
+}

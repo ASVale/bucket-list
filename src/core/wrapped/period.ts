@@ -1,4 +1,5 @@
 /** Which days a Wrapped covers, and which years have anything in them. */
+import { looksBack } from '../lookBack';
 import { dateOfDay, dayIndex, dayOfDate, zoneOffset, type TimeZone } from '../rewards/calendar';
 import type { Collection, CollectionId, Tracker } from '../types';
 
@@ -23,7 +24,7 @@ export function rollingPeriod(now: Date, timeZone: TimeZone): Period {
   return { from: to - 364, to, label: 'the last twelve months', closed: false };
 }
 
-/** Years in which the person did anything, newest first. Checklists are left out. */
+/** Years in which the person did anything, newest first. Lists not to look back on are left out. */
 export function yearsWithTicks(
   collections: readonly Collection[],
   trackers: Readonly<Record<CollectionId, Tracker>>,
@@ -32,8 +33,9 @@ export function yearsWithTicks(
   const offset = zoneOffset(timeZone);
   const years = new Set<number>();
   for (const collection of collections) {
-    if (collection.kind === 'checklist') continue;
-    for (const entry of Object.values(trackers[collection.id]?.entries ?? {})) {
+    const tracker = trackers[collection.id];
+    if (!tracker || !looksBack(collection, tracker)) continue;
+    for (const entry of Object.values(tracker.entries)) {
       if (!isOwnTick(entry)) continue;
       years.add(dateOfDay(dayIndex(Date.parse(entry.doneAt), offset)).year);
     }

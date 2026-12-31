@@ -239,6 +239,11 @@ export interface Tracker {
   ratings: Record<Sentiment, ItemId[]>;
   /** Items the user typed in themselves. */
   customItems: Item[];
+  /**
+   * The person's own say in whether this is a list to look back on: on their
+   * calendar, and in Wrapped. Missing until they choose. Read it with `looksBack`.
+   */
+  lookBack?: boolean;
   /** Finish-by date for the whole list, if the user set one. */
   target?: Target;
   /** Only on `checklist` lists that have been started again at least once. */

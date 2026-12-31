@@ -32,6 +32,12 @@ beforeEach(async () => {
     addVisit(tick(shortlist(tracker, pubs, 'the-dove'), PUB, new Date('2026-12-01T12:00:00Z')), PUB, { id: 'v', at: AT, note: 'SECRET VISIT', picture }));
 });
 
+it('says in the copy which lists the person chose for their calendar, and nothing of a guess', async () => {
+  put('gifts', (tracker) => ({ ...tracker, lookBack: true }));
+  const { lists } = await good(t.backend.auth.exportMyData());
+  expect(lists.filter((list) => 'onYourCalendar' in list).map(({ title, onYourCalendar }) => [title, onYourCalendar])).toEqual([['Gift ideas', true]]);
+});
+
 it('are in the copy of the data, with the shortlist', async () => {
   const exported = async () => (await good(t.backend.auth.exportMyData())).lists.find(({ title }) => title === 'London pubs')!.items;
   const mayflower = (await exported()).find(({ title }) => title === 'The Mayflower')!;

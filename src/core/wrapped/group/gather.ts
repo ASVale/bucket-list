@@ -3,8 +3,9 @@
  * group made becomes a thing done on a list, so that everything the solo stats
  * know how to count can be counted here too. Who made each tick is kept beside.
  *
- * What is passed over, always: lists that belong to another group; `checklist`
- * lists; a tick on a thing the list no longer has; a tick with no date that can
+ * What is passed over, always: lists that belong to another group; lists that
+ * do not sound like ones to look back on (nobody's own switch is asked: a
+ * group's story is the same for all of them); a tick on a thing the list no longer has; a tick with no date that can
  * be read. A tick by somebody who is not a member who has joined (they left,
  * are blocked, or were only invited) is counted, and nobody is named for it.
  */

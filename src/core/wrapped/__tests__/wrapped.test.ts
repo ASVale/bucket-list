@@ -1,4 +1,5 @@
 import { sampleCollections, sampleSeeds } from '../../../data/sample';
+import { looksBack } from '../../lookBack';
 import { asExample, tickedByAnother } from '../../mine';
 import { doneAt, makeList } from '../../rewards/__fixtures__/lists';
 import type { Unlock } from '../../rewards/types';
@@ -232,7 +233,7 @@ describe('the numbers, worked out by hand', () => {
   it('agrees with the sample lists counted another way', () => {
     const rich = wrapped(richYear.input);
     const of = (id: string) => (sampleSeeds[id].done ?? []).filter(({ doneAt: at }) => at.startsWith('2026-')).length;
-    const lists = sampleCollections.filter(({ kind }) => kind !== 'checklist');
+    const lists = sampleCollections.filter((collection) => looksBack(collection));
     expect(rich.total).toBe(lists.reduce((sum, { id }) => sum + of(id), 0));
     expect(get(rich, 'opening')!.data.lists).toBe(lists.filter(({ id }) => of(id) > 0).length);
     expect(get(rich, 'top-list')!.data).toMatchObject({ list: { collectionId: 'grounds' }, added: of('grounds'), of: 92 });

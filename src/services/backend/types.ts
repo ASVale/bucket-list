@@ -316,6 +316,8 @@ export interface DataExport {
 export interface ExportedList {
   title: string;
   visibility: ListVisibility;
+  /** Your own choice of whether it is on your calendar and in your Wrapped, if you made one. */
+  onYourCalendar?: boolean;
   items: {
     title: string;
     status: 'done' | 'to do';

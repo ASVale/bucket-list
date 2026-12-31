@@ -27,9 +27,13 @@ export function opens(event?: { currentTarget?: unknown } | null): void {
  *  - `onClose` is called by VoiceOver's two-finger scrub, and by Escape in a browser.
  *  - When it goes, the focus is back where it was: on what was given to `opens`.
  *
- * One that is always mounted and only sometimes shown says so with `open`.
+ * One that is always mounted and only sometimes shown says so with `open`, and one
+ * that is still on its way out: nothing is kept to it any more.
+ *
+ * One with something beside it that goes with it says so with `alone: false`. A screen
+ * reader may then leave it, so what is under it has to be hidden by whoever draws both.
  */
-export function useModal(onClose: () => void, { open = true }: { open?: boolean } = {}) {
+export function useModal(onClose: () => void, { open = true, alone = true }: { open?: boolean; alone?: boolean } = {}) {
   const box = useRef<ViewInstance>(null);
   const close = useRef(onClose);
   useEffect(() => {
@@ -78,8 +82,8 @@ export function useModal(onClose: () => void, { open = true }: { open?: boolean 
     ref: box,
     role: 'dialog',
     tabIndex: -1,
-    'aria-modal': true,
-    accessibilityViewIsModal: true,
+    'aria-modal': open && alone,
+    accessibilityViewIsModal: open && alone,
     onAccessibilityEscape: onClose,
   } as const;
 }

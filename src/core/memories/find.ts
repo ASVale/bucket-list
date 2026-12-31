@@ -3,6 +3,7 @@ import type {
   CalendarDate,
   Collection,
   CollectionId,
+  Entry,
   Item,
   ItemId,
   Sentiment,
@@ -77,27 +78,42 @@ export interface DoneThing {
   note?: string;
 }
 
+/** One thing that is done, as it is kept. `on` is null where nobody knows the day. */
+export interface DoneEntry {
+  collection: Collection;
+  tracker: Tracker;
+  item: Item;
+  entry: Entry;
+  on: CalendarDate | null;
+}
+
+/** Everything ticked off, dated or not, on the lists `wanted` picks. */
+export function doneEntries({ trackers, collections }: MemoryLists, wanted: (collection: Collection, tracker: Tracker) => boolean, tz?: string): DoneEntry[] {
+  const all: DoneEntry[] = [];
+  for (const tracker of Object.values(trackers)) {
+    const collection = collections[tracker.collectionId];
+    if (!collection || !wanted(collection, tracker)) continue;
+    let items: Map<ItemId, Item> | null = null;
+    for (const entry of Object.values(tracker.entries)) {
+      if (entry.status !== 'done') continue;
+      items ??= new Map([...collection.items, ...tracker.customItems].map((item) => [item.id, item]));
+      const item = items.get(entry.itemId);
+      if (!item) continue;
+      const at = entry.doneAt ? new Date(entry.doneAt) : null;
+      all.push({ collection, tracker, item, entry, on: at && !Number.isNaN(at.getTime()) ? dateIn(at, tz) : null });
+    }
+  }
+  return all;
+}
+
 /**
  * Everything ticked off that has a date, across all lists. Lists that are ticked
  * through and started again are left out: nobody is moved by last year's bin bags.
  */
-export function everythingDone({ trackers, collections }: MemoryLists, tz?: string): DoneThing[] {
-  const all: DoneThing[] = [];
-  for (const tracker of Object.values(trackers)) {
-    const collection = collections[tracker.collectionId];
-    if (!collection || collection.kind === 'checklist') continue;
-    let items: Map<ItemId, Item> | null = null;
-    for (const { itemId, status, doneAt, sentiment, note } of Object.values(tracker.entries)) {
-      if (status !== 'done' || !doneAt) continue;
-      const at = new Date(doneAt);
-      if (Number.isNaN(at.getTime())) continue;
-      items ??= new Map([...collection.items, ...tracker.customItems].map((item) => [item.id, item]));
-      const item = items.get(itemId);
-      if (!item) continue;
-      all.push({ collection, item, on: dateIn(at, tz), sentiment, note: note?.trim() || undefined });
-    }
-  }
-  return all;
+export function everythingDone(lists: MemoryLists, tz?: string): DoneThing[] {
+  return doneEntries(lists, ({ kind }) => kind !== 'checklist', tz).flatMap(({ collection, item, entry: { sentiment, note }, on }) =>
+    on === null ? [] : { collection, item, on, sentiment, note: note?.trim() || undefined },
+  );
 }
 
 function asMemory(done: DoneThing, today: CalendarDate): Memory | null {

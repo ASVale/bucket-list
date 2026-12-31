@@ -116,6 +116,18 @@ export function daysBetween(from: CalendarDate, to: CalendarDate): number {
   return Math.round((toUtc(to) - toUtc(from)) / DAY_MS);
 }
 
+/** The last day of the month `date` is in. */
+export function monthEnd(date: CalendarDate): CalendarDate {
+  return fromUtc(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)), 0));
+}
+
+/** The same day of the next month, or its last day where there is no such day: 31 January, then 28 February. */
+export function monthLater(date: CalendarDate): CalendarDate {
+  const end = monthEnd(addDays(monthEnd(date), 1));
+  const same = `${end.slice(0, 8)}${date.slice(8)}`;
+  return same < end ? same : end;
+}
+
 /** 1 = Monday … 7 = Sunday. */
 export function weekdayOf(date: CalendarDate): number {
   return new Date(toUtc(date)).getUTCDay() || 7;

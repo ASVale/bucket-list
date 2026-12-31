@@ -1,5 +1,6 @@
 export * from './entitlements';
 export * from './filter';
+export * from './lookBack';
 export * from './memories';
 export * from './mine';
 export * from './pictures';

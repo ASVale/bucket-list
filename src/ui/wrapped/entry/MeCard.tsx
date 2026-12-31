@@ -11,15 +11,10 @@ import { TextButton } from '../../sketch/buttons';
 import { colors, minTouch, space } from '../../tokens';
 import { storyAddress, type Entry } from './entry';
 import { Sign } from './Sign';
-import { useEntry } from './useEntry';
-
-/** The way into Wrapped on the Me tab: the lap of honour's sign, pinned to the page. */
-export function MeCard() {
-  return <MeCardView entry={useEntry()} />;
-}
 
 /**
- * The same, told what to say. The sign and its words open the newest story;
+ * The way into Wrapped on the Me tab: the lap of honour's sign, pinned to the
+ * page. When it is there is `mainSpot`'s to say (`src/core/calendar`). The sign and its words open the newest story;
  * under them are the year being lived, the years before, and the year book.
  * With no year to open there is the stud and a pencilled place for the sign,
  * and nothing to press.

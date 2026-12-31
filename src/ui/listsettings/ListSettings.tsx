@@ -21,6 +21,7 @@ import { DISMISS_ON_DRAG } from '../keyboard';
 import { space } from '../tokens';
 import { FinishByNote, ItemsStrip, ReminderTag } from './DatesCards';
 import { Housekeeping } from './Housekeeping';
+import { LookBackCard } from './LookBackCard';
 import { NamePlate } from './NamePlate';
 import { EndPaper } from './scraps';
 import { SharingCard } from './SharingCard';
@@ -108,6 +109,7 @@ function Cover({ list, onPickStyle }: { list: ListState; onPickStyle: () => void
       <SharingCard listId={id} meta={meta} />
       <FinishByNote listId={id} finishBy={tracker.target?.finishBy} pace={pace} wording={wording} />
       {spread ? null : <ReminderTag listId={id} />}
+      <LookBackCard collection={collection} tracker={tracker} />
       <Housekeeping list={list} meta={meta} onAsk={() => scroller.current?.scrollToEnd({ animated: true })} />
     </>
   );

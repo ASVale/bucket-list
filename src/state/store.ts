@@ -263,6 +263,8 @@ interface StoreState extends Lists {
    * blank word keeps the old one. No progress is lost, whatever the change.
    */
   setListDetails(collectionId: CollectionId, change: ListDetails): void;
+  /** Whether what is done on it is on the person's calendar and in their Wrapped: see `looksBack`. */
+  setLookBack(collectionId: CollectionId, on: boolean): void;
   /** "group" needs a `groupId`; without one nothing changes. */
   setVisibility(collectionId: CollectionId, visibility: Visibility, groupId?: string): void;
   /**
@@ -991,6 +993,8 @@ export const useStore = create<StoreState>()(
             });
           }
         },
+        setLookBack: (collectionId, on) =>
+          update(collectionId, (tracker) => (tracker.lookBack === on ? tracker : { ...tracker, lookBack: on })),
         setVisibility: (collectionId, visibility, groupId) => {
           if (visibility === 'group' && !groupId) return;
           updateMeta(collectionId, {
@@ -1032,6 +1036,7 @@ export const useStore = create<StoreState>()(
             withShortlistDates(list, blank, {
               ...tracker,
               queue: listOrder(source, progress),
+              ...(progress.lookBack !== undefined && { lookBack: progress.lookBack }),
               ...(chosen && { shortlist: [...new Set([...chosen, ...(tracker.shortlist ?? [])])] }),
             }, new Date()),
             'own',

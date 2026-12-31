@@ -101,7 +101,7 @@ export function doneByYear(
 /** The sample is of the year anybody's own story would be of today. */
 function sampleOf(year: number, own: string): SampleOffer {
   const heading = 'A sample year';
-  const line = `${SAMPLE_NAME}’s ${year}, and all of it made up. Your own takes its place as soon as it can be played.`;
+  const line = `${SAMPLE_NAME}’s ${year}, and all of it made up. Yours will be told from what you tick.`;
   const action = 'Play the sample';
   return { year, heading, line, action, href: '/me/sample', own, spoken: `The lap of honour. ${heading}. ${line} ${action}` };
 }

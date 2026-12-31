@@ -259,6 +259,7 @@ describe('a careless or hostile write with no "where"', () => {
     ['entries', 'queue_position = 987654'],
     ['entry_notes', `body = 'attack'`],
     ['entry_visits', `body = 'attack'`],
+    ['look_back_choices', 'look_back = true'],
   ];
 
   test('covers every table the app can update', async () => {
@@ -273,7 +274,7 @@ describe('a careless or hostile write with no "where"', () => {
       collections: 'id in (select collection_id from trackers where owner_id = $1)',
       items: 'collection_id in (select collection_id from trackers where owner_id = $1)',
       entries: 'tracker_id in (select id from trackers where owner_id = $1)', entry_notes: 'author_id = $1',
-      entry_visits: 'author_id = $1',
+      entry_visits: 'author_id = $1', look_back_choices: 'user_id = $1',
     };
     for (const [table, change] of WRITES) {
       await w.sid.run(`update ${table} set ${change}`);

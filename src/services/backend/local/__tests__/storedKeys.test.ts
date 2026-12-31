@@ -21,6 +21,8 @@ const fs = jest.requireActual<{
  * or what is in memory will be written back after the account is deleted.
  */
 const EXPORTED_AS_STORED = [
+  // The day the app was first opened, and that the calendar was given. The copy in memory is forgotten by `onErase` in its own file.
+  'bucket-list/calendar',
   'bucket-list/desk',
   'bucket-list/entitlements',
   'bucket-list/explained/',

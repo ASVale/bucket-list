@@ -2,11 +2,13 @@
  * Everything the stats are worked out from, read once: each list the person
  * keeps, and each thing they did themselves, in order.
  *
- * What is passed over, always: `checklist` lists (shopping, packing); anything
+ * What is passed over, always: lists that are not to look back on (shopping,
+ * packing, jobs, presents to find: see `core/lookBack.ts`); anything
  * done that still carries `from` (it came with an example list, or somebody
  * else ticked it in a group: see `core/mine.ts`); anything done with no date
  * that can be read.
  */
+import { looksBack } from '../lookBack';
 import { scoreOf } from '../rating';
 import { dayIndex, dayOfDate, minuteOfDay, weekOfDay, zoneOffset, type ZoneOffset } from '../rewards/calendar';
 import { topicOf } from '../rewards/topics';
@@ -88,7 +90,7 @@ export function gather({ period, collections, trackers, now, timeZone }: Pick<Wr
   const seen = new Set<string>();
   for (const collection of [...collections].sort((a, b) => byId(a.id, b.id))) {
     const tracker = trackers[collection.id];
-    if (!tracker || collection.kind === 'checklist' || seen.has(collection.id)) continue;
+    if (!tracker || !looksBack(collection, tracker) || seen.has(collection.id)) continue;
     seen.add(collection.id);
     const topic = topicOf(collection);
     const cast: Cast = { collectionId: collection.id, formId: collection.formId, topic, listTitle: collection.title };

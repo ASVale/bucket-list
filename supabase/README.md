@@ -27,6 +27,7 @@ This starts a real Postgres inside Node (PGlite, no Docker), applies `migrations
 | `0011_shortlist_and_visits.sql` | The shortlist of a ready-made set, later visits to something done, and the export with those in it |
 | `0012_security_review.sql` | What the review of 30 December 2026 found: what viewers see of a shared list, caps on size, invitations, friend requests turned down or taken back, checks on public lists |
 | `0013_security_recheck.sql` | A list over its size can be made smaller, and web addresses are found exactly as in the app |
+| `0014_look_back.sql` | Each person's own choice of whether a list is one to look back on, and the export with those in it |
 
 ## Set up Supabase, step by step
 

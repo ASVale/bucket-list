@@ -55,3 +55,14 @@ it('one that takes the place of another keeps the focus, and has the first oneâ€
   jest.runAllTimers();
   expect(heldTo().at(-1)).toBe('opener');
 });
+
+it('keeps a screen reader to it only while it is open, and not where something beside it goes with it', async () => {
+  const Box = (props: { open?: boolean; alone?: boolean }) => <View {...useModal(() => {}, props)} testID="box" />;
+  const { rerender } = await render(<Box />);
+  const kept = () => [screen.getByTestId('box').props.accessibilityViewIsModal, screen.getByTestId('box').props['aria-modal']];
+  expect(kept()).toEqual([true, true]);
+  await rerender(<Box alone={false} />);
+  expect(kept()).toEqual([false, false]);
+  await rerender(<Box open={false} />);
+  expect(kept()).toEqual([false, false]);
+});

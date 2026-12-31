@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { beginRating, createTracker, tick, type Collection } from '@/core';
+import { beginRating, createTracker, looksBack, tick, type Collection } from '@/core';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
 
 import { INDEX_KEY, LEGACY_KEY } from '../saving';
@@ -411,6 +411,25 @@ describe('saving and loading', () => {
     // The lists that came with the app have a shortlist nobody put there.
     expect(s().trackers.pubs.shortlist!.length).toBeGreaterThan(0);
     expect(s().trackers.pubs).not.toHaveProperty('shortlistedAt');
+  });
+
+  it('keeps whether a list is one to look back on, and only once somebody has said', async () => {
+    const [film, gift] = ['films', 'gifts'];
+    expect(s().trackers[film]).not.toHaveProperty('lookBack');
+    s().setLookBack(film, false);
+    s().setLookBack(gift, true);
+    // It changes nothing else, and is not on the list itself, which others may share.
+    expect(getCollection(gift)).toBe(sampleCollections.find(({ id }) => id === gift));
+    await relaunch();
+    expect([film, gift].map((id) => looksBack(getCollection(id)!, s().trackers[id]))).toEqual([false, true]);
+    const mine = s().addList(community);
+    s().setLookBack(mine, false);
+    const copy = s().duplicateList(mine)!;
+    expect(s().trackers[copy].lookBack).toBe(false);
+    s().setLookBack(film, true);
+    expect(looksBack(getCollection(film)!, s().trackers[film])).toBe(true);
+    await s().eraseAll();
+    expect(s().trackers[gift]).not.toHaveProperty('lookBack');
   });
 
   it('brings everything back after a relaunch', async () => {

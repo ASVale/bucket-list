@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useReminderSync, useTappedReminder } from '@/services/notifications';
 import { onErase } from '@/services/backend';
 import { watchPictures } from '@/services/pictures';
+import { noteFirstOpen } from '@/state/calendarGiven';
 import { connectRewards, refreshRewards } from '@/state/rewards';
 import { flushSaves } from '@/state/saving';
 import { getCollection, useStore } from '@/state/store';
@@ -45,6 +46,9 @@ export function StartUp() {
     const app = AppState.addEventListener('change', () => void flushSaves());
     return () => app.remove();
   }, []);
+
+  // The day a month is counted from before there is a calendar on Me.
+  useEffect(() => void noteFirstOpen(), []);
 
   // A picture goes when the last thing that had it does.
   useEffect(() => watchPictures(useStore), []);

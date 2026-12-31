@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BADGES } from '@/core/rewards';
+import { FULL_FROM } from '@/core/wrapped/stats';
 import { useRewards } from '@/state/rewards';
 import { useSession } from '@/state/session';
 import { useStore } from '@/state/store';
@@ -12,11 +13,11 @@ import { font } from '@/theme/fonts';
 import { useLayout } from '../layout';
 import { AccountPrompt } from '../onboarding/AccountPrompt';
 import { Rhythm } from '../rewards/Rhythm';
-import { count, rhythmLine } from '../rewards/words';
+import { count, inWords, rhythmLine } from '../rewards/words';
 import { useContentWidth } from '../shell/room';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
-import { MeCard } from '../wrapped/entry/MeCard';
+import { MeCardView } from '../wrapped/entry/MeCard';
 import { ExampleHistory } from './ExampleHistory';
 import { FirstBadge, isBeginner } from './FirstBadge';
 import { KeptIn } from './KeptIn';
@@ -26,6 +27,8 @@ import { Newest } from './Newest';
 import { NextUp } from './NextUp';
 import { Quests } from './Quests';
 import { Receipt } from './Receipt';
+import { useSpot } from './useSpot';
+import { YourCalendar } from './YourCalendar';
 
 /** The Me tab: your card, how you are getting on, and what is in the cabinet. */
 export function Me() {
@@ -37,6 +40,7 @@ export function Me() {
   const router = useRouter();
   const badges = useRewards((state) => state.counts.badges);
   const beginner = useRewards(isBeginner);
+  const spot = useSpot();
   const go = (to: string) => () => router.push(to as Href);
 
   // Two columns as soon as each can hold a card; the rail has been taken off.
@@ -51,7 +55,18 @@ export function Me() {
     <AccountPrompt reason="Everything on this page is yours already. An account adds a username, friends to compare with and a profile to put it on." />
   ) : null;
   const kept = <Part title="What it’s all kept in"><KeptIn width={left} /></Part>;
-  const rhythm = <Part title="Week by week"><Weeks width={left} /></Part>;
+  // The calendar has the run of weeks said under it, so the row of boxes is only for before there is one.
+  const rhythm = !spot || spot.calendar ? null : <Part title="Week by week"><Weeks width={left} /></Part>;
+  const calendar = spot?.calendar ? <YourCalendar width={right} /> : null;
+  const main = spot && (spot.main === 'calendar' ? calendar : (
+    <>
+      <View>
+        <MeCardView entry={spot.entry} />
+        {spot.calendar ? null : <Text style={styles.soon}>Your calendar goes up here after {inWords(FULL_FROM).toLowerCase()} things, or a month, whichever comes first.</Text>}
+      </View>
+      {spot.below ? calendar : null}
+    </>
+  ));
   const next = beginner ? (
     <Part title="Your first badge"><FirstBadge /></Part>
   ) : (
@@ -69,7 +84,6 @@ export function Me() {
       <Quests side={two && right > 560} />
     </Part>
   );
-  const year = <MeCard />;
   const receipt = <Receipt />;
   const links = (
     <View style={styles.links}>
@@ -89,12 +103,12 @@ export function Me() {
           contentContainerStyle={{ paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xxxl, alignItems: 'center' }}>
           {two ? (
             <View style={[styles.columns, { width, gap }]}>
-              <View style={[styles.column, { width: left }]}><ExampleHistory />{card}{invitation}{kept}{rhythm}{receipt}{links}</View>
-              <View style={[styles.column, { width: right }]}>{next}{beginner ? year : null}{newest}{quests}{beginner ? null : year}</View>
+              <View style={[styles.column, { width: left }]}><ExampleHistory />{card}{invitation}{rhythm}{kept}{receipt}{links}</View>
+              <View style={[styles.column, { width: right }]}>{beginner ? next : null}{main}{beginner ? null : next}{newest}{quests}</View>
             </View>
           ) : (
             <View style={[styles.column, { width }]}>
-              <ExampleHistory />{card}{beginner ? <>{next}{invitation}{year}</> : <>{invitation}</>}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{beginner ? null : year}{receipt}{links}
+              <ExampleHistory />{card}{beginner ? next : null}{invitation}{main}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{receipt}{links}
             </View>
           )}
         </ScrollView>
@@ -120,6 +134,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   column: { gap: 30 },
   line: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink, marginTop: space.md },
+  soon: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 21, color: sage.pencil, marginTop: space.md },
   small: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: sage.pencil, marginTop: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, justifyContent: 'center' },
 });
