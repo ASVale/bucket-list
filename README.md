@@ -2,7 +2,7 @@
 
 Lists of things you have done or want to do, where every list looks like its subject. Films are closing credits, countries are a gold scratch map, football grounds are scarves on a rail, recipes sit on a hob.
 
-**Open it: https://asvale.github.io/bucket-list-app/**
+**Open it: https://asvale.github.io/bucket-list/**
 
 No account is needed. Choose "Have a look round first" and start ticking things off.
 
