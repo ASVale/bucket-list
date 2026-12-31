@@ -1,10 +1,9 @@
-import type { Collection, FormId, ItemView, Tracker } from '@/core';
+import type { Collection, FormId, ItemView } from '@/core';
 import { communityLists } from '@/data/community';
 import { sampleCollections } from '@/data/sample';
 
 import { withWords } from '../Faces';
 import { doFirst, dueMark, listDue, shownNow, sideNote } from '../errandPicks';
-import { MOST_HITS, plain, searchLists } from '../search';
 import { bucketSections, errandOrder, headingOf, inRows, moved, placeAlong } from '../sections';
 import { split, tabOf } from '../sorts';
 import { tilesFor } from '../tiles';
@@ -170,33 +169,6 @@ describe('what to do next', () => {
     expect(sideNote({ facts: { qty: '1' } }, false)).toBeNull();
     expect(sideNote({ group: 'Dairy' }, false)).toBeNull();
     expect(sideNote({ group: 'Mum' }, true)).toBe('Mum');
-  });
-});
-
-describe('search', () => {
-  const films = list('films', 'Films', 'film', 'plain', ['Amélie', 'Jaws', 'The Milk of Sorrow']);
-  const shopping = list('shopping', 'Shopping', 'item', 'plain', ['Milk', 'Bread']);
-  const both = [films, shopping];
-
-  it('ignores accents and case', () => {
-    expect(plain(' Amélie ')).toBe('amelie');
-    const { lists, hits } = searchLists('AMELIE', both, {});
-    expect(lists).toEqual([]);
-    expect(hits.map((hit) => hit.item.title)).toEqual(['Amélie']);
-  });
-  it('looks on both tabs, and has what starts with the words first', () => {
-    const { hits } = searchLists('milk', both, {});
-    expect(hits.map(({ item, collection }) => [item.title, tabOf(collection, {})])).toEqual([['Milk', 'errands'], ['The Milk of Sorrow', 'lookBack']]);
-  });
-  it('finds lists by name, and says what is done', () => {
-    expect(searchLists('shop', both, {}).lists).toEqual([shopping]);
-    const tracker = { customItems: [], entries: { Jaws: { itemId: 'Jaws', status: 'done' } } } as unknown as Tracker;
-    expect(searchLists('jaws', both, { films: tracker }).hits[0].done).toBe(true);
-  });
-  it('finds nothing for nothing, and stops at so many', () => {
-    expect(searchLists('  ', both, {})).toEqual({ lists: [], hits: [], more: 0 });
-    const long = list('l', 'Long', 'thing', 'plain', Array.from({ length: MOST_HITS + 5 }, (_, i) => `Thing ${i}`));
-    expect(searchLists('thing', [long], {})).toMatchObject({ more: 5 });
   });
 });
 

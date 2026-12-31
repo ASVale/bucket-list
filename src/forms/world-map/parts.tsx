@@ -108,6 +108,8 @@ export function LeafLabel({ width, height, cut = 6, pale = false, lift = 0 }: { 
 /** The poster's main button: a leaf label that goes down when pressed. */
 export function LeafButton(props: {
   label: string;
+  /** What is read out, where the label is cut short. */
+  spoken?: string;
   onPress(): void;
   icon?: ReactNode;
   height?: number;
@@ -122,7 +124,7 @@ export function LeafButton(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={props.spoken ?? label}
       accessibilityHint={hint}
       aria-disabled={disabled}
       disabled={disabled}
@@ -189,6 +191,28 @@ export function Knob({ icon: IconOf, label, onPress, selected = false }: { icon:
       <View style={[styles.knob, selected && { backgroundColor: POSTER.gold }]}>
         <View style={styles.knobRing} />
         <IconOf size={19} color={selected ? POSTER.ink : POSTER.goldPale} strokeWidth={1.9} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** The same enamel with its name on: for the one control that has to be read. */
+export function Plaque({ icon: IconOf, label, hint, onPress }: { icon: Icon; label: string; hint?: string; onPress(): void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={({ pressed }) => [styles.plaqueTouch, { transform: [{ scale: pressed ? 0.96 : 1 }] }]}>
+      <View style={styles.plaque}>
+        <IconOf size={17} color={POSTER.goldPale} strokeWidth={2} />
+        <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.plaqueText}>
+          {label.toUpperCase()}
+        </Text>
       </View>
     </Pressable>
   );
@@ -297,5 +321,8 @@ const styles = StyleSheet.create({
     borderColor: POSTER.gold,
     boxShadow: '0px 3px 6px rgba(0,0,0,0.5)',
   },
+  plaqueTouch: { minHeight: 44, justifyContent: 'center' },
+  plaque: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12, borderRadius: 19, backgroundColor: POSTER.card, borderWidth: 1.4, borderColor: POSTER.gold, boxShadow: '0px 3px 6px rgba(0,0,0,0.5)' },
+  plaqueText: { fontFamily: font.jost.bold, fontSize: 12, lineHeight: 16, letterSpacing: 1.3, color: POSTER.goldPale },
   knobRing: { position: 'absolute', left: 2.4, top: 2.4, right: 2.4, bottom: 2.4, borderRadius: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(232,207,134,0.5)' },
 });

@@ -2,6 +2,8 @@ import { pageFill } from '../engines/board';
 
 /** Stickers across a page held in one hand. */
 export const COLUMNS = 4;
+/** Over the page marks, the lines that say how to stick one in. */
+export const HOW_H = 30;
 /** From this width the page is a full-size album's: more across as well as more down. */
 const REGULAR = 600;
 const MARGIN = 14;
@@ -71,7 +73,7 @@ export function measure(
   const dots = { x: MARGIN, y: strip.y - 4 - 22, w: inner, h: 22 };
   const top = insets.top + 4;
   const gridTop = top + Math.round(62 * grown) + 12;
-  const available = dots.y - 6 - gridTop;
+  const available = dots.y - HOW_H * grown - 6 - gridTop;
 
   const slotW = (inner - GAP_X * (columns - 1)) / columns;
   let best = { rows: 3, score: -Infinity };
@@ -126,7 +128,7 @@ function measureWide(
   const dots = { x: margin, y: Math.min(strip.y, packet.y) - 6 - 24, w: inner, h: 24 };
   const top = insets.top + 4;
   const gridTop = top + Math.round(62 * grown) + 14;
-  const available = dots.y - 8 - gridTop;
+  const available = dots.y - HOW_H * grown - 8 - gridTop;
 
   const totals = sectionTotals.length > 0 ? sectionTotals : [24];
   let best = { columns: COLUMNS, rows: 3, slotW: 0, score: -Infinity };

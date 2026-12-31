@@ -38,10 +38,12 @@ function useClock(): string {
 export function Header({
   metrics,
   onBack,
+  onAdd,
   onFlip,
 }: {
   metrics: BoardMetrics;
   onBack: () => void;
+  onAdd: () => void;
   onFlip: () => void;
 }) {
   const { width, status, headerTop, headerHeight, grown } = metrics;
@@ -54,7 +56,10 @@ export function Header({
     <>
       <View style={[styles.bar, { top: headerTop, height: headerHeight }]}>
         <ChromeButton kind="back" onPress={onBack} color={colour.yellow} />
-        <ChromeButton kind="flip" onPress={onFlip} color={colour.yellow} />
+        <View style={{ flexDirection: 'row' }}>
+          <ChromeButton kind="add" onPress={onAdd} color={colour.yellow} />
+          <ChromeButton kind="flip" onPress={onFlip} color={colour.yellow} />
+        </View>
       </View>
       <View
         accessible

@@ -125,7 +125,7 @@ export const Lamp = memo(function Lamp({ metrics: m, control }: { metrics: Metri
     return rest + (turn - rest) * strength.get();
   });
 
-  const poolSize = Math.round(m.tool.w * 2.05);
+  const poolSize = Math.round(Math.max(m.tool.w * 2.05, 132));
   const reach = Math.hypot(m.width, m.height) * 2.1;
   const darkness = useAnimatedStyle(() => ({
     opacity: gloom.get(),

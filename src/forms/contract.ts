@@ -68,6 +68,12 @@ export interface ListFormActions {
    * Offer it quietly beside a pick, and put the pick away first.
    */
   together?(): void;
+  /**
+   * Open the sheet for adding to this list, the same one on every list. Offered
+   * by `<ChromeButton kind="add">`, straight to the left of the turn-over button,
+   * and by whatever an empty form says to press.
+   */
+  add(): void;
   /** Turn the form over to the plain list on its back. */
   flip(): void;
   /** Leave the list. */
@@ -225,8 +231,9 @@ export interface PlainListProps extends ListFormProps {
  *  2. Show what is next (`next`), or a finished state when it is null.
  *  3. Offer a tick gesture with its own animation and haptic, then call
  *     `actions.tick`.
- *  4. Give the randomiser a home in its own dress and call `actions.pick`.
- *  5. Offer `actions.flip` and `actions.back` in its header.
+ *  4. Give the randomiser a home in its own dress and call `actions.pick`. Its
+ *     button says `pickWords(collection)` (`shared/pickWords.ts`) and nothing else.
+ *  5. Offer `actions.add`, `actions.flip` and `actions.back` in its header.
  *  6. Let any item be opened with `actions.openItem`.
  *  7. Cope with missing `facts`, long titles, an empty list and 200 items.
  *  8. Open on what is still to do, with what is done on a second tab. Both are
@@ -237,6 +244,9 @@ export interface PlainListProps extends ListFormProps {
  *     Over 30 rows, window them (`FlatList`).
  * 10. Where things are shown edge-on (spines, tapes, scarves), pull the one that
  *     is pressed out to show its front (`shared/PullOut.tsx`).
+ * 11. Say how a thing is ticked off, on the to-do side, as text that stays: the
+ *     `howToTick` of its catalogue entry, in the form's own type.
+ * 4, 5 and 11 are checked by `__tests__/addPickTick.contract.test.tsx`.
  * 8 and 9 are checked for every form with `tabs: true` in its catalogue entry.
  */
 export const FORM_CONTRACT_VERSION = 2;

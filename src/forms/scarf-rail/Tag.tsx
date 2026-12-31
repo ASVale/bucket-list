@@ -12,6 +12,7 @@ import { swing, useClubhouse } from './clubhouse';
 import { AGES, eyelet, stringSheet, tagSheet } from './draw/paper';
 import { RAIL, STRING, type TagSize } from './metrics';
 import { C } from './palette';
+import { Pin } from './Pin';
 import { shortDay } from './wording';
 
 /** Holding a tag this long is as good as saying you have been. */
@@ -19,7 +20,8 @@ export const HOLD_MS = 520;
 
 /** The tag itself: what it is printed with, and what somebody has written on it. */
 export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size: TagSize; big: boolean }) {
-  const { m, hookOf } = useClubhouse();
+  const { m, hookOf, badgeOf } = useClubhouse();
+  const badge = badgeOf(item);
   const { w, h, name, hand } = size;
   const by = m.grown;
   const hook = hookOf(item);
@@ -28,7 +30,8 @@ export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size
   const type = fitted(item.title, (w - 10) / by, name, big ? 3 : 2, 0.5, 10);
   // What is left for the writing, once the name has gone on one line or two.
   const over = item.title.length * type * by * 0.47 > w - 12;
-  const pen = fitted(item.subtitle ?? '', (w - 16) / by, hand, over ? 2 : 3, 0.43, 11.5);
+  const writes = over ? 2 : 3;
+  const pen = fitted(item.subtitle ?? '', (w - 16) / by, hand, writes, 0.43, 11.5);
   // Written by hand, so never quite level.
   const slope = ((hook * 37) % 7) / 3 - 1;
   return (
@@ -46,7 +49,7 @@ export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size
         {item.subtitle ? (
           <Text
             maxFontSizeMultiplier={PAINTED}
-            numberOfLines={over ? 2 : 3}
+            numberOfLines={writes}
             style={[styles.hand, { fontSize: pen, lineHeight: pen * 0.95, transform: [{ rotate: `${slope}deg` }] }]}>
             {item.subtitle}
           </Text>
@@ -56,6 +59,11 @@ export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size
         <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.number, { color: ink }]}>{`No. ${hook}`}</Text>
         {day ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.day}>{day}</Text> : null}
       </View>
+      {badge ? (
+        <View pointerEvents="none" style={styles.badge}>
+          <Pin item={item} url={badge.url} size={Math.round(w * 0.3)} />
+        </View>
+      ) : null}
     </View>
   );
 });
@@ -141,5 +149,7 @@ const styles = StyleSheet.create({
   },
   number: { fontFamily: font.mono.medium, fontSize: 9, letterSpacing: 0.2, opacity: 0.8 },
   day: { fontFamily: font.barlow.bold, fontSize: 11, color: '#A01F2E' },
+  // Pinned to the shoulder, clear of the name and of the writing.
+  badge: { position: 'absolute', right: -3, top: -5 },
   string: { position: 'absolute', top: 0 },
 });

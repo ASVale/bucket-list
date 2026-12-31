@@ -4,7 +4,9 @@ import { FlatList, StyleSheet, View, type ListRenderItem } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { flags } from '@/config/flags';
 import type { ItemView } from '@/core';
+import { artworkFor, useLookupSetting } from '@/services/lookup';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
@@ -69,6 +71,10 @@ export default function ScarfRail(props: ListFormProps) {
   const { noun, done: doneWord, todo: todoWord } = collection.wording;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only what they are made from
   const words = useMemo(() => railWords(collection), [title, sharedWith, noun, doneWord, todoWord]);
+
+  const lookingUp = useLookupSetting((s) => s.on && s.hydrated) && flags.realArtwork;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only what it is worked out from
+  const badgeOf = useCallback((item: ItemView) => (lookingUp ? artworkFor(collection, item) : undefined), [lookingUp, title, noun]);
 
   const keepsOne = collection.kind === 'set';
 
@@ -184,8 +190,8 @@ export default function ScarfRail(props: ListFormProps) {
   const gust = useGust(reduced || pull.item !== null || hanging !== null || picked !== null);
   const shortlistIt = actions.shortlist;
   const room = useMemo<Clubhouse>(
-    () => ({ m, words, lookOf, hookOf, face, gust, pull, ready, take, hang, list: (item) => shortlistIt(item.id) }),
-    [m, words, lookOf, hookOf, face, gust, pull, ready, take, hang, shortlistIt],
+    () => ({ m, words, collection, badgeOf, lookOf, hookOf, face, gust, pull, ready, take, hang, list: (item) => shortlistIt(item.id) }),
+    [m, words, collection, badgeOf, lookOf, hookOf, face, gust, pull, ready, take, hang, shortlistIt],
   );
 
   const list = useRef<FlatList<WallRow>>(null);
@@ -201,7 +207,7 @@ export default function ScarfRail(props: ListFormProps) {
     <ClubhouseProvider value={room}>
       <View style={styles.wall}>
         {/* First, so that it is read before the wall; its `zIndex` keeps it on top. */}
-        <Header title={title} m={m} tabs={tabs} groups={groups} all={stats} only={only} onOnly={setOnly} onBack={actions.back} onFlip={actions.flip} />
+        <Header title={title} m={m} tabs={tabs} groups={groups} all={stats} only={only} onOnly={setOnly} onBack={actions.back} onAdd={actions.add} onFlip={actions.flip} />
         <View style={{ position: 'absolute', left: 0, top: above, right: 0, bottom: m.dock.h }}>
           <Wall width={m.width} height={m.height - above - m.dock.h} />
         </View>
@@ -223,7 +229,7 @@ export default function ScarfRail(props: ListFormProps) {
           windowSize={5}
           style={{ position: 'absolute', left: m.list.x, width: m.list.w, top: above, bottom: m.dock.h }}
         />
-        <Dock onReady={readyStand} onPick={pick} onFlip={actions.flip} empty={stats.total === 0} />
+        <Dock onReady={readyStand} onPick={pick} onAdd={actions.add} empty={stats.total === 0} again={stats.todo === 0} />
 
         {hanging ? (
           <HangUp key={hanging.id} item={hanging} tag={hanging.shortlisted || !keepsOne ? 'big' : 'small'} onHung={() => actions.tick(hanging.id)} onGone={() => setHanging(null)} />

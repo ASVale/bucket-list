@@ -24,7 +24,7 @@ export const docketHeight = (m: Metrics) => Math.round((m.compact ? 208 : 234) *
 /** The sizes everything on the label is painted at. */
 function plan(m: Metrics) {
   // On a wide board it stands to one side, so it must leave half of it clear.
-  const w = m.columns > 4 ? Math.min(372, m.width - 20) : Math.min(m.width - 20, 440);
+  const w = m.width >= 600 ? Math.min(372, m.width - 20) : Math.min(m.width - 20, 440);
   const wide = Math.floor((w - 40) * 0.56);
   const tall = Math.round((m.compact ? 42 : 46) * (1 + (m.text - 1) * 0.6));
   return { w, h: docketHeight(m), wide, narrow: w - 40 - wide - 10, tall };
@@ -74,7 +74,7 @@ export function PickedJob({ board, metrics: m, at, onAccept, onOpen, onAgain, on
           key={pick.roll}
           entering={reduced ? FadeIn.duration(160) : FadeInDown.delay(180).duration(300)}
           exiting={FadeOut.duration(140)}
-          style={{ position: 'absolute', left: m.columns > 4 && at !== undefined ? (at > m.width / 2 ? 10 : m.width - w - 10) : (m.width - w) / 2, bottom: m.bench.bottom + 4, width: w, height: h }}>
+          style={{ position: 'absolute', left: m.width >= 600 && at !== undefined ? (at > m.width / 2 ? 10 : m.width - w - 10) : (m.width - w) / 2, bottom: m.bench.bottom + 4, width: w, height: h }}>
           <Drawn sheet={docketSheet(w, h)} />
           <View style={styles.words}>
             <Words numberOfLines={title.lines} accessibilityRole="header" style={[styles.title, { maxWidth: evenWidth(item.title, title.size, w - 46, title.lines) + 10, fontSize: title.size, lineHeight: title.size * LABEL_LEADING }]}>

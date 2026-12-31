@@ -63,7 +63,7 @@ export const AlbumPage = memo(function AlbumPage({
 
   const folio = m.width < 350 ? `${page.number} of ${page.of}` : `Page ${page.number} of ${page.of}`;
   const name = setName(title, {
-    width: (m.width - 114) / m.grown - folio.length * 7, height: 42, ratio: 0.53, leading: 1.1, min: 13 / m.grown, max: 31, lines: 2,
+    width: (m.width - 154) / m.grown - folio.length * 7, height: 42, ratio: 0.53, leading: 1.1, min: 13 / m.grown, max: 31, lines: 2,
   });
 
   return (
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   heading: {
     position: 'absolute',
     left: 50,
-    right: 54,
+    right: 94,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

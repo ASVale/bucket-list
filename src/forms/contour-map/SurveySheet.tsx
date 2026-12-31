@@ -254,7 +254,7 @@ const Drawn = memo(function Drawn(props: SurveySheetProps & { face: ReturnType<t
               <Folds of={furniture.folds} one={one} />
             </Group>
             <Cartouche layout={layout} title={title} tally={tally} face={face} />
-            <ScaleBars layout={layout} face={face} />
+            {layout.scaleBar ? <ScaleBars layout={layout} at={layout.scaleBar} face={face} /> : null}
           </Group>
           <Group transform={slide}>
             {drawn.map(({ site, half, more }) => named.has(site.item.id) || site.item.id === ringed ? (

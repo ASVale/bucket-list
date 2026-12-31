@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Text } from 'react-native';
 import { Easing, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { font } from '@/theme/fonts';
 import type { ItemId } from '@/core';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { opens } from '@/ui/a11y/useModal';
@@ -11,6 +12,8 @@ import { useStageDimensions } from '@/ui/shell/stage';
 import type { ListFormProps } from '../contract';
 import { wordsFor } from '../words';
 import { useBoard, type BoardSlot } from '../engines/board';
+import { catalogue } from '../catalogue';
+import { pickWords } from '../shared/pickWords';
 import { ChromeButton } from '../shared/ChromeButton';
 import { Grain } from '../shared/Grain';
 import { AlbumPage } from './AlbumPage';
@@ -18,7 +21,7 @@ import { AlbumPages, type AlbumPagesHandle } from './AlbumPages';
 import { BlankAlbum } from './BlankAlbum';
 import { ClosedPacket, CompleteStrip, PageMarks, WantedStrip } from './BottomBits';
 import { SheenContext } from './HoloFoil';
-import { measure, slotRect } from './metrics';
+import { HOW_H, measure, slotRect } from './metrics';
 import { PacketOpening } from './PacketOpening';
 import { OPEN_MS, OPEN_STEPS } from './PacketTear';
 import { C } from './palette';
@@ -144,6 +147,7 @@ export default function StickerAlbum(props: ListFormProps) {
   const chrome = (
     <>
       <ChromeButton kind="back" onPress={actions.back} color={C.ink} style={[styles.back, { top: m.top + 2 + (m.grown - 1) * 22 }]} />
+      <ChromeButton kind="add" onPress={actions.add} color={C.ink} style={[styles.add, { top: m.top + 2 + (m.grown - 1) * 22 }]} />
       <ChromeButton kind="flip" onPress={actions.flip} color={C.ink} style={[styles.flip, { top: m.top + 2 + (m.grown - 1) * 22 }]} />
     </>
   );
@@ -152,7 +156,7 @@ export default function StickerAlbum(props: ListFormProps) {
     return (
       <View style={styles.cover}>
         {chrome}
-        <BlankAlbum title={collection.title} noun={collection.wording.noun} metrics={m} onFlip={actions.flip} />
+        <BlankAlbum title={collection.title} noun={collection.wording.noun} metrics={m} onAdd={actions.add} />
         <PaperGrain />
       </View>
     );
@@ -196,7 +200,10 @@ export default function StickerAlbum(props: ListFormProps) {
         ) : (
           <CompleteStrip metrics={m} total={stats.total} />
         )}
-        <ClosedPacket metrics={m} nothingLeft={stats.todo === 0} next={wants} onOpen={(event) => { opens(event); openPacket(); }} />
+        <View pointerEvents="none" style={[styles.how, { left: m.dots.x, top: m.dots.y - HOW_H * m.grown, width: m.dots.w, height: HOW_H * m.grown }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.howWords}>{catalogue['sticker-album'].howToTick}</Text>
+        </View>
+        <ClosedPacket metrics={m} words={pickWords(collection)} nothingLeft={stats.todo === 0} onOpen={(event) => { opens(event); openPacket(); }} />
 
         {inHand ? (
           <PeelSticker
@@ -256,5 +263,8 @@ const styles = StyleSheet.create({
   // Seen past the last page: the inside of the back cover.
   cover: { flex: 1, backgroundColor: C.blueDeep, overflow: 'hidden' },
   back: { position: 'absolute', left: 6, zIndex: 1 },
+  how: { position: 'absolute', justifyContent: 'center' },
+  howWords: { fontFamily: font.outfit.semibold, fontSize: 12, lineHeight: 14, color: C.ink, textAlign: 'center' },
+  add: { position: 'absolute', right: 48, zIndex: 1 },
   flip: { position: 'absolute', right: 8, zIndex: 1 },
 });

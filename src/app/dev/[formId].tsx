@@ -93,6 +93,7 @@ function FormFixtureScreen() {
       setTracker((current) => doNext(current, fixture.collection, itemId)),
     shortlist: (itemId) => setTracker((current) => shortlist(current, fixture.collection, itemId)),
     unshortlist: (itemId) => setTracker((current) => unshortlist(current, fixture.collection, itemId)),
+    add: () => setLog('add'),
     flip: () => setFlipped((current) => !current),
     together: fixture.collection.kind === 'checklist' ? undefined : () => setLog('together'),
     back: () => setLog('back'),

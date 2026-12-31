@@ -10,10 +10,12 @@ import { REGIONS, regionOf } from './regions';
 export type DrawerRow =
   | { kind: 'head'; key: string; title: string; note: string; quiet: boolean }
   | { kind: 'note'; key: string; text: string }
+  /** How a thing is ticked off, always first. */
+  | { kind: 'how'; key: string; text: string }
   | { kind: 'todo'; key: string; items: ItemView[]; quiet: boolean }
   | { kind: 'done'; key: string; items: ItemView[] };
 
-const ROW = { head: 42, note: 66, todo: 56, done: 80 } as const;
+const ROW = { head: 32, note: 66, how: 40, todo: 50, done: 80 } as const;
 
 /** How tall a row stands with its words `text` times the usual size. */
 export const rowHeight = (kind: DrawerRow['kind'], text = 1) => Math.round(ROW[kind] * text);
@@ -89,6 +91,8 @@ interface TodoInput {
   /** One section only, or null for all. */
   only: string | null;
   query: string;
+  /** How a thing is ticked off, said above them all while there is anything to tick. */
+  how?: string;
 }
 
 /**
@@ -97,7 +101,7 @@ interface TodoInput {
  * every thing listed, for the picker to choose among.
  */
 export function todoRows(input: TodoInput): { rows: DrawerRow[]; shown: ItemView[] } {
-  const { sections, of, columns, words, keepsShortlist, home, only, query } = input;
+  const { sections, of, columns, words, keepsShortlist, home, only, query, how } = input;
   const match = matcher(query);
   const keep = (item: ItemView) => (!only || of.get(item.id) === only) && (!match || match(item));
   const shortlist = input.shortlist.filter(keep);
@@ -105,6 +109,7 @@ export function todoRows(input: TodoInput): { rows: DrawerRow[]; shown: ItemView
   const narrowed = !!only || !!match;
   const rows: DrawerRow[] = [];
   const split = input.rest.length > 0;
+  if (how && shortlist.length + rest.length > 0) rows.push({ kind: 'how', key: 'how', text: how });
 
   if (shortlist.length > 0 ? split || keepsShortlist : split && keepsShortlist && !narrowed) {
     rows.push({ kind: 'head', key: 'head-short', title: words.shortlist, note: String(shortlist.length), quiet: false });

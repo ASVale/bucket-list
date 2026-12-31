@@ -10,10 +10,11 @@ import { useStageDimensions } from '@/ui/shell/stage';
 import type { ListFormProps } from '../contract';
 import { ChromeButton } from '../shared/ChromeButton';
 import { Grain } from '../shared/Grain';
+import { useHasArt } from '../shared/RealArt';
 import { useFormTab } from '../shared/tabs';
 import { Auditorium } from './Auditorium';
 import { castLines, comingLines, GAP } from './bill';
-import type { CreditActions } from './Credit';
+import { FilmList, type CreditActions } from './Credit';
 import { EndRoll } from './EndRoll';
 import { BillFoot, CastFoot } from './Foot';
 import { layoutCredits, type Box } from './layout';
@@ -27,6 +28,9 @@ import { wordingFor } from './wording';
 
 /** From this many, the roll has a strip down its edge to jump by. */
 const LONG = 30;
+
+/** Stands in where there is no film at the top. */
+const NOTHING = { id: '', title: '' };
 
 const placeOf = (view: ViewInstance | null) =>
   new Promise<Box | null>((done) => {
@@ -56,7 +60,8 @@ export default function EndCredits(props: ListFormProps) {
   const { screen, header, card, roll, dock, beside } = layout;
 
   const cardW = card?.w ?? layout.frame.w;
-  const cardH = card?.h ?? fitCard(next, cardW, layout, words).height;
+  const art = useHasArt(collection, next ?? NOTHING);
+  const cardH = card?.h ?? fitCard(next, cardW, layout, words, art).height;
   const lines = useMemo(
     () => (tabs.tab === 'todo'
       ? comingLines(shortlist, rest, next, layout, words, { card: beside ? null : cardH + GAP, apart: hasShortlist({ kind }) })
@@ -112,21 +117,23 @@ export default function EndCredits(props: ListFormProps) {
   const leave = () => setStaying(false);
 
   const titleCard = (
-    <TitleCard item={next} width={cardW} height={cardH} layout={layout} words={words} empty={items.length === 0} gone={ending?.item.id === next?.id && next !== null} onRoll={on.roll} onOpen={on.open} onAdd={actions.flip} />
+    <TitleCard item={next} width={cardW} height={cardH} layout={layout} words={words} empty={items.length === 0} gone={ending?.item.id === next?.id && next !== null} onRoll={on.roll} onOpen={on.open} onAdd={actions.add} />
   );
   const { tab } = tabs;
   const covered = staying || ending !== null;
 
   return (
+    <FilmList value={collection}>
     <View ref={root} collapsable={false} style={styles.room}>
       {layout.wide ? <Auditorium width={width} height={height} screen={screen} heads={sharedWith ? 2 : 1} /> : null}
       <View style={StyleSheet.absoluteFill} pointerEvents={covered ? 'none' : 'box-none'} aria-hidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
         <View style={[styles.header, { left: header.x, top: header.y, width: header.w, height: header.h }]}>
           <ChromeButton kind="back" color={C.lamp} onPress={actions.back} />
           <View style={styles.maker}>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} style={[styles.title, layout.wide && styles.titleWide]}>{title}</Text>
+            <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={[styles.title, layout.wide && styles.titleWide, !layout.wide && width < 380 && styles.titleSmall]}>{title}</Text>
             <Text maxFontSizeMultiplier={PAINTED} style={styles.presents}>{words.presents}</Text>
           </View>
+          <ChromeButton kind="add" color={C.lamp} onPress={actions.add} />
           <ChromeButton kind="flip" color={C.lamp} onPress={actions.flip} />
         </View>
         {card ? <View style={[styles.placed, { left: card.x, top: card.y }]}>{titleCard}</View> : null}
@@ -144,7 +151,7 @@ export default function EndCredits(props: ListFormProps) {
             onLeave={(at) => setLeft((was) => ({ ...was, [tab]: at }))}
             card={<View style={{ marginLeft: layout.frame.x }}>{titleCard}</View>}
             foot={tab === 'todo'
-              ? <BillFoot items={todo} layout={layout} words={words} onAdd={actions.flip} />
+              ? <BillFoot items={todo} layout={layout} words={words} onAdd={actions.add} />
               : <CastFoot items={done} layout={layout} words={words} title={title} />}
           />
         </Animated.View>
@@ -170,7 +177,7 @@ export default function EndCredits(props: ListFormProps) {
           }}
           onAdd={() => {
             leave();
-            actions.flip();
+            actions.add();
           }}
           onVote={actions.together && (() => {
             leave();
@@ -181,6 +188,7 @@ export default function EndCredits(props: ListFormProps) {
       ) : null}
       {ending ? <EndRoll key={ending.item.id} {...ending} screen={screen} scale={layout.scale} onLanded={landed} /> : null}
     </View>
+    </FilmList>
   );
 }
 
@@ -190,6 +198,7 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
   maker: { flex: 1, alignItems: 'center' },
   title: { fontFamily: face.role, fontSize: 15.5, lineHeight: 21, letterSpacing: 1.9, color: C.lamp, textAlign: 'center' },
+  titleSmall: { fontSize: 13.5, lineHeight: 17, letterSpacing: 1.2 },
   titleWide: { fontSize: 19, lineHeight: 25 },
   presents: { fontFamily: face.aside, fontSize: 13.5, lineHeight: 17, color: C.dim },
   placed: { position: 'absolute' },

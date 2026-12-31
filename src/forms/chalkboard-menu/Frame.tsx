@@ -50,11 +50,11 @@ export function Tooth({ layout, scroll }: { layout: BoardLayout; scroll: SharedV
   );
 }
 
-export function Frame({ layout, plate, onBack, onFlip }: {
-  layout: BoardLayout; plate: string; onBack: () => void; onFlip: () => void;
+export function Frame({ layout, plate, onBack, onAdd, onFlip }: {
+  layout: BoardLayout; plate: string; onBack: () => void; onAdd: () => void; onFlip: () => void;
 }) {
   const { width, height, side, railH, slate, ledgeH, shelfH, grown } = layout;
-  const brass = plateSheet(Math.min(width - 130, plate.length * 7.9 * grown + 46));
+  const brass = plateSheet(Math.min(width - 176, plate.length * 7.9 * grown + 46));
   return (
     <View pointerEvents="box-none" style={styles.over}>
       <Mark sheet={stileSheet(side, slate.h, false)} x={0} y={railH} />
@@ -63,11 +63,15 @@ export function Frame({ layout, plate, onBack, onFlip }: {
       <Mark sheet={ledgeSheet(width, shelfH, ledgeH)} x={0} y={height - ledgeH} />
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 8, right: 8, top: railH - 45, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <ChromeButton kind="back" color={colour.white} onPress={onBack} />
+        <View style={{ width: 40 }} />
         <View style={{ width: brass.w, height: brass.h, alignItems: 'center', justifyContent: 'center' }}>
           <Mark sheet={brass} x={0} y={0} />
           <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={grown > 1} style={styles.engraved}>{plate}</Text>
         </View>
-        <ChromeButton kind="flip" color={colour.white} onPress={onFlip} />
+        <View style={{ flexDirection: 'row' }}>
+          <ChromeButton kind="add" color={colour.white} onPress={onAdd} />
+          <ChromeButton kind="flip" color={colour.white} onPress={onFlip} />
+        </View>
       </View>
     </View>
   );

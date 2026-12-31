@@ -17,9 +17,11 @@ import { Tape } from './Tape';
 import { Letter } from './Words';
 
 /** The tiled wall: whose kitchen it is, and the two enamel signs that are the tabs. */
-export function Wall({ layout, collection, tabs, onTab, onBack, onFlip }: { layout: HobLayout; collection: Collection; tabs: FormTabs; onTab(id: FormTabId): void; onBack(): void; onFlip(): void }) {
+export function Wall({ layout, collection, tabs, onTab, onBack, onAdd, onFlip }: { layout: HobLayout; collection: Collection; tabs: FormTabs; onTab(id: FormTabId): void; onBack(): void; onAdd(): void; onFlip(): void }) {
   const { width, wall, side, wide, grow } = layout;
-  const under = grow > 1 && !wide;
+  // Beside the two signs on an upright iPad there is not much wall for the name: whose it is goes under it.
+  const tight = wide && wall.signs.x - side < 400;
+  const under = (grow > 1 && !wide) || tight;
   const { signs } = wall;
   const gap = 8;
   const w = Math.floor((signs.w - gap) / 2);
@@ -30,13 +32,14 @@ export function Wall({ layout, collection, tabs, onTab, onBack, onFlip }: { layo
       <View style={[styles.head, { left: side - 8, right, top: wall.top, height: wall.title }]}>
         <ChromeButton kind="back" color={C.wallInk} onPress={onBack} />
         <View style={[styles.name, under && styles.stacked]}>
-          <Letter as="title" accessibilityRole="header" size={(wide ? 30 : 27) * grow} leading={1.14} colour={C.wallInk} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.62} style={{ flexShrink: 1, paddingRight: 3 }}>
+          <Letter as="title" accessibilityRole="header" size={(tight ? 21 : wide ? 30 : width < 350 ? 19 : width < 380 ? 23 : 27) * grow} leading={1.14} colour={C.wallInk} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.62} style={{ flexShrink: 1, paddingRight: 3 }}>
             {collection.title}
           </Letter>
           {collection.sharedWith ? (
             <Letter as="pen" size={16 * grow} leading={under ? 1 : undefined} colour={C.wallSoft} numberOfLines={1} style={under ? { marginLeft: 3, marginTop: -5 } : { marginLeft: 7, marginTop: 7, flexShrink: 0 }}>{`& ${collection.sharedWith}’s`}</Letter>
           ) : null}
         </View>
+        <ChromeButton kind="add" color={C.wallInk} onPress={onAdd} />
         <ChromeButton kind="flip" color={C.wallInk} onPress={onFlip} />
       </View>
       <View {...tabs.listProps} style={{ position: 'absolute', left: signs.x, top: signs.y, width: signs.w, height: signs.h, flexDirection: 'row', justifyContent: 'space-between' }}>

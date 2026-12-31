@@ -74,15 +74,17 @@ function tall(width: number, height: number, insets: { top: number; bottom: numb
   // With bigger writing on it, as long as the deck will take beside its lamp.
   const tape = grown > 1 ? Math.max(usual, Math.min(Math.round(312 * grown), width - x * 2 - 58)) : usual;
   const parts = deckOf(width - x * 2, tape, many, grown);
-  const keyH = Math.round(50 * grown);
+  const keyH = Math.round(40 * grown);
+  // How to tick, on the foot board under the key.
+  const howTo = Math.round(30 * grown);
   const deck = { x, y: head.y + head.h + 13, w: width - x * 2, h: parts.h };
   const shelf = { x: 0, y: deck.y + deck.h + 5, w: width, h: Math.round(54 * grown) };
-  const foot = { x: 0, y: height - insets.bottom - 22 - keyH, w: width, h: insets.bottom + 22 + keyH };
+  const foot = { x: 0, y: height - insets.bottom - 12 - keyH - howTo, w: width, h: insets.bottom + 12 + keyH + howTo };
   const front = Math.min(width - 40, 380);
   return {
     width, height, shape: 'tall', side, head, telly: null, screen: null, deck, ...parts, shelf, columns: 1, row: Math.round(ROW * grown), tape, foot,
     pile: { x: 0, y: shelf.y + shelf.h, w: width, h: foot.y - shelf.y - shelf.h },
-    key: { x: 14, y: 9, w: width - 28, h: keyH },
+    key: { x: 14, y: 7, w: width - 28, h: keyH },
     cupboard: null, post: null, floor: null,
     front: { width: front, height: faceHeight(front) + Math.round(292 * grown) },
   };
@@ -113,8 +115,9 @@ function wide(width: number, height: number, insets: { top: number; bottom: numb
     const telly = { x, y: head.y + head.h + 44, w, h: tellyH };
     const deck = { x, y: telly.y + telly.h + 4, w, h: parts.h };
     const cupY = deck.y + deck.h + 5;
-    const keyH = Math.round(52 * grown);
-    const foot = { x: 0, y: height - insets.bottom - 24 - keyH, w: post.x, h: insets.bottom + 24 + keyH };
+    const keyH = Math.round(44 * grown);
+    const howTo = Math.round(30 * grown);
+    const foot = { x: 0, y: height - insets.bottom - 24 - keyH - howTo, w: post.x, h: insets.bottom + 24 + keyH + howTo };
     const boardH = Math.round(36 * grown);
     const cupboard = { x: 0, y: cupY, w: post.x, h: foot.y - cupY, many: Math.max(0, Math.floor((foot.y - cupY - boardH - 4) / row)) };
     const right = post.x + post.w;
@@ -135,8 +138,9 @@ function wide(width: number, height: number, insets: { top: number; bottom: numb
   const telly = { x, y: head.y + head.h + 44, w, h: Math.round(Math.min(w * 0.66, height * 0.34)) };
   const deck = { x, y: telly.y + telly.h + 4, w, h: parts.h };
   const shelf = { x: 0, y: deck.y + deck.h + 5, w: width, h: Math.round(58 * grown) };
-  const keyH = Math.round(54 * grown);
-  const foot = { x: 0, y: height - insets.bottom - 26 - keyH, w: width, h: insets.bottom + 26 + keyH };
+  const keyH = Math.round(46 * grown);
+  const howTo = Math.round(30 * grown);
+  const foot = { x: 0, y: height - insets.bottom - 26 - keyH - howTo, w: width, h: insets.bottom + 26 + keyH + howTo };
   return {
     width, height, shape: 'standing', side, head, telly, screen: screenOf(telly), deck, ...parts, shelf, columns: 2, row, tape,
     pile: { x: 0, y: shelf.y + shelf.h, w: width, h: foot.y - shelf.y - shelf.h },

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { flags } from '@/config/flags';
 import type { ProfileUpdate } from '@/services/backend/types';
+import { useLookupSetting } from '@/services/lookup';
 import { useSession } from '@/state/session';
 
 import { AccountPrompt } from '../../onboarding/AccountPrompt';
@@ -25,7 +26,12 @@ export function PrivacyScreen() {
   return (
     <SettingsPage
       title="Privacy and your data"
-      left={guest ? <GuestPrivacy /> : <PageChoices />}
+      left={
+        <>
+          {guest ? <GuestPrivacy /> : <PageChoices />}
+          {flags.realArtwork ? <LookingUp /> : null}
+        </>
+      }
       right={
         <>
           <Kept guest={guest} />
@@ -118,6 +124,20 @@ function GuestPrivacy() {
       </Card>
       <AccountPrompt reason="With an account you choose who sees what, list by list." />
     </>
+  );
+}
+
+function LookingUp() {
+  const on = useLookupSetting((state) => state.on);
+  return (
+    <Card title="Films, books and pictures" tilt={-0.4}>
+      <Toggle
+        label="Look things up online"
+        line="Only titles are sent (what you type while adding to a films, TV or books list, and the name of a thing there with no picture when you open it) to TVmaze, Open Library, Wikipedia and Wikidata, or TMDB; pictures load straight from those services, TheSportsDB and Wikimedia."
+        on={on}
+        onChange={(next) => useLookupSetting.getState().setOn(next)}
+      />
+    </Card>
   );
 }
 

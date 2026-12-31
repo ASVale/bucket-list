@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'parcel-pile',
   name: 'Parcel pile',
   engine: 'board',
+  howToTick: 'To tick one off, pull the paper across it, or press it and then the big button.',
   statusBar: 'light',
   backdrop: '#3F5B52',
   stage: { regular: 760 },

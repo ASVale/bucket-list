@@ -18,7 +18,7 @@ export type { Sheet };
 
 /** A sheet of this form's own: see `shared/sheets.ts`. The number goes up when the drawing changes: painted ones are kept on the device by name. */
 export const drawSheet = (key: string, w: number, h: number, draw: (canvas: SkCanvas) => void, options?: SheetOptions): Sheet =>
-  sheetOf(`shadow-board/2/${key}`, w, h, draw, options);
+  sheetOf(`shadow-board/3/${key}`, w, h, draw, options);
 
 export function paintOf(colour: string, alpha = 1, stroke?: number): SkPaint {
   const paint = Skia.Paint();

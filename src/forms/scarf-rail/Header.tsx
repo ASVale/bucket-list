@@ -17,7 +17,7 @@ import { shortGroup } from './wording';
 const TALLY = '#8A5A1C';
 
 /** The panelling along the top of the wall: the list's name, the two signs, and the divisions lettered along the foot. */
-export function Header({ title, m, tabs, groups, all, only, onOnly, onBack, onFlip }: {
+export function Header({ title, m, tabs, groups, all, only, onOnly, onBack, onAdd, onFlip }: {
   title: string;
   m: Metrics;
   tabs: FormTabs;
@@ -27,15 +27,16 @@ export function Header({ title, m, tabs, groups, all, only, onOnly, onBack, onFl
   only: string | null;
   onOnly(group: string | null): void;
   onBack(): void;
+  onAdd(): void;
   onFlip(): void;
 }) {
   const { h, title: top, tabs: at, chips } = m.header;
   const each = (at.w - 8) / 2;
   const usual = title.length > 22 ? 24 : title.length > 14 ? 29 : 40;
   // Large, a middling name is lettered to fit its line, or goes on two.
-  const room = (m.wide ? at.x - 8 : m.width - 50) - 70;
-  const size = m.grown > 1 ? Math.max(24, Math.min(usual, room / (title.length * 0.5 * m.grown))) : usual;
-  const lines = title.length > 22 || (m.grown > 1 && title.length * 0.5 * size * m.grown > room + 1) ? 2 : 1;
+  const room = (m.wide ? at.x - 8 : m.width - 90) - 70;
+  const size = Math.max(24, Math.min(usual, room / (title.length * 0.5 * m.grown)));
+  const lines = title.length > 22 || title.length * 0.5 * size * m.grown > room + 1 ? 2 : 1;
   const tall = groups.length > 1 ? h : chips + 10;
   return (
     <View style={[styles.header, { height: tall }]}>
@@ -43,8 +44,14 @@ export function Header({ title, m, tabs, groups, all, only, onOnly, onBack, onFl
       <View style={[styles.top, { top, width: m.wide ? at.x - 8 : m.width, height: at.y > top + 20 ? at.y - top : at.h + (at.y - top) * 2 }]}>
         <ChromeButton kind="back" color={C.cream} onPress={onBack} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.title, { fontSize: size, lineHeight: size * 1.22 }]}>{title}</Text>
-        {m.wide ? null : <ChromeButton kind="flip" color={C.cream} onPress={onFlip} />}
+        {m.wide ? null : (
+          <View style={styles.pair}>
+            <ChromeButton kind="add" color={C.cream} onPress={onAdd} />
+            <ChromeButton kind="flip" color={C.cream} onPress={onFlip} />
+          </View>
+        )}
       </View>
+      {m.wide ? <ChromeButton kind="add" color={C.cream} onPress={onAdd} style={{ position: 'absolute', right: 50, top: at.y + at.h / 2 - 20 }} /> : null}
       {m.wide ? <ChromeButton kind="flip" color={C.cream} onPress={onFlip} style={{ position: 'absolute', right: 10, top: at.y + at.h / 2 - 20 }} /> : null}
       <View {...tabs.listProps} style={[styles.tabs, { left: at.x, top: at.y, width: at.w, height: at.h }]}>
         {[tabs.todo, tabs.done].map((one) => {
@@ -103,6 +110,7 @@ export const headerHeight = (m: Metrics, grouped: boolean) => (grouped ? m.heade
 const styles = StyleSheet.create({
   header: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 2, boxShadow: '0px 5px 9px rgba(35,18,4,0.5)' },
   top: { position: 'absolute', left: 0, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
+  pair: { flexDirection: 'row' },
   title: { flex: 1, fontFamily: font.anton.regular, letterSpacing: 1, textTransform: 'uppercase', color: C.cream, textShadowColor: 'rgba(25,0,5,0.75)', textShadowOffset: { width: 1, height: 2 }, textShadowRadius: 0 },
   tabs: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   sign: { flex: 1, marginBottom: 4, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 9, paddingHorizontal: 12 },

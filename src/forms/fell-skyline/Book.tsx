@@ -15,6 +15,8 @@ import { Row, ROW_H } from './Row';
 import { GUIDES, type Wording } from './wording';
 
 const HEAD_H = 40;
+/** The line that says how to tick: two of them at the narrowest. */
+const HOW_H = 38;
 const FILTERS_H = 46;
 
 /** Heights are sorted into these, in metres. */
@@ -27,6 +29,7 @@ const BANDS = [
 type BandId = (typeof BANDS)[number]['id'];
 
 type Line =
+  | { kind: 'how'; key: string }
   | { kind: 'head'; key: string; label: string; count: number; hint: string; strong: boolean }
   | { kind: 'row'; key: string; item: ItemView; quiet: boolean };
 
@@ -50,14 +53,14 @@ interface Props {
   picked: string | null;
   outlineOf(id: string): ArrayLike<number> | null;
   onOpen(id: string): void;
-  onFlip(): void;
+  onAdd(): void;
 }
 
 const heightOf = (item: ItemView) => (typeof item.facts?.heightM === 'number' ? item.facts.heightM : null);
 
 /** The log book: its three tabs, and under them everything on the list, a line each. */
 export const Book = memo(function Book(props: Props) {
-  const { layout, w, tabs, flying, covered, onFly, onRead, sink, items, shortlist, rest, done, next, picked, outlineOf, onOpen, onFlip } = props;
+  const { layout, w, tabs, flying, covered, onFly, onRead, sink, items, shortlist, rest, done, next, picked, outlineOf, onOpen, onAdd } = props;
   const [guide, setGuide] = useState<string | null>(null);
   const [band, setBand] = useState<BandId | null>(null);
 
@@ -91,7 +94,8 @@ export const Book = memo(function Book(props: Props) {
     if (tabs.tab === 'done') return done.filter(keep).map((item) => ({ kind: 'row', key: item.id, item, quiet: false }));
     const listed = shortlist.filter(keep);
     const others = rest.filter(keep);
-    const out: Line[] = [];
+    // How to tick one off is the first thing written on the page.
+    const out: Line[] = listed.length + others.length > 0 ? [{ kind: 'how', key: 'how' }] : [];
     // Two sections only where there are two: a list with no "rest" has no divider.
     if (rest.length > 0 && (listed.length > 0 || others.length > 0)) {
       out.push({ kind: 'head', key: 'head-list', label: w.onList, count: listed.length, hint: shortlist.length === 0 ? w.restHint : '', strong: true });
@@ -111,7 +115,7 @@ export const Book = memo(function Book(props: Props) {
     let at = 0;
     lines.forEach((line, index) => {
       out[index] = at;
-      at += Math.round((line.kind === 'head' ? HEAD_H : ROW_H) * text);
+      at += Math.round((line.kind === 'head' ? HEAD_H : line.kind === 'how' ? HOW_H : ROW_H) * text);
     });
     out[lines.length] = at;
     return out;
@@ -123,7 +127,11 @@ export const Book = memo(function Book(props: Props) {
   const nextId = next?.id ?? null;
   const renderItem = useCallback(
     ({ item: line }: ListRenderItemInfo<Line>) =>
-      line.kind === 'head' ? (
+      line.kind === 'how' ? (
+        <View style={[styles.how, { height: Math.round(HOW_H * text) }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.howWords}>{w.howToTick}</Text>
+        </View>
+      ) : line.kind === 'head' ? (
         <View style={[styles.head, { height: Math.round(HEAD_H * text) }]} accessibilityRole="header">
           <Text maxFontSizeMultiplier={PAINTED} style={[styles.headLabel, line.strong && styles.headStrong]}>{line.label}</Text>
           <Text maxFontSizeMultiplier={PAINTED} style={styles.headCount}>{line.count}</Text>
@@ -161,7 +169,7 @@ export const Book = memo(function Book(props: Props) {
   const filtered = !!chosenGuide || !!chosenBand;
   const nothing =
     items.length === 0
-      ? { head: w.empty.head, body: w.empty.body, action: w.empty.turn, onPress: onFlip }
+      ? { head: w.empty.head, body: w.empty.body, action: w.empty.add, onPress: onAdd }
       : filtered
         ? { head: w.noMatch.head, body: w.noMatch.body, action: w.noMatch.clear, onPress: () => { setGuide(null); setBand(null); } }
         : tabs.tab === 'done'
@@ -333,6 +341,8 @@ const styles = StyleSheet.create({
   listBox: { flex: 1 },
   // The red rule down a ledger's margin.
   margin: { position: 'absolute', left: 33, top: 0, bottom: 0, width: 1, backgroundColor: paper.red, opacity: 0.28 },
+  how: { justifyContent: 'center', paddingLeft: 44, paddingRight: 10 },
+  howWords: { fontFamily: font.caveat.semibold, fontSize: 16, lineHeight: 17, color: paper.soft },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingLeft: 44, paddingRight: 14, paddingBottom: 7 },
   headLabel: { fontFamily: font.sofia.bold, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: paper.faint },
   headStrong: { color: paper.red },

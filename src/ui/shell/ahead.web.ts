@@ -10,6 +10,7 @@ const home = () => import('@/app/(tabs)/index');
 const listLayout = () => import('@/app/list/[id]/_layout');
 const list = () => import('@/app/list/[id]/index');
 const rate = () => import('@/app/list/[id]/rate/[itemId]');
+const add = () => import('@/app/list/[id]/add');
 const item = () => import('@/app/list/[id]/item/[itemId]');
 
 const settle = (loads: (() => Promise<unknown>)[]) =>
@@ -28,12 +29,12 @@ export function fetchFirstScreens(address: string): Promise<unknown> {
 
 /**
  * The sheets a list opens over itself: "how was it?" half a second after a tick,
- * and an item's own page. Fetched when asked for, the first tick of a visit
+ * an item's own page, and the one for adding. Fetched when asked for, the first tick of a visit
  * waited some 350 ms for the rating sheet beyond the pause that is meant. Call
  * it when a list has come to rest.
  */
 export function fetchListSheets(): void {
-  void settle([rate, item]);
+  void settle([rate, item, add]);
 }
 
 /** What is most likely to be opened next. Call it when the first screen is up. */

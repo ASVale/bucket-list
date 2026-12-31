@@ -9,9 +9,11 @@ export type DrawerRow =
   | { kind: 'head'; key: string; title: string; note: string; quiet: boolean }
   | { kind: 'note'; key: string; text: string }
   | { kind: 'link'; key: string }
+  /** How a thing is ticked off, always first. */
+  | { kind: 'how'; key: string; text: string }
   | { kind: 'items'; key: string; items: ItemView[]; quiet: boolean };
 
-const ROW = { head: 40, note: 64, link: 58, items: 54 } as const;
+const ROW = { head: 30, note: 60, link: 58, how: 42, items: 48 } as const;
 
 /** How tall a row stands with its words `text` times the usual size. */
 export const rowHeight = (kind: DrawerRow['kind'], text = 1) => Math.round(ROW[kind] * text);
@@ -59,6 +61,8 @@ interface TodoInput {
   words: { shortlist: string; rest: string; noShortlist: string; todo: string };
   /** Whether the list keeps a shortlist apart from the rest at all. */
   keepsShortlist: boolean;
+  /** How a thing is ticked off, said above them all while there is anything to tick. */
+  how?: string;
 }
 
 /**
@@ -67,8 +71,9 @@ interface TodoInput {
  * second part and no divider.
  */
 export function todoRows(input: TodoInput): { rows: DrawerRow[]; sections: Section[] } {
-  const { shortlist, rest, items, columns, words, keepsShortlist } = input;
+  const { shortlist, rest, items, columns, words, keepsShortlist, how } = input;
   const rows: DrawerRow[] = [];
+  if (how && shortlist.length + rest.length > 0) rows.push({ kind: 'how', key: 'how', text: how });
   const split = rest.length > 0;
 
   // A list that keeps no shortlist has only its groups; one that does says so even when it is empty.

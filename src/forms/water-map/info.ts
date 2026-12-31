@@ -13,6 +13,7 @@ export const info: FormInfo = {
   id: 'water-map',
   name: 'Chart of the waters',
   engine: 'map',
+  howToTick: 'To tick one off, hold it on the map until it fills, or press it and hold the ring on its card.',
   statusBar: 'dark',
   backdrop: '#D8D5D2',
   stage: { regular: 760, edgeToEdge: true },

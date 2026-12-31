@@ -66,6 +66,14 @@ export function Drawer(props: DrawerProps) {
               </Text>
             </View>
           );
+        case 'how':
+          return (
+            <View style={[styles.how, { height: rowHeight('how', text) }]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.howText}>
+                {row.text}
+              </Text>
+            </View>
+          );
         case 'link':
           return timeline ? <YearsLink words={words} onPress={timeline.onPress} /> : null;
         case 'items':
@@ -303,22 +311,24 @@ const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag,
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 17, paddingBottom: 8 },
+  tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 14, paddingTop: 9, paddingBottom: 5 },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   tabDown: { borderWidth: 1, borderColor: POSTER.rule },
   tabText: { fontFamily: font.jost.bold, fontSize: 12.5, lineHeight: 17, letterSpacing: 1.9, paddingLeft: 1.9 },
   tabCount: { fontFamily: font.dmMono.medium, fontSize: 12, lineHeight: 17 },
   index: { flexGrow: 0 },
-  indexRow: { paddingHorizontal: 14, gap: 6, paddingBottom: 6 },
+  indexRow: { paddingHorizontal: 14, gap: 6, paddingBottom: 2 },
   chip: { minWidth: 62, paddingHorizontal: 8, justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth, borderColor: POSTER.rule },
   chipName: { fontFamily: font.jost.bold, fontSize: 10.5, lineHeight: 13, letterSpacing: 1.3, color: POSTER.goldPale },
   chipCount: { fontFamily: font.dmMono.medium, fontSize: 10.5, lineHeight: 14, color: POSTER.soft },
   chipBar: { height: 2.5, marginTop: 3, backgroundColor: 'rgba(232,207,134,0.2)' },
   chipDone: { height: 2.5, backgroundColor: '#F0643C' },
-  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 16, paddingBottom: 7 },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
   headText: { fontFamily: font.jost.bold, fontSize: 11, lineHeight: 14, letterSpacing: 2.2, color: POSTER.gold },
   headRule: { flex: 1, height: StyleSheet.hairlineWidth, marginBottom: 4, backgroundColor: POSTER.rule },
   headNote: { fontFamily: font.dmMono.medium, fontSize: 11, lineHeight: 14, color: POSTER.soft },
+  how: { paddingHorizontal: 16, justifyContent: 'center' },
+  howText: { fontFamily: font.caveat.semibold, fontSize: 17.5, lineHeight: 19, color: POSTER.marker },
   note: { paddingHorizontal: 16, justifyContent: 'center' },
   noteText: { fontFamily: font.caveat.semibold, fontSize: 18, lineHeight: 21, color: POSTER.marker },
   line: { flexDirection: 'row', paddingHorizontal: 8, gap: 6 },

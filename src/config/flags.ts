@@ -56,6 +56,15 @@ export const flags = {
    * due date and is not touched by this.
    */
   dueDates: false,
+  /**
+   * Real artwork and looking things up. ON by the owner's decision (31 Dec 2026),
+   * while the app is not published or sold: posters, covers, club badges and pub
+   * fronts are shown straight from the service that has them, and on a films, TV
+   * or books list what is typed is looked up. No image is kept in the app. With
+   * this off there are no lookups and no artwork anywhere: see
+   * `src/services/lookup/`. Turn it off before any commercial release.
+   */
+  realArtwork: true,
 } as const satisfies Record<string, boolean>;
 
 export type FlagName = keyof typeof flags;

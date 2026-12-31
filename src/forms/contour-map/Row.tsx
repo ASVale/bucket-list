@@ -17,7 +17,7 @@ import { sheet } from './sheet';
 import { Swatch } from './Swatch';
 import type { Wording } from './wording';
 
-export const ROW = 60;
+export const ROW = 56;
 
 /** How much taller a row is when it is opened. Known beforehand, so that the list can be scrolled straight to it. */
 export function openedBy(item: ItemView, picked: boolean, onMap: boolean, scale = 1): number {
@@ -92,7 +92,7 @@ export const Row = memo(function Row(props: RowProps) {
           <Swatch nest={nestFor(item.id)} painted={painted} size={46} />
           <View style={styles.words}>
             <View style={styles.titled}>
-              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={scale > 1} minimumFontScale={0.75} style={[styles.title, name.length > 22 && { fontSize: 17 }]}>{name}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} adjustsFontSizeToFit={scale > 1} minimumFontScale={0.75} style={[styles.title, name.length > 22 && { fontSize: 17 }]}>{name}</Text>
               <View style={styles.dots} />
             </View>
             {under ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={scale > 1 ? 2 : 1} style={styles.under}>{under}{done && times > 1 ? `  ·  ${words.times(times)}` : ''}</Text> : null}

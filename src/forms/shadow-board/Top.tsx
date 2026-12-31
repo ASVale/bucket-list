@@ -34,16 +34,17 @@ export interface TopProps {
   /** A tool is in the hand, so the tabs wait. */
   busy: boolean;
   onBack(): void;
+  onAdd(): void;
   onFlip(): void;
   onFind(id: string): void;
 }
 
 /** What stays put above the board: the enamel sign, the rule with the two tabs on it, and the rail of dates. */
-export const Top = memo(function Top({ title, stats, dated, metrics: m, tabs, busy, onBack, onFlip, onFind }: TopProps) {
+export const Top = memo(function Top({ title, stats, dated, metrics: m, tabs, busy, onBack, onAdd, onFlip, onFind }: TopProps) {
   const { sign, rail } = m;
-  const words = sign.w - 84;
+  const words = sign.w - 126;
   const line = use(BoardWordsContext).standing(stats);
-  const small = Math.min((m.compact ? 14 : 15.5) * m.text, (words + 8) / (line.length * 0.49));
+  const small = Math.min(14 * m.text, (words + 8) / (line.length * 0.49));
   // Set larger, a long title goes on two lines as tall as the sign has room for.
   const two = Math.max(Math.min(12, sign.h * 0.185), m.text > 1 ? (sign.h - 20 - small * 1.12) / 2.42 : 0);
   return (
@@ -63,11 +64,12 @@ export const Top = memo(function Top({ title, stats, dated, metrics: m, tabs, bu
         <View style={styles.sign}>
           <ChromeButton kind="back" onPress={onBack} color={C.cream} style={styles.button} />
           <View accessible accessibilityRole="header" accessibilityLabel={`${title}. ${line}`} style={styles.words}>
-            <Stencil text={title} color={C.cream} width={words} size={Math.min(19 * m.text, sign.h * 0.33)} minSize={8.5} twoLineSize={two} maxLines={2} align="center" />
+            <Stencil text={title} color={C.cream} width={words} size={Math.min(17 * m.text, sign.h * 0.29)} minSize={8.5} twoLineSize={two} maxLines={2} align="center" />
             <Words numberOfLines={1} style={[styles.line, { fontSize: small, lineHeight: small * 1.12 }]}>
               {line}
             </Words>
           </View>
+          <ChromeButton kind="add" onPress={onAdd} color={C.cream} style={styles.add} />
           <ChromeButton kind="flip" onPress={onFlip} color={C.cream} style={styles.button} />
         </View>
       </View>
@@ -141,6 +143,7 @@ function DateRail({ dated, metrics: m, onFind }: { dated: Dated[]; metrics: Metr
 const styles = StyleSheet.create({
   sign: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 2 },
   button: { marginBottom: 6 },
+  add: { marginBottom: 6, marginRight: -2 },
   words: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
   line: { fontFamily: font.barlow.semibold, letterSpacing: 0.6, textTransform: 'uppercase', color: C.amberInk },
   when: { fontFamily: font.barlow.bold, textTransform: 'uppercase', letterSpacing: 0.3 },

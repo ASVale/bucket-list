@@ -336,12 +336,15 @@ export default function FellSkyline(props: ListFormProps) {
       <View pointerEvents="box-none" style={[styles.header, { ...layout.header, left: layout.column.left, width: layout.column.width }]}>
         <ChromeButton kind="back" onPress={actions.back} color={paper.ink} background={glass} />
         <View pointerEvents="none" style={styles.titles}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.title}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={[styles.title, width < 350 && styles.titleSmall]}>
             {collection.title}
           </Text>
           <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.tally}>{w.tally(stats.done, stats.total)}</Text>
         </View>
-        <ChromeButton kind="flip" onPress={actions.flip} color={paper.ink} background={glass} />
+        <View style={{ flexDirection: 'row' }}>
+          <ChromeButton kind="add" onPress={actions.add} color={paper.ink} background={glass} />
+          <ChromeButton kind="flip" onPress={actions.flip} color={paper.ink} background={glass} />
+        </View>
       </View>
 
       {flying && hint && !pickedItem ? (
@@ -371,7 +374,7 @@ export default function FellSkyline(props: ListFormProps) {
         picked={picked}
         outlineOf={outlineOf}
         onOpen={openFromList}
-        onFlip={actions.flip}
+        onAdd={actions.add}
       />
 
       {covered ? (
@@ -446,6 +449,7 @@ const styles = StyleSheet.create({
   room: { flex: 1, backgroundColor: sky.low, overflow: 'hidden' },
   header: { position: 'absolute', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
   titles: { flex: 1, minWidth: 0, alignItems: 'center' },
+  titleSmall: { fontSize: 16.5 },
   title: { fontFamily: font.dmSerif.regular, fontSize: 23, lineHeight: 27, color: paper.ink, letterSpacing: 0.2 },
   tally: { fontFamily: font.sofia.bold, fontSize: 12.5, letterSpacing: 1.6, textTransform: 'uppercase', color: paper.ink, opacity: 0.72, marginTop: -1 },
   hint: {

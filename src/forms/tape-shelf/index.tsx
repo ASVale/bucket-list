@@ -1,6 +1,6 @@
 import IconDice5 from '@tabler/icons-react-native/IconDice5';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import { hasShortlist, type ItemId, type ItemView } from '@/core';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
+import { font } from '@/theme/fonts';
 
 import type { ListFormProps } from '../contract';
 import { useGrown } from '../engines/useGrown';
@@ -17,12 +18,13 @@ import { PullOut, usePullOut, type PullFrom } from '../shared/PullOut';
 import { SheetImage } from '../shared/SheetImage';
 import { paintAhead } from '../shared/sheets';
 import { useFormTab, type FormTab } from '../shared/tabs';
+import { oneOf } from '../words';
 import { whenStill } from '../shared/turns';
 import { CabinetContext, type Cabinet } from './cabinet';
 import { Deck } from './Deck';
 import { glassSheet, hubSheet, packsSheet, shellSheet } from './draw/cassette';
 import { useFaces } from './draw/faces';
-import { backSheet, boardSheet, lightSheet } from './draw/furniture';
+import { backSheet, boardSheet, KEY_DEEP, lightSheet } from './draw/furniture';
 import { faceHeight } from './draw/size';
 import { plasticVeil } from './draw/veil';
 import { Dymo, dymoGrown } from './Dymo';
@@ -31,6 +33,7 @@ import { Key } from './Key';
 import { lookOf, minutesOf } from './look';
 import { measure, type Metrics } from './metrics';
 import type { Move } from './Moving';
+import { info } from './info';
 import { ShelfNote } from './Notes';
 import { C } from './palette';
 import { Pile, type PileHandle } from './Pile';
@@ -227,6 +230,7 @@ export default function TapeShelf(props: ListFormProps) {
     const quiet = item.status === 'todo' && rest.some(({ id }) => id === item.id);
     return (
       <Front
+        collection={collection}
         item={item}
         width={w}
         height={h}
@@ -256,7 +260,7 @@ export default function TapeShelf(props: ListFormProps) {
     <CabinetContext.Provider value={cabinet}>
       <View style={styles.cabinet} onStartShouldSetResponderCapture={onTouch} onMoveShouldSetResponderCapture={onTouch}>
         <Furniture m={m} />
-        <Header m={m} title={title} onBack={actions.back} onFlip={actions.flip} />
+        <Header m={m} title={title} onBack={actions.back} onAdd={actions.add} onFlip={actions.flip} />
         {m.telly && m.screen ? <Telly box={m.telly} screen={m.screen} next={next} todo={stats.todo} done={stats.done} looking={looking} /> : null}
 
         {/* Over the pile, which slides away under them; but read before it. */}
@@ -299,15 +303,17 @@ export default function TapeShelf(props: ListFormProps) {
                 w={m.key.w}
                 h={m.key.h}
                 metal="steel"
-                size={19}
+                size={17}
                 icon={IconDice5}
-                words={words.dip}
-                sub={words.dipFrom(todo.length, items.length)}
-                label="Lucky dip: pick one for me"
+                words={todo.length > 0 || items.length === 0 ? words.pick.full : words.pick.again}
+                label={todo.length > 0 || items.length === 0 ? words.pick.spoken : words.pick.again}
                 disabled={looking || items.length === 0}
                 onPress={dip}
               />
             </View>
+            {onTodo ? (
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={[styles.howTo, { top: m.key.y + Math.max(44, m.key.h + KEY_DEEP), left: m.key.x, width: m.key.w }]}>{info.howToTick}</Text>
+            ) : null}
           </View>
           <View pointerEvents="none" style={StyleSheet.absoluteFill}><SheetImage sheet={lightSheet(m.width, m.height)} /></View>
 
@@ -339,21 +345,24 @@ function Furniture({ m }: { m: Metrics }) {
   );
 }
 
-function Header({ m, title, onBack, onFlip }: { m: Metrics; title: string; onBack(): void; onFlip(): void }) {
+function Header({ m, title, onBack, onAdd, onFlip }: { m: Metrics; title: string; onBack(): void; onAdd(): void; onFlip(): void }) {
   const { head } = m;
   // Lying down, over the telly: the upright is where the middle is.
   const right = m.post ? head.x + head.w - m.post.x : 0;
-  const room = head.w - right - 100;
+  const room = head.w - right - 140;
   const long = title.length > 20;
   const lines = long ? 2 : 1;
-  const size = dymoGrown(title, long ? 11 : 14, room, lines, useGrown());
+  const size = dymoGrown(title, long || room < 170 ? 10.5 : 14, room, lines, useGrown());
   return (
     <View style={[styles.head, { left: head.x, top: head.y, width: head.w, height: head.h }]}>
       <ChromeButton kind="back" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onBack} />
-      <View accessible accessibilityRole="header" accessibilityLabel={title} style={[styles.title, { paddingRight: right > 0 ? right - 46 : 0 }]}>
+      <View accessible accessibilityRole="header" accessibilityLabel={title} style={[styles.title, { paddingRight: right > 0 ? Math.max(0, right - 86) : 0 }]}>
         <Dymo text={title} colour={C.dymoRed} size={size} room={room} lines={lines} tilt={-1.1} />
       </View>
-      <ChromeButton kind="flip" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onFlip} />
+      <View style={{ flexDirection: 'row' }}>
+        <ChromeButton kind="add" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onAdd} />
+        <ChromeButton kind="flip" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onFlip} />
+      </View>
     </View>
   );
 }
@@ -426,7 +435,7 @@ function Nothing({ m, props, onTodo, showDone }: { m: Metrics; props: ListFormPr
   const { collection, stats, next, actions } = props;
   const words = tapeWords(collection);
   if (stats.total === 0) {
-    return <ShelfNote box={m.pile} head="No tapes yet" body={`Turn it over and write down the first ${words.noun}. It gets a label of its own.`} action={{ words: 'Turn it over', onPress: actions.flip }} />;
+    return <ShelfNote box={m.pile} head="No tapes yet" body={`Write down the first ${words.noun}. It gets a label of its own.`} action={{ words: `Add ${oneOf(words.noun)}`, onPress: actions.add }} />;
   }
   if (!onTodo) return <ShelfNote box={m.pile} head="All still bare" body="Snap the tab off a tape and it goes in a sleeve, on this shelf." />;
   if (next) return <ShelfNote box={m.pile} head="That’s the last one" body="It’s in the machine. There’s nothing under it." />;
@@ -449,4 +458,5 @@ const styles = StyleSheet.create({
   tab: { height: '100%', alignItems: 'center', justifyContent: 'center' },
   stuck: { alignItems: 'center', gap: 4, paddingTop: 5 },
   cupboard: { position: 'absolute', left: 18, top: 7 },
+  howTo: { position: 'absolute', fontFamily: font.archivo.medium, fontSize: 12.5, lineHeight: 14, color: '#FFF3D6', textAlign: 'center' },
 });

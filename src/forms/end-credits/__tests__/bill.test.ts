@@ -11,6 +11,7 @@ import { evenText, fitLine, fitName, linesIn, NAMES, widthOf, type NameFace } fr
 import { programme, roman, runningTime, spelled, wordingFor } from '../wording';
 
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('@/forms/shared/haptics', () => ({ haptic: new Proxy({}, { get: () => () => {} }) }));
 jest.mock('react-native-reanimated', () => require('../../testing').standingStill());
 

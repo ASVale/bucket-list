@@ -43,13 +43,15 @@ interface Props {
   onRaise?(raised: boolean): void;
   /** Room to leave under the last row. */
   bottomPad: number;
+  /** How a place is ticked off, over the first of them. */
+  how: string;
   /** A line under the tabs: what the filters have left. */
   summary: string;
   /** Let go of every filter. Offered beside the summary. */
   onClear?(): void;
 }
 
-function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, footnote, raised, onRaise, bottomPad, summary, onClear }: Props) {
+function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, footnote, raised, onRaise, bottomPad, summary, how, onClear }: Props) {
   const drag = usePanGesture({
     enabled: !!onRaise,
     // Said here as well as on the detector: on the web the detector's own is lost when the gesture is set again.
@@ -137,6 +139,7 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
         windowSize={7}
         keyboardShouldPersistTaps="handled"
         accessibilityLabel={tabs.tab === 'todo' ? tabs.todo.label : tabs.done.label}
+        ListHeaderComponent={how ? <Text maxFontSizeMultiplier={PAINTED} style={styles.how}>{how}</Text> : undefined}
         contentContainerStyle={{ paddingBottom: bottomPad + 14 }}
         ListEmptyComponent={<Text maxFontSizeMultiplier={PAINTED} style={styles.empty}>{empty}</Text>}
         ListFooterComponent={footnote && rows.length > 0 ? <Text maxFontSizeMultiplier={PAINTED} style={styles.footnote}>{footnote}</Text> : undefined}
@@ -224,12 +227,12 @@ const Line = memo(function Line({ row, mark, selected, onPress, words }: LinePro
 
 const styles = StyleSheet.create({
   card: { flex: 1, backgroundColor: ink.card },
-  grab: { height: 26, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  grab: { height: 20, alignItems: 'center', justifyContent: 'center', gap: 2 },
   grabBar: { width: 46, height: 2.5, backgroundColor: ink.tomato },
   grabThin: { height: 1 },
   topGap: { height: 10 },
   tabs: { flexDirection: 'row', paddingHorizontal: 14, gap: 10 },
-  tab: { flex: 1, minHeight: 48, justifyContent: 'flex-end' },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'flex-end' },
   tabWords: { flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingBottom: 5 },
   fleuron: { marginRight: -1, alignSelf: 'center' },
   tabLabel: { fontFamily: font.dmSerif.regular, fontSize: 21, lineHeight: 26, color: ink.sepia, flexShrink: 1 },
@@ -242,7 +245,7 @@ const styles = StyleSheet.create({
   clear: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
   clearText: { fontFamily: font.sofia.bold, fontSize: 12.5, letterSpacing: 1.8, color: ink.tomato },
 
-  line: { flexDirection: 'row', alignItems: 'center', minHeight: 62, paddingLeft: 12, paddingRight: 10, paddingVertical: 7, gap: 9 },
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingLeft: 12, paddingRight: 10, paddingVertical: 5, gap: 9 },
   lineSelected: { backgroundColor: ink.cardShade },
   bullet: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   tick: { position: 'absolute', right: -6, top: -4 },
@@ -262,6 +265,7 @@ const styles = StyleSheet.create({
   rest: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12 },
   restRule: { flex: 1, height: 1, backgroundColor: ink.cardEdge },
   restText: { fontFamily: font.sofia.bold, fontSize: 12, letterSpacing: 2.2, color: ink.sepiaFaint },
+  how: { fontFamily: font.cormorant.semiboldItalic, fontVariant: ['lining-nums'], fontSize: 16, lineHeight: 18, color: ink.tomatoDeep, paddingHorizontal: 14, paddingTop: 5, paddingBottom: 1 },
   empty: { fontFamily: font.cormorant.semiboldItalic, fontVariant: ['lining-nums'], fontSize: 18, lineHeight: 24, color: ink.sepiaSoft, paddingHorizontal: 22, paddingTop: 22, textAlign: 'center' },
   footnote: { fontFamily: font.sofia.medium, fontSize: 13, lineHeight: 18, color: ink.sepiaSoft, paddingHorizontal: 16, paddingTop: 12 },
 });

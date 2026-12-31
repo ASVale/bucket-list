@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { runEraseHooks } from '@/services/backend';
 import { resetOtherStores } from '@/services/backend/local/otherStores';
 import type { Result } from '@/services/backend/types';
+import { forgetLookups } from '@/services/lookup';
 import { useLetterboxd } from '@/state/letterboxd';
 import { isListKey, measureSaved } from '@/state/saving';
 import { useSession } from '@/state/session';
@@ -68,6 +69,7 @@ export async function signOut(lists: 'keep' | 'remove'): Promise<Result<null>> {
   // typed for "Choose together", a Letterboxd username, and a list nobody finished making.
   sweepExports();
   await AsyncStorage.removeItem(CHOOSERS_KEY);
+  await forgetLookups();
   useLetterboxd.getState().reset();
   useDraft.getState().clear();
   clearKitchen();

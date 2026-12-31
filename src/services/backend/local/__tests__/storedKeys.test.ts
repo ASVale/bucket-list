@@ -32,6 +32,9 @@ const EXPORTED_AS_STORED = [
   'bucket-list/letterboxd',
   // Says that a browser keeps long lists in its database. Nothing else is in it.
   'bucket-list/lists-far',
+  // Recent lookups and the switch: reset and forgotten in `otherStores.ts`.
+  'bucket-list/lookup-cache',
+  'bucket-list/lookup-setting',
   'bucket-list/memories',
   'bucket-list/rewards',
   'bucket-list/session',

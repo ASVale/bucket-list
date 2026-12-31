@@ -2,6 +2,7 @@ import { createContext } from 'react';
 
 import type { Collection } from '@/core';
 
+import { catalogue } from '../catalogue';
 import { wordsFor } from '../words';
 
 /** What is printed, stamped and said: a lending library's for books, plain for anything else. */
@@ -43,6 +44,7 @@ export interface SlipWords {
 
 export function slipWords(collection: Collection): SlipWords {
   const { home, noun, nouns, done, Done, todo } = wordsFor(collection, 'date-due-slip');
+  const { howToTick } = catalogue['date-due-slip'];
   const unread = todo === 'to read' ? 'Unread' : todo.charAt(0).toUpperCase() + todo.slice(1);
   if (home) {
     return {
@@ -59,13 +61,13 @@ export function slipWords(collection: Collection): SlipWords {
       shelf: 'From the shelves',
       returns: 'Lately returned',
       noReturns: 'Cards come back here once a book is stamped.',
-      empty: ['An empty pocket', 'Write the first title on the back.'],
+      empty: ['An empty pocket', 'Add the first title.'],
       looking: ['One moment', 'The librarian is looking.'],
       suggests: ['The librarian suggests', 'Take this one out next?'],
       again: ['From the returns', 'One to take out again?'],
-      how: ['To stamp a book', 'Press and hold, or drag it to a row.'],
+      how: ['How to stamp one', howToTick],
       left: ['Nothing on reserve', 'Have an old favourite pulled.'],
-      ask: ['Can’t choose?', 'Have the librarian pull a card.'],
+      ask: ['How to stamp one', howToTick],
       choose: 'Librarian’s choice',
       accept: 'Borrow it',
       by: 'back by',
@@ -88,13 +90,13 @@ export function slipWords(collection: Collection): SlipWords {
     shelf: noun.charAt(0).toUpperCase() + noun.slice(1),
     returns: `Last ${done}`,
     noReturns: 'Cards come here once they are stamped.',
-    empty: ['An empty pocket', `Write the first ${noun} on the back.`],
+    empty: ['An empty pocket', `Add the first ${noun}.`],
     looking: ['One moment', 'Going through the cards.'],
     suggests: ['This one came up', 'Make it the next one?'],
     again: [`Already ${done}`, 'Once more?'],
-    how: ['To stamp one', 'Press and hold, or drag it to a row.'],
+    how: ['How to stamp one', howToTick],
     left: ['Nothing left to do', 'Have an old favourite pulled.'],
-    ask: ['Can’t choose?', 'Have a card pulled for you.'],
+    ask: ['How to stamp one', howToTick],
     choose: 'Pull a card',
     accept: 'Do it next',
     by: 'by',

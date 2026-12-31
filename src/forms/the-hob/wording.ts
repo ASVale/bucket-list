@@ -1,6 +1,8 @@
 import { countOf, type RecipeFilter, type Collection } from '@/core';
 
-import { capital, oneOf, wordsFor } from '../words';
+import { pickWords } from '../shared/pickWords';
+import { capital, wordsFor } from '../words';
+import { info } from './info';
 
 /** "45 min", "1 hr", "1 hr 30". */
 export function timeIn(minutes: number): string {
@@ -68,10 +70,9 @@ export function wordsOn(collection: Collection) {
     seeAgain: 'See how it went',
     together: 'Take a vote',
     recipe: 'Recipe',
-    strike: 'Strike a light',
-    strikeWhy: home ? 'let it choose the tea' : 'let it choose for you',
-    strikeOld: 'for an old favourite',
-    strikeLabel: (many: number, old: boolean) => `Strike a light: pick ${old ? 'an old favourite' : oneOf(noun)} for me, out of ${many}`,
+    pick: pickWords(collection),
+    strikeLabel: (old: boolean) => (old ? pickWords(collection).again : pickWords(collection).spoken),
+    howToTick: info.howToTick,
     end: (count: number) => (count === 1 ? `Just the one ${todo}` : `That’s all ${count} ${todo}`),
     endFits: (count: number, of: number) => `${count} of ${of} fit`,
     endDone: (count: number) => (count === 1 ? `One ${done}, and the rack is started` : `${count} ${done}, all washed up`),

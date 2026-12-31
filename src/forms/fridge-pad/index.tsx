@@ -66,7 +66,7 @@ export default function FridgePad(props: ListFormProps) {
     haptic.tap();
     setNudge((count) => count + 1);
     if (!checklist) {
-      actions.flip();
+      actions.add();
       return;
     }
     if (tabs.tab === 'done') {
@@ -85,7 +85,10 @@ export default function FridgePad(props: ListFormProps) {
       <Enamel width={width} height={height} />
       <View style={[styles.chrome, { left: chrome.x, top: chrome.y, width: chrome.w }]}>
         <ChromeButton kind="back" color={colour.ink} onPress={actions.back} />
-        <ChromeButton kind="flip" color={colour.ink} onPress={actions.flip} />
+        <View style={styles.pairOfKeys}>
+          <ChromeButton kind="add" color={colour.ink} onPress={actions.add} />
+          <ChromeButton kind="flip" color={colour.ink} onPress={actions.flip} />
+        </View>
       </View>
       <Pencil layout={layout} label={`Write another ${collection.wording.noun} on the list`} onPress={write} nudge={nudge} />
       {beside && layout.door ? (
@@ -127,5 +130,6 @@ export default function FridgePad(props: ListFormProps) {
 const styles = StyleSheet.create({
   door: { flex: 1, backgroundColor: colour.door, overflow: 'hidden' },
   chrome: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
+  pairOfKeys: { flexDirection: 'row' },
   pad: { position: 'absolute', transform: [{ rotate: '-0.7deg' }] },
 });

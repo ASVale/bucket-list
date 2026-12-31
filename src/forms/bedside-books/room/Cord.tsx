@@ -12,12 +12,13 @@ import { setType } from '../typeset';
 export const TAG = { w: 112, h: 62 };
 
 /**
- * The lamp's cord, with a luggage tag tied to the end of it. It goes up with
+ * The lamp's cord, with a luggage tag tied to the end of it: the button that picks one. It goes up with
  * the page, behind the shade, as if somebody were taking it in.
  */
-export const Cord = memo(function Cord({ m, lines, label, disabled, onPull }: {
+export const Cord = memo(function Cord({ m, text, label, disabled, onPull }: {
   m: Metrics;
-  lines: readonly [string, string];
+  /** The whole of what the tag says. */
+  text: string;
   label: string;
   disabled?: boolean;
   onPull(): void;
@@ -28,7 +29,7 @@ export const Cord = memo(function Cord({ m, lines, label, disabled, onPull }: {
   const swing = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: down.value }, { rotate: `${2.5 + swing.value}deg` }] }));
   const x = m.lamp.x + 92 * m.lamp.scale;
-  const set = setType(lines.join(' '), 'caveat', { width: W - 26, height: 42 * m.grown, lines: 2, max: 21 * m.grown, min: 14, lead: 0.92 });
+  const set = setType(text, 'caveat', { width: W - 26, height: 42 * m.grown, lines: 2, max: 21 * m.grown, min: 14, lead: 0.92 });
   const pull = () => {
     haptic.thud();
     if (!reduced) {

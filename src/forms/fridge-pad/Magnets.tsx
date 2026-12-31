@@ -40,7 +40,8 @@ function One({ tab, w, h, grow, tilt }: { tab: FormTab; w: number; h: number; gr
 
   const { x: across, y: down } = magnetScale(w, h);
   const plate = PLATE[id];
-  const box = { left: plate.x * across, top: plate.y * down, width: plate.w * across, height: plate.h * down };
+  // Large, the words run past the moulded plate, to the edges of the magnet.
+  const box = { left: grow > 1 ? 2 : plate.x * across, top: plate.y * down, width: grow > 1 ? w - 4 : plate.w * across, height: plate.h * down };
   const count = String(tab.count);
   // Large, both fill the plate that is moulded into the magnet, and can go no further.
   const gap = grow > 1 ? 4 : 6;

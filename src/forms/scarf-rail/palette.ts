@@ -20,6 +20,7 @@ export const C = {
   ink: '#211C17',
   inkSoft: '#5F564A',
   biro: '#1F3C78',
+  pinDark: '#1C2433',
 } as const;
 
 type RGB = [number, number, number];

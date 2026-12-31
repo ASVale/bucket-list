@@ -27,6 +27,7 @@ const NEEDS: Record<FlagName, string> = {
   demoHistory: 'Nothing, but only for review and filming. With it on, a new person starts at level 10 having done nothing.',
   letterboxdFeed: 'A yes from the owner, a line in the privacy policy and the App Store labels, and a check with Letterboxd: see docs/letterboxd.md.',
   dueDates: 'A yes from the owner, who turned them off so that the app never nags, and the reminder line back in the privacy policy.',
+  realArtwork: 'Already on while the app is not published or sold. Before it is, turn it off: the badges, posters and covers are not ours to sell.',
 };
 
 export function DeveloperScreen() {

@@ -14,15 +14,16 @@ import { C } from '../palette';
 import { setType } from '../typeset';
 
 /** The name of the list, and the two tabs: ribbons hung over a brass rail. */
-export function Heading({ m, title, tabs, onTab, onBack, onFlip }: {
+export function Heading({ m, title, tabs, onTab, onBack, onAdd, onFlip }: {
   m: Metrics;
   title: string;
   tabs: FormTabs;
   onTab(id: FormTab['id']): void;
   onBack(): void;
+  onAdd(): void;
   onFlip(): void;
 }) {
-  const room = m.width - 124;
+  const room = m.width - 164;
   const high = 44 * m.grown;
   const name = useMemo(() => setType(title, 'bodoni', { width: room, height: high, lines: 2, max: (m.wide ? 36 : 28) * m.grown, min: 15, lead: 1.08 }), [title, room, high, m.wide, m.grown]);
   const press = m.top + 2 + (high - 44) / 2;
@@ -31,6 +32,7 @@ export function Heading({ m, title, tabs, onTab, onBack, onFlip }: {
   return (
     <View pointerEvents="box-none" style={styles.over}>
       <View style={{ position: 'absolute', left: 8, top: press }}><ChromeButton kind="back" onPress={onBack} color={C.cream} /></View>
+      <View style={{ position: 'absolute', right: 48, top: press }}><ChromeButton kind="add" onPress={onAdd} color={C.cream} /></View>
       <View style={{ position: 'absolute', right: 8, top: press }}><ChromeButton kind="flip" onPress={onFlip} color={C.cream} /></View>
       <View accessibilityRole="header" accessible accessibilityLabel={title} style={{ position: 'absolute', left: 54, top: m.top + 2, width: room + 8, height: high }}>
         <Lettering set={name} face="bodoni" colour={C.cream} x={4} y={(high - name.height) / 2} width={room} />

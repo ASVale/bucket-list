@@ -161,7 +161,7 @@ function CookedInTwo({ item, word, fresh, layout, height, onOpen }: {
   );
 }
 
-function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onFlip }: {
+function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onAdd, onFlip }: {
   row: MenuRow;
   layout: BoardLayout;
   word: string;
@@ -169,6 +169,7 @@ function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onFlip }: {
   twoLines?: boolean;
   onOpen: (id: string) => void;
   onFlip: () => void;
+  onAdd: () => void;
 }) {
   const { scale, pad, inner, grown } = layout;
   const height = rowHeight(row, layout, twoLines);
@@ -197,7 +198,7 @@ function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onFlip }: {
         disabled={!turn}
         accessibilityRole={turn ? 'button' : 'text'}
         accessibilityLabel={row.kind === 'more' ? `${row.count} more ${word}. Turn over to see them all` : row.text}
-        onPress={onFlip}
+        onPress={row.kind === 'more' ? onFlip : onAdd}
         style={({ pressed }) => ({ height, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
         <Chalk size={21 * scale} numberOfLines={grown > 1 ? 2 : 1} weight="semibold" tone={turn ? colour.yellow : colour.faint} style={grown > 1 ? { lineHeight: Math.round(21 * scale) } : null}>
           {row.kind === 'more' ? `+${row.count} more, over the page` : row.text}

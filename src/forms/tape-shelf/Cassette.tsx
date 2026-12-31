@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import type { ItemView } from '@/core';
+import type { Collection, ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
 import { stamp } from '../shared/dates';
+import { RealArt } from '../shared/RealArt';
 import { SheetImage } from '../shared/SheetImage';
 import { paintFirst } from '../shared/sheets';
 import { tapeOf, useCabinet, useTape, type Cabinet } from './cabinet';
@@ -85,14 +86,16 @@ function Typed({ item, box, size }: { item: ItemView; box: { left: number; top: 
 }
 
 /** The front of the sleeve, with the finished tape sticking out of the end. The person's own picture is printed on the card. */
-export function SleeveFace({ item, width }: { item: ItemView; width: number }) {
+export function SleeveFace({ item, width, poster }: { item: ItemView; width: number; /** The list, where there is a real poster to print on the sleeve. */ poster?: Collection }) {
   const { faces, words } = useCabinet();
   const { look, written, writes } = useTape(item);
   const art = useArtwork(item);
   const s = width / FACE.w;
   const height = faceHeight(width);
-  const label = { ...written, under: underOf(item, words), pictured: art !== null };
+  const label = { ...written, under: underOf(item, words), pictured: art !== null || Boolean(poster) };
   const print = { left: (PEEK + 24) * s, top: 14 * s, width: 172 * s, height: 98 * s };
+  // A poster is taller than it is wide: its own shape, in the middle of the sleeve.
+  const sheet = { left: (PEEK + (FACE.w - PEEK - 70) / 2) * s, top: 9 * s, width: 70 * s, height: 105 * s };
   return (
     <View style={{ width, height }}>
       <CassetteFace item={item} width={width} tab={false} />
@@ -101,7 +104,12 @@ export function SleeveFace({ item, width }: { item: ItemView; width: number }) {
       {writes ? null : (
         <Typed item={item} box={{ left: (PEEK + 50) * s, top: 126 * s, width: 230 * s, height: 50 * s }} size={25 * s} />
       )}
-      {art !== null ? (
+      {poster ? (
+        <View style={[styles.print, sheet]}>
+          <RealArt collection={poster} item={item} width={sheet.width} height={sheet.height} fit="contain" fallback={<Text allowFontScaling={false} numberOfLines={2} style={[styles.billing, { fontSize: 15 * s }]}>{item.title}</Text>} />
+          <View style={[StyleSheet.absoluteFill, styles.printed]} />
+        </View>
+      ) : art !== null ? (
         <View style={[styles.print, print]}>
           {art === 'waiting' ? null : <Art art={art} width={print.width} height={print.height} contain={art.bundled} />}
           {/* Printed on card, so it takes the card's warmth and never quite goes black. */}
@@ -120,6 +128,7 @@ export function SleeveFace({ item, width }: { item: ItemView; width: number }) {
 const styles = StyleSheet.create({
   typed: { position: 'absolute', justifyContent: 'center' },
   print: { position: 'absolute', overflow: 'hidden', backgroundColor: '#2B251C' },
+  billing: { fontFamily: font.archivo.bold, color: '#F4E7C9', textAlign: 'center', paddingHorizontal: 8 },
   printed: { backgroundColor: 'rgba(236,196,130,0.14)', borderWidth: 1, borderColor: 'rgba(255,246,224,0.7)' },
   stamp: { position: 'absolute', backgroundColor: 'rgba(250,242,222,0.9)', borderWidth: 1.4, borderColor: '#A3262A', transform: [{ rotate: '-4deg' }] },
   stamped: { fontFamily: font.archivo.bold, color: '#A3262A', letterSpacing: 1.1, fontVariant: ['tabular-nums'] },

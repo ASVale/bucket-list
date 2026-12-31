@@ -1,13 +1,14 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import type { ItemView } from '@/core';
+import type { Collection, ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 
 import { useGrown } from '../engines/useGrown';
 import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
+import { RealArt, useHasArt } from '../shared/RealArt';
 import { bindingOf, pagesOf, yearOf } from './binding';
 import { Cover } from './covers/Cover';
 import { Lettering } from './covers/Lettering';
@@ -51,7 +52,8 @@ function bandOf(item: ItemView, width: number, words: BedWords, dipped: boolean,
  * of paper round the foot of it, the kind booksellers put on and nobody knows
  * whether to keep.
  */
-export function Front({ item, width, height, words, isNext, dipped, actions }: {
+export function Front({ collection, item, width, height, words, isNext, dipped, actions }: {
+  collection: Collection;
   item: ItemView;
   width: number;
   height: number;
@@ -71,7 +73,7 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
 
   return (
     <View style={{ width, height }}>
-      <Cover item={item} width={width} height={height} foot={foot} />
+      <Jacket collection={collection} item={item} width={width} height={height} foot={foot} cloth={b.cloth} />
       {marks ? <Seal text={marks} x={width - 82 - (grown - 1) * 36} y={height - foot - 76 - (grown - 1) * 36} colour={cloth} /> : null}
       <View style={{ position: 'absolute', left: 0, bottom: 14, width, height: band.height }}>
         <Svg width={width} height={band.height + 8} style={[styles.all, { top: -4 }]}>
@@ -95,7 +97,7 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
           <View style={[styles.row, { height: Math.round(ROW * grown) }]}>
             {dipped ? (
               <>
-                <Quiet label={words.dipOnceMore} onPress={() => actions.dip?.()} colour={print} />
+                <Quiet label={words.pickAgain} onPress={() => actions.dip?.()} colour={print} />
                 {actions.together ? <Quiet label={words.together} onPress={actions.together} colour={print} /> : null}
               </>
             ) : done ? (
@@ -109,6 +111,28 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
           </View>
         </View>
       </View>
+    </View>
+  );
+}
+
+/**
+ * The real cover where there is one, whole, above the paper band, on the book's
+ * own cloth; until it arrives, the drawn one. The person's picture comes first.
+ */
+function Jacket({ collection, item, width, height, foot, cloth }: {
+  collection: Collection;
+  item: ItemView;
+  width: number;
+  height: number;
+  foot: number;
+  cloth: string;
+}) {
+  const real = useHasArt(collection, item) && !item.picture;
+  if (!real) return <Cover item={item} width={width} height={height} foot={foot} />;
+  const room = height - foot;
+  return (
+    <View style={{ width, height, backgroundColor: cloth, borderTopRightRadius: 3, borderBottomRightRadius: 3 }}>
+      <RealArt collection={collection} item={item} width={width} height={room} fit="contain" fallback={<Cover item={item} width={width} height={room} />} />
     </View>
   );
 }

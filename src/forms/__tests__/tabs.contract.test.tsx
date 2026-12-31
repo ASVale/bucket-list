@@ -11,11 +11,13 @@ import { catalogue } from '../catalogue';
 import type { ListFormProps } from '../contract';
 import { buildFixture } from '../fixtures';
 import { useFormTab } from '../shared/tabs';
-import { propsOf, said, type Node } from '../testing';
+import { FORMS, propsOf, said, type Node } from '../testing';
 import { capital } from '../words';
 
 jest.setTimeout(60_000);
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/forms/shared/typeface', () => ({ useSharedTypeface: () => require('@shopify/react-native-skia').Skia }));
@@ -28,29 +30,6 @@ jest.mock('@shopify/react-native-skia', () => require('../testing').drawsNothing
  * Points 8 and 9 of the contract (`contract.ts`), for every form that says it has
  * the two tabs (`tabs: true` in its catalogue entry).
  */
-const FORMS: Record<Exclude<FormId, 'plain'>, () => { default: ComponentType<ListFormProps> }> = {
-  'tape-shelf': () => require('../tape-shelf'),
-  'end-credits': () => require('../end-credits'),
-  'the-hob': () => require('../the-hob'),
-  'world-map': () => require('../world-map'),
-  'scarf-rail': () => require('../scarf-rail'),
-  'beer-mats': () => require('../beer-mats'),
-  'fell-skyline': () => require('../fell-skyline'),
-  'water-map': () => require('../water-map'),
-  'bedside-books': () => require('../bedside-books'),
-  'fridge-pad': () => require('../fridge-pad'),
-  'shadow-board': () => require('../shadow-board'),
-  'table-map': () => require('../table-map'),
-  'contour-map': () => require('../contour-map'),
-  'parcel-pile': () => require('../parcel-pile'),
-  'cinema-tickets': () => require('../cinema-tickets'),
-  'chalkboard-menu': () => require('../chalkboard-menu'),
-  'departure-board': () => require('../departure-board'),
-  'sticker-album': () => require('../sticker-album'),
-  'water-vials': () => require('../water-vials'),
-  'date-due-slip': () => require('../date-due-slip'),
-};
-
 function propsFor(formId: FormId | null, fixture: 'sample' | 'long'): ListFormProps {
   const base =
     sampleCollections.find(({ id }) => formId && id === catalogue[formId].drawnFor) ??

@@ -67,6 +67,8 @@ function Contents({ row, groups, only, onOnly }: { row: WallRow; groups: Standin
         </>
       );
     }
+    case 'how':
+      return <Text maxFontSizeMultiplier={PAINTED} style={styles.how}>{row.text}</Text>;
     case 'say': {
       const { across, cell } = m.scarf;
       return (
@@ -102,6 +104,7 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1.5, marginTop: 3, backgroundColor: C.claretInk, opacity: 0.55 },
   count: { fontFamily: font.barlow.bold, fontSize: 15, lineHeight: 20, letterSpacing: 0.6, marginTop: 2, color: C.manilaInk },
   note: { fontFamily: font.barlow.semibold, fontSize: 14.5, lineHeight: 17, letterSpacing: 0.2, color: C.manilaInk },
+  how: { paddingHorizontal: 14, paddingTop: 4, fontFamily: font.barlow.semibold, fontSize: 15, lineHeight: 18, letterSpacing: 0.1, color: C.manilaInk },
   say: { marginTop: 86, marginHorizontal: 40, fontFamily: font.caveat.bold, fontSize: 27, lineHeight: 31, textAlign: 'center', color: C.biro },
   table: { alignItems: 'center', paddingTop: 18 },
 });

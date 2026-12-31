@@ -11,27 +11,27 @@ import { enamelSheet, panelSheet } from './draw/room';
 import { C } from './palette';
 
 /** The dado along the bottom, and the sign that chooses for you. */
-export function Dock({ onReady, onPick, onFlip, empty }: { onReady(): void; onPick(): void; onFlip(): void; empty: boolean }) {
+export function Dock({ onReady, onPick, onAdd, empty, again }: { onReady(): void; onPick(): void; onAdd(): void; empty: boolean; /** Nothing left to do: it picks from what is done. */ again: boolean }) {
   const { m, words } = useClubhouse();
   const { h, plate } = m.dock;
   const w = Math.min(m.width - 28, Math.round(420 * m.grown));
   // The lettering scales by itself, and the sign has grown with it.
-  const label = empty ? 'Turn the page over' : words.pick;
+  const { full, spoken } = words.pick;
+  const label = empty ? `Add ${words.home ? 'the first ground' : 'the first one'}` : again ? words.pick.again : full;
   const usual = plate / m.grown;
   const tight = m.grown > 1 && m.width < 350;
   const aloft = plate * (tight ? 0.48 : 0.6);
   // Large, no larger than goes between the scarf and the screw.
-  const big = m.grown > 1 ? Math.min(usual * 0.42, (w - 40 - aloft * 1.3 - 13) / (label.length * 0.53 * m.grown)) : usual * 0.42;
-  const note = empty ? `Add ${words.home ? 'the first ground' : 'the first one'}` : words.pickNote;
+  const big = Math.min(usual * 0.44, (w - 40 - aloft * 1.3 - 13) / (label.length * 0.49 * m.grown));
   return (
     <View style={[styles.dock, { height: h }]}>
       <SheetImage sheet={panelSheet(m.width, h, 'head')} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${label} ${note}`}
+        accessibilityLabel={empty || again ? label : spoken}
         onPressIn={empty ? undefined : onReady}
         onPress={(event) => {
-          if (empty) return onFlip();
+          if (empty) return onAdd();
           opens(event);
           onPick();
         }}
@@ -39,10 +39,7 @@ export function Dock({ onReady, onPick, onFlip, empty }: { onReady(): void; onPi
         <SheetImage sheet={enamelSheet(w, plate - 4, 'pick', { fill: C.green, line: C.cream, screws: true, chips: 4 })} />
         <View style={[styles.words, tight && { gap: 8 }]}>
           <Aloft size={aloft} />
-          <View>
-            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.big, { fontSize: big, lineHeight: usual * 0.5 }]}>{label}</Text>
-            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.note}>{note}</Text>
-          </View>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.big, { fontSize: big, lineHeight: big * 1.4 }]}>{label}</Text>
         </View>
       </Pressable>
     </View>
@@ -65,8 +62,7 @@ function Aloft({ size }: { size: number }) {
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, alignItems: 'center', boxShadow: '0px -4px 9px rgba(35,18,4,0.42)' },
-  sign: { marginTop: 14 },
+  sign: { marginTop: 11 },
   words: { flex: 1, marginBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 13 },
-  big: { fontFamily: font.anton.regular, letterSpacing: 1.3, textTransform: 'uppercase', color: C.cream },
-  note: { fontFamily: font.barlow.semibold, fontSize: 13.5, lineHeight: 16, letterSpacing: 0.9, color: '#DDE5D4' },
+  big: { fontFamily: font.anton.regular, letterSpacing: 0.9, textTransform: 'uppercase', color: C.cream },
 });

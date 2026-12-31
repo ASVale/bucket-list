@@ -5,6 +5,7 @@
  * belongs in `resetOtherStores`.
  */
 import { forget as forgetMapKey } from '@/forms/table-map/keyStore';
+import { forgetLookups, useLookupSetting } from '@/services/lookup';
 import { cancelAll } from '@/services/notifications';
 import { eraseAllPictures } from '@/services/pictures';
 import { useEntitlements } from '@/state/entitlements';
@@ -51,6 +52,9 @@ export async function resetOtherStores(): Promise<void> {
   useSettings.getState().reset();
   useEntitlements.getState().reset();
   useLetterboxd.getState().reset();
+  // Titles that were typed are kept with their answers, in memory too.
+  useLookupSetting.getState().setOn(true);
+  await forgetLookups();
   resetDesk();
   // A half-made list or an open spreadsheet is only in memory, but it is still the person's.
   useDraft.getState().clear();

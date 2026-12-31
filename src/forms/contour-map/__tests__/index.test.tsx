@@ -59,13 +59,13 @@ describe('colour in the contours', () => {
   it('lands the compass on the one that was picked', async () => {
     jest.useFakeTimers();
     const { props, screen } = await open('sample');
-    await fireEvent.press(screen.getByLabelText('Spin the compass'));
+    await fireEvent.press(screen.getByLabelText('Pick a park for me'));
     await act(async () => {
       jest.advanceTimersByTime(3000);
     });
     const { title } = props.actions.pick('todo')!;
     expect(screen.getByText(`The compass says ${title}.`)).toBeTruthy();
-    expect(screen.getByLabelText('Spin again')).toBeTruthy();
+    expect(screen.getByLabelText('Pick another')).toBeTruthy();
     jest.useRealTimers();
   });
 });

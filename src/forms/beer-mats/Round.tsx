@@ -101,7 +101,7 @@ export function Round({ board, metrics: m, wording, home, onAccept, onOpen, onAg
     else onClose();
   };
   return (
-    <View {...modal} aria-label={revealed ? slot.item.title : wording.bell} style={styles.fill}>
+    <View {...modal} aria-label={revealed ? slot.item.title : (slot.got ? wording.pick.again : wording.pick.full)} style={styles.fill}>
       {/* Takes touches while the light is running, so nothing else can. */}
       <Pressable
         accessibilityRole="button"

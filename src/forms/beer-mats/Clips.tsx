@@ -20,14 +20,14 @@ export function Clips({ tabs, metrics: m, still }: { tabs: FormTabs; metrics: Me
   const { y, w, h, gap } = m.clips;
   return (
     <View {...tabs.listProps} pointerEvents="box-none" style={[styles.pair, { top: y, height: h, gap }]}>
-      {[tabs.todo, tabs.done].map((tab) => (
-        <Clip key={tab.id} tab={tab} w={w} h={h} grown={m.grown} still={still} />
+      {[tabs.todo, tabs.done].map((tab, at) => (
+        <Clip key={tab.id} tab={tab} w={w} h={h} handle={at === 0 || (m.width + gap + w) / 2 + 14 < m.plate.x + m.plate.w} grown={m.grown} still={still} />
       ))}
     </View>
   );
 }
 
-function Clip({ tab, w, h, grown, still }: { tab: FormTab; w: number; h: number; grown: number; still: boolean }) {
+function Clip({ tab, w, h, handle, grown, still }: { tab: FormTab; w: number; h: number; /** Its handle goes up behind the sign; one with no sign to go behind is left out. */ handle: boolean; grown: number; still: boolean }) {
   const reduced = useReducedMotion();
   const { selected } = tab;
   const pull = useSharedValue(selected ? 1 : 0);
@@ -52,7 +52,9 @@ function Clip({ tab, w, h, grown, still }: { tab: FormTab; w: number; h: number;
           tab.props.onPress();
         }}
         style={StyleSheet.absoluteFill}>
-        <Printed sheet={clipSheet(w, h, selected)} y={-STEM} />
+        <View style={[styles.clip, !handle && styles.cut, { bottom: -STEM }]}>
+          <Printed sheet={clipSheet(w, h, selected)} x={12} y={handle ? -STEM : -STEM + 2} />
+        </View>
         <View pointerEvents="none" style={[styles.face, { paddingBottom: h * 0.04 }]}>
           <Words numberOfLines={1} style={[styles.name, { width: widthOf(line, name.size, 0.045) + 6, fontSize: name.size, lineHeight: name.size * 1.1, letterSpacing: name.size * 0.045, color: selected ? '#7E0F20' : '#EBD9A8' }]}>
             {line}
@@ -66,6 +68,8 @@ function Clip({ tab, w, h, grown, still }: { tab: FormTab; w: number; h: number;
 
 const styles = StyleSheet.create({
   pair: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
+  clip: { position: 'absolute', left: -12, right: -12, top: 0 },
+  cut: { top: -2, overflow: 'hidden' },
   face: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   name: { fontFamily: font.barlow.bold, textTransform: 'uppercase', textAlign: 'center' },
   count: { fontFamily: font.caveat.bold },

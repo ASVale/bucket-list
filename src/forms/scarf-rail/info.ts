@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'scarf-rail',
   name: 'Scarf rail',
   engine: 'rack',
+  howToTick: 'To tick one off, hold its tag until the scarf goes up, or press the tag and then the green button.',
   statusBar: 'light',
   backdrop: '#5E1020',
   stage: { regular: 760 },
@@ -38,5 +39,5 @@ export const fonts: readonly FontName[] = [
 export const style: StyleInfo = {
   becomes: 'A clubhouse rail, with a knitted scarf for every one you’ve done.',
   ticking: 'Hold its tag and the scarf unrolls down the wall',
-  picking: 'Scarves up! The whole stand holds one aloft',
+  picking: 'The whole stand holds one aloft',
 };

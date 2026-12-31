@@ -2,7 +2,8 @@ import { createContext } from 'react';
 
 import type { Collection, Stats } from '@/core';
 
-import { oneOf, wordsFor } from '../words';
+import { pickWords, type PickWords } from '../shared/pickWords';
+import { wordsFor } from '../words';
 
 /** What is painted, stencilled and said: a workshop's for jobs, the list's own words for anything else. */
 export interface BoardWords {
@@ -21,11 +22,8 @@ export interface BoardWords {
   up: string;
   hangs(tool: string): string;
   next: string;
-  hint: string;
-  lands: string;
-  landsDone: string;
-  swing: string;
-  swingDone: string;
+  /** On the front of the box, which works the lamp. */
+  pick: PickWords;
   finished: string;
   last: string;
   done: string;
@@ -40,7 +38,7 @@ export interface BoardWords {
 }
 
 export function boardWords(collection: Collection): BoardWords {
-  const { home, noun, nouns, done, todo } = wordsFor(collection, 'shadow-board');
+  const { home, noun, done, todo } = wordsFor(collection, 'shadow-board');
   if (home) {
     return {
       home,
@@ -58,11 +56,7 @@ export function boardWords(collection: Collection): BoardWords {
       up: 'back on the board',
       hangs: (tool) => `Hangs the ${tool} up: marks the job done`,
       next: 'Do next',
-      hint: 'done it? hang it on its outline',
-      lands: 'It lands on your next job',
-      landsDone: 'It lands on one you did',
-      swing: 'Swing the lamp: pick a job for me',
-      swingDone: 'Swing the lamp over the jobs you have done',
+      pick: pickWords(collection),
       finished: 'Every tool back on its hook',
       last: 'the last went up on',
       done: 'done',
@@ -89,11 +83,7 @@ export function boardWords(collection: Collection): BoardWords {
     up: done,
     hangs: () => `Hangs it up: marks it ${done}`,
     next: 'Next up',
-    hint: 'hang each on its outline',
-    lands: `It lands on ${oneOf(noun)}`,
-    landsDone: `It lands on one already ${done}`,
-    swing: `Swing the lamp: pick ${oneOf(noun)} for me`,
-    swingDone: `Swing the lamp over the ${nouns} already ${done}`,
+    pick: pickWords(collection),
     finished: `Every one ${done}`,
     last: 'the last went up on',
     done,

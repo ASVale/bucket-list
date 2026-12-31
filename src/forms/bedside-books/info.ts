@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'bedside-books',
   name: 'Bedside books',
   engine: 'rack',
+  howToTick: 'To tick one off, slide it off the top of the pile, or press it and then the big button.',
   statusBar: 'light',
   tabs: true,
   backdrop: '#131F25',

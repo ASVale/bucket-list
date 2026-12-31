@@ -1,9 +1,10 @@
-import { useEffect, useState, type ComponentType } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useDeferredValue, useEffect, useState, type ComponentType } from 'react';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import type { FormInfo } from '@/forms/catalogue';
 import type { ListFormProps } from '@/forms/contract';
+import { baked } from '@/forms/shared/baked';
 import { moment } from '@/forms/shared/moments';
 import { font, formFonts } from '@/theme/fonts';
 import { loadFonts, useFormFonts } from '@/theme/loading';
@@ -36,6 +37,7 @@ export function lazyForm(
   let Loaded: ComponentType<ListFormProps> | null = null;
   let pending: Promise<void> | null = null;
   const fetchForm = () => {
+    baked?.fetchFor(info.id);
     pending ??= load().then(
       (module) => {
         Loaded = module.default;
@@ -55,7 +57,10 @@ export function lazyForm(
     const [code, setCode] = useState<'waiting' | 'in' | 'failed'>(Loaded ? 'in' : 'waiting');
     // Fade in only when there was something to wait for.
     const [waited] = useState(!Loaded || !fontsIn);
-    const there = code === 'in' && fontsIn;
+    const ready = code === 'in' && fontsIn;
+    // Put together a little at a time where it had to be waited for, so that the page still answers. Not yet tried on a phone.
+    const eased = useDeferredValue(ready);
+    const there = Platform.OS === 'web' ? eased : ready;
     const [settled, setSettled] = useState(false);
     const { width } = useStageDimensions();
     useEffect(() => {
@@ -127,8 +132,11 @@ export function lazyForm(
   return {
     Component: Form,
     preload: () => {
-      void loadFonts(formFonts[info.id]);
       fetchForm().catch(() => {});
+      const letter = () => void loadFonts(formFonts[info.id]);
+      // In a turn of their own: a press is being answered in this one.
+      if (Platform.OS === 'web') setTimeout(letter);
+      else letter();
     },
   };
 }

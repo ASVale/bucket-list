@@ -1,7 +1,7 @@
 import type { ItemView } from '@/core';
 
 import type { BoardSection, BoardSlot } from '../../engines/board';
-import { layBar } from '../lay';
+import { layBar, rowsOf } from '../lay';
 import { measure } from '../metrics';
 import { flipped, lotsOf, type Fresh } from '../useLots';
 
@@ -107,4 +107,11 @@ it.each([[320, 640], [393, 852], [820, 1180]])('has bigger mats, and fewer acros
   expect(bigger.mat).toBeGreaterThanOrEqual(Math.floor(usual.mat * 1.3));
   expect(bigger.columns * bigger.mat).toBeLessThanOrEqual(width);
   expect(bigger.stage.h).toBeGreaterThan(bigger.mat);
+});
+
+test('never leaves one mat by itself under a full row', () => {
+  expect(rowsOf(4, 3)).toEqual([2, 2]);
+  expect(rowsOf(7, 3)).toEqual([3, 2, 2]);
+  expect(rowsOf(9, 4)).toEqual([4, 3, 2]);
+  expect([rowsOf(1, 3), rowsOf(5, 3), rowsOf(6, 3)]).toEqual([[1], [3, 2], [3, 3]]);
 });

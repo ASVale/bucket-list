@@ -12,7 +12,7 @@ import { C } from './palette';
 import { ownScarf, type Look } from './pattern';
 import { Plate } from './Plate';
 import { FlatScarf } from './Scarf';
-import { shortDay, shortGroup } from './wording';
+import { shortGroup } from './wording';
 
 /** A scarf held up on the wall by two brass pins, bellying in the middle. */
 export function PinnedScarf({ look, length, w, sag, out }: { look: Look; length: number; w: number; sag: number; out?: boolean }) {
@@ -37,23 +37,23 @@ export function PinnedScarf({ look, length, w, sag, out }: { look: Look; length:
 export function Held({ item, chosen, out }: { item: ItemView; chosen: boolean; out: boolean }) {
   const { m, words, lookOf, ready, take, hang } = useClubhouse();
   const { w, length, sag } = m.held;
-  const title = chosen ? words.heldUp(shortDay(item.dueOn)) : words.suggested;
+  const group = item.group && (m.width < 360 || (m.grown > 1 && !m.wide)) ? shortGroup(item.group) : item.group;
+  const title = [chosen ? words.heldUp : words.suggested, group].filter(Boolean).join(' · ');
   const large = m.grown > 1;
   return (
     <View style={styles.held}>
-      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large && !chosen ? 2 : 1} adjustsFontSizeToFit style={[styles.over, m.width < 360 && { fontSize: 14, letterSpacing: 0.9 }]}>{title}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[title, item.title, item.subtitle].filter(Boolean).join('. ')}
         onPressIn={() => ready(item)}
         onPress={(event) => take(item, event, 'held')}
-        style={{ width: length, height: w + sag, marginTop: 6 }}>
+        style={{ width: length, height: w + sag }}>
         <PinnedScarf look={lookOf(item)} length={length} w={w} sag={sag} out={out} />
       </Pressable>
       <View style={[styles.under, { width: length }]}>
         <View style={styles.where}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.over}>{title}</Text>
           <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large ? 2 : 1} style={styles.ground}>{item.subtitle ?? item.title}</Text>
-          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large && m.width < 350 ? 2 : 1} style={styles.group}>{[item.subtitle ? item.title : null, item.group && (m.width < 360 || (large && !m.wide)) ? shortGroup(item.group) : item.group].filter(Boolean).join(' · ')}</Text>
         </View>
         <Plate label={words.went} spoken={`${words.went}: ${item.title}`} tone="green" w={Math.round((m.wide ? 168 : 124) * (1 + (m.grown - 1) * 0.4))} h={46} size={18} onPress={() => hang(item)} />
       </View>
@@ -74,10 +74,9 @@ export function FullHouse({ total }: { total: number }) {
 }
 
 const styles = StyleSheet.create({
-  held: { alignItems: 'center', paddingTop: 14 },
-  over: { fontFamily: font.barlow.bold, fontSize: 16, lineHeight: 21, letterSpacing: 1.7, textTransform: 'uppercase', color: C.claretInk, paddingHorizontal: 12, textAlign: 'center' },
-  under: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 12, paddingHorizontal: 4 },
+  held: { alignItems: 'center', paddingTop: 10 },
+  over: { fontFamily: font.barlow.bold, fontSize: 14, lineHeight: 18, letterSpacing: 0.9, textTransform: 'uppercase', color: C.claretInk },
+  under: { flexDirection: 'row', alignItems: 'center', marginTop: 6, gap: 12, paddingHorizontal: 4 },
   where: { flex: 1 },
-  ground: { fontFamily: font.caveat.bold, fontSize: 27, lineHeight: 30, color: C.biro, paddingRight: 6 },
-  group: { fontFamily: font.barlow.semibold, fontSize: 14.5, lineHeight: 18, letterSpacing: 0.3, color: C.manilaInk },
+  ground: { fontFamily: font.caveat.bold, fontSize: 26, lineHeight: 27, color: C.biro, paddingRight: 6 },
 });

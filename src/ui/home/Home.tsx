@@ -81,7 +81,9 @@ function Lists() {
 
   const [text, setText] = useState('');
   const wanted = text.trim();
-  const found = useMemo(() => (wanted ? searchLists(wanted, all, useStore.getState().trackers) : null), [wanted, all]);
+  // Heard of only while searching, so that what is found keeps up with a note or a tick.
+  const trackers = useStore((state) => (wanted ? state.trackers : null));
+  const found = useMemo(() => (trackers ? searchLists(wanted, all, trackers) : null), [wanted, all, trackers]);
   const sortOf = useCallback(
     (id: string) => {
       const list = useStore.getState().lists[id];

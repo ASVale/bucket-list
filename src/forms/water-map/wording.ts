@@ -1,5 +1,6 @@
 import type { Collection } from '@/core';
 
+import { pickWords } from '../shared/pickWords';
 import { capital, oneOf, wordsFor } from '../words';
 
 /**
@@ -30,8 +31,10 @@ export interface ChartWords {
   /** "3 dips" */
   times(count: number): string;
   again: string;
-  /** The randomiser. */
+  /** The randomiser: plain on its button, in the swimmer's own way once it has landed. */
   pick: string;
+  /** The same, on the tab of what is done. */
+  pickDone: string;
   pickHint: string;
   picked: string;
   pickAgain: string;
@@ -47,6 +50,8 @@ export interface ChartWords {
   nothingFound(query: string): string;
   /** Adding one of your own. */
   add: string;
+  /** The button that starts it: told apart from the plus in the header, which asks for no place. */
+  dropPin: string;
   addHint: string;
   addName: string;
   addDrop: string;
@@ -61,7 +66,8 @@ const count = (times: number) => (times === 2 ? 'twice' : `${times} times`);
 
 export function chartWords(collection: Collection): ChartWords {
   const { home, noun, nouns, done, Done, todo } = wordsFor(collection, 'water-map');
-  const own = { home, noun, nouns, done, Done, todo, Todo: capital(todo) };
+  const chosen = pickWords(collection);
+  const own = { home, noun, nouns, done, Done, todo, Todo: capital(todo), pick: chosen.full, pickDone: chosen.again };
   if (home) {
     return {
       ...own,
@@ -75,14 +81,13 @@ export function chartWords(collection: Collection): ChartWords {
       been: (date) => (date ? `Swum ${date}` : 'Swum, some time or other'),
       times: (times) => (times === 2 ? 'two dips' : `${times} dips`),
       again: 'Swam it again?',
-      pick: 'Come up elsewhere',
       pickHint: 'Surface in a different water',
       picked: 'You surface in',
-      pickAgain: 'Somewhere else',
+      pickAgain: 'Pick another',
       nothingLeft: 'Nowhere left to come up. You have swum the lot.',
       finished: 'Every water swum.',
       finishedLine: 'Nothing left to do but dry off.',
-      empty: 'A dry world. Turn it over and write a water in, or drop one on the chart.',
+      empty: 'A dry world. Add a water with the plus at the top, or drop a pin on the chart.',
       noneDone: 'Not so much as a toe in yet.',
       offMap: 'Not on the chart: it was never given a place.',
       loading: 'Sounding the waters',
@@ -90,6 +95,7 @@ export function chartWords(collection: Collection): ChartWords {
       find: 'Find a water',
       nothingFound: (query) => `No water called “${query}” on this chart. You could add it.`,
       add: 'Add a water of your own',
+      dropPin: 'Drop a pin on the map for a water of your own',
       addHint: 'A tarn, a lido, a river pool: slide the chart until the ring is over it.',
       addName: 'What is it called?',
       addDrop: 'Drop it here',
@@ -110,14 +116,13 @@ export function chartWords(collection: Collection): ChartWords {
     been: (date) => (date ? `${Done} ${date}` : `${Done}, some time or other`),
     times: (times) => count(times),
     again: 'Again since?',
-    pick: 'Come up elsewhere',
     pickHint: `Surface at a different ${noun}`,
     picked: 'You surface at',
-    pickAgain: 'Somewhere else',
+    pickAgain: 'Pick another',
     nothingLeft: 'Nowhere left to come up. That is the lot.',
     finished: `Every ${noun} ${done}.`,
     finishedLine: 'Nothing left to do but dry off.',
-    empty: 'A dry chart. Turn it over and write something in, or drop a marker on it.',
+    empty: 'A dry chart. Add something with the plus at the top, or drop a pin on it.',
     noneDone: `Nothing ${done} yet. All still dry.`,
     offMap: 'Not on the chart: it was never given a place.',
     loading: 'Unrolling the chart',
@@ -125,6 +130,7 @@ export function chartWords(collection: Collection): ChartWords {
     find: `Find ${oneOf(noun)}`,
     nothingFound: (query) => `Nothing called “${query}” on this chart.`,
     add: `Add ${oneOf(noun)} of your own`,
+    dropPin: `Drop a pin on the map for ${oneOf(noun)} of your own`,
     addHint: 'Slide the chart until the ring is over the place.',
     addName: 'What is it called?',
     addDrop: 'Drop it here',

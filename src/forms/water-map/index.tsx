@@ -1,4 +1,6 @@
+import IconArrowsMaximize from '@tabler/icons-react-native/IconArrowsMaximize';
 import IconFocusCentered from '@tabler/icons-react-native/IconFocusCentered';
+import IconList from '@tabler/icons-react-native/IconList';
 import IconMapPinPlus from '@tabler/icons-react-native/IconMapPinPlus';
 import IconMinus from '@tabler/icons-react-native/IconMinus';
 import IconPlus from '@tabler/icons-react-native/IconPlus';
@@ -9,6 +11,7 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useRed
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hasShortlist, type ItemView } from '@/core';
+import { Aside, FULL_MAP, SHOW_LIST, useFullMap, useWayBack } from '@/maps/fullMap';
 import type { Size } from '@/maps/geo/projections';
 import { font } from '@/theme/fonts';
 import { LiveText } from '@/ui/a11y/Live';
@@ -24,9 +27,10 @@ import { Card } from './Card';
 import { waterColour } from './chart/colour';
 import { WaterChart, type Flood } from './chart/WaterChart';
 import { Drawer } from './Drawer';
+import { info } from './info';
 import { layoutOf, SURFACE } from './metrics';
 import { DRY, RING, WET } from './palette';
-import { Knob, Lifebuoy } from './parts';
+import { Knob, Lifebuoy, Slab } from './parts';
 import { Placing } from './Placing';
 import { doneRows, sectionsOf, todoRows, type DrawerRow, type Section } from './rows';
 import { Surfacing, SURFACE_MS } from './Surfacing';
@@ -60,10 +64,13 @@ export default function WaterMap(props: ListFormProps) {
   const stage = useStageDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const layout = useMemo(
-    () => layoutOf(stage, { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }),
-    [stage, insets.top, insets.right, insets.bottom, insets.left],
-  );
+  const { full, gone, show: showFull } = useFullMap();
+  // With the list there, and with the page given to the chart. The sheet itself is laid out once, for the first.
+  const [shared, alone] = useMemo(() => {
+    const edges = { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left };
+    return [layoutOf(stage, edges), layoutOf(stage, edges, true)];
+  }, [stage, insets.top, insets.right, insets.bottom, insets.left]);
+  const layout = full ? alone : shared;
   const { tide: heights, panel } = layout;
 
   // ── What is showing ───────────────────────────────────────────────────────
@@ -72,7 +79,15 @@ export default function WaterMap(props: ListFormProps) {
     const { width, height } = event.nativeEvent.layout;
     setSize((was) => (was && was.width === width && was.height === height ? was : { width, height }));
   }, []);
-  const [level, setLevel] = useState<Level>('half');
+  const [stands, setStands] = useState<Exclude<Level, 'out'>>('half');
+  const level: Level = full ? 'out' : stands;
+  const setLevel = useCallback(
+    (to: Level) => {
+      showFull(to === 'out');
+      if (to !== 'out') setStands(to);
+    },
+    [showFull],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
   const [cardHeight, setCardHeight] = useState(0);
@@ -89,15 +104,15 @@ export default function WaterMap(props: ListFormProps) {
   const nextId = next?.id ?? null;
 
   // How much of the foot of the room is under something.
-  const tideCover = heights ? (level === 'peek' ? heights.peek : heights.half) - SURFACE / 2 : layout.margin.bottom;
+  const tideCover = heights ? (level === 'out' || level === 'peek' ? heights[level] : heights.half) - SURFACE / 2 : layout.margin.bottom;
   const cardCover = heights && selected && cardHeight > 0 ? cardHeight + layout.card.bottom : 0;
-  const cover = placing ? layout.margin.bottom * (heights ? 0.2 : 1) : heights ? (selected ? Math.max(cardCover, heights.peek) : tideCover) : layout.margin.bottom;
+  const cover = placing ? layout.margin.bottom * (heights ? 0.2 : 1) : heights ? (selected ? Math.max(cardCover, full ? heights.out : heights.peek) : tideCover) : layout.margin.bottom;
 
   const say = useCallback(
     (item: ItemView) => `${item.title}, ${item.id === nextId ? 'next' : item.status === 'done' ? words.done : item.shortlisted ? 'on the shortlist' : words.todo}`,
     [nextId, words],
   );
-  const chart = useChart({ items, nextId, selectedId, floodingId: flood?.id ?? null, layout, size, cover, reduced, say });
+  const chart = useChart({ items, nextId, selectedId, floodingId: flood?.id ?? null, layout: shared, now: layout, size, cover, reduced, say });
   const { camera, show } = chart;
 
   // ── The list ──────────────────────────────────────────────────────────────
@@ -107,7 +122,7 @@ export default function WaterMap(props: ListFormProps) {
   const { sections, of } = useMemo(() => sectionsOf(items, words.home), [items, words.home]);
   const others = useMemo(() => (layout.kind === 'wide' ? [] : (views ?? []).filter((view) => view.id !== 'list')), [views, layout.kind]);
   const todoList = useMemo(
-    () => todoRows({ shortlist, rest, sections, of, columns: layout.columns, words, keepsShortlist, home: words.home, only, query }),
+    () => todoRows({ shortlist, rest, sections, of, columns: layout.columns, words, keepsShortlist, home: words.home, only, query, how: info.howToTick }),
     [shortlist, rest, sections, of, layout.columns, words, keepsShortlist, only, query],
   );
   const doneList = useMemo(() => doneRows({ done, columns: layout.columns, query, words }), [done, layout.columns, query, words]);
@@ -138,6 +153,8 @@ export default function WaterMap(props: ListFormProps) {
     },
     [chart, reduced],
   );
+
+  useWayBack(full && !placing, () => (selectedId ? choose(null) : showFull(false)));
 
   // ── Going in ──────────────────────────────────────────────────────────────
   // The ring is held, and the water comes up for as long as it is: let go early and it runs back out.
@@ -273,7 +290,7 @@ export default function WaterMap(props: ListFormProps) {
       setSelectedId(id);
       setPicked(true);
     }, flight + 90);
-  }, [actions, cardRoom, chart.places, later, level, listed.shown, only, query, reduced, show, tabs.tab, words.noneDone, words.nothingLeft]);
+  }, [actions, cardRoom, chart.places, later, level, listed.shown, setLevel, only, query, reduced, show, tabs.tab, words.noneDone, words.nothingLeft]);
 
   // ── A water of your own ───────────────────────────────────────────────────
   const target = chart.middle(heights ? 20 : layout.margin.bottom);
@@ -327,17 +344,18 @@ export default function WaterMap(props: ListFormProps) {
     return all > 0 ? words.share(percentOf(swum / all)) : '';
   }, [items, words]);
   const count = `${stats.done} of ${stats.total} ${words.done}`;
-  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - 104) / (6.4 * grown(stage.fontScale, PAINTED)));
+  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - 144) / (6.4 * grown(stage.fontScale, PAINTED)));
   const progress = empty ? '' : finished ? words.finished : share && `${count}  ·  ${share}`.length <= room ? `${count}  ·  ${share}` : count;
 
   const tideHeight = useSharedValue(heights ? heights.half : 0);
   const riding = useAnimatedStyle(() => ({ bottom: tideHeight.get() + 26 }));
 
+  const pickSays = tabs.tab === 'done' ? words.pickDone : words.pick;
   const ring =
     empty || (finished && tabs.tab === 'todo') ? null : (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${words.pick}. Picks one for you`}
+        accessibilityLabel={pickSays}
         accessibilityHint={words.pickHint}
         onPress={surface}
         style={({ pressed }) => [styles.ring, { opacity: pressed ? 0.75 : 1 }]}>
@@ -346,7 +364,7 @@ export default function WaterMap(props: ListFormProps) {
         </View>
         <View style={styles.ringWords}>
           <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.ringText}>
-            {words.pick}
+            {pickSays}
           </Text>
         </View>
       </Pressable>
@@ -372,6 +390,7 @@ export default function WaterMap(props: ListFormProps) {
       others={others}
       bottomInset={heights ? insets.bottom : 0}
       nothing={nothing}
+      tight={shared.kind === 'phone'}
     />
   );
 
@@ -403,7 +422,7 @@ export default function WaterMap(props: ListFormProps) {
 
   const title = (
     <View style={styles.titles}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={styles.title}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={[styles.title, !panel && layout.width < 360 && styles.titleSmall]}>
         {collection.title.toUpperCase()}
       </Text>
       {progress ? (
@@ -467,6 +486,7 @@ export default function WaterMap(props: ListFormProps) {
           <View pointerEvents="box-none" style={[styles.headRow, { paddingRight: 6 + layout.tabs }]}>
             <ChromeButton kind="back" onPress={actions.back} color={DRY.ink} />
             {title}
+            <ChromeButton kind="add" onPress={actions.add} color={DRY.ink} />
             <ChromeButton kind="flip" onPress={actions.flip} color={DRY.ink} />
           </View>
         </View>
@@ -480,7 +500,7 @@ export default function WaterMap(props: ListFormProps) {
           {places ? (
             <Knob
               icon={IconMapPinPlus}
-              label={words.add}
+              label={words.dropPin}
               onPress={(event) => {
                 opens(event);
                 setSelectedId(null);
@@ -491,14 +511,25 @@ export default function WaterMap(props: ListFormProps) {
         </View>
       ) : null}
 
+      {ready && !placing ? (
+        <View style={[styles.knobs, { left: layout.margin.left + 8, top: layout.top + 8 }]}>
+          <Slab
+            icon={full ? IconList : IconArrowsMaximize}
+            label={full ? SHOW_LIST : FULL_MAP}
+            hint={full ? 'Brings the list back beside the map' : 'Gives the map the whole page'}
+            onPress={() => showFull(!full)}
+          />
+        </View>
+      ) : null}
+
       {chart.offMap > 0 && ready && !selected && !placing && heights && level === 'peek' ? (
         <Text maxFontSizeMultiplier={PAINTED} style={[styles.offMap, { bottom: heights.peek + 40 }]}>{chart.offMap} with no place on the chart: they are in the list</Text>
       ) : null}
 
       {heights ? (
         <>
-          <Tide level={level} onLevel={setLevel} heights={heights} width={layout.width} height={tideHeight} reduced={reduced} hidden={!!selected || placing} afloat={ring}>
-            {drawer}
+          <Tide level={level} onLevel={setLevel} heights={heights} width={layout.width} height={tideHeight} reduced={reduced} hidden={!!selected || placing} gone={gone || !shared.tide} afloat={ring}>
+            {shared.tide ? drawer : null}
           </Tide>
           {selected || placing || !notice ? null : (
             <Animated.View pointerEvents="none" style={[styles.ride, riding]}>
@@ -508,11 +539,13 @@ export default function WaterMap(props: ListFormProps) {
             </Animated.View>
           )}
         </>
-      ) : panel ? (
-        <View style={[styles.panel, { left: panel.left, top: panel.top, bottom: panel.bottom, width: panel.width, paddingLeft: insets.left }]}>
+      ) : null}
+      {shared.panel ? (
+        <Aside away={full} gone={gone} travel={-shared.panel.width - 24} reduced={reduced} style={[styles.panel, { left: shared.panel.left, top: shared.panel.top, bottom: shared.panel.bottom, width: shared.panel.width, paddingLeft: insets.left }]}>
           <View style={[styles.panelSky, { paddingTop: insets.top + 8 }]}>
             <ChromeButton kind="back" onPress={actions.back} color={DRY.ink} />
             {title}
+            <ChromeButton kind="add" onPress={actions.add} color={DRY.ink} />
             <ChromeButton kind="flip" onPress={actions.flip} color={DRY.ink} />
           </View>
           <View style={styles.panelWater}>
@@ -526,7 +559,7 @@ export default function WaterMap(props: ListFormProps) {
             ) : null}
             {drawer}
           </View>
-        </View>
+        </Aside>
       ) : null}
 
       {placing ? (
@@ -570,6 +603,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingTop: 6 },
   titles: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   title: { fontFamily: font.barlow.bold, fontSize: 17, lineHeight: 21, letterSpacing: 3.4, paddingLeft: 3.4, color: DRY.ink, textAlign: 'center' },
+  titleSmall: { fontSize: 14, letterSpacing: 1.4, paddingLeft: 1.4 },
   progress: { fontFamily: font.barlow.semibold, fontSize: 11.5, lineHeight: 15, letterSpacing: 1.5, color: DRY.soft, textAlign: 'center' },
   knobs: { position: 'absolute' },
   offMap: { position: 'absolute', left: 14, right: 70, fontFamily: font.cormorant.semiboldItalic, fontSize: 16, lineHeight: 19, color: DRY.soft },

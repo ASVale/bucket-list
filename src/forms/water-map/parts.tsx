@@ -152,6 +152,30 @@ export function Knob({ icon: IconOf, label, onPress, on = false }: { icon: Icon;
   );
 }
 
+/** The same stone with its name cut in it: for the one control that has to be read. */
+export function Slab({ icon: IconOf, label, hint, onPress }: { icon: Icon; label: string; hint?: string; onPress(): void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint={hint}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      style={styles.slabHit}>
+      {({ pressed }) => (
+        <View style={[styles.knob, styles.slab, pressed && styles.knobDown]}>
+          <IconOf size={17} color={DRY.ink} strokeWidth={2} />
+          <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.slabText}>
+            {label.toUpperCase()}
+          </Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 /** A button drawn with a line round it: cream under the water, slate above it. */
 export function LineButton(props: {
   label: string;
@@ -207,6 +231,9 @@ const styles = StyleSheet.create({
     borderColor: DRY.coast,
     boxShadow: '1.5px 2.5px 0px rgba(52,62,76,0.3), inset -1px -1.5px 0px rgba(52,62,76,0.12), inset 1px 1.2px 0px rgba(255,255,255,0.9)',
   },
+  slabHit: { minHeight: 46, justifyContent: 'center' },
+  slab: { width: 'auto', height: 'auto', minHeight: 38, flexDirection: 'row', gap: 7, paddingHorizontal: 13 },
+  slabText: { fontFamily: font.barlow.bold, fontSize: 13.5, lineHeight: 17, letterSpacing: 1.2, color: DRY.ink },
   knobOn: { backgroundColor: RING.red, borderColor: RING.redDeep },
   knobDown: { transform: [{ translateX: 1 }, { translateY: 1.5 }], boxShadow: '0.5px 1px 0px rgba(52,62,76,0.3)' },
   line: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, borderWidth: 1.4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },

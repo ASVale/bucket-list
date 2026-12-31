@@ -22,6 +22,8 @@ const LET_GO = 0.52;
 export interface StripWords {
   title: string;
   note: string;
+  /** Read out in place of the two. */
+  label?: string;
 }
 
 /** The printed strip at the foot of the sheet. Pull it up, or press it. */
@@ -76,7 +78,7 @@ export function Strip({ words, layout, lift, canPull, disabled, armed, onArmed, 
     <GestureDetector gesture={pan} touchAction="none">
       <Pressable
         accessibilityRole={disabled ? 'text' : 'button'}
-        accessibilityLabel={`${words.title}. ${words.note}`}
+        accessibilityLabel={words.label ?? `${words.title}. ${words.note}`}
         disabled={disabled}
         onPress={onPress}
         style={[styles.strip, { height: foot, paddingLeft: Math.max(10, text - 26) }]}>

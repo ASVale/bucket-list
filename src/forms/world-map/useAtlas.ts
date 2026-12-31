@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Collection, ItemView } from '@/core';
 import { useCamera } from '@/maps/canvas/useCamera';
+import { recentred } from '@/maps/fullMap';
 import { labelSpot } from '@/maps/geo/label';
 import type { Size } from '@/maps/geo/projections';
 import { clampView, frameBox, type Box, type View, type ViewLimits } from '@/maps/geo/view';
@@ -37,10 +38,10 @@ const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floo
  * between the title and the drawer, and over wherever most of what is done is,
  * with the rest a drag away.
  */
-export function openingView(scene: Scene, limits: ViewLimits, clear: Edges, focusX: number | null): View {
+export function openingView(scene: Scene, limits: ViewLimits, clear: Edges, focusX: number | null, most = 3): View {
   const { content } = limits;
   const innerH = Math.max(1, limits.height - clear.top - clear.bottom);
-  const k = Math.min(3, Math.max(1, (innerH / (content.y1 - content.y0)) * 0.96));
+  const k = Math.min(most, Math.max(1, (innerH / (content.y1 - content.y0)) * 0.96));
   const x = focusX ?? (content.x0 + content.x1) / 2;
   const y = (content.y0 + content.y1) / 2;
   return frameBox({ x0: x, y0: y, x1: x, y1: y }, limits, clear, k);
@@ -49,10 +50,11 @@ export function openingView(scene: Scene, limits: ViewLimits, clear: Edges, focu
 /**
  * The poster's map: the list read as places, laid out on a sheet for this
  * room, and a camera over it. `cover` is how much of the bottom of the room is
- * under the drawer or a card just now.
+ * under the drawer or a card just now. The sheet is laid out for `layout` and
+ * stays as it is; `now` is what lies over it, which is less on the full map.
  */
-export function useAtlas(input: { collection: Collection; items: ItemView[]; layout: Layout; size: Size | null; cover: number; reduced: boolean }) {
-  const { collection, items, layout, size, cover, reduced } = input;
+export function useAtlas(input: { collection: Collection; items: ItemView[]; layout: Layout; now: Layout; size: Size | null; cover: number; reduced: boolean }) {
+  const { collection, items, layout, now, size, cover, reduced } = input;
   const [attempt, setAttempt] = useState(0);
   const model = useMemo(() => {
     const read = buildModel(collection, items);
@@ -72,6 +74,7 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
   const world = finer.world && ready?.world === finer.world ? finer : coarse;
 
   const { margin, clearTop } = layout;
+  const over = now.margin;
   const scene = useMemo(
     () => (size ? buildScene(model, world.world, size, margin, clearTop) : null),
     [size, model, world.world, margin, clearTop],
@@ -82,8 +85,8 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
     if (!scene.limits.edge) return scene.limits;
     // Close enough, on the whole world, to tell two neighbouring islands of the Caribbean apart.
     const maxK = scene.kind === 'world' ? Math.max(scene.limits.maxK, CLOSEST) : scene.limits.maxK;
-    return { ...scene.limits, maxK, edge: { top: margin.top, right: margin.right + 8, bottom: cover, left: margin.left + 8 } };
-  }, [scene, margin, cover]);
+    return { ...scene.limits, maxK, edge: { top: over.top, right: over.right + 8, bottom: cover, left: over.left + 8 } };
+  }, [scene, over, cover]);
 
   // Where it opens is settled once for a room, from the list as it was then:
   // ticking a country must not send the map back there.
@@ -132,6 +135,29 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
   }, [fineWorld, sheetKey]);
   if (worldwide && !fine && scene && camera.settled.k >= Math.max(FINE_FROM, home.k * 1.9)) setFine(true);
 
+  // The list goes, or comes back: what was in the middle of the map stays there. The whole
+  // world grows to fill the page, and is as it was again unless it was moved in or out meanwhile.
+  const covered = useRef<Edges | null>(null);
+  const grew = useRef<{ from: number; to: number } | null>(null);
+  const turned = useRef(now);
+  useEffect(() => {
+    const clear: Edges = { ...over, bottom: cover };
+    const before = covered.current;
+    covered.current = clear;
+    if (turned.current.full === now.full) return;
+    turned.current = now;
+    if (!before || !scene) return;
+    const view = camera.current();
+    let { k } = view;
+    if (now.full) {
+      if (scene.kind === 'world') k = Math.max(k, openingView(scene, limits, clear, 0, 5).k);
+      grew.current = { from: view.k, to: k };
+    } else if (grew.current && Math.abs(grew.current.to - k) < 0.02) k = grew.current.from;
+    // After the camera has made up its own mind about its new limits.
+    const frame = requestAnimationFrame(() => camera.flyTo(recentred(view, before, clear, limits, k), reduced ? 0 : 420));
+    return () => cancelAnimationFrame(frame);
+  }, [camera, cover, limits, now, over, reduced, scene]);
+
   const spots = useMemo(() => {
     const found = new Map<string, Spot>();
     if (!scene) return found;
@@ -142,8 +168,8 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
 
   /** What a card or the drawer leaves clear, with a little air. */
   const clearOf = useCallback(
-    (bottom: number): Edges => ({ top: margin.top + 16, right: margin.right + 52, bottom: bottom + 22, left: margin.left + 22 }),
-    [margin],
+    (bottom: number): Edges => ({ top: over.top + 16, right: over.right + 52, bottom: bottom + 22, left: over.left + 22 }),
+    [over],
   );
 
   /** Bring a thing into the clear part of the room. False if it has nowhere to be shown. */
@@ -153,7 +179,7 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
       if (!scene || !spot) return false;
       const clear = clearOf(bottom);
       const within: ViewLimits = limits.edge ? { ...limits, edge: { ...limits.edge, bottom } } : limits;
-      const now = camera.current();
+      const { k: kept } = camera.current();
       const { box } = spot;
       const sheetWidth = limits.content.x1 - limits.content.x0;
       // Something that is only a marker is flown to until it stands on its own,
@@ -171,7 +197,7 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
         camera.flyTo(frameBox({ x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y }, within, clear, apart), ms);
       } else {
         const close = box ? 2.2 : scene.kind === 'town' ? 2.4 : scene.kind === 'world' ? 5 : 2.6;
-        camera.flyTo(frameBox({ x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y }, within, clear, box ? close : Math.max(now.k, close)), ms);
+        camera.flyTo(frameBox({ x0: spot.x, y0: spot.y, x1: spot.x, y1: spot.y }, within, clear, box ? close : Math.max(kept, close)), ms);
       }
       return true;
     },

@@ -164,7 +164,7 @@ export function ChaseButton({ w, onPress, short }: { w: Wording; onPress(): void
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={w.chaseLabel}
+      accessibilityLabel={w.pick.spoken}
       hitSlop={4}
       onPress={() => {
         haptic.thud();
@@ -175,7 +175,7 @@ export function ChaseButton({ w, onPress, short }: { w: Wording; onPress(): void
         <Circle r={4.6} fill={paper.goldWash} stroke={paper.ink} strokeWidth={1.1} />
         <Path d="M0-9.6V-7M6.8-6.8L5-5M9.6 0H7M-6.8-6.8L-5-5M-9.6 0H-7M-7 7L-2.6 3M-9 9.6L-0.6 6.2" stroke={paper.ink} strokeWidth={1.2} strokeLinecap="round" />
       </Svg>
-      {short ? null : <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.chaseLabel}>{w.chase}</Text>}
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.chaseLabel}>{short ? w.pick.short : w.pick.full}</Text>
     </Pressable>
   );
 }
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     backgroundColor: glass, borderWidth: 1.2, borderColor: paper.ink,
     shadowColor: '#0C1618', shadowOpacity: 0.25, shadowRadius: 6, shadowOffset: { width: 0, height: 2 },
   },
-  chaseShort: { width: 44, paddingLeft: 0, paddingRight: 0, justifyContent: 'center' },
+  chaseShort: { gap: 4, paddingRight: 10 },
   chaseLabel: { flexShrink: 1, fontFamily: font.sofia.bold, fontSize: 14, letterSpacing: 0.7, textTransform: 'uppercase', color: paper.ink },
   // Room above and below for a finger, which takes up none.
   index: { flexGrow: 0, marginVertical: -4 },

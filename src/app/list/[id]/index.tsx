@@ -160,6 +160,7 @@ function OpenList() {
         haptic.tap();
       },
       together: canChooseTogether ? () => router.push(`/list/${id}/together`) : undefined,
+      add: () => router.push(`/list/${id}/add`),
       flip: () => {
         setBackWanted(true);
         setFlipped((current) => !current);

@@ -13,7 +13,7 @@ import { Paper } from './Paper';
 import { Slant } from './Slant';
 
 /** An album nobody has printed anything in yet. */
-export function BlankAlbum({ title, noun, metrics: m, onFlip }: { title: string; noun: string; metrics: Metrics; onFlip(): void }) {
+export function BlankAlbum({ title, noun, metrics: m, onAdd }: { title: string; noun: string; metrics: Metrics; onAdd(): void }) {
   const slots = Array.from({ length: m.rows * m.columns }, (_, i) => slotRect(m, i, m.rows * m.columns));
   const name = setName(title, {
     width: (m.width - 80) / m.grown, height: m.grown > 1 ? 56 : undefined, ratio: 0.53, min: 18 / m.grown, max: 31, lines: 3,
@@ -48,15 +48,15 @@ export function BlankAlbum({ title, noun, metrics: m, onFlip }: { title: string;
         <Slant size={24} color={C.ink}>
           A brand new album
         </Slant>
-        <Text maxFontSizeMultiplier={PAINTED} style={styles.text}>{`Nothing printed in it yet. Turn it over and write in the first ${noun}.`}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.text}>{`Nothing printed in it yet. Add the first ${noun}.`}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => {
             haptic.tap();
-            onFlip();
+            onAdd();
           }}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
-          <Text maxFontSizeMultiplier={PAINTED} style={styles.buttonText}>{`Turn over and add ${oneOf(noun)}`}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.buttonText}>{`Add ${oneOf(noun)}`}</Text>
         </Pressable>
       </View>
     </View>

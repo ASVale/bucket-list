@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'end-credits',
   name: 'The credits',
   engine: 'rows',
+  howToTick: 'To tick one off, press the ring beside its name, or hold the big card at the top.',
   statusBar: 'light',
   backdrop: '#0C0B09',
   stage: { regular: 760, edgeToEdge: true },

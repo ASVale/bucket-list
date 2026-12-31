@@ -11,6 +11,7 @@ import { PAINTED } from '@/ui/a11y/textScale';
 
 import { Grain } from '../shared/Grain';
 import type { FormTab, FormTabs } from '../shared/tabs';
+import { info } from './info';
 import { SHUT, type Layout } from './layout';
 import { colour } from './palette';
 import { openedBy, Row, ROW, type RowProps } from './Row';
@@ -19,13 +20,15 @@ import { Swatch } from './Swatch';
 import type { Wording } from './wording';
 
 const TAB_H = 48;
-const HEAD = 32;
+const HEAD = 28;
+const HOW = 40;
 const INVITE = 58;
 
 type Line =
   | { kind: 'item'; key: string; item: ItemView }
-  | { kind: 'head'; key: string; text: string; count?: number }
-  | { kind: 'invite'; key: string; text: string };
+  | { kind: 'head'; key: string; text: string; count: number }
+  | { kind: 'invite'; key: string; text: string }
+  | { kind: 'how'; key: string; text: string };
 
 export type RowActions = Pick<RowProps, 'onPress' | 'onColour' | 'onNext' | 'onOpen' | 'onPencil' | 'onRubOut' | 'onAgain' | 'onTogether'>;
 
@@ -46,13 +49,17 @@ export interface DrawerProps extends RowActions {
   total: number;
   onAdd(): void;
   bottom: number;
+  /** The map has the page: the index is on its way off it, and then (`gone`) is not drawn at all. */
+  away: boolean;
+  gone: boolean;
+  reduced: boolean;
 }
 
 /** How tall each line is, and how far down. */
 function measured(lines: readonly Line[], open: string | null, picked: string | null, onMap: ReadonlySet<string>, scale: number) {
   let offset = 0;
   return lines.map((line) => {
-    const length = (line.kind === 'head' ? HEAD : line.kind === 'invite' ? INVITE : ROW + (line.item.id === open ? openedBy(line.item, line.item.id === picked, onMap.has(line.item.id), scale) : 0)) * scale;
+    const length = (line.kind === 'head' ? HEAD : line.kind === 'how' ? HOW : line.kind === 'invite' ? INVITE : ROW + (line.item.id === open ? openedBy(line.item, line.item.id === picked, onMap.has(line.item.id), scale) : 0)) * scale;
     const at = { length, offset };
     offset += length;
     return at;
@@ -61,7 +68,7 @@ function measured(lines: readonly Line[], open: string | null, picked: string | 
 
 /** The index to the sheet: folded under the map, with two tabs to find your place by. */
 export const Drawer = memo(function Drawer(props: DrawerProps) {
-  const { layout, tabs, shortlist, rest, words, painted, open, picked, nextId, onMap, pencils, tall, setTall, total, bottom } = props;
+  const { layout, tabs, shortlist, rest, words, painted, open, picked, nextId, onMap, pencils, tall, setTall, total, bottom, away, gone, reduced } = props;
   const { drawer, beside, fontScale } = layout;
   const travel = drawer.tall - drawer.h;
   const up = useSharedValue(0);
@@ -69,6 +76,11 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
   useEffect(() => {
     up.set(withSpring(tall ? 1 : 0, { damping: 26, stiffness: 240, overshootClamping: true }));
   }, [tall, up]);
+
+  const off = useSharedValue(away ? 1 : 0);
+  useEffect(() => {
+    off.set(reduced ? Number(away) : withTiming(Number(away), { duration: 280 }));
+  }, [away, off, reduced]);
 
   const drag = usePanGesture({
     enabled: !beside,
@@ -88,28 +100,30 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
       scheduleOnRN(setTall, to);
     },
   });
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.get()) * travel }] }));
+  const slide = useAnimatedStyle(() => ({
+    transform: beside ? [{ translateX: off.get() * (drawer.w + 14) }] : [{ translateY: (1 - up.get()) * travel + off.get() * (drawer.h + 14) }],
+  }));
 
   const todo = tabs.tab === 'todo';
   const cut = cutTabs(tabs, drawer.w - (beside ? 20 : 64), fontScale);
   const lines = useMemo<Line[]>(() => {
     const line = (item: ItemView): Line => ({ kind: 'item', key: item.id, item });
     if (!todo) return tabs.done.items.map(line);
+    const how: Line[] = shortlist.length + rest.length > 0 ? [{ kind: 'how', key: 'how', text: info.howToTick }] : [];
     if (pencils && shortlist.length === 0 && rest.length > 0) {
       return [
-        { kind: 'head', key: 'pencilled', text: words.pencilled, count: 0 }, { kind: 'invite', key: 'invite', text: words.invite },
+        ...how, { kind: 'head', key: 'pencilled', text: words.pencilled, count: 0 }, { kind: 'invite', key: 'invite', text: words.invite },
         { kind: 'head', key: 'blank', text: words.blank, count: rest.length }, ...rest.map(line),
       ];
     }
     if (rest.length === 0 || shortlist.length === 0) {
-      const all = shortlist.length === 0 ? rest : shortlist;
-      return all.length > 0 && total > 0 ? [{ kind: 'head', key: 'hint', text: words.hold }, ...all.map(line)] : all.map(line);
+      return [...how, ...(shortlist.length === 0 ? rest : shortlist).map(line)];
     }
     return [
-      { kind: 'head', key: 'pencilled', text: words.pencilled, count: shortlist.length }, ...shortlist.map(line),
+      ...how, { kind: 'head', key: 'pencilled', text: words.pencilled, count: shortlist.length }, ...shortlist.map(line),
       { kind: 'head', key: 'blank', text: words.blank, count: rest.length }, ...rest.map(line),
     ];
-  }, [todo, tabs.done.items, shortlist, rest, words, total, pencils]);
+  }, [todo, tabs.done.items, shortlist, rest, words, pencils]);
 
   const heights = useMemo(() => measured(lines, open, picked, onMap, fontScale), [lines, open, picked, onMap, fontScale]);
 
@@ -140,13 +154,20 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
 
   const { onPress, onColour, onNext, onOpen, onPencil, onRubOut, onAgain, onTogether } = props;
   const renderItem = useCallback(({ item: line }: { item: Line }) => {
+    if (line.kind === 'how') {
+      return (
+        <View style={[styles.how, { height: HOW * fontScale }]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.howText}>{line.text}</Text>
+        </View>
+      );
+    }
     if (line.kind === 'head') {
       return (
         <View style={[styles.head, { height: HEAD * fontScale }]}>
-          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={line.count === undefined ? styles.hint : styles.headText}>
-            {line.text}{line.count === undefined ? '' : <Text maxFontSizeMultiplier={PAINTED} style={styles.headCount}>{`  ${line.count}`}</Text>}
+          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.headText}>
+            {line.text}<Text maxFontSizeMultiplier={PAINTED} style={styles.headCount}>{`  ${line.count}`}</Text>
           </Text>
-          {line.count === undefined ? null : <View style={styles.headRule} />}
+          <View style={styles.headRule} />
         </View>
       );
     }
@@ -223,10 +244,11 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
   return (
     <Animated.View
       style={[
-        { position: 'absolute', left: drawer.x, top: beside ? drawer.y : drawer.y - travel, width: drawer.w, height: drawer.tall },
-        beside ? null : slide,
+        { position: 'absolute', left: drawer.x, top: beside ? drawer.y : drawer.y - travel, width: drawer.w, height: drawer.tall, display: gone ? 'none' : 'flex' },
+        slide,
       ]}
-      pointerEvents="box-none">
+      aria-hidden={away}
+      pointerEvents={away ? 'none' : 'box-none'}>
       <View pointerEvents="none" style={[styles.shadow, { top: TAB_H }]} />
       {/* The one not chosen lies behind the card; the one chosen is part of it. */}
       <GestureDetector gesture={drag}>
@@ -312,7 +334,8 @@ const styles = StyleSheet.create({
   headText: { fontFamily: font.fell.smallCaps, fontSize: 16, lineHeight: 21, color: '#A32D21', letterSpacing: 0.4 },
   headCount: { fontFamily: font.fell.italic, color: colour.small, letterSpacing: 0 },
   headRule: { flex: 1, height: 0.8, backgroundColor: '#C9A79B' },
-  hint: { flex: 1, fontFamily: font.fell.italic, fontSize: 14.5, lineHeight: 19, color: '#96301F' },
+  how: { justifyContent: 'center', paddingHorizontal: 14 },
+  howText: { fontFamily: font.fell.italic, fontSize: 14.5, lineHeight: 18, color: '#96301F' },
   invite: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 16, paddingRight: 16 },
   inviteText: { flex: 1, fontFamily: font.fell.italic, fontSize: 15.5, lineHeight: 19, color: colour.ink },
   honest: { fontFamily: font.fell.italic, fontSize: 14, lineHeight: 18, color: colour.small, textAlign: 'center', paddingHorizontal: 28, paddingTop: 14 },

@@ -27,9 +27,9 @@ export interface Metrics {
   pitch: number;
   headHeight: number;
   rowHeight: number;
-  /** Within a slot, from the top of the slot. */
-  tool: { y: number; w: number; h: number };
-  label: { y: number; h: number; font: number; longest: number };
+  /** Within a slot: the tool is a small sign, and the job is lettered beside it. */
+  tool: { x: number; y: number; w: number; h: number };
+  label: { x: number; y: number; h: number; font: number; longest: number };
   tag: { w: number; h: number };
   disc: number;
 
@@ -43,7 +43,12 @@ export interface Metrics {
 const REGULAR = 600;
 
 /** The longest strip of tape a job is written on. */
-const LABEL = 200;
+const LABEL = 260;
+
+/** Beside the tool, each side of it. */
+const GAP = 5;
+/** How wide the next tool is, standing in the box. */
+export const BOXED = 56;
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
@@ -59,33 +64,36 @@ export function measure(
   const usable = width - side * 2;
   const solo = total === 1;
 
-  // Swing tags need room beside the tools.
   const wide = width >= REGULAR;
-  const least = wide ? 118 : width < 440 ? (dated ? 112 : 98) : dated ? 150 : 118;
-  const across = (narrowest: number) => (solo ? 1 : clamp(Math.floor(usable / narrowest), 2, wide ? 6 : 5));
+  /** An iPad standing up: the jobs are few, so each may be larger. */
+  const tall = wide && height >= 1000;
+  const least = wide ? 182 : 140;
+  const across = (narrowest: number) => (solo ? 1 : clamp(Math.floor(usable / narrowest), 1, 4));
+  // Bigger names want longer strips, and so fewer of them across.
   const columns = across(least * (text > 1.12 ? 1.45 : 1));
   const slot = usable / columns;
 
   const top = Math.max(insets.top, 6);
-  const lampW = clamp(width * 0.125, 42, 60);
-  const signH = Math.round((compact ? 57 : 58) * (1 + (text - 1) * (compact ? 0.6 : 1)));
-  const sign = { x: 8, y: top + 2, w: Math.round(width - 8 - lampW * 1.66), h: signH };
+  const lampW = clamp(width * 0.1, 36, 50);
+  const signH = Math.round((compact ? 56 : 52) * (1 + (text - 1) * (compact ? 0.6 : 1)));
+  const sign = { x: 8, y: top + 2, w: Math.round(width - 8 - lampW * 1.75), h: signH };
   // The tags grow with their lettering; the steel showing round them does not.
   const railH = Math.round(dated ? 9 + (compact ? 33 : 37) * text : 8);
   const ruleW = Math.min(width - 14, 640);
-  const rule = { x: (width - ruleW) / 2, y: sign.y + signH + (compact ? 6 : 9), w: ruleW, h: Math.round((compact ? 35 : 40) * text) };
-  const railY = rule.y + rule.h + (compact ? 7 : 9);
+  const rule = { x: (width - ruleW) / 2, y: sign.y + signH + (compact ? 5 : 7), w: ruleW, h: Math.round((compact ? 34 : 37) * text) };
+  const railY = rule.y + rule.h + (compact ? 6 : 7);
   const boardTop = railY + railH;
 
   const bottom = Math.max(insets.bottom, 8);
-  const box = Math.round((compact ? 66 : 76) * (1 + (text - 1) * 0.7));
-  const bench = { h: box + 12 + bottom, box, bottom };
+  const box = Math.round((compact ? 58 : 64) * (1 + (text - 1) * 0.7));
+  const bench = { h: box + 8 + bottom, box, bottom };
 
-  const room = height - boardTop - bench.h;
-  const toolW = Math.round(solo ? clamp(Math.min(width * 0.52, room * 0.44), 90, 240) : Math.min(slot * 0.71, 108));
+  const toolW = Math.round(solo ? clamp(width * 0.24, 72, 130) : tall ? 70 : clamp(slot * 0.25, 38, 56));
   const toolH = toolHeight(toolW);
-  const labelH = Math.round((solo ? 86 : 79) * text);
-  const labelY = 9 + toolH + 5;
+  const labelH = Math.round((solo ? 104 : tall ? 104 : 76) * text);
+  const labelY = 4 + Math.max(0, (toolH - labelH) / 2);
+  const toolY = 4 + Math.max(0, (labelH - toolH) / 2);
+  const labelX = GAP + toolW + GAP;
   // From the slot there would be in usual lettering, so that a tag does not grow twice.
   const usualSlot = usable / across(least);
   const tagW = solo ? 66 : clamp(usualSlot * 0.44, 50, 58);
@@ -95,32 +103,30 @@ export function measure(
   return {
     width, height, compact, text,
     top, sign,
-    lamp: { x: width - lampW * 0.62, y: 0, w: lampW },
+    lamp: { x: width - lampW * 0.5, y: 0, w: lampW },
     rule,
     rail: { y: railY, h: railH },
     boardTop,
     side, usable, columns,
     pitch: 19,
-    headHeight: Math.round(33 * text),
-    rowHeight: Math.round(labelY + labelH + 12),
-    tool: { y: 9, w: toolW, h: toolH },
-    label: { y: labelY, h: labelH, font: (solo ? 24 : slot < 108 ? 16.5 : 17.5) * text, longest: Math.min(usable - 7, LABEL * text) },
+    headHeight: Math.round(30 * text),
+    rowHeight: Math.round(Math.max(labelH, toolH) + 9),
+    tool: { x: GAP, y: toolY, w: toolW, h: toolH },
+    label: { x: labelX, y: labelY, h: labelH, font: (solo ? 26 : slot < 160 ? 17 : tall ? 24 : wide ? 20 : 19) * text, longest: Math.min((columns > 2 ? usable / 2 : slot) - labelX - 3, LABEL * text) },
     tag: {
       w: Math.round(tagW * tagged),
       h: Math.round((solo ? 84 : clamp(usualSlot * 0.62, 71, 82)) * tagged),
     },
-    disc: Math.round((solo ? 30 : 23) * text),
+    disc: Math.round((solo ? 26 : 20) * text),
     bench,
-    covered: bench.h - 12 + Math.round(toolHeight(compact ? 58 : 68) * 0.77) + 10,
+    covered: bench.h - 12 + Math.round(toolHeight(BOXED) * 0.77) + 10,
   };
 }
 
 /** Where things hang within a slot this wide. */
-export function placeInSlot(m: Metrics, w: number): { toolX: number; tagX: number; discX: number; labelW: number; labelX: number } {
-  const { tool, tag, disc } = m;
-  const roomy = w > tool.w + tag.w + 26;
-  const toolX = roomy ? (w - tool.w - tag.w * 0.9) / 2 : Math.max(disc * 0.5, (w - tool.w) * 0.36);
-  const tagX = roomy ? toolX + tool.w - 2 : w - tag.w - 1;
-  const labelW = Math.min(w - 7, m.label.longest);
-  return { toolX, tagX, discX: Math.max(1, toolX - disc * 0.45), labelW, labelX: (w - labelW) / 2 };
+export function placeInSlot(m: Metrics, w: number, tagged = false): { toolX: number; tagX: number; labelW: number; labelX: number } {
+  const { tool, tag, label } = m;
+  // A date hangs at the end of its strip, which is as much shorter.
+  const labelW = Math.min(w - label.x - 3 - (tagged ? tag.w + 2 : 0), label.longest);
+  return { toolX: tool.x, tagX: label.x + labelW + 2, labelW, labelX: label.x };
 }

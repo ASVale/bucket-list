@@ -22,6 +22,7 @@ const TYPES = {
   '.otf': 'font/otf',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
@@ -31,7 +32,8 @@ const SQUEEZED = new Set(['.html', '.js', '.json', '.css', '.wasm', '.ttf', '.ot
 /** Names with a content hash in them never change, so a browser may keep them. */
 const HASHED = /[.-][0-9a-f]{20,}\.[a-z0-9]+$/;
 
-export async function serve(dir, port = 8477) {
+/** `base` is the folder the site was built to be served from, if any (`/bucket-list`). */
+export async function serve(dir, port = 8477, base = '') {
   const root = path.resolve(dir);
   /** path → { body, gz, type, etag } */
   const kept = new Map();
@@ -52,7 +54,7 @@ export async function serve(dir, port = 8477) {
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost');
-      let file = path.join(root, decodeURIComponent(url.pathname));
+      let file = path.join(root, decodeURIComponent(url.pathname.startsWith(`${base}/`) ? url.pathname.slice(base.length) : url.pathname));
       if (!file.startsWith(root)) {
         response.writeHead(403).end();
         return;
@@ -94,7 +96,7 @@ export async function serve(dir, port = 8477) {
     server.listen(port, '127.0.0.1', resolve);
   });
   return {
-    url: `http://127.0.0.1:${port}`,
+    url: `http://127.0.0.1:${port}${base}`,
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }

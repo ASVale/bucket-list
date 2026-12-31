@@ -28,6 +28,7 @@ export interface LedgeProps {
   at: number;
   metrics: Metrics;
   onBack(): void;
+  onAdd(): void;
   onTurnOver(): void;
   onStop(index: number): void;
 }
@@ -37,18 +38,20 @@ export interface LedgeProps {
  * the tabs, and a plaque for each part of town. It stays put while the bar goes
  * by beneath it.
  */
-export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, onBack, onTurnOver, onStop }: LedgeProps) {
-  const plateW = Math.min(m.width - 108, 440);
-  const one = fitText(collection.title, { width: plateW - 46, maxLines: 1, max: (m.compact ? 25 : 30) * m.grown, min: 14 });
+export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, onBack, onAdd, onTurnOver, onStop }: LedgeProps) {
+  const plateW = m.plate.w;
+  const one = fitText(collection.title, { width: plateW - 46, maxLines: 1, max: (m.compact ? 23 : 25) * m.grown, min: 15 });
   const title = one.lines[0]?.endsWith('…')
-    ? fitText(collection.title, { width: plateW - 40, maxLines: 2, max: (m.compact ? 14 : 16) * m.grown, min: 11 }) : one;
+    ? fitText(collection.title, { width: plateW - 40, maxLines: 2, max: 14 * m.grown, min: 10 }) : one;
   const { wording } = collection;
-  const line =
+  const said =
     stats.total === 0
       ? 'nothing on the bar yet'
       : stats.todo === 0
         ? `all ${stats.total} ${wording.done}`
         : `${stats.done} of ${stats.total} ${wording.done} · ${stats.todo} to go`;
+  // On a narrow sign, the first half of it: the pumps say how many are left.
+  const line = said.length * 11 * 0.62 > plateW - 24 ? said.split(' · ')[0] : said;
   const small = typed(line, 11, plateW - 24, m.grown);
   return (
     <View style={[styles.ledge, { height: m.ledge }]}>
@@ -61,8 +64,9 @@ export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, on
 
       <Clips tabs={tabs} metrics={m} still={busy} />
       <ChromeButton kind="back" onPress={onBack} color={C.cream} style={[styles.back, { top: m.plate.y + (m.plate.h - 40) / 2 }]} />
+      <ChromeButton kind="add" onPress={onAdd} color={C.cream} style={[styles.add, { top: m.plate.y + (m.plate.h - 40) / 2 }]} />
       <ChromeButton kind="flip" onPress={onTurnOver} color={C.cream} style={[styles.over, { top: m.plate.y + (m.plate.h - 40) / 2 }]} />
-      <View style={{ position: 'absolute', top: m.plate.y, left: (m.width - plateW) / 2 }}>
+      <View style={{ position: 'absolute', top: m.plate.y, left: m.plate.x }}>
         <Plate width={plateW} height={m.plate.h} screws>
           <Words
             accessibilityRole="header"
@@ -106,7 +110,7 @@ function Plaques({ stops, active, metrics: m, onStop }: { stops: readonly Stop[]
       horizontal
       scrollEnabled={overflows}
       showsHorizontalScrollIndicator={false}
-      style={[styles.plaques, { top: m.plaques.y - 7, height: Math.max(44, m.ledge - m.plaques.y + 7) }]}
+      style={[styles.plaques, { top: m.plaques.y - 7, height: Math.max(44, m.plaques.h + 14) }]}
       contentContainerStyle={[styles.row, { minWidth: m.width }]}>
       {stops.map((stop, index) => {
         const on = index === active;
@@ -148,6 +152,7 @@ const styles = StyleSheet.create({
   arris: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(214,158,96,0.34)', borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.5)' },
   cast: { position: 'absolute', left: 0, right: 0, height: 20 },
   back: { position: 'absolute', left: 8 },
+  add: { position: 'absolute', right: 48 },
   over: { position: 'absolute', right: 8 },
   title: {
     textAlign: 'center',

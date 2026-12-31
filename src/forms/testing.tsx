@@ -7,7 +7,9 @@
  *
  * (`foreignWords.test.tsx` has the full set.)
  */
-import { nextUp, statsOf, toViews, type Collection, type Tracker } from '@/core';
+import type { ComponentType } from 'react';
+
+import { nextUp, statsOf, toViews, type Collection, type FormId, type Tracker } from '@/core';
 
 import type { ListFormProps } from './contract';
 
@@ -108,8 +110,32 @@ export function propsOf(collection: Collection, tracker: Tracker): ListFormProps
     next: nextUp(items),
     stats: statsOf(items),
     actions: {
-      tick: jest.fn(), untick: jest.fn(), openItem: jest.fn(), makeNext: jest.fn(), shortlist: jest.fn(), unshortlist: jest.fn(), flip: jest.fn(), back: jest.fn(),
+      tick: jest.fn(), untick: jest.fn(), openItem: jest.fn(), makeNext: jest.fn(), shortlist: jest.fn(), unshortlist: jest.fn(), add: jest.fn(), flip: jest.fn(), back: jest.fn(),
       pick: () => todo[1] ?? items[0] ?? null,
     },
   };
 }
+
+/** Every form but the plain one, loaded when it is asked for: after a test's own mocks. */
+export const FORMS: Record<Exclude<FormId, 'plain'>, () => { default: ComponentType<ListFormProps> }> = {
+  'tape-shelf': () => require('./tape-shelf'),
+  'end-credits': () => require('./end-credits'),
+  'the-hob': () => require('./the-hob'),
+  'world-map': () => require('./world-map'),
+  'scarf-rail': () => require('./scarf-rail'),
+  'beer-mats': () => require('./beer-mats'),
+  'fell-skyline': () => require('./fell-skyline'),
+  'water-map': () => require('./water-map'),
+  'bedside-books': () => require('./bedside-books'),
+  'fridge-pad': () => require('./fridge-pad'),
+  'shadow-board': () => require('./shadow-board'),
+  'table-map': () => require('./table-map'),
+  'contour-map': () => require('./contour-map'),
+  'parcel-pile': () => require('./parcel-pile'),
+  'cinema-tickets': () => require('./cinema-tickets'),
+  'chalkboard-menu': () => require('./chalkboard-menu'),
+  'departure-board': () => require('./departure-board'),
+  'sticker-album': () => require('./sticker-album'),
+  'water-vials': () => require('./water-vials'),
+  'date-due-slip': () => require('./date-due-slip'),
+};

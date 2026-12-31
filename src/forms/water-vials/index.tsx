@@ -29,6 +29,7 @@ import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
 import { shiftAt, useRack, type RackShelf } from '../engines/rack';
+import { pickWords } from '../shared/pickWords';
 import { haptic } from '../shared/haptics';
 import { CarriedVial } from './CarriedVial';
 import { Droplet, useDroplet } from './Droplet';
@@ -206,11 +207,11 @@ export default function WaterVials(props: ListFormProps) {
         top={insets.top}
         width={width}
         onBack={actions.back}
+        onAdd={actions.add}
         onFlip={actions.flip}
-        onFill={fill}
       />
       {stats.total === 0 ? (
-        <EmptyRack m={m} words={words.empty} onFlip={actions.flip} />
+        <EmptyRack m={m} words={words.empty} onAdd={actions.add} />
       ) : (
         <View
           style={styles.rack}
@@ -257,12 +258,12 @@ export default function WaterVials(props: ListFormProps) {
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={stats.todo > 0 ? `Pick my next ${words.one}` : words.goBack}
+                accessibilityLabel={stats.todo > 0 ? pickWords(collection).spoken : pickWords(collection).again}
                 onPress={pickOne}
                 style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}>
                 <IconDice5 size={22} color="#fff" strokeWidth={1.9} />
                 <Text maxFontSizeMultiplier={PAINTED} style={styles.pillText}>
-                  {stats.todo > 0 ? `Pick my next ${words.one}` : 'Pick one to go back to'}
+                  {stats.todo > 0 ? pickWords(collection).full : pickWords(collection).again}
                 </Text>
               </Pressable>
               </View>

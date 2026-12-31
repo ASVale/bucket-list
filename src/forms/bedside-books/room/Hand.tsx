@@ -7,7 +7,7 @@ import { C } from '../palette';
 import { setType } from '../typeset';
 
 /** A line or two in the owner's own hand, on the wall where nobody is meant to write. */
-export function Hand({ lines, x, y, width, height = 50, size = 22, tilt = -3, arrow }: {
+export function Hand({ lines, x, y, width, height = 50, size = 22, tilt = -3, most = 3, arrow }: {
   lines: string;
   x: number;
   y: number;
@@ -15,11 +15,13 @@ export function Hand({ lines, x, y, width, height = 50, size = 22, tilt = -3, ar
   height?: number;
   size?: number;
   tilt?: number;
+  /** How many lines of it there may be. */
+  most?: number;
   /** Towards what it is about. */
   arrow?: 'down';
 }) {
   const grown = useGrown();
-  const set = setType(lines, 'caveat', { width: width - 14, height: height * grown, lines: 3, max: size * grown, min: 14, lead: 0.98 });
+  const set = setType(lines, 'caveat', { width: width - 14, height: height * grown, lines: most, max: size * grown, min: 14, lead: 0.98 });
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, width, height: set.height + (arrow ? 34 : 4), transform: [{ rotate: `${tilt}deg` }] }}>
       <Lettering set={set} face="caveat" colour={C.pen} x={6} y={0} width={width - 12} />

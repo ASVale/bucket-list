@@ -7,12 +7,15 @@ import { ACROSS, KINDS, letter, lookOf, weave } from '../pattern';
 import { beenRows, standings, toGoRows, type WallRow } from '../rows';
 import { fitted } from '../Tag';
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+
 jest.mock('react-native-reanimated', () => require('../../testing').standingStill());
 jest.mock('@shopify/react-native-skia', () => require('../../testing').drawsNothing());
 jest.mock('@/forms/shared/haptics', () => ({ haptic: {} }));
 
 const words = {
-  shortlist: 's', rest: 'r', restNote: '', hint: '', empty: '', noneDone: '',
+  shortlist: 's', rest: 'r', restNote: '', how: 'Like so.', empty: '', noneDone: '',
   noneHere: () => '', bare: () => '', hung: () => '',
 };
 /** Every fourth one been to, the first five of the others shortlisted. */

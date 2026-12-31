@@ -144,7 +144,9 @@ export default function TheHob(props: ListFormProps) {
       case 'together':
         queue.dismissPick();
         return actions.together?.();
-      case 'flip': return turnOver();
+      case 'add':
+        settle();
+        return actions.add();
       case 'clear': return clear();
     }
   };
@@ -176,7 +178,7 @@ export default function TheHob(props: ListFormProps) {
     ];
   } else if (items.length === 0) {
     if (onTodo || wide) show = { kind: 'note', title: words.empty, text: words.emptyWhy };
-    if (show) answers = [{ words: words.addFirst, act: 'flip', strong: true }];
+    if (show) answers = [{ words: words.addFirst, act: 'add', strong: true }];
   } else if (asking && here.length > 0 && fits.length === 0) {
     show = { kind: 'note', title: words.nothingFits, text: `${askedFor(filter, nameOf)}: none of these.` };
     answers = [
@@ -191,7 +193,7 @@ export default function TheHob(props: ListFormProps) {
   } else if (todo.length === 0) {
     if (onTodo || wide) {
       show = { kind: 'note', title: words.closed, text: words.closedWhy };
-      answers = [{ words: words.addAnother, act: 'flip' }];
+      answers = [{ words: words.addAnother, act: 'add' }];
     }
   } else if (first && (onTodo || wide)) {
     const top = first.id === next?.id;
@@ -276,7 +278,7 @@ export default function TheHob(props: ListFormProps) {
         return (
           <View style={{ height: h, alignItems: 'center', paddingTop: 14 }}>
             <Letter as="pen" size={18 * grow} colour={C.boardInk} align="center">{row.text}</Letter>
-            {row.add ? <TapeButton w={Math.round(200 * (1 + (grow - 1) * 0.6))} words={words.addAnother} size={17} tilt={-1.2} wait={wait} onPress={turnOver} style={{ marginTop: 4 }} /> : null}
+            {row.add ? <TapeButton w={Math.round(200 * (1 + (grow - 1) * 0.6))} words={words.addAnother} size={17} tilt={-1.2} wait={wait} onPress={actions.add} style={{ marginTop: 4 }} /> : null}
           </View>
         );
     }
@@ -296,7 +298,7 @@ export default function TheHob(props: ListFormProps) {
       {/* First, with the glow: two small ones, so that waking the graphics card is not all charged to the big pan. */}
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: layout.wall.h - 4 }}><Laid sheet={worktopSheet(width)} h={height - layout.wall.h} first /></View>
       <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, width, height: layout.wall.h, zIndex: 1 }}>
-        <Wall layout={layout} collection={collection} tabs={tabs} onTab={(id) => { settle(); tabs.setTab(id); }} onBack={() => { settle(); actions.back(); }} onFlip={turnOver} />
+        <Wall layout={layout} collection={collection} tabs={tabs} onTab={(id) => { settle(); tabs.setTab(id); }} onBack={() => { settle(); actions.back(); }} onAdd={() => { settle(); actions.add(); }} onFlip={turnOver} />
         {canSort && !wide ? (
           <Shelf
             layout={layout}
@@ -320,6 +322,8 @@ export default function TheHob(props: ListFormProps) {
         keyExtractor={({ key }) => key}
         renderItem={({ item, index }) => line(item, offsets[index]?.length ?? 0, waitAt(offsets[index]?.offset ?? 0))}
         onScroll={onScroll}
+        // Where the matches have the whole worktop, how to tick is under the list.
+        ListFooterComponent={width < 350 && grow > 1 && onTodo ? <Letter as="small" size={13 * grow} colour={C.boardInk} align="center">{words.howToTick}</Letter> : undefined}
         scrollEventThrottle={32}
         getItemLayout={(_, index) => ({ index, ...(offsets[index] ?? { length: 0, offset: 0 }) })}
         initialNumToRender={9}
@@ -336,7 +340,7 @@ export default function TheHob(props: ListFormProps) {
         </View>
       ) : null}
       <Matchbox
-        layout={layout} words={words.strike} why={pool === 'done' && done.length > 0 ? words.strikeOld : words.strikeWhy} label={words.strikeLabel(outOf.length, pool === 'done')}
+        layout={layout} words={pool === 'done' && done.length > 0 ? words.pick.again : words.pick.full} how={words.howToTick} label={words.strikeLabel(pool === 'done')}
         note={note} striking={struck} busy={pick.phase === 'shuffling'} disabled={outOf.length === 0 || pick.phase === 'shuffling'} onStrike={strike}
       />
       {trip ? <View pointerEvents="none" style={styles.over}><Carry key={trip.item.id} {...trip} /></View> : null}

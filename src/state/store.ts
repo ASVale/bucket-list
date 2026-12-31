@@ -9,6 +9,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+import { plain } from '@/services/lookup/match';
 import {
   addItem as addItemTo,
   addVisit as addVisitTo,
@@ -152,6 +153,8 @@ export interface ListMeta {
 
 /** Details of an item that its owner can change. `undefined` removes one. */
 export type ItemDetails = Partial<Pick<Item, 'subtitle' | 'group' | 'tags'>>;
+/** What a lookup knows of a thing. */
+export type LookedUp = Partial<Pick<Item, 'subtitle' | 'facts'>>;
 
 /** What sort of list it is, whether order matters, and the words it uses. */
 export type ListDetails = Partial<Pick<Collection, 'kind' | 'ranked' | 'wording'>>;
@@ -240,6 +243,14 @@ interface StoreState extends Lists {
   renameItem(collectionId: CollectionId, itemId: ItemId, title: string): void;
   /** Change only the details given. Does nothing where `canEditItem` is false. */
   setItemDetails(collectionId: CollectionId, itemId: ItemId, details: ItemDetails): void;
+  /**
+   * Add what was looked up, only where the item says nothing, and return what was
+   * put on. With `off`, take exactly that off again (what has been changed since
+   * stays) and mark a picture as not wanted. Nothing where `canEditItem` is false,
+   * or where `asked` is given and the thing has since been renamed. The fact
+   * `looked` names what came from a lookup, so that renaming can take it off.
+   */
+  fillIn(collectionId: CollectionId, itemId: ItemId, found: LookedUp, off?: boolean, asked?: string): LookedUp;
   /**
    * Put an item at a place, or move it, adding `facts` to those it has. Does
    * nothing for a place that is nowhere on earth, or where `canEditItem` is
@@ -422,6 +433,15 @@ function cleanItem<T extends Omit<Item, 'id'>>(item: T): T {
   const cleanedFacts = cleanFacts(facts);
   if (cleanedFacts) cleaned.facts = cleanedFacts;
   return Object.assign(cleaned, positionOf({ lat, lng }));
+}
+
+const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase() || (plain(a) !== '' && plain(a) === plain(b));
+
+/** Facts with `looked` cut down to the keys kept, or gone. */
+function markedAs(facts: NonNullable<Item['facts']>, keep: (key: string) => boolean): NonNullable<Item['facts']> {
+  const { looked, ...rest } = facts;
+  const left = String(looked ?? '').split(' ').filter((key) => key && keep(key)).join(' ');
+  return left ? { ...rest, looked: left } : rest;
 }
 
 const PLAIN_WORDS: Wording = { done: 'done', todo: 'to do', noun: 'thing' };
@@ -774,6 +794,12 @@ export const useStore = create<StoreState>()(
         return update(collectionId, (now) => editCustomItem(now, itemId, change), undefined, `“${added?.title}”`);
       };
 
+      const itemNow = (collectionId: CollectionId, itemId: ItemId): Item | undefined => {
+        const list = own(get().lists, collectionId);
+        const tracker = own(get().trackers, collectionId);
+        return list && tracker ? [...list.items, ...tracker.customItems].find(({ id }) => id === itemId) : undefined;
+      };
+
       return {
         ...freshLists(),
         hydrated: false,
@@ -910,7 +936,19 @@ export const useStore = create<StoreState>()(
         },
         renameItem: (collectionId, itemId, title) => {
           const cleaned = clean(title, TEXT_LIMITS.itemTitle);
-          if (cleaned) editItem(collectionId, itemId, { title: cleaned });
+          const item = itemNow(collectionId, itemId);
+          if (!cleaned || !item) return;
+          const change: Partial<Omit<Item, 'id'>> = { title: cleaned };
+          // Another name may be another thing: what was looked up for the old one goes.
+          if (!sameName(item.title, cleaned) && (item.facts?.looked !== undefined || item.facts?.art !== undefined)) {
+            const { looked, art: _art, ...facts } = item.facts;
+            for (const key of String(looked ?? '').split(' ')) {
+              if (key === 'subtitle') change.subtitle = undefined;
+              else delete facts[key];
+            }
+            change.facts = facts;
+          }
+          editItem(collectionId, itemId, change);
         },
         setItemDetails: (collectionId, itemId, details) => {
           const change: ItemDetails = {};
@@ -919,7 +957,35 @@ export const useStore = create<StoreState>()(
           }
           if ('group' in details) change.group = clean(details.group, TEXT_LIMITS.group) || undefined;
           if ('tags' in details) change.tags = cleanTags(details.tags);
-          editItem(collectionId, itemId, change);
+          const item = itemNow(collectionId, itemId);
+          // A second line the person has written is theirs from then on.
+          const theirs = 'subtitle' in change && change.subtitle !== item?.subtitle && item?.facts?.looked !== undefined;
+          editItem(collectionId, itemId, theirs ? { ...change, facts: markedAs(item.facts!, (key) => key !== 'subtitle') } : change);
+        },
+        fillIn: (collectionId, itemId, found, off = false, asked) => {
+          const item = itemNow(collectionId, itemId);
+          if (!item || !canEditItem(collectionId, itemId)) return {};
+          if (asked !== undefined && !sameName(item.title, asked)) return {};
+          const subtitle = clean(found.subtitle, TEXT_LIMITS.subtitle);
+          const facts = { ...item.facts };
+          const put: LookedUp = {};
+          const change: LookedUp = {};
+          if (subtitle && (off ? item.subtitle === subtitle : !item.subtitle)) {
+            put.subtitle = subtitle;
+            change.subtitle = off ? undefined : subtitle;
+          }
+          for (const [key, value] of Object.entries(cleanFacts(found.facts) ?? {})) {
+            if (off ? facts[key] !== value : facts[key] !== undefined) continue;
+            (put.facts ??= {})[key] = value;
+            if (!off) facts[key] = value;
+            else if (key === 'art') facts[key] = 'none';
+            else delete facts[key];
+          }
+          if (!put.subtitle && !put.facts) return {};
+          const got = [...(put.subtitle ? ['subtitle'] : []), ...Object.keys(put.facts ?? {})];
+          if (!off) facts.looked = [...new Set([...String(facts.looked ?? '').split(' '), ...got])].join(' ').trim();
+          change.facts = off ? markedAs(facts, (key) => !got.includes(key)) : facts;
+          return editItem(collectionId, itemId, change) ? put : {};
         },
         setPlace: (collectionId, itemId, { lat, lng, facts }) => {
           const place = positionOf({ lat, lng });

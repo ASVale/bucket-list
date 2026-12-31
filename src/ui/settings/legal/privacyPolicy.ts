@@ -42,6 +42,8 @@ export const privacyPolicy: LegalPage = {
     },
     { kind: 'text', text: 'You need to give us an email address to have an account. Everything else about you is up to you.' },
     { kind: 'text', text: 'Please do not put private details about your health, beliefs or sex life in anything you share.' },
+    { kind: 'heading', text: 'Looking things up online' },
+    { kind: 'text', text: 'When you type on a films, TV or books list, we send what you have typed as a title, and nothing else, to the service that knows about it: TVmaze, Open Library, Wikipedia, or The Movie Database. We also send the title of a film, series or book on such a list when you open its card and it has no picture. For the one chosen we then ask that service (and Wikidata, for a film from Wikipedia) about it by its reference number. The year, director or author are compared on your device and are not sent. Posters, covers, club badges and pictures of pubs are loaded straight from the services that hold them, including TheSportsDB and Wikimedia Commons. These services see your device\'s internet address, as any website you visit does. We send them nothing else about you: no notes, no list names, no account. You can turn this off with "Look things up online" in Settings, and adding things still works.' },
     { kind: 'heading', text: 'Who can see what' },
     {
       kind: 'bullets',

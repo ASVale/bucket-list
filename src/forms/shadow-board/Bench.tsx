@@ -10,14 +10,13 @@ import { opens } from '@/ui/a11y/useModal';
 import type { BoardSlot } from '../engines/board';
 import { haptic } from '../shared/haptics';
 import { Drawn, Words } from './Drawn';
-import { benchSheet, boxInsideSheet, cardHolderSheet, catchSheet, tapeSheet, toolboxSheet } from './draw/board';
+import { benchSheet, boxInsideSheet, cardHolderSheet, catchSheet, toolboxSheet } from './draw/board';
 import { castSheet, toolSheet } from './draw/tools';
-import { evenWidth, fitLines, LABEL_LEADING, LABEL_TAIL } from './lettering';
+import { evenWidth, fitLines, LABEL_LEADING, LABEL_TAIL, linesFor } from './lettering';
 import { accentOf } from './HungTool';
-import type { Metrics } from './metrics';
+import { BOXED, type Metrics } from './metrics';
 import { C } from './palette';
 import { toolHeight } from './size';
-import { Stencil } from './Stencil';
 import { toolFor } from './tools/match';
 import { TOOLS } from './tools/shapes';
 import type { Hanging } from './useHanging';
@@ -28,15 +27,15 @@ const LEAN = -23;
 
 function places(m: Metrics) {
   const w = m.width - MARGIN * 2;
-  const bay = Math.min(150, w * 0.375);
-  const tool = m.compact ? 58 : 68;
+  const bay = Math.min(150, w * 0.4);
+  const tool = BOXED;
   return { w, bay, tool, top: m.height - m.bench.bottom - m.bench.box };
 }
 
 /** Where the next tool stands in the box, for whatever takes it out. */
 export function boxSpot(m: Metrics) {
-  const { bay, tool, top } = places(m);
-  return { x: MARGIN + bay / 2 + 2, y: top - toolHeight(tool) * 0.27, lean: LEAN, scale: tool / m.tool.w };
+  const { tool, top } = places(m);
+  return { x: MARGIN + tool / 2 + 4, y: top - toolHeight(tool) * 0.27, lean: LEAN, scale: tool / m.tool.w };
 }
 
 export interface BenchProps {
@@ -47,7 +46,6 @@ export interface BenchProps {
   /** The next tool is out of the box. */
   out: boolean;
   hanging: Hanging;
-  hint: boolean;
   onFind(id: string): void;
   onSwing(): void;
 }
@@ -56,7 +54,7 @@ export interface BenchProps {
  * The toolbox on the bench. The next job's tool stands in it, ready to be
  * dragged up to its outline; the rest of the front works the lamp.
  */
-export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, onSwing }: BenchProps) {
+export function Bench({ metrics: m, overDone, next, out, hanging, onFind, onSwing }: BenchProps) {
   const copy = use(BoardWordsContext);
   const { w, bay, tool: toolW, top } = places(m);
   const { box } = m.bench;
@@ -93,14 +91,15 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
   const tool = next ? toolFor(next.item.title, next.item.tags) : null;
   const left = next ? bay : 0;
   const button = w - left;
-  // Set larger, the line under it takes two, and the lettering all the room there is.
-  const large = m.text > 1;
-  const beside = button - (large || button < 210 ? 58 : 74);
-  const under = overDone ? copy.landsDone : copy.lands;
-  // A tenth over, for the space between its letters.
-  const underW = large ? evenWidth(under.toUpperCase(), 13 * m.text * 1.1, beside, 2) : beside;
-  const holder = { w: bay - 13, h: box - (m.compact ? 14 : 20) };
-  const words = next ? fitLines(next.item.title, { width: holder.w - 12, size: 16 * m.text, height: holder.h - 7 - 13 * m.text, least: 0.72 }) : null;
+  const beside = button - 66;
+  const { full, short, again } = copy.pick;
+  const most = 24 * m.text;
+  // Never cut: the short way of saying it, if all of it will not go on two lines.
+  const sized = (words: string) => fitLines(words.toUpperCase(), { width: beside / 1.12, height: box - 14, size: most, least: 0.62 });
+  const says = overDone ? again : linesFor(full.toUpperCase(), beside / 1.12 / sized(full).size) > sized(full).lines ? short : full;
+  const { size: letter, lines } = sized(says);
+  const holder = { w: bay - 13, h: box - 14 };
+  const words = next ? fitLines(next.item.title, { width: holder.w - 12, size: 15.5 * m.text, height: holder.h - 6 - 12 * m.text, least: 0.72 }) : null;
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: m.bench.bottom + 9 }}>
@@ -115,12 +114,6 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
           style={{ position: 'absolute', left: spot.x - toolW / 2, top: spot.y - toolHeight(toolW) / 2, width: toolW, height: toolHeight(toolW), transform: [{ rotate: `${LEAN}deg` }] }}>
           <Drawn sheet={castSheet(tool, toolW, 2)} x={4} y={5} opacity={0.5} />
           <Drawn sheet={toolSheet(tool, accentOf(id), toolW)} />
-        </View>
-      ) : null}
-      {hint && next ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: MARGIN + bay + 2, top: top - 42 * m.text, width: 196 * m.text, height: 30 * m.text, transform: [{ rotate: '-1.6deg' }] }}>
-          <Drawn sheet={tapeSheet(196 * m.text, 30 * m.text, 2)} />
-          <Words style={[styles.hint, { fontSize: 16.5 * m.text, lineHeight: 29 * m.text }]}>{copy.hint}</Words>
         </View>
       ) : null}
       <View pointerEvents="none" style={{ position: 'absolute', left: MARGIN, top, width: w, height: box }}>
@@ -146,10 +139,10 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
                 onFind(next.id);
               }}
               style={StyleSheet.absoluteFill}>
-              <View style={{ position: 'absolute', left: 9, bottom: m.compact ? 7 : 10, width: holder.w, height: holder.h }}>
+              <View style={{ position: 'absolute', left: 9, bottom: 7, width: holder.w, height: holder.h }}>
                 <Drawn sheet={cardHolderSheet(holder.w, holder.h)} />
                 <View style={styles.card}>
-                  <Words style={[styles.eyebrow, { fontSize: 12 * m.text, lineHeight: 13 * m.text }]}>Next up</Words>
+                  <Words style={[styles.eyebrow, { fontSize: 11.5 * m.text, lineHeight: 12 * m.text }]}>Next up</Words>
                   <Words numberOfLines={words.lines} style={[styles.job, { maxWidth: evenWidth(next.item.title, words.size, holder.w - 12, words.lines) + 8, fontSize: words.size, lineHeight: words.size * LABEL_LEADING }]}>
                     {next.item.title}
                   </Words>
@@ -162,7 +155,8 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={overDone ? copy.swingDone : copy.swing}
+        accessibilityLabel={overDone ? copy.pick.again : copy.pick.spoken}
+        accessibilityHint="Swings the lamp over the board"
         onPress={(event) => {
           opens(event);
           haptic.tap();
@@ -173,22 +167,16 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
           { left: MARGIN + left, top, width: button, height: box, transform: [{ translateY: pressed ? 1.5 : 0 }] },
         ]}>
         <IconDice5 size={Math.min(27, button * 0.12)} color={C.cream} strokeWidth={1.9} />
-        <View style={{ gap: 5 }}>
-          <Stencil text="Swing the lamp" color="#FBEFD2" width={beside} size={(m.compact ? 13 : 15) * m.text} minSize={8} />
-          <Words numberOfLines={large ? 2 : 1} style={[styles.sub, large ? { width: underW, fontSize: 13 * m.text, lineHeight: 14.5 * m.text } : { fontSize: Math.min(13, (button - 56) / 11.2) }]}>
-            {under}
-          </Words>
-        </View>
+        <Words style={[styles.pick, { maxWidth: evenWidth(says.toUpperCase(), letter, beside / 1.12, lines) * 1.12 + 4, fontSize: letter, lineHeight: letter * LABEL_LEADING }]}>{says}</Words>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hint: { paddingHorizontal: 4, fontFamily: font.barlow.semibold, color: C.ink, textAlign: 'center' },
   card: { flex: 1, paddingHorizontal: 2, alignItems: 'center', justifyContent: 'center' },
   eyebrow: { fontFamily: font.barlow.bold, letterSpacing: 1.2, textTransform: 'uppercase', color: '#8A1A12' },
   job: { ...LABEL_TAIL, paddingHorizontal: 4, fontFamily: font.barlow.semibold, color: C.ink, textAlign: 'center' },
   swing: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
-  sub: { fontFamily: font.barlow.semibold, letterSpacing: 0.7, textTransform: 'uppercase', color: '#FFDDBE' },
+  pick: { fontFamily: font.barlow.bold, letterSpacing: 0.6, textTransform: 'uppercase', color: '#FFF3DA' },
 });

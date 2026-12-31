@@ -14,17 +14,19 @@ import { capsIn, SheetImage, SmallCaps } from './SheetImage';
 import { SlipWordsContext } from './wording';
 
 /** The title page: the list's name in print, and the counts typed beside it. */
-export function PageHead({ collection, stats, metrics, onBack, onFlip }: {
+export function PageHead({ collection, stats, metrics, onBack, onAdd, onFlip }: {
   collection: Collection;
   stats: Stats;
   metrics: SlipMetrics;
   onBack: () => void;
+  onAdd: () => void;
   onFlip: () => void;
 }) {
   const words = use(SlipWordsContext);
   const { header, width, s, text } = metrics;
   const stacked = text > 1 && !metrics.returned;
-  const room = width - 48 * 2;
+  // Back on one side; add and turn over on the other.
+  const room = width - 48 - 88;
   const bar = Math.max(40, header.title * 1.24);
   const name = setName(collection.title, { width: room, height: bar, ratio: 0.45, leading: 1.18, min: 13, max: header.title, lines: 2 });
   const { todo, done } = collection.wording;
@@ -39,7 +41,10 @@ export function PageHead({ collection, stats, metrics, onBack, onFlip }: {
           style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.18 }]}>
           {name.text}
         </Text>
-        <ChromeButton kind="flip" color={colour.print} onPress={onFlip} />
+        <View style={{ flexDirection: 'row' }}>
+          <ChromeButton kind="add" onPress={onAdd} color={colour.print} />
+          <ChromeButton kind="flip" color={colour.print} onPress={onFlip} />
+        </View>
       </View>
       <View style={[styles.under, stacked && styles.stacked, { left: 48, right: metrics.returned ? 26 : metrics.slip.left + 2 }]}>
         <SmallCaps size={10 * s * text} style={styles.words}>{`${todo} & ${done}`}</SmallCaps>

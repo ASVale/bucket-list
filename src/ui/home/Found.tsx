@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Collection } from '@/core';
@@ -11,18 +12,22 @@ import { LIST_SORTS } from '../listSorts';
 import { useLarger } from '../shell/larger';
 import { openOnList } from '../shell/openOnList';
 import { TextButton } from '../sketch/buttons';
-import { colors, space } from '../tokens';
+import { colors, minTouch, space } from '../tokens';
 import type { HomeTab } from './homeStore';
 import { ListTile } from './ListTile';
 import { HEADING, TILE } from './look';
 import type { OpenMenu } from './menu';
-import type { searchLists } from './search';
+import { marked, whyOf, type Found as Results, type ItemHit, type ListHits } from './search';
 import { spineLook } from './spineLook';
 
-/** What a search found, on both tabs at once: the lists by name, and then the things on them. */
+/** A list with more than a few things found shows the first of them, and the rest when asked. */
+const FIRST = 3;
+const FEW = 4;
+
+/** What a search found, on both tabs at once: the lists by name, and then what is on them. */
 export function Found({ text, found, tabOf, across, tile, beside, room, foot, onMenu, onClear }: {
   text: string;
-  found: ReturnType<typeof searchLists>;
+  found: Results;
   tabOf: (listId: string) => HomeTab;
   across: number;
   tile: { width: number; height: number };
@@ -32,11 +37,13 @@ export function Found({ text, found, tabOf, across, tile, beside, room, foot, on
   onMenu: OpenMenu;
   onClear: () => void;
 }) {
-  const { lines } = useLarger();
-  const { lists, hits, more } = found;
+  const { lists, groups, things, words } = found;
+  // Lists opened out, forgotten as soon as something else is typed.
+  const [opened, setOpened] = useState<{ text: string; ids: readonly string[] }>({ text, ids: [] });
+  const open = opened.text === text ? opened.ids : [];
   const said = [
     lists.length ? (lists.length === 1 ? '1 list' : `${lists.length} lists`) : null,
-    hits.length ? (hits.length + more === 1 ? '1 thing' : `${hits.length + more} things`) : null,
+    things ? (things === 1 ? '1 thing' : `${things} things`) : null,
   ].filter(Boolean).join(' and ');
   const group = (tab: HomeTab) => {
     const within = lists.filter(({ id }) => tabOf(id) === tab);
@@ -51,34 +58,18 @@ export function Found({ text, found, tabOf, across, tile, beside, room, foot, on
       <LiveText style={styles.unseen}>{said ? `Found ${said}` : `Nothing found for ${text}`}</LiveText>
       {group('lookBack')}
       {group('errands')}
-      {hits.length > 0 ? (
+      {groups.length > 0 ? (
         <View style={styles.things}>
-          <View style={styles.head}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={HEADING}>On your lists</Text>
-          </View>
-          {hits.map(({ collection, item, done }) => {
-            const sort = LIST_SORTS[tabOf(collection.id)].many;
-            const { band, body } = spineLook(collection);
-            return (
-              <Pressable
-                key={`${collection.id}/${item.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={`${item.title}, on ${collection.title}, ${sort}${done ? `, ${collection.wording.done}` : ''}`}
-                onPress={() => {
-                  haptic.tap();
-                  openOnList(collection.id, item.id);
-                }}
-                style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                <View style={[styles.chip, { backgroundColor: body }]}><View style={[styles.chipBand, { backgroundColor: band }]} /></View>
-                <View style={styles.words}>
-                  <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)} style={[styles.title, done && styles.done]}>{item.title}</Text>
-                  <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)} style={styles.from}>{collection.title}</Text>
-                </View>
-                <Text maxFontSizeMultiplier={PLAIN} style={styles.sort}>{sort}</Text>
-              </Pressable>
-            );
-          })}
-          {more > 0 ? <Text maxFontSizeMultiplier={PLAIN} style={styles.from}>and {more} more. Type a little more to narrow it down.</Text> : null}
+          {groups.map((one) => (
+            <Things
+              key={one.collection.id}
+              {...one}
+              words={words}
+              sort={LIST_SORTS[tabOf(one.collection.id)].many}
+              all={open.includes(one.collection.id)}
+              onAll={() => setOpened({ text, ids: [...open, one.collection.id] })}
+            />
+          ))}
         </View>
       ) : null}
       {said ? null : (
@@ -89,6 +80,63 @@ export function Found({ text, found, tabOf, across, tile, beside, room, foot, on
       )}
     </ScrollView>
   );
+}
+
+/** The things found on one list, under its name and colour. */
+function Things({ collection, hits, words, sort, all, onAll }: ListHits & {
+  words: string[];
+  sort: string;
+  all: boolean;
+  onAll: () => void;
+}) {
+  const { band, body } = spineLook(collection);
+  const shown = all || hits.length <= FEW ? hits : hits.slice(0, FIRST);
+  return (
+    <View style={styles.list}>
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${collection.title}, ${sort}, ${hits.length} found`}
+        style={styles.listHead}>
+        <View style={[styles.chip, { backgroundColor: body }]}><View style={[styles.chipBand, { backgroundColor: band }]} /></View>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.listName}>{collection.title}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.count}>{hits.length}</Text>
+      </View>
+      {shown.map((hit) => <Thing key={hit.item.id} collection={collection} hit={hit} words={words} />)}
+      {shown.length < hits.length ? (
+        <TextButton label={`Show all ${hits.length}`} accessibilityLabel={`Show all ${hits.length} on ${collection.title}`} onPress={onAll} style={styles.back} />
+      ) : null}
+    </View>
+  );
+}
+
+function Thing({ collection, hit, words }: { collection: Collection; hit: ItemHit; words: string[] }) {
+  const { lines } = useLarger();
+  const { item, done } = hit;
+  const why = whyOf(hit, words);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}, on ${collection.title}${why ? `, ${why}` : ''}${done ? `, ${collection.wording.done}` : ''}`}
+      onPress={() => {
+        haptic.tap();
+        openOnList(collection.id, item.id);
+      }}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)} style={[styles.title, done && styles.done]}>
+        <Marked text={item.title} words={words} />
+      </Text>
+      {why ? (
+        <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)} style={styles.why}>
+          <Marked text={why} words={words} />
+        </Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+function Marked({ text, words }: { text: string; words: string[] }) {
+  return marked(text, words).map((piece, at) => (piece.marked ? <Text key={at} style={styles.mark}>{piece.text}</Text> : piece.text));
 }
 
 function Lists({ tab, lists, width, tile, across, beside, onMenu }: {
@@ -119,15 +167,18 @@ const styles = StyleSheet.create({
   head: { marginBottom: 18, marginTop: 4 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: TILE.across, rowGap: TILE.down, marginBottom: 30 },
   things: { maxWidth: 640 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.rule },
+  list: { marginBottom: 22 },
+  listHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingBottom: 8 },
+  listName: { ...HEADING, flexShrink: 1 },
+  count: { marginLeft: 'auto', fontFamily: font.inter.medium, fontSize: 14, lineHeight: 19, color: colors.pencil },
+  row: { justifyContent: 'center', minHeight: minTouch, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.rule },
   pressed: { opacity: 0.6 },
-  chip: { width: 26, height: 34, borderRadius: 2, overflow: 'hidden', boxShadow: '1px 2px 4px rgba(50,40,20,0.28)' },
-  chipBand: { height: 9 },
-  words: { flex: 1, minWidth: 0 },
+  chip: { width: 16, height: 22, borderRadius: 2, overflow: 'hidden', boxShadow: '1px 2px 4px rgba(50,40,20,0.28)' },
+  chipBand: { height: 6 },
   title: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 21, color: colors.ink },
   done: { textDecorationLine: 'line-through', textDecorationColor: colors.tickGreen },
-  from: { fontFamily: font.inter.medium, fontSize: 13, lineHeight: 18, color: colors.pencil },
-  sort: { flexShrink: 0, fontFamily: font.inter.medium, fontSize: 12.5, lineHeight: 17, color: colors.pencil },
+  why: { fontFamily: font.inter.medium, fontSize: 13, lineHeight: 18, color: colors.pencil },
+  mark: { backgroundColor: colors.highlighter, color: colors.ink },
   nothing: { paddingTop: space.sm, gap: space.xs },
   nothingText: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 23, color: colors.ink },
   back: { alignSelf: 'flex-start' },

@@ -8,6 +8,7 @@ import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { BoardPage, BoardSlot } from '../engines/board';
+import type { PickWords } from '../shared/pickWords';
 import { haptic } from '../shared/haptics';
 import { HoloFoil } from './HoloFoil';
 import type { Metrics } from './metrics';
@@ -146,21 +147,22 @@ export function CompleteStrip({ metrics: m, total }: { metrics: Metrics; total: 
 /** The sealed packet at the foot of the page. */
 export const ClosedPacket = memo(function ClosedPacket({
   metrics: m,
+  words,
   nothingLeft,
-  next,
   onOpen,
 }: {
   metrics: Metrics;
+  /** The packet is what picks one. */
+  words: PickWords;
   nothingLeft: boolean;
-  next: string;
   onOpen(event: GestureResponderEvent): void;
 }) {
   const { x, y, w, h } = m.packet;
-  const small = nothingLeft ? 'Nothing left to find, only doubles' : `Picks your next ${next}`;
+  const label = nothingLeft ? words.again : words.full;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open a packet. ${small}.`}
+      accessibilityLabel={nothingLeft ? words.again : words.spoken}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.packet,
@@ -171,10 +173,9 @@ export const ClosedPacket = memo(function ClosedPacket({
       <View style={StyleSheet.absoluteFill}>
         <PacketArt width={w} height={h} ends="sides" />
       </View>
-      <Slant size={h < 56 * m.grown ? 18 : 20} color={C.white} style={styles.packetTitle}>
-        Open a packet
+      <Slant size={h < 56 * m.grown ? 17 : 19} color={C.white} numberOfLines={2} style={[styles.packetTitle, { textAlign: 'center', paddingHorizontal: 18 }]}>
+        {label}
       </Slant>
-      <Text maxFontSizeMultiplier={PAINTED} style={styles.packetSmall}>{small}</Text>
     </Pressable>
   );
 });
@@ -246,5 +247,4 @@ const styles = StyleSheet.create({
   packet: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   packetShadow: { margin: 4, borderRadius: 4, boxShadow: '0px 7px 10px rgba(30,20,0,0.42)' },
   packetTitle: { textShadowColor: 'rgba(8,24,80,0.45)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
-  packetSmall: { fontFamily: font.outfit.semibold, fontSize: 12, lineHeight: 15, color: '#F2FAFF' },
 });

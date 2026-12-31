@@ -133,7 +133,7 @@ export function PickedMat({ slot, home, held, returning, onReturned }: PickedMat
       </View>
       <View collapsable={false} style={StyleSheet.absoluteFill}>
         <Animated.View style={[StyleSheet.absoluteFill, faceStyle]}>
-          <MatFace item={item} size={held.size} first />
+          <MatFace item={item} size={held.size} first held />
         </Animated.View>
       </View>
     </View>

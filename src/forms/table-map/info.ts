@@ -17,6 +17,7 @@ export const info: FormInfo = {
   id: 'table-map',
   name: 'Map of tables',
   engine: 'map',
+  howToTick: 'To tick one off, press its pin or its name, then the solid button on its page.',
   statusBar: 'light',
   backdrop: '#4E372A',
   stage: { regular: 760, edgeToEdge: true },

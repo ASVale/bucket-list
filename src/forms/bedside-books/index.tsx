@@ -16,6 +16,7 @@ import { Bookcase } from './Bookcase';
 import { Lettering } from './covers/Lettering';
 import { Flight, type Journey } from './Flight';
 import { Front, type FrontActions } from './Front';
+import { info } from './info';
 import { Ledge } from './Ledge';
 import { LightsOut } from './LightsOut';
 import { layPile, lying, measure, standing, thickness, type Metrics } from './metrics';
@@ -277,7 +278,7 @@ export default function BedsideBooks(props: ListFormProps) {
 
   // ---- what scrolls with the lists -------------------------------------------
   const cord = items.length > 0 ? (
-    <Cord m={m} lines={again ? words.dipAgain : words.dip} label={again ? words.dipAgainLabel : words.dipLabel} disabled={again && done.length === 0} onPull={draw} />
+    <Cord m={m} text={again ? words.pick.again : words.pick.full} label={again ? words.pick.again : words.pick.spoken} disabled={again && done.length === 0} onPull={draw} />
   ) : null;
   const beside = m.lamp.x + 92 * m.lamp.scale - 22 + TAG.w * m.grown;
   const best = done.reduce<ItemView | null>((top, one) => ((one.score ?? 0) > (top?.score ?? 0) ? one : top), null);
@@ -287,7 +288,7 @@ export default function BedsideBooks(props: ListFormProps) {
 
   return (
     <View style={styles.room}>
-      <Heading m={m} title={title} tabs={tabs} onTab={showTab} onBack={actions.back} onFlip={actions.flip} />
+      <Heading m={m} title={title} tabs={tabs} onTab={showTab} onBack={actions.back} onAdd={actions.add} onFlip={actions.flip} />
       <Wall m={m} />
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, turn]}>
         {tab === 'todo' ? (
@@ -298,9 +299,9 @@ export default function BedsideBooks(props: ListFormProps) {
               <>
                 {cord}
                 {todo.length > 0 ? (
-                  <Hand lines={words.hint.join(' ')} x={beside} y={pileHead - 92 * m.grown} height={m.grown > 1 ? 62 : 50} width={wall} arrow="down" size={m.wide ? 25 : 22} />
+                  <Hand lines={info.howToTick} x={beside} y={pileHead - m.head + 14 * m.grown} height={m.head / m.grown - 26} width={wall} most={5} size={m.wide ? 23 : 20} tilt={-2} />
                 ) : (
-                  <Bare m={m} head={pileHead} words={words} any={items.length > 0} onWrite={actions.flip} />
+                  <Bare m={m} head={pileHead} words={words} any={items.length > 0} onWrite={actions.add} />
                 )}
               </>
             }
@@ -359,7 +360,7 @@ export default function BedsideBooks(props: ListFormProps) {
         dim="rgba(6,9,11,0.74)"
         edge={(item) => <Edge item={item} m={m} />}
         front={(item, how: PullOutFront) => (
-          <Front item={item} width={how.width} height={how.height} words={words} isNext={item.id === next?.id} dipped={dipped} actions={front} />
+          <Front collection={collection} item={item} width={how.width} height={how.height} words={words} isNext={item.id === next?.id} dipped={dipped} actions={front} />
         )}
       />
       </View>

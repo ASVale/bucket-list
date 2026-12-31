@@ -1,6 +1,7 @@
 import type { Collection } from '@/core';
 
 import { capital, oneOf, wordsFor, type FormWords } from '../words';
+import { pickWords, type PickWords } from '../shared/pickWords';
 import type { Facet } from './filter';
 import type { ProviderId } from './provider/types';
 
@@ -16,7 +17,7 @@ export interface Words extends FormWords {
   facet: Readonly<Record<Facet, string>>;
   /** "Any cuisine" */
   anyFacet: Readonly<Record<Facet, string>>;
-  bell: string;
+  pick: PickWords;
   bellHint: string;
   chosen: string;
   again: string;
@@ -24,7 +25,8 @@ export interface Words extends FormWords {
   isNext: string;
   tick: string;
   untick: string;
-  add: string;
+  /** The pin on the map: told apart from the plus in the header, which asks for no place. */
+  dropPin: string;
   addTitle: string;
   nameLabel: string;
   kindPlaceholder: string;
@@ -44,21 +46,21 @@ export function wordsOf(collection: Collection): Words {
     kind,
     facet: { areas: 'Area', cuisines: kind, prices: 'Price', tags: 'Tags' },
     anyFacet: { areas: 'Anywhere', cuisines: home ? 'Any cuisine' : 'Any kind', prices: 'Any price', tags: 'Any tag' },
-    bell: home ? 'Ring for a table' : 'Ring the bell',
+    pick: pickWords(collection),
     bellHint: home ? 'Chooses somewhere to eat from what the filters show' : `Chooses ${oneOf(noun)} from what the filters show`,
     chosen: home ? 'Your table awaits' : 'The bell says',
-    again: 'Ring again',
+    again: 'Pick another',
     makeNext: home ? 'Make it the next booking' : 'Make it next',
     isNext: home ? 'The next booking' : 'Next',
     tick: home ? 'We’ve eaten here' : capital(done),
     untick: home ? 'We haven’t, after all' : `Not ${done} after all`,
-    add: `Add ${oneOf(noun)}`,
+    dropPin: `Drop a pin for ${oneOf(noun)}`,
     addTitle: home ? 'Somewhere new to eat' : `A new ${noun}`,
     nameLabel: home ? 'What is it called?' : `Name of the ${noun}`,
     kindPlaceholder: home ? 'Italian, Thai, chippy…' : 'What kind it is',
     emptyTodo: home
-      ? 'Nowhere to try yet. Add somewhere with the plus on the map, and it gets a place setting.'
-      : `Nothing ${todo} yet. Add ${oneOf(noun)} with the plus on the map.`,
+      ? 'Nowhere to try yet. Add somewhere with the plus at the top, or drop a pin for it on the map, and it gets a place setting.'
+      : `Nothing ${todo} yet. Add ${oneOf(noun)} with the plus at the top, or drop a pin for it on the map.`,
     emptyDone: home ? 'Nowhere eaten at yet. The washing-up can wait.' : `Nothing ${done} yet.`,
     allDone: home ? 'Every plate cleared. Time to find somewhere new.' : `Every one ${done}. Add another when you hear of one.`,
     nothingMatches: `No ${nouns} match. Loosen a filter.`,

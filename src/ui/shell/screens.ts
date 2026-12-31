@@ -8,7 +8,7 @@ export type Presentation = 'page' | 'sheet' | 'modal' | 'full' | 'list';
 const SHEETS = [
   'friends/add', 'group/new', 'me/edit', 'me/avatar', 'me/titles',
   // Inside list/[id]:
-  'item/[itemId]', 'rate/[itemId]', 'recipe/[itemId]/shop',
+  'add', 'item/[itemId]', 'rate/[itemId]', 'recipe/[itemId]/shop',
 ];
 /** Whole jobs with their own iPad layout: they take the screen, and slide up. */
 const MODALS = ['new', 'import', 'letterboxd', 'premium'];

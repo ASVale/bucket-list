@@ -11,7 +11,8 @@ import { SURFACE, type TideHeights } from './metrics';
 import { WET } from './palette';
 import { CREST, Waves } from './parts';
 
-export type Level = 'peek' | 'half' | 'full';
+/** `out` is the full map: only a strip of water is left, with the ring on it. */
+export type Level = 'out' | 'peek' | 'half' | 'full';
 
 /** How much of the strip you pull it by stands above the waterline, over the chart. */
 const ABOVE = 16;
@@ -52,12 +53,14 @@ export function Tide(props: {
   height: SharedValue<number>;
   reduced: boolean;
   hidden?: boolean;
+  /** The list is out of sight, and is not drawn or read. */
+  gone?: boolean;
   /** Floats on the surface at the left: the ring. */
   afloat?: ReactNode;
   children: ReactNode;
 }) {
-  const { level, onLevel, heights, width, height, reduced, hidden = false, afloat, children } = props;
-  const { peek, half, full } = heights;
+  const { level, onLevel, heights, width, height, reduced, hidden = false, gone = false, afloat, children } = props;
+  const { out, peek, half, full } = heights;
   const from = useSharedValue(heights[level]);
 
   useEffect(() => {
@@ -87,27 +90,27 @@ export function Tide(props: {
     },
     onUpdate: (event) => {
       'worklet';
-      height.set(Math.max(peek - 12, Math.min(full + 14, from.get() - event.translationY)));
+      height.set(Math.max(out - 6, Math.min(full + 14, from.get() - event.translationY)));
     },
     onDeactivate: (event) => {
       'worklet';
       // Where it would come to rest if let go at this speed.
       const reach = height.get() - event.velocityY * 0.16;
-      const to: Level = reach < (peek + half) / 2 ? 'peek' : reach < (half + full) / 2 ? 'half' : 'full';
-      const rest = to === 'peek' ? peek : to === 'half' ? half : full;
+      const to: Level = reach < (out + peek) / 2 ? 'out' : reach < (peek + half) / 2 ? 'peek' : reach < (half + full) / 2 ? 'half' : 'full';
+      const rest = to === 'out' ? out : to === 'peek' ? peek : to === 'half' ? half : full;
       height.set(reduced ? withTiming(rest, { duration: 0 }) : withSpring(rest, { ...SPRING, velocity: -event.velocityY }));
       scheduleOnRN(settle, to);
     },
   });
 
   const style = useAnimatedStyle(() => ({ height: height.get() }));
-  const next: Level = level === 'peek' ? 'half' : level === 'half' ? 'full' : 'half';
+  const next: Level = level === 'half' ? 'full' : 'half';
   return (
     <Animated.View style={[styles.tide, { width, display: hidden ? 'none' : 'flex' }, style]}>
       <View style={styles.body}>
         <Depths />
         <Shafts />
-        {children}
+        <View aria-hidden={level === 'out'} style={[styles.fill, { display: gone ? 'none' : 'flex' }]}>{children}</View>
       </View>
       <View pointerEvents="none" style={styles.surface}>
         <Animated.View style={drifting}>
@@ -118,7 +121,7 @@ export function Tide(props: {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={level === 'full' ? 'Let the list down' : 'Pull the list up'}
-          aria-expanded={level !== 'peek'}
+          aria-expanded={level === 'half' || level === 'full'}
           onPress={() => settle(next)}
           style={styles.grip}>
           {/* Short strokes of light on the swell, clear of the ring: where a hand goes. */}
@@ -138,6 +141,7 @@ export function Tide(props: {
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   tide: { position: 'absolute', left: 0, bottom: 0 },
   body: { position: 'absolute', left: 0, right: 0, top: 9, bottom: 0, overflow: 'hidden', backgroundColor: WET.deep },
   surface: { position: 'absolute', left: 0, right: 0, top: 0, height: 12, overflow: 'hidden' },

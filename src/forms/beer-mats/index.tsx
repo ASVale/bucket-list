@@ -5,10 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect as Block, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import type { ItemId } from '@/core';
+import { flags } from '@/config/flags';
+import type { ItemId, ItemView } from '@/core';
+import { artworkFor, useLookupSetting } from '@/services/lookup';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
+import { catalogue } from '../catalogue';
 import type { ListFormProps } from '../contract';
 import { shuffleSequence, useBoard, type BoardSlot } from '../engines/board';
 import { paintFirst } from '../shared/sheets';
@@ -23,12 +26,15 @@ import { BarMotionContext, RIFFLE_MS, RIFFLE_STEPS, type BarMotion } from './mot
 import { C } from './palette';
 import { pickedSheets, Round } from './Round';
 import { Towel } from './Towel';
+import { PhotoOf } from './LinkedPhoto';
 import { useBarScroll } from './useBarScroll';
 import { useFlipping } from './useFlipping';
 import { flipped, useLots, type Fresh } from './useLots';
 import { Words } from './Printed';
 import { barWords, NextNote } from './wording';
 import { font } from '@/theme/fonts';
+
+const HOW_TO = catalogue['beer-mats'].howToTick;
 
 /** The bar may have to slide to the right stretch before the light runs. */
 const PICK_MS = RIFFLE_MS + 620;
@@ -37,7 +43,7 @@ const PICK_MS = RIFFLE_MS + 620;
  * London pubs as beer mats on a bar as long as it needs to be. One hand pump
  * brings up the mats still plain side up, the shortlist first; the other brings
  * up the ones you have been to. Hold a mat to flip it once you have been; ring
- * the bell to be told where the next round is.
+ * the bell to have one picked.
  */
 export default function BeerMats(props: ListFormProps) {
   const { collection, stats, actions } = props;
@@ -64,6 +70,9 @@ export default function BeerMats(props: ListFormProps) {
   const { noun, done, todo } = collection.wording;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const words = useMemo(() => barWords(collection), [title, sharedWith, noun, done, todo]);
+  const lookingUp = useLookupSetting((s) => s.on && s.hydrated) && flags.realArtwork;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const photoOf = useCallback((item: ItemView) => (lookingUp ? artworkFor(collection, item)?.url : undefined), [lookingUp, title, noun]);
   const { top, bottom } = insets;
   const board = useBoard(props, { pageSize: 1, shuffleMs: reduced ? 0 : PICK_MS, shuffleSteps: RIFFLE_STEPS });
   const { sections, nextSlot, slotOf, pick } = board;
@@ -72,7 +81,9 @@ export default function BeerMats(props: ListFormProps) {
 
   // ---- the two tabs ----------------------------------------------------------
   const lots = useLots(board, tab, fresh, words);
-  const lead = stats.done === 0 ? Math.round(40 * larger) : 6;
+  const chalk = Math.round(18 * larger);
+  const chalkLines = Math.ceil((HOW_TO.length * chalk * 0.34) / (width - 32) + 0.12);
+  const lead = onDone ? 6 : 10 + Math.round(chalkLines * chalk * 1.1);
   const { rows, stops, end } = useMemo(() => layBar(lots, m, lead), [lead, lots, m]);
   const longest = Math.max(end, m.stage.h);
   /** Where the bar has to be for a row to be a little above the middle. */
@@ -259,6 +270,7 @@ export default function BeerMats(props: ListFormProps) {
       at={Math.min(at, Math.max(0, stops.length - 1))}
       metrics={m}
       onBack={actions.back}
+      onAdd={actions.add}
       onTurnOver={actions.flip}
       onStop={toStop}
     />
@@ -272,7 +284,7 @@ export default function BeerMats(props: ListFormProps) {
           why={stats.total === 0 ? 'empty' : onDone ? 'none-done' : 'all-done'}
           wording={words}
           light={<PubLight metrics={m} />}
-          onTurnOver={actions.flip}
+          onAdd={actions.add}
           onOther={() => tabs.setTab(onDone ? 'todo' : 'done')}
         />
       </View>
@@ -280,6 +292,7 @@ export default function BeerMats(props: ListFormProps) {
   }
 
   return (
+    <PhotoOf.Provider value={photoOf}>
     <NextNote.Provider value={words.nextNote}>
     <BarMotionContext.Provider value={motion}>
       <View style={styles.pub}>
@@ -296,7 +309,7 @@ export default function BeerMats(props: ListFormProps) {
           awayId={pick.phase === 'revealed' ? (picked?.id ?? null) : null}
           mats={mats}
           lead={lead}
-          chalked={stats.done === 0 ? <Words style={[styles.chalked, { fontSize: 21 * larger, lineHeight: 26 * larger }]}>{words.chalked}</Words> : null}
+          chalked={onDone ? null : <Words style={[styles.chalked, { fontSize: chalk, lineHeight: Math.round(chalk * 1.1) }]}>{HOW_TO}</Words>}
           first={turned ? undefined : first}
           near={!settled}
           held={shuffling || hand?.flying === true}
@@ -341,6 +354,7 @@ export default function BeerMats(props: ListFormProps) {
       </View>
     </BarMotionContext.Provider>
     </NextNote.Provider>
+    </PhotoOf.Provider>
   );
 }
 
@@ -369,5 +383,5 @@ function PubLight({ metrics: m }: { metrics: Metrics }) {
 
 const styles = StyleSheet.create({
   pub: { flex: 1, backgroundColor: C.woodDeep, overflow: 'hidden' },
-  chalked: { fontFamily: font.caveat.bold, paddingTop: 10, color: C.chalk, textAlign: 'center' },
+  chalked: { fontFamily: font.caveat.bold, paddingTop: 8, paddingHorizontal: 16, color: C.chalk, textAlign: 'center' },
 });

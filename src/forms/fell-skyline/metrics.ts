@@ -59,7 +59,8 @@ export function layoutFor(
     const horizon = under + Math.round((bookTop - under) * 0.3);
     return {
       width, height, regular, beside: false, lens,
-      column: { left: 0, width },
+      // On a narrow iPad the view tabs lie over the right of the sky.
+      column: column ?? { left: 0, width },
       header,
       book,
       sunk: book.height - TABS_H - Math.max(insets.bottom, 6),

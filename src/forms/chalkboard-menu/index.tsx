@@ -13,7 +13,8 @@ import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
-import { wordsFor } from '../words';
+import { pickWords } from '../shared/pickWords';
+import { oneOf, wordsFor } from '../words';
 import { useQueue } from '../engines/queue/useQueue';
 import { haptic } from '../shared/haptics';
 import { Chalk, Mark } from './Drawn';
@@ -48,7 +49,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
   const specialPart = spread?.special ?? layout;
   const { box, pad } = specialPart;
   const still = useReducedMotion();
-  const { home, noun, nouns, done: word } = wordsFor(collection, 'chalkboard-menu');
+  const { home, noun, done: word } = wordsFor(collection, 'chalkboard-menu');
 
   const queue = useQueue(props, {
     steps: still ? 0 : 7,
@@ -133,11 +134,15 @@ export default function ChalkboardMenu(props: ListFormProps) {
     exit();
   };
   const flip = leaveBy(actions.flip);
+  const add = leaveBy(actions.add);
   const { openItem } = actions;
   const open = useCallback((item: ItemView) => openItem(item.id), [openItem]);
 
+  const picks = pickWords(collection);
+  const addOne = `Add ${oneOf(noun)}`;
+
   // ---- what the box says -----------------------------------------------------
-  const face = useMemo<Face | null>(() => {
+  const face = ((): Face | null => {
     if (wiping || shuffling) return null;
     if (featured) {
       return {
@@ -148,7 +153,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
       };
     }
     return { key: 'closed', title: `Everything ${word}`, line: [stats.total > 1 && `All ${stats.total} of them`, home && 'Compliments to the chef'].filter(Boolean).join('. ') || 'That was the last one', item: null };
-  }, [home, wiping, shuffling, featured, collection, word, stats.total]);
+  })();
   const caption =
     wiping || shuffling ? 'Let me think'
       : revealed ? (pick.pick.status === 'done' ? 'An old favourite' : 'How about')
@@ -184,9 +189,14 @@ export default function ChalkboardMenu(props: ListFormProps) {
     );
   };
 
+  const cut = (words: string): [string, string] => {
+    const at = words.indexOf(words.endsWith(' again') ? ' to ' : ' for me');
+    return at > 0 ? [words.slice(0, at), words.slice(at + 1)] : [words, ''];
+  };
   const bell: Bell = {
-    sign: shuffling || wiping ? ['One moment', home ? 'chef is thinking' : 'making up its mind'] : [allDone ? 'Old favourite?' : home ? 'Tonight’s special?' : 'What’s next?', 'ring the bell'],
-    label: allDone ? `Pick an old favourite${home ? ' to have again' : ''}` : home ? `Tonight’s special: pick a ${noun} for me` : `What’s next: pick one of the ${nouns} for me`,
+    // Two lines of chalk: "Pick a dish" over "for me".
+    sign: cut(allDone ? picks.again : picks.full),
+    label: allDone ? picks.again : picks.spoken,
     disabled: wiping || shuffling || struck,
     onRing: ring,
   };
@@ -197,11 +207,11 @@ export default function ChalkboardMenu(props: ListFormProps) {
       {empty ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Turn the board over to chalk up your first ${noun}`}
-          onPress={actions.flip}
+          accessibilityLabel={addOne}
+          onPress={add}
           style={{ marginHorizontal: pad, marginTop: slate.h * 0.12, alignItems: 'center' }}>
-          <Chalk size={squeezed('Turn the board over and', 33 * specialPart.scale, specialPart.inner - 16, larger)} numberOfLines={3} style={{ textAlign: 'center', transform: [{ rotate: '-2deg' }] }}>
-            {`Turn the board over and\nchalk up your first ${noun}`}
+          <Chalk size={squeezed('Chalk up your first one', 33 * specialPart.scale, specialPart.inner - 16, larger)} numberOfLines={3} style={{ textAlign: 'center', transform: [{ rotate: '-2deg' }] }}>
+            {`Chalk up your\nfirst ${noun}`}
           </Chalk>
           <Mark sheet={arrowSheet()} style={{ marginTop: 10, marginLeft: 60 }} />
         </Pressable>
@@ -229,7 +239,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
         data={courseRows}
         keyExtractor={(row) => row.key}
         renderItem={({ item: row }) => (
-          <Row row={row} layout={spread.courses} word={word} fresh={false} onOpen={openItem} onFlip={actions.flip} />
+          <Row row={row} layout={spread.courses} word={word} fresh={false} onOpen={openItem} onFlip={actions.flip} onAdd={add} />
         )}
         getItemLayout={(_, index) => ({ index, offset: courseTops[index] ?? 0, length: (courseTops[index + 1] ?? 0) - (courseTops[index] ?? 0) })}
         initialNumToRender={16}
@@ -249,6 +259,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
         layout={layout}
         plate={collection.sharedWith ? `WITH ${collection.sharedWith.toUpperCase()}` : home ? 'THE MENU' : 'THE BOARD'}
         onBack={leaveBy(actions.back)}
+        onAdd={add}
         onFlip={flip}
       />
       <View style={{ position: 'absolute', left: slate.x, top: slate.y, width: slate.w, height: slate.h, overflow: 'hidden', backgroundColor: colour.slate }}>
@@ -270,6 +281,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
                   twoLines={twoLines}
                   onOpen={openItem}
                   onFlip={actions.flip}
+                  onAdd={add}
                 />
               )}
               getItemLayout={(_, index) => ({ index, offset: tops[index] ?? 0, length: (tops[index + 1] ?? 0) - (tops[index] ?? 0) })}

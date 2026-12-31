@@ -138,12 +138,12 @@ const Row = memo(function Row({ row, metrics: m, wording, hand, awayId, mats }: 
 });
 
 /** What the mats below have in common: chalked on the wood, or on brass let into it. */
-function LotName({ title, tally, hand, metrics: m }: { title: string; tally: string; hand: 'chalk' | 'brass'; metrics: Metrics }) {
+function LotName({ title, tally, hand, before, metrics: m }: { title: string; tally: string; hand: 'chalk' | 'brass'; before?: string; metrics: Metrics }) {
   if (hand === 'chalk') {
     return (
       <View accessible accessibilityRole="header" accessibilityLabel={[title, tally].filter(Boolean).join(', ')} style={styles.chalkRow}>
-        <Words style={[styles.chalk, { fontSize: 26 * m.grown, lineHeight: 28 * m.grown }]}>{title}</Words>
-        {tally ? <Words style={[styles.chalkTally, { fontSize: 20 * m.grown, lineHeight: 26 * m.grown }]}>{tally}</Words> : null}
+        <Words style={[styles.chalk, { fontSize: 24 * m.grown, lineHeight: 26 * m.grown }]}>{title}</Words>
+        {tally ? <Words style={[styles.chalkTally, { fontSize: 20 * m.grown, lineHeight: 24 * m.grown }]}>{tally}</Words> : null}
         <View style={styles.chalkLine} />
       </View>
     );
@@ -151,7 +151,8 @@ function LotName({ title, tally, hand, metrics: m }: { title: string; tally: str
   const size = Math.max(16, Math.min(16 * m.grown, (m.width * 0.6 - 28) / Math.max(1, widthOf(title, 1, 0.05))));
   const w = Math.min(m.width * 0.6, Math.round(widthOf(title, size, 0.05)) + 28);
   return (
-    <View accessible accessibilityRole="header" accessibilityLabel={`${title}, ${tally}`} style={styles.brassRow}>
+    <View accessible accessibilityRole="header" accessibilityLabel={[before, title, tally].filter(Boolean).join(', ')} style={styles.brassRow}>
+      {before ? <Words style={[styles.chalk, { fontSize: 24 * m.grown, lineHeight: 28 * m.grown }]}>{before}</Words> : null}
       <Plate width={w} height={Math.round(26 * m.grown)} tone="tarnished">
         <Words numberOfLines={1} style={[styles.brass, { fontSize: size, lineHeight: (size * 19) / 16 }]}>{title}</Words>
       </Plate>
@@ -188,10 +189,10 @@ export function Stains({ metrics: m, index }: { metrics: Metrics; index: number 
 
 const styles = StyleSheet.create({
   stage: { position: 'absolute', left: 0, right: 0, overflow: 'hidden', backgroundColor: C.wood },
-  chalkRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, paddingBottom: 5, gap: 8 },
+  chalkRow: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, paddingBottom: 3, gap: 8 },
   chalk: { fontFamily: font.caveat.bold, color: C.chalk },
   chalkTally: { fontFamily: font.caveat.bold, color: C.chalk },
-  chalkLine: { position: 'absolute', left: 12, right: 14, bottom: 3, height: 1.8, borderRadius: 1, backgroundColor: C.chalk, opacity: 0.55, transform: [{ rotate: '-0.35deg' }] },
+  chalkLine: { position: 'absolute', left: 12, right: 14, bottom: 1, height: 1.8, borderRadius: 1, backgroundColor: C.chalk, opacity: 0.55, transform: [{ rotate: '-0.35deg' }] },
   brassRow: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 9 },
   brass: { fontFamily: font.barlow.bold, letterSpacing: 0.8, textTransform: 'uppercase', color: '#FFF3D2' },
   // A strip of brass let into the wood.

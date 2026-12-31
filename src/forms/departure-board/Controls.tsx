@@ -12,8 +12,10 @@ import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { PickState } from '../engines/rows';
+import type { PickWords } from '../shared/pickWords';
 import { haptic } from '../shared/haptics';
 import type { Board } from './metrics';
+import { REGULAR } from './metrics';
 import { colour } from './palette';
 
 const POOLS = ['todo', 'done', 'both'] as const satisfies readonly PickPool[];
@@ -32,7 +34,8 @@ export interface ControlsProps {
   onOpen: () => void;
   onDismiss: () => void;
   onTogether?: () => void;
-  onFlip: () => void;
+  onAdd: () => void;
+  pickWords: PickWords;
 }
 
 /** The desk under the board: choose what to spin, spin, then decide. */
@@ -49,7 +52,7 @@ export function Controls(props: ControlsProps) {
   if (poolSizes.both === 0) {
     return (
       <View style={[position, styles.row]}>
-        <Key height={height} label="Turn over and add some" lit onPress={props.onFlip}>
+        <Key height={height} label="Add some" lit onPress={props.onAdd}>
           <IconListDetails size={20} color={colour.ink} />
         </Key>
       </View>
@@ -85,7 +88,7 @@ export function Controls(props: ControlsProps) {
           lit
           onPress={been ? props.onOpen : props.onAccept}
         />
-        <Key height={height} label="Spin again" onPress={props.onAgain} />
+        <Key height={height} label="Pick again" onPress={props.onAgain} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to the full board"
@@ -106,7 +109,7 @@ export function Controls(props: ControlsProps) {
     <View style={[position, styles.row]}>
       <View
         accessibilityRole="radiogroup"
-        accessibilityLabel="What to spin"
+        accessibilityLabel="What to pick from"
         style={[styles.switch, { height }, spinning && styles.resting]}>
         {POOLS.map((value) => {
           const code = words.codes[value];
@@ -146,7 +149,8 @@ export function Controls(props: ControlsProps) {
       <Key
         height={height}
         compact={metrics.width < 360}
-        label={spinning ? 'Spinning' : 'Spin the board'}
+        label={spinning ? 'Picking' : metrics.width < REGULAR ? props.pickWords.short : props.pickWords.full}
+        spoken={spinning ? undefined : props.pickWords.spoken}
         disabled={spinning || busy}
         onPress={props.onSpin}>
         <IconDice5 size={21} color={colour.yellow} />
@@ -159,6 +163,8 @@ interface KeyProps {
   height: number;
   label: string;
   hint?: string;
+  /** Read out in place of the label. */
+  spoken?: string;
   lit?: boolean;
   /** For the narrowest phones. */
   compact?: boolean;
@@ -168,11 +174,11 @@ interface KeyProps {
 }
 
 /** A desk key: a dark cap with a lit legend, or lit all over. */
-function Key({ height, label, hint, lit, compact, disabled, onPress, children }: KeyProps) {
+function Key({ height, label, spoken, hint, lit, compact, disabled, onPress, children }: KeyProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       accessibilityHint={hint}
       aria-disabled={!!disabled}
       disabled={disabled}
@@ -191,10 +197,11 @@ function Key({ height, label, hint, lit, compact, disabled, onPress, children }:
       {children}
       <Text
         maxFontSizeMultiplier={PAINTED}
-        numberOfLines={1}
+        numberOfLines={2}
         adjustsFontSizeToFit
         style={[
           styles.label,
+          { textAlign: 'center', flexShrink: 1 },
           compact && { fontSize: 14.5 },
           { color: lit ? colour.ink : colour.yellow },
         ]}>

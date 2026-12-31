@@ -2,7 +2,9 @@ import type { ItemView } from '@/core';
 import type { Direction } from '@/data/terrain/lakes';
 
 import type { ListFormProps } from '../contract';
+import { pickWords } from '../shared/pickWords';
 import { capital, oneOf, wordsFor, type FormWords } from '../words';
+import { info } from './info';
 
 /** The seven Pictorial Guides, in the order they were written. */
 export const GUIDES = [
@@ -70,17 +72,17 @@ export function wording(collection: ListFormProps['collection']) {
     ticked: home ? 'The cloud is off it. A cairn goes up.' : `${Done}.`,
     seenFrom: (from: Direction) => `seen from the ${STANDING[from]}`,
     madeUp: 'drawn from imagination',
-    chase: 'Chase the sunbeam',
-    chaseLabel: `Chase the sunbeam: it will choose ${oneOf(noun)} for us`,
-    chaseAgain: 'Chase it again',
+    pick: pickWords(collection),
+    howToTick: info.howToTick,
+    chaseAgain: 'Pick again',
     together: 'Decide together',
     landed: 'The sunbeam has stopped on',
     nothingToChase: `Nothing left for the sunbeam to find.`,
     glide: { left: 'Glide left', right: 'Glide right', on: 'Fly on', back: 'Fall back', closer: 'Closer', wider: 'Wider' },
     empty: {
       head: 'A clear horizon',
-      body: `Nothing is on this list yet. Turn it over to write the first ${noun} in, and it will stand up on the skyline.`,
-      turn: 'Turn it over',
+      body: `Nothing is on this list yet. Add the first ${noun} and it will stand up on the skyline.`,
+      add: `Add ${oneOf(noun)}`,
     },
     noneDone: {
       head: `None ${done} yet`,

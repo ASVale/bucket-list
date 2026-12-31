@@ -30,7 +30,7 @@ export function StingButton({ box, words, scale, onPress }: { box: Box; words: W
     <View style={[styles.dock, { left: box.x, top: box.y, width: box.w, height: box.h }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={words.stingLabel}
+        accessibilityLabel={words.pick.spoken}
         onPress={(event) => {
           opens(event);
           haptic.tap();
@@ -39,7 +39,7 @@ export function StingButton({ box, words, scale, onPress }: { box: Box; words: W
         style={({ pressed }) => [styles.plate, styles.whole, { opacity: pressed ? 0.8 : 1 }]}>
         <Plate width={box.w} height={box.h} look="dark" />
         <View><Die size={24} color={C.gold} paper={C.plate} /></View>
-        <PlateWords label={words.sting} width={box.w - 78} size={16} scale={scale} color={C.gold} />
+        <PlateWords label={words.pick.full} width={box.w - 78} size={16} scale={scale} color={C.gold} />
       </Pressable>
     </View>
   );
@@ -100,7 +100,7 @@ export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd,
   };
 
   return (
-    <Animated.View {...modal} aria-label={words.sting} entering={FadeIn.duration(260)} style={[styles.room, { width: room.w, height: room.h }]}>
+    <Animated.View {...modal} aria-label={words.scene} entering={FadeIn.duration(260)} style={[styles.room, { width: room.w, height: room.h }]}>
       <View style={[styles.screen, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }]}>
         {!shown && !reduced ? (
           <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.runners, running]}>
@@ -115,7 +115,7 @@ export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd,
         {shown ? (
           <Scene key={round} {...{ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, onClose }} onAgain={again} />
         ) : (
-          <LiveText style={styles.unseen}>{words.sting}</LiveText>
+          <LiveText style={styles.unseen}>{words.scene}</LiveText>
         )}
       </View>
     </Animated.View>

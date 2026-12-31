@@ -143,12 +143,14 @@ export interface MarqueeProps {
   collection: Collection;
   stats: Stats;
   onBack: () => void;
+  onAdd: () => void;
   onFlip: () => void;
 }
 
-export function Marquee({ layout, collection, stats, onBack, onFlip }: MarqueeProps) {
+export function Marquee({ layout, collection, stats, onBack, onAdd, onFlip }: MarqueeProps) {
   const { marquee, left, column, text } = layout;
-  const w = column - CHROME * 2;
+  // Two buttons on the right: add, and turn over.
+  const w = column - CHROME * 2 - 40;
   const h = marquee.h;
   const still = useReducedMotion();
   const chase = useSharedValue(0);
@@ -197,6 +199,13 @@ export function Marquee({ layout, collection, stats, onBack, onFlip }: MarqueePr
           </Print>
         </View>
       </View>
+      <ChromeButton
+        kind="add"
+        onPress={onAdd}
+        color={colour.cream}
+        background="rgba(26,5,8,0.72)"
+        style={{ position: 'absolute', right: 43, top: h / 2 - 20 }}
+      />
       <ChromeButton
         kind="flip"
         onPress={onFlip}

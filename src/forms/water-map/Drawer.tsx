@@ -1,6 +1,6 @@
 import IconSearch from '@tabler/icons-react-native/IconSearch';
 import IconX from '@tabler/icons-react-native/IconX';
-import { memo, useCallback, useMemo, type Ref } from 'react';
+import { memo, useCallback, useMemo, useState, type Ref } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -37,6 +37,8 @@ export interface DrawerProps {
   onFlag(item: ItemView): void;
   onSection(section: Section | null): void;
   onQuery(query: string): void;
+  /** Little room: the field for finding is folded into a button at the head of the index. */
+  tight: boolean;
   /** Other ways of looking at the list, offered at the foot. */
   others: ListViewLink[];
   bottomInset: number;
@@ -56,8 +58,9 @@ const useText = () => grown(useWindowDimensions().fontScale, PAINTED);
 
 /** The two tabs, the finding of things, and under them everything on the tab that is up. */
 export function Drawer(props: DrawerProps) {
-  const { tabs, words, rows, sections, only, query, columns, nextId, selectedId, canShortlist, listRef, onChoose, onFlag, onSection, onQuery, others, bottomInset, nothing } = props;
+  const { tabs, words, rows, sections, only, query, columns, nextId, selectedId, canShortlist, listRef, onChoose, onFlag, onSection, onQuery, others, bottomInset, nothing, tight } = props;
   const text = useText();
+  const [finding, setFinding] = useState(false);
   const offsets = useMemo(() => offsetsOf(rows, text), [rows, text]);
   const getItemLayout = useCallback(
     (_data: ArrayLike<DrawerRow> | null | undefined, index: number) => ({ length: rowHeight(rows[index]?.kind ?? 'todo', text), offset: offsets[index] ?? 0, index }),
@@ -68,6 +71,14 @@ export function Drawer(props: DrawerProps) {
       switch (row.kind) {
         case 'head':
           return <Head title={row.title} note={row.note} quiet={row.quiet} />;
+        case 'how':
+          return (
+            <View style={[styles.note, { height: rowHeight('how', text) }]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.how}>
+                {row.text}
+              </Text>
+            </View>
+          );
         case 'note':
           return (
             <View style={[styles.note, { height: rowHeight('note', text) }]}>
@@ -125,17 +136,21 @@ export function Drawer(props: DrawerProps) {
     );
 
   const todoUp = tabs.tab === 'todo';
+  const index = todoUp && sections.length > 1;
+  const field = !tight || !index || finding || !!query;
   return (
     <View style={styles.fill}>
       <View {...tabs.listProps} style={styles.tabs}>
         <Tab tab={tabs.todo} mark="todo" />
         <Tab tab={tabs.done} mark="done" />
       </View>
-      <View style={styles.tools}>
+      {field ? <View style={[styles.tools, tight && styles.toolsTight]}>
         <View style={[styles.find, { height: Math.round(44 * text) }]}>
           <IconSearch size={16} color={WET.sand} strokeWidth={2} />
           <TextInput
             value={query}
+            autoFocus={finding}
+            onBlur={() => setFinding(false)}
             onChangeText={onQuery}
             placeholder={words.find}
             placeholderTextColor="rgba(251,235,208,0.5)"
@@ -153,9 +168,21 @@ export function Drawer(props: DrawerProps) {
             </Pressable>
           ) : null}
         </View>
-      </View>
-      {todoUp && sections.length > 1 ? (
+      </View> : null}
+      {index && (!tight || !field) ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.index} contentContainerStyle={styles.indexRow}>
+          {tight ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={words.find}
+              onPress={() => {
+                haptic.tap();
+                setFinding(true);
+              }}
+              style={({ pressed }) => [styles.chip, styles.glass, { height: Math.round(44 * text), width: Math.round(44 * text), borderRadius: 40, opacity: pressed ? 0.6 : 1 }]}>
+              <IconSearch size={18} color={WET.cream} strokeWidth={2} />
+            </Pressable>
+          ) : null}
           <Chip label="All" count="" on={only === null} said="Everything. Show all of it" onPress={() => onSection(null)} />
           {sections.map((section) => (
             <Chip
@@ -200,7 +227,7 @@ export function Drawer(props: DrawerProps) {
  * one that is up rides a wave.
  */
 function Tab({ tab, mark }: { tab: FormTab; mark: FloatState }) {
-  const height = Math.round(46 * useText());
+  const height = Math.round(44 * useText());
   return (
     <Pressable {...tab.props} style={({ pressed }) => [styles.tab, { height, opacity: pressed ? 0.7 : tab.selected ? 1 : 0.62 }]}>
       <FloatMark state={mark} colour="#2E8C96" size={22} />
@@ -349,17 +376,19 @@ const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag,
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  tabs: { flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 22 },
+  tabs: { flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 21 },
   tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   tabText: { fontFamily: font.barlow.bold, fontSize: 15, lineHeight: 19, letterSpacing: 2.2, paddingLeft: 2.2, color: WET.cream, flexShrink: 1 },
   tabCount: { fontFamily: font.barlow.medium, fontSize: 15, lineHeight: 19, color: WET.sand },
   tabWave: { position: 'absolute', bottom: 0, alignSelf: 'center' },
   tools: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
+  toolsTight: { paddingTop: 5, paddingBottom: 3 },
+  glass: { paddingHorizontal: 0, justifyContent: 'center', borderColor: 'rgba(251,235,208,0.4)', backgroundColor: 'rgba(4,16,20,0.3)' },
   find: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, borderRadius: 30, borderWidth: 1.2, borderColor: 'rgba(251,235,208,0.4)', backgroundColor: 'rgba(4,16,20,0.3)' },
   findInput: { flex: 1, fontFamily: font.cormorant.semiboldItalic, fontSize: 18, color: WET.cream, paddingVertical: 0, outlineStyle: 'none' } as object,
   findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   index: { flexGrow: 0 },
-  indexRow: { paddingHorizontal: 14, gap: 6, paddingBottom: 8 },
+  indexRow: { paddingHorizontal: 14, gap: 6, paddingTop: 5, paddingBottom: 3 },
   chip: { paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: WET.rule },
   chipOn: { backgroundColor: WET.cream, borderColor: WET.cream },
   chipName: { fontFamily: font.barlow.bold, fontSize: 12.5, lineHeight: 16, letterSpacing: 1.2, color: WET.cream },
@@ -370,6 +399,7 @@ const styles = StyleSheet.create({
   headRule: { flex: 1, minWidth: 12, height: StyleSheet.hairlineWidth, marginBottom: 5, backgroundColor: WET.rule },
   headNote: { fontFamily: font.barlow.semibold, fontSize: 12, lineHeight: 15, letterSpacing: 1.2, color: WET.sand },
   note: { paddingHorizontal: 18, justifyContent: 'center' },
+  how: { fontFamily: font.cormorant.semiboldItalic, fontSize: 15.5, lineHeight: 18, color: WET.cream },
   noteText: { fontFamily: font.cormorant.semiboldItalic, fontSize: 15.5, lineHeight: 18, color: WET.sand },
   line: { flexDirection: 'row', paddingHorizontal: 6, gap: 6 },
   cell: { flex: 1, flexDirection: 'row', alignItems: 'center' },

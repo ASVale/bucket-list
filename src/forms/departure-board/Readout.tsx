@@ -1,6 +1,6 @@
 import IconPlane from '@tabler/icons-react-native/IconPlane';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -18,7 +18,7 @@ import { PAINTED } from '@/ui/a11y/textScale';
 import { LiveStrip } from './flaps/LiveStrip';
 import { moreReadout, REGULAR, type Board } from './metrics';
 import { colour } from './palette';
-import { haptic } from '../shared/haptics';
+import { catalogue } from '../catalogue';
 
 /** The UN's 193 members: a country list this long really is the world. */
 const WORLD = 193;
@@ -93,9 +93,8 @@ export function Readout({
       : shareOf(collection, stats);
 
   const hintSize = width < 360 ? 10.5 : width >= REGULAR ? 13 : 11.5;
-  const room = Math.floor((track - 128 - (grown - 1) * 60) / (hintSize * grown * 0.52));
-  const asked = landable ? words.hint(landable.title, room) : '';
-  const hint = grown > 1 && asked.length > room ? 'Hold a row, or tap here' : asked;
+  // How to tick one off, while there is one left to tick.
+  const hint = stats.todo > 0 ? catalogue['departure-board'].howToTick : '';
 
   return (
     <>
@@ -121,7 +120,7 @@ export function Readout({
         <Text
           maxFontSizeMultiplier={PAINTED}
           numberOfLines={1}
-          style={[styles.share, complete && { color: colour.landed }, hint ? { transform: [{ translateY: -8 - more * 0.75 }] } : null]}>
+          style={[styles.share, complete && { color: colour.landed }, hint ? { transform: [{ translateY: -14 - more * 0.75 }] } : null]}>
           {complete ? `100% · ${phrase}` : phrase}
         </Text>
       </View>
@@ -135,29 +134,20 @@ export function Readout({
         </Animated.View>
       ) : null}
     </View>
-    {hint && landable ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={words.land(landable.title)}
-        onPress={() => {
-          haptic.tap();
-          onLand(landable.id);
-        }}
-        style={({ pressed }) => [styles.hint, { right: pad, top: readoutTop - 5, height: 44 + more, opacity: pressed ? 0.6 : 1 }]}>
-        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.hintText, { fontSize: hintSize }]}>
-          {hint.replace(/tap here$/, '')}
-          <Text style={styles.tapHere}>tap here</Text>
+    {hint ? (
+      <View pointerEvents="none" style={[styles.hint, { right: pad, left: pad + 110, top: readoutTop - 5, height: 44 + more }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={3} style={[styles.hintText, { fontSize: hintSize, lineHeight: hintSize * 1.15, textAlign: 'right' }]}>
+          {hint}
         </Text>
-      </Pressable>
+      </View>
     ) : null}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  hint: { position: 'absolute', minWidth: 140, alignItems: 'flex-end', justifyContent: 'flex-end', paddingBottom: 9 },
+  hint: { position: 'absolute', minWidth: 140, alignItems: 'flex-end', justifyContent: 'flex-end', paddingBottom: 3 },
   hintText: { fontFamily: font.inter.medium, lineHeight: 15, color: '#C9C9CE' },
-  tapHere: { color: colour.yellow, textDecorationLine: 'underline' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   total: { fontFamily: font.spaceMono.bold, fontSize: 15, color: colour.grey },
   share: {

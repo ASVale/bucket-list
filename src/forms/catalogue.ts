@@ -23,6 +23,13 @@ export interface FormInfo {
   /** Human name shown when choosing a form. */
   name: string;
   engine: EngineId;
+  /**
+   * How a thing is ticked off on this form, for somebody who has never seen it:
+   * one plain sentence with the gesture and the way without one. The form shows
+   * it on its to-do side, and the thing's own card shows it too. It has to be
+   * true of the code, and to suit any list, so none of the topic's own words.
+   */
+  howToTick: string;
   /** Status-bar text colour that reads on this form's header. */
   statusBar: 'light' | 'dark';
   /** Colour shown behind the form while it flips or loads. */
@@ -64,6 +71,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'beer-mats',
     name: 'Beer mats',
     engine: 'board',
+    howToTick: 'To tick one off, hold its mat until it flips, or press it and mark it on its card.',
     tabs: true,
     statusBar: 'light',
     backdrop: '#5A3A22',
@@ -77,6 +85,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'fridge-pad',
     name: 'Fridge pad',
     engine: 'rows',
+    howToTick: 'To tick one off, press its line, or draw a finger across it.',
     tabs: true,
     statusBar: 'dark',
     backdrop: '#BCD7CC',
@@ -87,6 +96,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'shadow-board',
     name: 'Shadow board',
     engine: 'board',
+    howToTick: 'To tick one off, press the outline beside its name, or drag the next one up out of the box.',
     tabs: true,
     statusBar: 'dark',
     backdrop: '#C39A63',
@@ -101,6 +111,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'cinema-tickets',
     name: 'Cinema tickets',
     engine: 'queue',
+    howToTick: 'To tick one off, tear off its stub when it is at the front, or hold the stub until it tears.',
     statusBar: 'light',
     backdrop: '#3B0D14',
     stage: { regular: 760, edgeToEdge: true },
@@ -112,6 +123,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'chalkboard-menu',
     name: 'Chalkboard menu',
     engine: 'queue',
+    howToTick: 'To tick one off, draw a line through it when it is the big one, or hold the ring under it.',
     statusBar: 'light',
     backdrop: '#6B4423',
     stage: { regular: 760 },
@@ -123,6 +135,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'departure-board',
     name: 'Departure board',
     engine: 'rows',
+    howToTick: 'To tick one off, slide its row to the right, or hold it.',
     statusBar: 'light',
     backdrop: '#0B0B0C',
     stage: { regular: 760 },
@@ -134,6 +147,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'sticker-album',
     name: 'Sticker album',
     engine: 'board',
+    howToTick: 'To tick one off, hold its space until it is stuck in, or press “Stick it in” on the next one.',
     statusBar: 'dark',
     backdrop: '#EFEBDD',
     stage: { regular: 760 },
@@ -145,6 +159,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'water-vials',
     name: 'Vials of water',
     engine: 'rack',
+    howToTick: 'To tick one off, hold its vial until it is full, or press it and mark it on its card.',
     statusBar: 'dark',
     backdrop: '#E9F2EF',
     stage: { regular: 760 },
@@ -156,6 +171,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'date-due-slip',
     name: 'Library slip',
     engine: 'rows',
+    howToTick: 'To tick one off, hold its date space until it is stamped, or drag the stamp onto it.',
     statusBar: 'dark',
     backdrop: '#D6C7A2',
     stage: { regular: 760 },
@@ -167,6 +183,7 @@ export const catalogue: Record<FormId, FormInfo> = {
     id: 'plain',
     name: 'Plain list',
     engine: 'plain',
+    howToTick: 'To tick one off, press the circle in the margin beside it.',
     statusBar: 'dark',
     backdrop: '#F5F3EE',
     topics: [],

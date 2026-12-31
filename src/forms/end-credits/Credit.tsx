@@ -1,18 +1,20 @@
-import { memo, useRef } from 'react';
+import { createContext, memo, use, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewInstance, type ViewStyle } from 'react-native';
 
-import type { ItemView } from '@/core';
+import type { Collection, ItemView } from '@/core';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
 import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
-import { asideLeading, BILLED, CUE, GAP, noteRoom, STILL, type RollLine } from './bill';
+import { RealArt, useHasArt } from '../shared/RealArt';
+import { asideLeading, BILLED, CUE, GAP, nameRoom, noteRoom, STILL, type RollLine } from './bill';
 import { CutCard } from './CutCard';
 import { CueMark, SwelledRule } from './Drawn';
 import type { CreditsLayout } from './layout';
+import type { Look } from './looks';
 import { C } from './palette';
-import { evenText, face, lettering, type Fitted } from './type';
+import { evenText, face, fitName, lettering, type Fitted } from './type';
 import type { Wording } from './wording';
 
 /** How long a card is held for before it goes to the top of the bill. */
@@ -25,6 +27,31 @@ export interface CreditActions {
   top(item: ItemView): void;
   shortlist(item: ItemView): void;
   unshortlist(item: ItemView): void;
+}
+
+/** The list the cards belong to, which is what a poster is looked up by. */
+export const FilmList = createContext<Collection>(null as never);
+
+/** A small one-sheet, and the room it and its gap take. */
+const SHEET = 28;
+const SHEET_ROOM = SHEET + 10;
+
+/**
+ * The poster on a card of the roll, only where the name has the room to stay set
+ * exactly as it was: a long one keeps the whole card.
+ */
+function OneSheet({ item, name, look, layout, billed, under }: { item: ItemView; name: Fitted; look: Look; layout: CreditsLayout; billed: boolean; under: number }) {
+  const collection = use(FilmList);
+  const has = useHasArt(collection, item);
+  if (!has) return null;
+  const narrower = fitName(item.title, nameRoom(layout, billed) - SHEET_ROOM, layout.type.name, 14 * layout.scale, 6, look.face);
+  if (narrower.size < name.size || narrower.lines > name.lines) return null;
+  const height = Math.min(Math.round(SHEET * 1.5), under);
+  return (
+    <View style={styles.sheet}>
+      <RealArt collection={collection} item={item} width={SHEET} height={height} fit="cover" fallback={<View style={[styles.blank, { width: SHEET, height, borderColor: look.ink }]} />} />
+    </View>
+  );
 }
 
 interface Shared { layout: CreditsLayout; words: Wording; on: CreditActions; faint: boolean }
@@ -58,6 +85,7 @@ export const Coming = memo(function Coming({ line, layout, words, on, faint, gon
         <View ref={box} collapsable={false} style={styles.box}><Name name={name} color={look.ink} /></View>
         {due ? <Text numberOfLines={1} allowFontScaling={false} style={[styles.asideText, { color: look.ink, fontSize: type.aside, lineHeight: asideLeading(type.aside) }]}>{due}</Text> : null}
       </Pressable>
+      <OneSheet item={item} name={name} look={look} layout={layout} billed={standing !== 'mine'} under={line.height - GAP - 8} />
       {standing === 'mine' ? null : (
         <Pressable
           accessibilityRole="button"
@@ -96,6 +124,9 @@ export const Cast = memo(function Cast({ line, layout, words, on, faint }: Share
       <CutCard look={look} width={frame.w} height={line.height - GAP} />
       <View style={[styles.castRow, { paddingLeft: frame.inset }, under && styles.castTop]}>
         <View style={styles.box}><Name name={name} color={look.ink} /></View>
+        <View style={styles.end}>
+          <OneSheet item={item} name={name} look={look} layout={layout} billed={false} under={name.lines * name.lead + 14} />
+        </View>
         <Text allowFontScaling={false} style={[styles.score, { color: look.ink, fontSize: 19.5 * scale, lineHeight: 26 * scale }]}>{mark}</Text>
       </View>
       {under ? (
@@ -123,7 +154,8 @@ export function Heading({ line, layout }: { line: Extract<RollLine, { kind: 'hea
   return (
     <View style={[styles.head, { height: line.height }]}>
       <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={[styles.headTitle, { fontSize: 13.5 * scale, lineHeight: 19 * scale }]}>{line.title}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={[styles.asideText, { fontSize: 15 * scale, lineHeight: 21 * scale }]}>{line.aside}</Text>
+      {/* Long enough to say how to tick: two lines, or three, evenly. */}
+      <Text numberOfLines={3} allowFontScaling={false} style={[styles.asideText, styles.centred, { fontSize: 14.5 * scale, lineHeight: 19 * scale }]}>{evenText(line.aside, layout.roll.w - 48, 14.5 * scale)}</Text>
     </View>
   );
 }
@@ -158,4 +190,8 @@ const styles = StyleSheet.create({
   notice: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 34 },
   noticeTitle: { fontFamily: face.name, color: C.lamp, letterSpacing: 1.4, textAlign: 'center' },
   centred: { textAlign: 'center' },
+  // Clear of the pointer, so that the card is still what is pressed.
+  sheet: { alignSelf: 'center', marginRight: 6, pointerEvents: 'none' },
+  blank: { borderWidth: 0.8, opacity: 0.4 },
+  end: { marginLeft: 'auto' },
 });

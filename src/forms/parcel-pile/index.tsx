@@ -20,6 +20,7 @@ import { ballSheet, postSheet, scissorsSheet, worktopSheet } from './draw/cupboa
 import { Bare, NotNow, Peeker, People, StuckTag, Tabs, Wall } from './Fittings';
 import { Front, frontSheets, frontSize } from './Front';
 import { Gift, GiftFace, shelfOf } from './Gift';
+import { info } from './info';
 import { measure } from './metrics';
 import { MotionContext, type PileMotion } from './motion';
 import { C } from './palette';
@@ -32,6 +33,8 @@ import { useStuck } from './useStuck';
 import { useWrapping } from './useWrapping';
 import { pileWords } from './wording';
 
+/** The head of the shelves, with the two lines that say how to tick. */
+const HOW_H = 42;
 /** From one bare shelf to the next. */
 const BARE = 176;
 /** Somebody who has looked this long may be about to pull one out. */
@@ -186,8 +189,9 @@ export default function ParcelPile(props: ListFormProps) {
     }
     setHidden(!hidden);
   };
-  /** The plain list has every name on it. */
+  /** The plain list has every name on it, and so has the card for adding to it. */
   const flip = () => (hidden ? refuse(null) : actions.flip());
+  const add = () => (hidden ? refuse(null) : actions.add());
   const { setTab } = tabs;
   const turned: typeof tabs = {
     ...tabs,
@@ -260,7 +264,7 @@ export default function ParcelPile(props: ListFormProps) {
     />
   );
   const empty = items.length === 0
-    ? <Bare title={words.empty[0]} line={words.empty[1]} button={words.empty[2]} onPress={actions.flip} />
+    ? <Bare title={words.empty[0]} line={words.empty[1]} button={words.empty[2]} onPress={add} />
     : toFind
       ? <Bare title={words.nothingLeft(nameOf(only))[0]} line={words.nothingLeft(nameOf(only))[1]} />
       : <Bare title={words.nothingYet(nameOf(only))[0]} line={words.nothingYet(nameOf(only))[1]} />;
@@ -280,21 +284,27 @@ export default function ParcelPile(props: ListFormProps) {
     return null;
   };
 
+  // How to tick one off heads the shelves of what is still to find, in pencil.
+  const howTo = toFind && items.length > 0;
+  const head = howTo ? Math.round(HOW_H * larger) + (m.door ? insets.top : 0) : 14;
   // Bare shelves the rest of the way down, as a cupboard has.
-  const spare = rows.length > 0 ? viewport - 30 - (offsets.at(-1) ?? 0) - (rows.at(-1)?.h ?? 0) : 0;
+  const spare = rows.length > 0 ? viewport - head - 16 - (offsets.at(-1) ?? 0) - (rows.at(-1)?.h ?? 0) : 0;
   const bare = Array.from({ length: Math.max(0, Math.floor(spare / BARE)) }, (_, at) => (at + 1) * BARE - 24);
-  const hint = toFind && done.length === 0 && shortlist.length > 0 && !hidden ? <Text maxFontSizeMultiplier={PAINTED} style={styles.hint}>{words.hint}</Text> : undefined;
   const list = (
     <FlatList
       key={`${tabs.tab} ${only ?? '*'} ${room}`}
       data={rows}
       renderItem={renderRow}
       keyExtractor={(row) => row.key}
-      getItemLayout={(_, index) => ({ index, length: rows[index]?.h ?? 0, offset: 14 + (offsets[index] ?? 0) })}
+      getItemLayout={(_, index) => ({ index, length: rows[index]?.h ?? 0, offset: head + (offsets[index] ?? 0) })}
       extraData={[outId, hidden, wrapping, nextId, words]}
-      ListHeaderComponent={<View style={{ height: 14 }} />}
+      ListHeaderComponent={
+        <View style={[styles.howTo, { height: head }]}>
+          {howTo ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.howWords}>{info.howToTick}</Text> : null}
+        </View>
+      }
       ListEmptyComponent={empty}
-      ListFooterComponent={<View style={{ minHeight: bare.length * BARE }}>{bare.map((top) => <View key={top} style={{ position: 'absolute', top }}><Plank width={m.shelf.width} left={0} /></View>)}{hint}</View>}
+      ListFooterComponent={<View style={{ minHeight: bare.length * BARE }}>{bare.map((top) => <View key={top} style={{ position: 'absolute', top }}><Plank width={m.shelf.width} left={0} /></View>)}</View>}
       onLayout={({ nativeEvent }) => setViewport(nativeEvent.layout.height)}
       initialNumToRender={Math.max(3, offsets.filter((top) => top < height * 0.4).length)}
       windowSize={5}
@@ -315,6 +325,7 @@ export default function ParcelPile(props: ListFormProps) {
                 <ChromeButton kind="back" onPress={actions.back} color={C.chalk} style={{ marginLeft: -10 }} />
                 <View style={{ flex: 1 }} />
                 {peeker}
+                <ChromeButton kind="add" onPress={add} color={C.chalk} />
                 <ChromeButton kind="flip" onPress={flip} color={C.chalk} style={{ marginRight: -8 }} />
               </View>
               <Text accessibilityRole="header" numberOfLines={3} maxFontSizeMultiplier={PAINTED} style={[styles.title, styles.large]}>{title}</Text>
@@ -340,10 +351,11 @@ export default function ParcelPile(props: ListFormProps) {
               <View style={[styles.bar, { paddingHorizontal: 6 }]}>
                 <ChromeButton kind="back" onPress={actions.back} color={C.chalk} />
                 <View style={{ flex: 1 }}>
-                  <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={PAINTED} style={[styles.title, m.small && { fontSize: 24, lineHeight: 30 }]}>{title}</Text>
+                  <Text accessibilityRole="header" numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={[styles.title, m.small && { fontSize: 24, lineHeight: 30 }]}>{title}</Text>
                   {withWhom ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.with}>{withWhom}</Text> : null}
                 </View>
                 {peeker}
+                <ChromeButton kind="add" onPress={add} color={C.chalk} />
                 <ChromeButton kind="flip" onPress={flip} color={C.chalk} />
               </View>
               <View style={{ paddingHorizontal: pad, marginTop: 6 }}><Tabs tabs={turned} width={room} paper={paperOnTab} /></View>
@@ -403,6 +415,7 @@ const styles = StyleSheet.create({
   brow: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, backgroundColor: 'rgba(8,20,15,0.55)', boxShadow: '0px 3px 7px rgba(8,20,15,0.6)' },
   notNow: { position: 'absolute', right: 0, alignItems: 'center' },
   sticker: { justifyContent: 'flex-end', paddingBottom: 6 },
-  hint: { fontFamily: font.patrick.regular, fontSize: 16, lineHeight: 21, color: C.chalkSoft, textAlign: 'center', paddingHorizontal: 40, paddingVertical: 8 },
+  howTo: { justifyContent: 'center', paddingHorizontal: 22 },
+  howWords: { fontFamily: font.patrick.regular, fontSize: 15, lineHeight: 17, color: C.chalk, textAlign: 'center' },
   tools: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, justifyContent: 'space-between', height: 78, marginTop: 16, paddingRight: 6 },
 });

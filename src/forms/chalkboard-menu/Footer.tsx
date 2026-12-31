@@ -5,6 +5,7 @@ import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming
 import type { ItemView } from '@/core';
 import { useLive } from '@/ui/a11y/Live';
 
+import { catalogue } from '../catalogue';
 import { haptic } from '../shared/haptics';
 import { Chalk, Mark } from './Drawn';
 import { ems, squeezed } from './hand';
@@ -31,13 +32,14 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
   }, [struck, held]);
 
   const dot = useAnimatedStyle(() => ({ opacity: Math.min(1, held.value * 3), transform: [{ scale: 0.25 + held.value * 0.75 }] }));
-  const words = struck ? `${verb[0].toUpperCase()}${verb.slice(1)}!` : hint ? `Hold it, or swipe the ${dish ? 'dish' : 'name'}` : `Swipe across once ${verb}`;
+  // How to tick is what is written here; a press that was too short points at it.
+  const words = struck ? `${verb[0].toUpperCase()}${verb.slice(1)}!` : catalogue['chalkboard-menu'].howToTick;
   const live = useLive(words, { arrives: false });
   const letGo = () => {
     if (!struck) held.set(withTiming(0, { duration: 160 }));
   };
   return (
-    <Animated.View entering={FadeIn.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: Math.round(52 * grown) }}>
+    <Animated.View entering={FadeIn.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: Math.round(62 * grown) }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Chalk off: ${item.title}`}
@@ -67,12 +69,12 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
         </Animated.View>
       </Pressable>
       <Chalk
-        size={20 * scale}
+        size={15 * scale}
         weight="semibold"
         tone={hint ? colour.yellow : colour.dusty}
         {...live}
-        numberOfLines={grown > 1 ? 2 : 1}
-        style={[{ flex: 1 }, grown > 1 && { lineHeight: Math.round(21 * scale) }]}>
+        numberOfLines={4}
+        style={{ flex: 1, lineHeight: Math.round(15 * scale) }}>
         {words}
       </Chalk>
       <Animated.View key={item.id} entering={FadeIn.delay(300).duration(300)} exiting={FadeOut.duration(1)} style={{ transform: [{ rotate: '4deg' }, { scale: 0.88 }], marginRight: -4, marginTop: -10 }}>

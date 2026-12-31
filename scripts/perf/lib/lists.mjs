@@ -10,25 +10,26 @@ export const TURN_BACK = /^Turn the card over to /;
 /**
  * The sample lists (src/data/sample), by id. `title` is read from the app's own
  * saved lists when the script starts, so these are only what to fall back on.
+ *   form  what it is shown as (src/forms)
  *   tick  the label of a control on the front that ticks something in one press;
  *         without one, the tick is made on the plain list on the back
  *   pull  the label of something that is pulled out when pressed (PullOut)
  */
 export const LISTS = {
-  films: { title: 'Films with Rachel', tick: /^Roll the credits on .*: watched$/ },
-  recipes: { title: 'Our kitchen', tick: /Turn it off/ },
-  countries: { title: 'Countries' },
-  grounds: { title: 'The 92', tick: /^I’ve been: /, pull: /Not been yet/ },
-  pubs: { title: 'London pubs', tick: /^I went: / },
-  swims: { title: 'Waters of the world', tick: /^Fill the vial: / },
-  books: { title: 'Books to read', pull: /, by / },
-  shopping: { title: 'Weekly shop', tick: /to get$/, tickRole: 'checkbox' },
-  diy: { title: 'Jobs around the house', tick: /number \d+/, tickRole: 'checkbox' },
-  restaurants: { title: 'Places to eat' },
-  tv: { title: 'Series to watch', tick: /^Snap the tab: /, pull: /number \d+\. Pull it out$/ },
-  parks: { title: 'UK National Parks' },
-  fells: { title: 'Lake District peaks' },
-  gifts: { title: 'Gift ideas', pull: /to find/ },
+  films: { title: 'Films with Rachel', form: 'end-credits', tick: /^Roll the credits on .*: watched$/ },
+  recipes: { title: 'Our kitchen', form: 'the-hob', tick: /Turn it off/ },
+  countries: { title: 'Countries', form: 'world-map' },
+  grounds: { title: 'The 92', form: 'scarf-rail', tick: /^I’ve been: /, pull: /Not been yet/ },
+  pubs: { title: 'London pubs', form: 'beer-mats', tick: /^I went: / },
+  swims: { title: 'Waters of the world', form: 'water-map', tick: /^Fill the vial: / },
+  books: { title: 'Books to read', form: 'bedside-books', pull: /, by / },
+  shopping: { title: 'Weekly shop', form: 'fridge-pad', tick: /to get$/, tickRole: 'checkbox' },
+  diy: { title: 'Jobs around the house', form: 'shadow-board', tick: /number \d+/, tickRole: 'checkbox' },
+  restaurants: { title: 'Places to eat', form: 'table-map' },
+  tv: { title: 'Series to watch', form: 'tape-shelf', tick: /^Snap the tab: /, pull: /number \d+\. Pull it out$/ },
+  parks: { title: 'UK National Parks', form: 'contour-map' },
+  fells: { title: 'Lake District peaks', form: 'fell-skyline' },
+  gifts: { title: 'Gift ideas', form: 'parcel-pile', pull: /to find/ },
 };
 
 /** Every form in src/forms/registry.ts, and the plain list. Scrolled at /dev/<id>?fixture=long. */

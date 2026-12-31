@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
-import type { ItemView } from '@/core';
+import type { Collection, ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
+import { useHasArt } from '../shared/RealArt';
 import { SheetImage } from '../shared/SheetImage';
 import { useCabinet, useTape } from './cabinet';
 import { CassetteFace, SleeveFace } from './Cassette';
@@ -42,7 +43,8 @@ const LINE = 26;
  * come round the card it belongs with drops out from under it: what is known,
  * what was thought of it, and the keys.
  */
-export function Front({ item, width, height, going, inMachine, quiet, dipped, actions }: {
+export function Front({ collection, item, width, height, going, inMachine, quiet, dipped, actions }: {
+  collection: Collection;
   item: ItemView;
   width: number;
   height: number;
@@ -60,6 +62,8 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
   const step = stickerHeight(grown) + 8;
   const { look } = useTape(item);
   const done = item.status === 'done';
+  // With a real poster to show, the tape comes out in its sleeve, the tab still at the end that sticks out.
+  const poster = useHasArt(collection, item) && !item.picture;
   const tall = faceHeight(width);
   const drop = height - tall;
   const s = width / FACE.w;
@@ -157,7 +161,7 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
         </Animated.View>
       </View>
       <View accessible accessibilityRole="image" accessibilityLabel={said(item, words)} style={{ width, height: tall }}>
-        {done ? <SleeveFace item={item} width={width} /> : <CassetteFace item={item} width={width} quiet={quiet} tab={false} />}
+        {done || poster ? <SleeveFace item={item} width={width} poster={poster ? collection : undefined} /> : <CassetteFace item={item} width={width} quiet={quiet} tab={false} />}
         {done ? null : (
           <Animated.View style={[styles.piece, { left: FACE_TAB.x * s, top: FACE_TAB.y * s, width: FACE_TAB.w * s, height: FACE_TAB.h * s }, tab]}>
             <SheetImage sheet={faceTabSheet(width)} first />

@@ -84,8 +84,8 @@ for (const id of lists) {
     const cost = (one) => one.record + one.paint + one.pack;
     const sum = (pick) => sheets.reduce((total, one) => total + pick(one), 0);
     const programs = await page.evaluate(() => window.__blPrograms ?? { built: 0, waited: 0, sources: [] });
-    all[id] = { painted: opened.painted, longest: opened.longest, blocked: opened.blocked, sheets, programs: { ahead: before.built, built: programs.built - before.built, waited: programs.waited - before.waited, sources: args.includes('--programs') ? programs.sources.slice(before.built) : undefined } };
-    console.log(`\n${id} (x${throttle}): ${sheets.length} sheets, ${(sum((one) => one.pixels) / 1e6).toFixed(1)} megapixels, painted ${Math.round(opened.painted ?? 0)} ms after the press`);
+    all[id] = { readable: opened['form-inShown'], painted: opened.painted, firstScreen: opened.paintedFirst, longest: opened.longest, blocked: opened.blocked, sheets, programs: { ahead: before.built, built: programs.built - before.built, waited: programs.waited - before.waited, sources: args.includes('--programs') ? programs.sources.slice(before.built) : undefined } };
+    console.log(`\n${id} (x${throttle}): ${sheets.length} sheets, ${(sum((one) => one.pixels) / 1e6).toFixed(1)} megapixels, in ${Math.round(opened['form-inShown'] ?? 0)} ms after the press, first screen painted ${Math.round(opened.paintedFirst ?? 0)}, everything ${Math.round(opened.painted ?? 0)}`);
     console.log(`  drawing code ${ms(sum((one) => one.record))}   painting ${ms(sum((one) => one.paint))}   making pictures ${ms(sum((one) => one.pack))}`);
     console.log(`  longest stall ${ms(opened.longest ?? 0)}   blocked ${ms(opened.blocked ?? 0)}   programs built ${programs.built - before.built} (and ${before.built} ahead), ${ms(programs.waited - before.waited).trim()} waiting for them`);
     const held = sheets.filter((one) => (one.longest ?? 0) > 100);

@@ -2,6 +2,7 @@ import { createContext } from 'react';
 
 import type { Collection, Wording } from '@/core';
 
+import { pickWords, type PickWords } from '../shared/pickWords';
 import { wordsFor } from '../words';
 
 /** What the bar says: the list's own words, and the pub's only for a list of pubs. */
@@ -15,8 +16,8 @@ export interface BarWords extends Wording {
   went: string;
   /** On the towel once every mat is flipped. */
   finished: string;
-  bell: string;
-  chalked: string;
+  /** By the bell. */
+  pick: PickWords;
   isNext: string;
   makeNext: string;
   /** Over what the person means to do, and over everything else. */
@@ -33,7 +34,7 @@ export interface BarWords extends Wording {
 
 export function barWords(collection: Collection): BarWords {
   const { home, noun, nouns, done, Done, todo } = wordsFor(collection, 'beer-mats');
-  const own = { ...collection.wording, noun, nouns, done, todo };
+  const own = { ...collection.wording, noun, nouns, done, todo, pick: pickWords(collection) };
   if (home) {
     return {
       ...own,
@@ -41,8 +42,6 @@ export function barWords(collection: Collection): BarWords {
       nextNote: 'next round',
       went: collection.sharedWith ? 'We went' : 'I went',
       finished: 'Last orders!',
-      bell: 'Whose round?',
-      chalked: 'been to one? hold its mat to flip it',
       isNext: 'It is the next round',
       makeNext: 'Make it the next round',
       shortlist: 'the shortlist',
@@ -60,8 +59,6 @@ export function barWords(collection: Collection): BarWords {
     nextNote: 'next up',
     went: Done,
     finished: 'That is the lot!',
-    bell: 'Which one?',
-    chalked: `${done} one? hold its mat to flip it`,
     isNext: 'It is next already',
     makeNext: 'Make it the next one',
     shortlist: 'the shortlist',

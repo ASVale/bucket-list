@@ -30,7 +30,6 @@ export function pegboardSheet(width: number, pitch: number): Sheet {
     // Pressed fibres, then the blotches of a sheet that has hung for years, which never come round again.
     noise(canvas, pw, ph, 0.36, 0.42, 0.5, { octaves: 3, seed: 9, contrast: 2.6, tile: { w: 256, h: ph } });
     noise(canvas, pw, ph, 0.008, 0.01, 0.13, { octaves: 2, seed: 21, contrast: 1.8, tile: { w: across, h: ph } });
-    noise(canvas, pw, ph, 0.03, 0.34, 0.16, { octaves: 2, seed: 2, contrast: 2.2, tile: { w: across, h: ph } });
     canvas.restore();
     const from = ((w % pitch) + pitch) / 2;
     const r = 2.1;
@@ -135,7 +134,6 @@ export function tapeSheet(width: number, height: number, variant: number): Sheet
     canvas.clipPath(shape, ClipOp.Intersect, true);
     // Quiet enough to read over.
     noise(canvas, w, h, 0.42, 0.015, 0.3, { seed: 4 + variant, contrast: 2.6 });
-    noise(canvas, w, h, 0.05, 0.06, 0.2, { seed: 9 + variant, contrast: 2.2 });
     canvas.drawPath(shape, paintOf('#8A6A2E', 0.35, 1));
     canvas.restore();
   }, { stand: { colour: C.tape }, pad: 6 });

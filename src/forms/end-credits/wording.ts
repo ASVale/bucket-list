@@ -1,6 +1,8 @@
 import type { Collection, ItemView, Sentiment } from '@/core';
 
+import { pickWords } from '../shared/pickWords';
 import { oneOf, wordsFor } from '../words';
+import { info } from './info';
 
 const ONES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 /** "three", or "14": small numbers are spelled, as a title house would. */
@@ -60,7 +62,7 @@ export function wordingFor(collection: Collection) {
     top: home ? 'Tonight’s feature presentation' : 'Top of the bill',
     roll: home ? 'Roll credits when it ends' : 'Roll the credits',
     rollLabel: (item: ItemView) => `Roll the credits on ${item.title}: ${done}`,
-    coming: ['Coming attractions', 'hold one to give it top billing'] as const,
+    coming: ['Coming attractions', info.howToTick] as const,
     topBilling: 'Give it top billing',
     rest: ['And the rest of the programme', 'not on the bill, only in the building'] as const,
     reel: (n: number, from: number, to: number) => [`Reel ${spelled(n)}`, `numbers ${from} to ${to}`] as const,
@@ -79,8 +81,8 @@ export function wordingFor(collection: Collection) {
     disclaimer: home
       ? 'Any resemblance to the plots as you now remember them is purely coincidental.'
       : 'Any resemblance to how you now remember it is purely coincidental.',
-    sting: 'Stay for the sting',
-    stingLabel: `Stay for the sting: pick ${oneOf(noun)} for ${us}`,
+    howToTick: info.howToTick,
+    pick: pickWords(collection),
     scene: 'One last scene',
     take: home ? 'Make it tonight’s feature' : 'Give it top billing',
     noSting: ['No sting this time', `There is nothing left ${todo} to tease. You may collect your coat.`] as const,

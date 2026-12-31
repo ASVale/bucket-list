@@ -81,7 +81,9 @@ function layoutWide(
 
   const buttonH = Math.round(60 * text);
   const rowH = low ? buttonH : Math.round(44 * text);
-  const dockH = low ? buttonH : buttonH + rowH + 4;
+  // The last line of the dock says how to tear one off.
+  const howH = Math.round((column < 350 ? 44 : 32) * text);
+  const dockH = (low ? buttonH : buttonH + rowH + 4) + howH;
   const dock = { y: height - bottom - dockH, h: dockH, buttonH, rowH, beside: low };
 
   const hemY = low ? ticket.y + h + 24 : strip.y + strip.h + gap + 6;
@@ -119,14 +121,14 @@ export function layoutFoyer(
   // Larger words on the shortest phones: the paper gives way, so that there is still a pile.
   const squeezed = text > 1 && height - top - bottom < 580;
 
-  const marquee = { y: top, h: Math.round(lerp(66, 90, roomy) * text) };
+  const marquee = { y: top, h: Math.round(lerp(66, 90, roomy) * (squeezed ? 1.05 : text)) };
   const labelH = Math.round(Math.round(lerp(18, 24, roomy)) * text);
   const gap = Math.round(lerp(7, 15, roomy));
 
   const labelY = marquee.y + marquee.h + gap;
   const slotY = labelY + labelH + 2;
   const w = column - margin * 2;
-  const h = Math.round(Math.min(w * 0.46, lerp(114, 158, roomy)) * (squeezed ? 0.9 : 1));
+  const h = Math.round(Math.min(w * 0.46, lerp(114, 158, roomy)) * (squeezed ? 0.76 : 1));
   const ticket = { x: left + margin, y: slotY + 12, w, h, stubW: Math.round(h * 0.55) };
 
   const stripLabelY = ticket.y + h + gap + 1;
@@ -141,7 +143,8 @@ export function layoutFoyer(
 
   const buttonH = Math.round(lerp(48, 56, roomy) * text);
   const rowH = Math.round(lerp(34, 42, roomy) * text);
-  const dockH = buttonH + rowH + 4;
+  const howH = Math.round((column < 350 && !squeezed ? 44 : 32) * text);
+  const dockH = buttonH + rowH + 4 + howH;
   const dock = { y: height - bottom - dockH, h: dockH, buttonH, rowH, beside: false };
 
   const pileLabelY = strip.y + strip.h + gap + 12;

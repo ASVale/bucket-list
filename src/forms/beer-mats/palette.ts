@@ -8,11 +8,12 @@ export const C = {
   woodDeep: '#2A170B',
   cream: '#F6E9C9',
   chalk: '#FFE9A8',
-  board: '#D9C7A3',
+  board: '#EBDDBB',
   boardDark: '#B9A47A',
   boardPrint: '#8A7550',
-  /** Pencil on pulp board: 7:1 against it. */
   pencil: '#4A3C26',
+  /** The name of one still to go to, stamped on pulp board. */
+  stamp: '#21130A',
   /** The landlord's red pen: 5:1 against pulp board. */
   redPen: '#8E1424',
   brassLight: '#F4DC93',

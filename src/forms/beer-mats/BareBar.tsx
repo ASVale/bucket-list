@@ -22,22 +22,22 @@ export interface BareBarProps {
   why: 'empty' | 'none-done' | 'all-done';
   wording: BarWords;
   light: ReactNode;
-  onTurnOver(): void;
+  onAdd(): void;
   /** The other tab. */
   onOther(): void;
 }
 
 /** Nothing on the bar but one mat: waiting for a name, or with a drained glass on it. */
-export function BareBar({ metrics: m, why, wording, light, onTurnOver, onOther }: BareBarProps) {
+export function BareBar({ metrics: m, why, wording, light, onAdd, onOther }: BareBarProps) {
   const { noun } = wording;
   // The mat with a note on it is as much bigger as the note is; the drained glass has nothing to read.
   const size = Math.round(Math.min(m.width * 0.56, m.height * 0.3, 280) * (why === 'all-done' ? 1 : m.grown));
-  const towel = 58;
+  const towel = m.towel.h;
   const middle = (m.ledge + m.height - towel) / 2;
-  const act = why === 'empty' ? onTurnOver : onOther;
+  const act = why === 'empty' ? onAdd : onOther;
   const pint = Math.round(size * 1.12);
   const [onMat, chalked, button, says] = {
-    empty: [`your first ${noun}\ngoes here`, 'not a mat on the bar', `Turn over to add ${pluralOf(noun)}`, `Your first ${noun} goes here. Turn the bar over to add some`],
+    empty: [`your first ${noun}\ngoes here`, 'not a mat on the bar', `Add ${pluralOf(noun)}`, `Your first ${noun} goes here. Add ${pluralOf(noun)}`],
     'none-done': [wording.noneDone[0], wording.noneDone[1], wording.toTodo, `${wording.noneDone[0]}. ${wording.toTodo}`],
     'all-done': ['', `${wording.finished} every ${noun} ${wording.done}`, wording.toDone, `Every ${noun} ${wording.done}. ${wording.toDone}`],
   }[why];

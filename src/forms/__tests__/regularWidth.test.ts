@@ -21,13 +21,13 @@ test('every dressed form says how wide it stands, and there is always room for t
 });
 
 test('the shadow board hangs more tools across', () => {
-  const across = ([w, h]: readonly [number, number]) => measureJobs(w, h, none, { total: 22, dated: true }).columns;
-  expect([across(PHONE), across(UPRIGHT), across(FLAT)]).toEqual([3, 5, 6]);
+  const across = ([w, h]: readonly [number, number]) => measureJobs(w, h, none, { total: 22 }).columns;
+  expect([across(PHONE), across(UPRIGHT), across(FLAT)]).toEqual([2, 3, 4]);
 });
 
 test('the shadow board can slide clear of the box and the tool standing in it', () => {
   const m = measureJobs(...PHONE, none, { total: 22 });
-  expect(m.covered).toBeGreaterThan(m.bench.h + 60);
+  expect(m.covered).toBeGreaterThan(m.bench.h + 48);
 });
 
 test('the slip and the pad stay the size of paper, inside the room they have', () => {

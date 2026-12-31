@@ -8,6 +8,7 @@ import { font } from '@/theme/fonts';
 import { LiveView } from '@/ui/a11y/Live';
 
 import type { PickState } from '../engines/rows';
+import type { PickWords } from '../shared/pickWords';
 import { haptic } from '../shared/haptics';
 import { plateSheet, pocketSheet } from './draw/paper';
 import type { Sheet } from './draw/sheet';
@@ -43,7 +44,8 @@ export interface PocketProps {
   onOpen(): void;
   onDismiss(): void;
   onTogether?(): void;
-  onFlip(): void;
+  onAdd(): void;
+  pickWords: PickWords;
 }
 
 /** The manila pocket the slip stands in. The librarian's cards live in it. */
@@ -82,18 +84,23 @@ export function Pocket(props: PocketProps) {
       <View pointerEvents="box-none" style={[styles.face, { paddingTop: pocket.notch + 9 * s }]}>
         <LiveView accessible accessibilityLabel={[...lines, revealed ? pick.item.title : ''].filter(Boolean).join('. ')} arrives={false} style={styles.words}>
           <SmallCaps size={9.8 * s * text} style={styles.small}>{lines[0]}</SmallCaps>
-          <Text allowFontScaling={false} numberOfLines={1} style={[styles.say, { fontSize: say, lineHeight: 18 * s * text }]}>{lines[1]}</Text>
+          {lines[1].startsWith('To tick') ? (
+            // How to tick is a whole sentence: two lines of it, or three.
+            <Text allowFontScaling={false} numberOfLines={3} style={[styles.say, { width: inner, textAlign: 'center', fontSize: 13 * s * text, lineHeight: 14 * s * text }]}>{lines[1]}</Text>
+          ) : (
+            <Text allowFontScaling={false} numberOfLines={1} style={[styles.say, { fontSize: say, lineHeight: 18 * s * text }]}>{lines[1]}</Text>
+          )}
         </LiveView>
         <View style={[styles.plates, { width: inner, height: plateH, marginTop: 5 * s }]}>
           {empty ? (
-            <Plate label="Turn the slip over" width={inner} height={plateH} size={16 * s} text={text} onPress={props.onFlip} />
+            <Plate label="Add one" width={inner} height={plateH} size={16 * s} text={text} onPress={props.onAdd} />
           ) : revealed ? (
             <>
               <Plate label={again ? 'See its card' : words.accept} width={wide} height={plateH} size={14 * s} text={text} onPress={again ? props.onOpen : props.onAccept} />
               <Plate label="Another" tone="card" width={narrow} height={plateH} size={14 * s} text={text} onPress={props.onAgain} />
             </>
           ) : (
-            <Plate label={words.choose} dice width={inner} height={plateH} size={16 * s} text={text} disabled={busy} onPress={props.onDraw} />
+            <Plate label={pool === 'done' || finished ? props.pickWords.again : props.pickWords.full} spoken={pool === 'done' || finished ? props.pickWords.again : props.pickWords.spoken} dice width={inner} height={plateH} size={16 * s} text={text} disabled={busy} onPress={props.onDraw} />
           )}
         </View>
         {revealed ? (
@@ -146,8 +153,10 @@ function Box({ label, on, s, onPress }: { label: string; on: boolean; s: number;
   );
 }
 
-function Plate({ label, tone = 'cloth', dice = false, width, height, size, text, disabled, onPress }: {
+function Plate({ label, spoken, tone = 'cloth', dice = false, width, height, size, text, disabled, onPress }: {
   label: string;
+  /** Read out in place of the label. */
+  spoken?: string;
   tone?: 'cloth' | 'card';
   dice?: boolean;
   width: number;
@@ -164,7 +173,7 @@ function Plate({ label, tone = 'cloth', dice = false, width, height, size, text,
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={spoken ?? label}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={() => {

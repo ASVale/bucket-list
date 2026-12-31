@@ -90,8 +90,7 @@ export const Cartouche = memo(function Cartouche({ layout, title, tally, face }:
 });
 
 /** Two bars, one in each measure, because it is that sort of country. */
-export const ScaleBars = memo(function ScaleBars({ layout, face }: { layout: Layout; face: FaceOf }) {
-  const { x, y } = layout.scaleBar;
+export const ScaleBars = memo(function ScaleBars({ layout, at: { x, y }, face }: { layout: Layout; at: { x: number; y: number }; face: FaceOf }) {
   const km = layout.s * UNITS_KM;
   const font = face('roman', 7.8);
   const parts = useMemo(() => {

@@ -61,7 +61,9 @@ export function evenWidth(text: string, size: number, most: number, lines: numbe
   // One line needs no evening out, and a title that is cut short needs all the room.
   if (needed === 1 || needed > lines) return most;
   let width = most;
-  while (width > most * 0.5 && linesFor(text, (width - 3) / size) === needed) width -= 1;
+  // Never narrower than its longest word, which would be broken in two.
+  const least = Math.max(most * 0.5, Math.max(...piecesOf(text).map((piece) => labelWidth(piece.trim()))) * size + 4);
+  while (width > least && linesFor(text, (width - 3) / size) === needed) width -= 1;
   return width;
 }
 

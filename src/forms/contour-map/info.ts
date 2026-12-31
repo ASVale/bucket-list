@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'contour-map',
   name: 'Colour in the contours',
   engine: 'map',
+  howToTick: 'To tick one off, hold it on the map until it fills with colour, or press its name and “Colour it in”.',
   statusBar: 'dark',
   backdrop: '#F4EBD6',
   stage: { regular: 860 },

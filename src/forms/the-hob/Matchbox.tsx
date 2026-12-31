@@ -10,10 +10,12 @@ import { C } from './palette';
 import { Letter } from './Words';
 
 /** The front of the worktop, with the matches on it: press the box and one is struck. */
-export function Matchbox({ layout, words, why, label, note, striking, busy, disabled, onStrike }: {
+export function Matchbox({ layout, words, how, label, note, striking, busy, disabled, onStrike }: {
   layout: HobLayout;
+  /** "Pick a recipe for me". */
   words: string;
-  why: string;
+  /** How a thing is ticked off, on the board beside the box. */
+  how: string;
   label: string;
   /** What it will choose from, if that is not everything. */
   note: string;
@@ -30,7 +32,11 @@ export function Matchbox({ layout, words, why, label, note, striking, busy, disa
   const alone = narrow && grow > 1;
   const w = alone ? Math.round(Math.min(width - side * 2 - TRAY - 6, 150 * grow * 1.1)) : Math.round((narrow ? 150 : 172) * (1 + (grow - 1) * 0.95));
   const h = Math.round(50 * grow);
-  const beside = alone ? '' : note;
+  // "Pick a recipe" over "for me", so that all of it is on the label.
+  const cut = words.indexOf(words.endsWith(' again') ? ' to ' : ' for me');
+  const lines = cut > 0 ? [words.slice(0, cut), words.slice(cut + 1)] : [words];
+  const room = w - 43 * grow - 10;
+  const size = Math.min((narrow ? 13.5 : 15) * grow, room / (Math.max(...lines.map((line) => line.length)) * 0.68));
   return (
     <View style={{ position: 'absolute', left: 0, bottom: 0, width, height: lip.h, zIndex: 1 }}>
       <View pointerEvents="none"><Laid sheet={lipSheet(width, lip.h)} w={width} /></View>
@@ -43,16 +49,16 @@ export function Matchbox({ layout, words, why, label, note, striking, busy, disa
         style={({ pressed }) => ({ position: 'absolute', left: side + 2, top: 9, width: w + TRAY, height: h, opacity: disabled && !busy ? 0.55 : 1, transform: [{ rotate: '-1.6deg' }, { translateY: pressed ? 1.5 : 0 }] })}>
         <SheetImage sheet={matchboxSheet(w, h)} />
         <View pointerEvents="none" style={{ marginLeft: Math.round(43 * grow), marginRight: TRAY + 8, height: h - 3, justifyContent: 'center' }}>
-          <Letter as="match" size={(narrow ? 16.5 : 19) * grow} caps track={4} leading={1.24} colour={C.redOnMatch} numberOfLines={1} adjustsFontSizeToFit>{words}</Letter>
-          <Letter as="small" size={12 * grow} colour="#3A1D08" leading={1.1} numberOfLines={1} adjustsFontSizeToFit>{alone && note ? note : why}</Letter>
+          <Letter as="match" size={size} caps track={4} leading={1.2} colour={C.redOnMatch} numberOfLines={lines.length}>{lines.join('\n')}</Letter>
+          {note ? <Letter as="small" size={11.5 * grow} colour="#3A1D08" leading={1.1} numberOfLines={1} adjustsFontSizeToFit>{note}</Letter> : null}
         </View>
         {striking > 0 ? <Struck key={striking} w={w} h={h} /> : null}
       </Pressable>
-      {beside ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: side + w + TRAY + 14, right: side, top: 9, height: h, justifyContent: 'center' }}>
-          <Letter as="pen" size={15 * grow} leading={1.12} colour={C.boardInk} align="right" numberOfLines={3}>{beside}</Letter>
+      {alone ? null : (
+        <View pointerEvents="none" style={{ position: 'absolute', left: side + w + TRAY + 8, right: side - 4, top: 4, height: h + 10, justifyContent: 'center' }}>
+          <Letter as="small" size={(narrow ? 11.5 : 13) * grow} leading={1.12} colour={C.boardInk} align="right" numberOfLines={6}>{how}</Letter>
         </View>
-      ) : null}
+      )}
     </View>
   );
 }

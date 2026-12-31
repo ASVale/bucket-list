@@ -25,8 +25,11 @@ export interface FormWords {
 
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** By how it is said: "an hour", "a university", "a one-pot". */
+const AN = /^(?!uni[^nm]|us[aeiu]|eu|ewe|one\b|once|uk|ut[eio])[aeiou]|^(hour|hono|heir|honest)/i;
+
 /** "a pub", "an album". */
-export const oneOf = (noun: string): string => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+export const oneOf = (noun: string): string => `${AN.test(noun) ? 'an' : 'a'} ${noun}`;
 
 /** The name of whatever ticks something: what pressing it does, not how things stand. "Mark Salmon teriyaki as cooked". */
 export const markAs = (title: string, done: string): string => `Mark ${title} as ${done}`;

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
 
+import { oneOf } from '../words';
 import { Hardboard } from './BoardRow';
 import { Drawn, Words } from './Drawn';
 import { tapeSheet } from './draw/board';
@@ -21,13 +22,13 @@ export interface BareBoardProps {
   why: 'empty' | 'none-done' | 'all-done';
   /** The day the last tool went up. */
   lastDone: string;
-  onFlip(): void;
+  onAdd(): void;
   /** The other tab. */
   onOther(): void;
 }
 
 /** Nothing to hang here: empty hooks, and one outline waiting (or one tool back on it). */
-export function BareBoard({ metrics: m, why, lastDone, onFlip, onOther }: BareBoardProps) {
+export function BareBoard({ metrics: m, why, lastDone, onAdd, onOther }: BareBoardProps) {
   const { noun, todo, noneDone, finished, toOther } = use(BoardWordsContext);
   const room = m.height - m.boardTop;
   const lead = why === 'all-done' ? Math.round(84 * m.text) : 0;
@@ -66,7 +67,7 @@ export function BareBoard({ metrics: m, why, lastDone, onFlip, onOther }: BareBo
           <Words style={[styles.small, { fontSize: 16 * m.text, lineHeight: 18 * m.text }]}>{second}</Words>
         </View>
         {why === 'empty' ? (
-          <Button tone="yellow" label="Turn over to write one" {...button} onPress={onFlip} />
+          <Button tone="yellow" label={`Add ${oneOf(noun)}`} {...button} onPress={onAdd} />
         ) : (
           <Button tone="yellow" label={why === 'none-done' ? toOther.todo : toOther.done} {...button} onPress={onOther} />
         )}

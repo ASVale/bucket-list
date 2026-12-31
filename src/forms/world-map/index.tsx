@@ -1,4 +1,6 @@
+import IconArrowsMaximize from '@tabler/icons-react-native/IconArrowsMaximize';
 import IconFocusCentered from '@tabler/icons-react-native/IconFocusCentered';
+import IconList from '@tabler/icons-react-native/IconList';
 import IconMinus from '@tabler/icons-react-native/IconMinus';
 import IconPlus from '@tabler/icons-react-native/IconPlus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -9,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasShortlist, type ItemView } from '@/core';
 import { FlatMap } from '@/maps/canvas/FlatMap';
 import { scratchMap } from '@/maps/dress/scratchMap';
+import { Aside, FULL_MAP, SHOW_LIST, useFullMap, useWayBack } from '@/maps/fullMap';
 import type { Size } from '@/maps/geo/projections';
 import { doneColour } from '@/maps/pins/art';
 import type { Scene } from '@/maps/scene';
@@ -25,10 +28,11 @@ import { haptic } from '../shared/haptics';
 import { useFormTab } from '../shared/tabs';
 import { Card } from './Card';
 import { Drawer } from './Drawer';
+import { info } from './info';
 import { layoutOf } from './metrics';
 import type { Shape } from './Outline';
 import { POSTER } from './palette';
-import { CoinArt, Knob, LeafButton, Rail } from './parts';
+import { CoinArt, Knob, LeafButton, Plaque, Rail } from './parts';
 import { doneRows, todoRows, type DrawerRow, type Section } from './rows';
 import { Sheet, type Snap } from './Sheet';
 import { Toss, TOSS_MS } from './Toss';
@@ -56,10 +60,13 @@ export default function WorldMap(props: ListFormProps) {
   const stage = useStageDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const layout = useMemo(
-    () => layoutOf(stage, { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left }),
-    [stage, insets.top, insets.right, insets.bottom, insets.left],
-  );
+  const { full, gone, show: showFull } = useFullMap();
+  // With the list there, and with the page given to the map. The poster itself is laid out once, for the first.
+  const [shared, alone] = useMemo(() => {
+    const edges = { top: insets.top, right: insets.right, bottom: insets.bottom, left: insets.left };
+    return [layoutOf(stage, edges), layoutOf(stage, edges, true)];
+  }, [stage, insets.top, insets.right, insets.bottom, insets.left]);
+  const layout = full ? alone : shared;
   const { sheet: heights, panel } = layout;
 
   // ── What is showing ───────────────────────────────────────────────────────
@@ -68,7 +75,15 @@ export default function WorldMap(props: ListFormProps) {
     const { width, height } = event.nativeEvent.layout;
     setSize((was) => (was && was.width === width && was.height === height ? was : { width, height }));
   }, []);
-  const [snap, setSnap] = useState<Snap>('half');
+  const [stands, setStands] = useState<Exclude<Snap, 'out'>>('half');
+  const snap: Snap = full ? 'out' : stands;
+  const setSnap = useCallback(
+    (to: Snap) => {
+      showFull(to === 'out');
+      if (to !== 'out') setStands(to);
+    },
+    [showFull],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [picked, setPicked] = useState(false);
   const [cardHeight, setCardHeight] = useState(0);
@@ -81,11 +96,11 @@ export default function WorldMap(props: ListFormProps) {
   const nextId = next?.id ?? null;
 
   // How much of the foot of the room is under something.
-  const sheetCover = heights ? (snap === 'peek' ? heights.peek : heights.half) : layout.margin.bottom;
+  const sheetCover = heights ? (snap === 'out' || snap === 'peek' ? heights[snap] : heights.half) : layout.margin.bottom;
   const cardCover = heights && selected && cardHeight > 0 ? cardHeight + layout.card.bottom : 0;
-  const cover = heights ? (selected ? Math.max(cardCover, heights.peek) : sheetCover) : layout.margin.bottom;
+  const cover = heights ? (selected ? Math.max(cardCover, full ? heights.out : heights.peek) : sheetCover) : layout.margin.bottom;
 
-  const atlas = useAtlas({ collection, items, layout, size, cover, reduced });
+  const atlas = useAtlas({ collection, items, layout: shared, now: layout, size, cover, reduced });
   const { scene, camera, world, model, show } = atlas;
 
   // ── The drawer ────────────────────────────────────────────────────────────
@@ -103,7 +118,7 @@ export default function WorldMap(props: ListFormProps) {
     [views, layout.kind],
   );
   const { rows: todoList, sections } = useMemo(
-    () => todoRows({ shortlist, rest, items, columns: layout.columns, words, keepsShortlist }),
+    () => todoRows({ shortlist, rest, items, columns: layout.columns, words, keepsShortlist, how: info.howToTick }),
     [shortlist, rest, items, layout.columns, words, keepsShortlist],
   );
   const doneList = useMemo(() => doneRows({ done, columns: layout.columns, link: !!timeline }), [done, layout.columns, timeline]);
@@ -152,6 +167,8 @@ export default function WorldMap(props: ListFormProps) {
     [atlas, reduced],
   );
 
+  useWayBack(full, () => (selectedId ? choose(null) : showFull(false)));
+
   // ── Rubbing the leaf off ──────────────────────────────────────────────────
   const rub = useSharedValue(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -194,7 +211,9 @@ export default function WorldMap(props: ListFormProps) {
   const sheetHeight = useSharedValue(heights ? heights.half : 0);
   const tossFrom = heights
     ? { x: layout.width - 96, y: layout.height - heights[snap === 'full' ? 'half' : snap] - 34 }
-    : { x: (panel?.left ?? 0) + (panel?.width ?? 0) / 2, y: (panel?.top ?? 0) + 150 };
+    : panel
+      ? { x: panel.left + panel.width / 2, y: panel.top + 150 }
+      : { x: layout.width - layout.tabs - 96, y: layout.height - insets.bottom - 40 };
   const tossTo = atlas.middle(cardRoom);
   const toss = useCallback(() => {
     const item = actions.pick('todo');
@@ -217,7 +236,7 @@ export default function WorldMap(props: ListFormProps) {
       setSelectedId(item.id);
       setPicked(true);
     }, flight + 90);
-  }, [actions, cardRoom, later, reduced, show, snap, words.nothingLeft]);
+  }, [actions, cardRoom, later, reduced, setSnap, show, snap, words.nothingLeft]);
 
   // ── Photographs ───────────────────────────────────────────────────────────
   const printPlaces = useMemo(() => {
@@ -246,12 +265,12 @@ export default function WorldMap(props: ListFormProps) {
       : { title: `Nothing ${words.done} yet`, line: 'Still all leaf. Somebody has to go first.' };
 
   const tossButton = (
-    <LeafButton label={words.toss} onPress={toss} icon={<CoinArt size={26} />} height={46} hint={`Chooses one that is ${words.todo}`} />
+    <LeafButton label={layout.kind === 'phone' ? words.tossShort : words.toss} spoken={words.toss} onPress={toss} icon={<CoinArt size={26} />} height={46} hint={`Chooses one that is ${words.todo}`} />
   );
   // Clear of the room above the bar that is there to get hold of it by.
-  const tossRide = useAnimatedStyle(() => ({ bottom: sheetHeight.get() + 16 }));
+  const tossRide = useAnimatedStyle(() => ({ bottom: sheetHeight.get() + 24 }));
   // As much of the line under the title as there is room for between the buttons.
-  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - (panel ? 108 : timeline ? 156 : 108)) / (6.1 * grown(stage.fontScale, PAINTED)));
+  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - (!panel && timeline ? 196 : 148)) / (6.1 * grown(stage.fontScale, PAINTED)));
   const count = `${stats.done} of ${stats.total} ${words.done}`;
   const progress = [count, `${stats.percent}%`, finished ? words.finished : words.strap].reduce(
     (line, part) => (line === '' || `${line}  ·  ${part}`.length <= room ? (line === '' ? part : `${line}  ·  ${part}`) : line),
@@ -305,7 +324,7 @@ export default function WorldMap(props: ListFormProps) {
 
   const title = (
     <View style={styles.titles}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={styles.title}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={[styles.title, !panel && layout.width < 360 && styles.titleSmall]}>
         {collection.title.toUpperCase()}
       </Text>
       <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.progress}>
@@ -330,6 +349,7 @@ export default function WorldMap(props: ListFormProps) {
             {timeline ? (
               <Knob icon={timeline.icon} label={words.years} onPress={timeline.onPress} />
             ) : null}
+            <ChromeButton kind="add" onPress={actions.add} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
             <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
           </View>
         )}
@@ -357,15 +377,17 @@ export default function WorldMap(props: ListFormProps) {
               {empty || finished ? null : tossButton}
             </Animated.View>
           )}
-          <Sheet snap={snap} onSnap={setSnap} heights={heights} width={layout.width} height={sheetHeight} reduced={reduced} hidden={!!selected}>
+          <Sheet snap={snap} onSnap={setSnap} heights={heights} width={layout.width} height={sheetHeight} reduced={reduced} hidden={!!selected && !full} gone={gone}>
             {drawer}
           </Sheet>
         </>
-      ) : panel ? (
-        <View style={[styles.panel, { left: panel.left, top: panel.top, bottom: panel.bottom, width: panel.width }]}>
+      ) : null}
+      {shared.panel ? (
+        <Aside away={full} gone={gone} travel={-shared.panel.left - shared.panel.width - 40} reduced={reduced} style={[styles.panel, { left: shared.panel.left, top: shared.panel.top, bottom: shared.panel.bottom, width: shared.panel.width }]}>
           <View style={styles.panelHead}>
             <ChromeButton kind="back" onPress={actions.back} color={POSTER.goldPale} />
             {title}
+            <ChromeButton kind="add" onPress={actions.add} color={POSTER.goldPale} />
             <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} />
           </View>
           {empty || finished ? null : <View style={styles.panelToss}>{tossButton}</View>}
@@ -375,6 +397,18 @@ export default function WorldMap(props: ListFormProps) {
             </LiveText>
           ) : null}
           {drawer}
+        </Aside>
+      ) : null}
+      {shared.panel && full && !selected && !empty && !finished ? <View pointerEvents="box-none" style={[styles.ride, { right: 14 + layout.tabs, bottom: insets.bottom + 24 }]}>{tossButton}</View> : null}
+
+      {mapReady ? (
+        <View style={[styles.whole, { left: layout.margin.left + 8, top: layout.top + 6 }]}>
+          <Plaque
+            icon={full ? IconList : IconArrowsMaximize}
+            label={full ? SHOW_LIST : FULL_MAP}
+            hint={full ? 'Brings the list back beside the map' : 'Gives the map the whole page'}
+            onPress={() => showFull(!full)}
+          />
         </View>
       ) : null}
 
@@ -467,8 +501,10 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingTop: 6 },
   titles: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   title: { fontFamily: font.jost.bold, fontSize: 16, lineHeight: 21, letterSpacing: 3.6, paddingLeft: 3.6, color: POSTER.goldPale, textAlign: 'center' },
+  titleSmall: { fontSize: 13.5, letterSpacing: 2.2, paddingLeft: 2.2 },
   progress: { fontFamily: font.dmMono.medium, fontSize: 10, lineHeight: 15, letterSpacing: 0.2, color: POSTER.soft, textAlign: 'center' },
   knobs: { position: 'absolute', zIndex: 2 },
+  whole: { position: 'absolute', zIndex: 2 },
   offMap: { position: 'absolute', zIndex: 2, left: 14, right: 150, fontFamily: font.caveat.semibold, fontSize: 17, lineHeight: 20, color: POSTER.goldPale },
   ride: { position: 'absolute', zIndex: 4, right: 12, left: 12, alignItems: 'flex-end', gap: 8 },
   notice: { fontFamily: font.caveat.bold, fontSize: 21, lineHeight: 25, color: POSTER.marker, textAlign: 'right', paddingHorizontal: 5, textShadowColor: 'rgba(8,12,28,0.9)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },

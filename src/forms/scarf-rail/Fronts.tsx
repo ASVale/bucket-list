@@ -15,6 +15,7 @@ import { CoverArt } from './CoverArt';
 import { bandSheet, eyelet, programmeSheet, stringSheet, tagSheet } from './draw/paper';
 import { swatchSheet } from './draw/scarves';
 import { C } from './palette';
+import { Pin } from './Pin';
 import type { Look } from './pattern';
 import { Plate, Scrawl } from './Plate';
 import { FlatScarf } from './Scarf';
@@ -34,9 +35,10 @@ export const scarfDepth = (height: number) => (height < 540 ? 62 : 84);
 
 /** What a scarf comes off the rail with: itself, opened right out, and the programme you brought home. */
 export function Programme({ item, width, height, onClose, onOpen, onTakeDown }: FrontRoom & { onTakeDown(): void }) {
-  const { m, words, lookOf, hookOf } = useClubhouse();
+  const { m, words, lookOf, hookOf, badgeOf } = useClubhouse();
   const by = m.grown;
   const look = lookOf(item);
+  const badge = badgeOf(item);
   const art = useArtwork(item);
   const reduced = useReducedMotion();
   const short = height < 540 * by;
@@ -107,6 +109,7 @@ export function Programme({ item, width, height, onClose, onOpen, onTakeDown }: 
             ) : (
               <SheetImage sheet={swatchSheet(look, Math.round(inside), Math.round(pictureH))} />
             )}
+            {badge ? <View style={styles.pinned}><Pin item={item} url={badge.url} size={Math.round(Math.min(68, pictureH * 0.36))} /></View> : null}
           </View>
         ) : null}
         <View style={{ position: 'absolute', left: 20, right: 20, top: wordy ? pictureTop - 8 : pictureTop + Math.max(0, pictureH) + 6 }}>
@@ -163,9 +166,10 @@ export function BigTag({ item, width, height, isNext, listed, onClose, onOpen, o
   onNext(): void;
   onList(): void;
 }) {
-  const { m, words, lookOf, hookOf } = useClubhouse();
+  const { m, words, lookOf, hookOf, badgeOf } = useClubhouse();
   const by = m.grown;
   const look = lookOf(item);
+  const badge = badgeOf(item);
   const inside = width - 44;
   const short = height < 470;
   const most = nameSize(item.title, inside, (short ? 34 : 44) * by);
@@ -173,7 +177,7 @@ export function BigTag({ item, width, height, isNext, listed, onClose, onOpen, o
   const hole = eyelet(width);
   const loop = Math.round(hole + 26);
   const lines: [string, string][] = [
-    ['Where', item.subtitle ?? ''], [words.home ? 'Division' : 'Rail', item.group ?? ''], ['When', shortDay(item.dueOn) || 'one of these days'],
+    ['Where', item.subtitle ?? ''], [words.home ? 'Division' : 'Rail', item.group ?? ''], ['When', shortDay(item.dueOn)],
   ];
   return (
     <View style={{ width, height }}>
@@ -185,10 +189,16 @@ export function BigTag({ item, width, height, isNext, listed, onClose, onOpen, o
         <Text maxFontSizeMultiplier={PAINTED} style={styles.hook}>{`Hook No. ${hookOf(item)}`}</Text>
         <Text allowFontScaling={false} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.5} style={[styles.club, { fontSize: size, lineHeight: size * 1.02 }]}>{item.title}</Text>
         {/* A snip of the wool it will be knitted in, stapled on. */}
-        <View style={{ width: inside, height: short ? 22 : 34, marginTop: 9, marginBottom: 6 }}>
+        <View style={{ width: inside, height: short ? 22 : 34, marginTop: badge ? 22 : 9, marginBottom: badge ? 18 : 6 }}>
           <SheetImage sheet={swatchSheet(look, inside, short ? 22 : 34)} />
           <View style={[styles.staple, { left: 12, top: 7 }]} />
           <View style={[styles.staple, { left: inside - 24, top: 9, transform: [{ rotate: '-9deg' }] }]} />
+          {/* The club's own badge, pinned to it. */}
+          {badge ? (
+            <View pointerEvents="none" style={{ position: 'absolute', left: inside / 2 - (short ? 28 : 41), top: short ? -17 : -24 }}>
+              <Pin item={item} url={badge.url} size={short ? 56 : 82} />
+            </View>
+          ) : null}
         </View>
         {lines.filter(([, value]) => value).map(([name, value]) => {
           const two = by > 1 && value.length * 22 * by * 0.29 > inside - 62 * by;
@@ -199,7 +209,7 @@ export function BigTag({ item, width, height, isNext, listed, onClose, onOpen, o
             </View>
           );
         })}
-        <View style={{ flex: 1 }} />
+        <View style={styles.spare}>{badge ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.credit}>{badge.credit}</Text> : null}</View>
         <Plate label={words.went} spoken={`${words.went}: ${item.title}`} tone="green" w={inside} h={50} size={21} onPress={onWent} />
         {isNext ? (
           <Text maxFontSizeMultiplier={PAINTED} style={styles.already}>{words.isNext}</Text>
@@ -231,6 +241,7 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.anton.regular, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 0.8 },
   ground: { position: 'absolute', left: 16, right: 16, textAlign: 'center', fontFamily: font.barlow.semibold, fontSize: 17, lineHeight: 22, letterSpacing: 0.3, color: C.ink },
   photo: { flex: 1, overflow: 'hidden' },
+  pinned: { position: 'absolute', left: 9, bottom: 9 },
   keyline: { borderWidth: 1.2, borderColor: 'rgba(20,14,8,0.75)' },
   result: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, minHeight: 40 },
   when: { flex: 1, fontFamily: font.barlow.semibold, fontSize: 17, lineHeight: 20, color: C.ink },
@@ -242,6 +253,8 @@ const styles = StyleSheet.create({
   scrawls: { flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'stretch', marginTop: 5 },
   wraps: { flexWrap: 'wrap', justifyContent: 'center', columnGap: 26 },
   whole: { width: '100%' },
+  spare: { flex: 1, justifyContent: 'center' },
+  credit: { fontFamily: font.barlow.medium, fontSize: 11, lineHeight: 13, color: C.manilaSoft },
   tag: { flex: 1, alignItems: 'center', paddingHorizontal: 22, paddingBottom: 6 },
   hook: { fontFamily: font.mono.medium, fontSize: 11.5, letterSpacing: 0.4, color: C.manilaSoft, marginBottom: 2 },
   club: { fontFamily: font.barlow.bold, textAlign: 'center', textTransform: 'uppercase', color: C.manilaInk, letterSpacing: 0.4 },

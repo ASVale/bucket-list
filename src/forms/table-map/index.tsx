@@ -1,3 +1,6 @@
+import IconArrowsMaximize from '@tabler/icons-react-native/IconArrowsMaximize';
+import IconList from '@tabler/icons-react-native/IconList';
+import IconMapPinPlus from '@tabler/icons-react-native/IconMapPinPlus';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -9,6 +12,7 @@ import { ChromeButton } from '@/forms/shared/ChromeButton';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { useFormTab } from '@/forms/shared/tabs';
+import { Aside, FULL_MAP, SHOW_LIST, useFullMap, useWayBack } from '@/maps/fullMap';
 import { font } from '@/theme/fonts';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { opens, useModal } from '@/ui/a11y/useModal';
@@ -24,6 +28,7 @@ import { fileName, MIME, tally as exportTally, toCsv, toKml, type ExportPlace } 
 import { applyFilters, describe, isFiltering, NO_FILTERS, prune, valuesOf, type Facet, type Filters } from './filter';
 import { FilterPanel, FilterStrip, stripHeight } from './Filters';
 import { clamp, inBox, seenCentre } from './geo';
+import { info } from './info';
 import Menu, { type MenuRow } from './Menu';
 import { missingWords, pinsOf, placedOn, whyNot, type Placed } from './model';
 import { openOn } from './opening';
@@ -52,6 +57,8 @@ const AppleMap = lazy(() => import('./apple/AppleMap'));
 const NOWHERE_COVERED: Covered = { top: 0, bottom: 0, left: 0, right: 0 };
 /** Room for the bar of words shown while a pin is being placed, with its gap. */
 const DROP_BAR = 100;
+/** The menu as it opens on a phone: its bar and tabs, how a place is ticked off, and four of them. */
+const FOUR = 20 + 44 + 42 + 4 * 58 + 6;
 
 type Sheet =
   | null
@@ -79,7 +86,9 @@ export default function TableMap(props: ListFormProps) {
   const column = useMemo(() => stage.column ?? { left: 0, width: W }, [stage.column, W]);
   const wide = column.width >= 600;
   /** The menu card stands beside the map where the room is wider than it is tall; under it otherwise, upright iPad included. */
-  const beside = wide && column.width >= H * 0.95;
+  const aside = wide && column.width >= H * 0.95;
+  const { full, gone, show: showFull } = useFullMap();
+  const beside = aside && !full;
 
   const words = useMemo(() => wordsOf(collection), [collection]);
   const tabs = useFormTab(props);
@@ -105,7 +114,10 @@ export default function TableMap(props: ListFormProps) {
   const text = grown(stage.fontScale, PAINTED);
   const [titleH, stripH] = [50 + Math.round(40 * (text - 1)), stripHeight(text)];
   const headerH = insets.top + titleH + stripH + 3;
-  const lowH = clamp(Math.round(H * 0.36), 236, 440) + insets.bottom;
+  // Under the map on a phone, as much as shows the first four by name; but never so much that the map is only a strip.
+  const lowH = (wide ? clamp(Math.round(H * 0.36), 236, 440) : Math.max(200, Math.min(Math.round(FOUR * text), H - headerH - insets.bottom - 226))) + insets.bottom;
+  /** What is left under the map when it has the page to itself. */
+  const footH = full ? insets.bottom : lowH;
   const raisedH = Math.max(lowH, H - headerH - 56);
   const cardH = Math.min(clamp(Math.round(H * 0.6), 300, 540), H - headerH - 70);
   const panelW = clamp(Math.round(column.width * 0.42), 320, 400);
@@ -124,10 +136,10 @@ export default function TableMap(props: ListFormProps) {
     () =>
       beside
         ? { top: headerH, bottom: 0, left: column.left + panelW, right: Math.max(0, W - column.left - column.width) }
-        : { top: headerH, bottom: lowH, left: column.left, right: Math.max(0, W - column.left - column.width) },
-    [beside, headerH, lowH, panelW, column, W],
+        : { top: headerH, bottom: footH, left: column.left, right: Math.max(0, W - column.left - column.width) },
+    [beside, headerH, footH, panelW, column, W],
   );
-  const extra = !beside && selected && !dropping ? Math.max(0, cardH - lowH) : 0;
+  const extra = !beside && selected && !dropping ? Math.max(0, cardH - footH) : 0;
   /**
    * Our drawing lies under everything, so the table shows round the card's
    * corners. Google's and Apple's maps are given only the part left clear,
@@ -164,6 +176,7 @@ export default function TableMap(props: ListFormProps) {
     const row = under && mapBox.height - clear.top - clear.bottom < 330 ? 50 : 0;
     return openOn(places, mapBox, { covered: { ...clear, right: clear.right + 58, bottom: clear.bottom + row }, closest: 13.4, margin: 30 });
   };
+  const roomKey = under ? `${W}:${H}:${headerH}:${lowH}:${panelW}:${column.left}` : null;
   // Where the map opens: on the places themselves.
   const home = useMemo<Camera>(() => {
     return compose(pins)?.camera ?? { ...CHARING_CROSS, zoom: 11.2 };
@@ -171,9 +184,17 @@ export default function TableMap(props: ListFormProps) {
     // the room changes shape, because the host may not know the room's size on the way in; it only acts on that
     // while nobody has moved the map (see DrawnMap).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [provider, under ? mapBox : null, under ? base : null]);
+  }, [provider, roomKey]);
   const camera = useRef<Camera>(home);
-  const onRest = useCallback((at: Camera) => void (camera.current = at), []);
+  /** Where the map was last laid out by the form itself, to tell whether it has been moved since. */
+  const laidFor = useRef({ full, home, until: 0 });
+  useEffect(() => {
+    laidFor.current = { ...laidFor.current, home, until: Date.now() + 1200 };
+  }, [home]);
+  const onRest = useCallback((at: Camera) => {
+    camera.current = at;
+    if (Date.now() < laidFor.current.until) laidFor.current.home = at;
+  }, []);
 
   const [flight, setFlight] = useState<Flight | null>(null);
   const flights = useRef(0);
@@ -188,6 +209,31 @@ export default function TableMap(props: ListFormProps) {
     },
     [placed],
   );
+
+  // The list goes, or comes back: the places are laid out afresh for the room there is, unless the
+  // map has been moved, and then what was in the middle of it stays there.
+  const sawMiddle = useRef<LatLng | null>(null);
+  const turnTo = (to: boolean) => {
+    if (to === full) return;
+    const at = camera.current;
+    const { home: was } = laidFor.current;
+    const moved = Math.abs(at.zoom - was.zoom) > 0.05 || Math.abs(at.lat - was.lat) > 0.002 || Math.abs(at.lng - was.lng) > 0.002;
+    sawMiddle.current = moved || selectedId ? seenCentre(at, mapBox, covered) : null;
+    setOpenFacet(null);
+    setRaised(false);
+    showFull(to);
+  };
+  useEffect(() => {
+    if (laidFor.current.full === full) return;
+    const middle = sawMiddle.current;
+    if (middle) flyTo([middle], camera.current.zoom);
+    else {
+      const to = compose(pins);
+      if (to?.places.length) flyTo(to.places);
+    }
+    laidFor.current = { full, home: camera.current, until: middle ? 0 : Date.now() + 1200 };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once each time the page changes hands
+  }, [full]);
 
   // ── Choosing a place ───────────────────────────────────────────────────────
   const [bellFor, setBellFor] = useState<string | null>(null);
@@ -411,9 +457,10 @@ export default function TableMap(props: ListFormProps) {
   const [seenLeft, seenTop, seenW, seenH] = [seen.left - mapBox.left, seen.top - mapBox.top, seen.width, seen.height];
   const keepClear = useMemo<Rect[]>(() => {
     if (!furniture) return [];
-    const corner = !atTop && seenH < 330 ? { width: 120, height: 80 } : { width: 68, height: 142 };
+    const corner = !atTop && seenH < 330 ? { width: 160, height: 80 } : { width: 112 * text, height: 142 };
     const tag = { width: 144 * text, height: 58 + Math.round(33 * (text - 1)) };
     return [
+      { left: seenLeft + 4, top: seenTop + (atTop ? 64 : 4), width: 140 * text, height: 52 },
       { left: seenLeft + 4, top: atTop ? seenTop + 4 : seenTop + seenH - tag.height - 4, ...tag },
       { left: seenLeft + seenW - corner.width - 2, top: atTop ? seenTop + 2 : seenTop + seenH - corner.height - 2, ...corner },
     ];
@@ -445,13 +492,14 @@ export default function TableMap(props: ListFormProps) {
   const drawer = useSharedValue(lowH);
   // Where a card is narrower than the menu (an upright iPad) the menu drops out of sight while the card is out, so the card lies on the map and not on half-covered lines.
   const slip = !beside && !!selected && !dropping && cardW < column.width;
-  const drawerTo = slip ? 0 : raised ? raisedH : lowH;
+  const drawerTo = slip || full ? 0 : raised ? raisedH : lowH;
   useEffect(() => {
     drawer.set(reduced ? drawerTo : withTiming(drawerTo, { duration: 240 }));
   }, [drawer, drawerTo, reduced]);
   const drawerStyle = useAnimatedStyle(() => ({ height: drawer.value }));
 
   const asking = wantNotice ? choice.decision.ask : null;
+  useWayBack(full && !sheet && !asking && !openFacet, () => (dropping ? setDropping(null) : selectedId ? close() : turnTo(false)));
   const sheetItem = sheet?.kind === 'tags' ? items.find((item) => item.id === sheet.id) : undefined;
   const tagSays = choice.decision.ask ? `${MAP_NAMES[choice.decision.ask]} can be shown here` : 'which map?';
 
@@ -466,9 +514,10 @@ export default function TableMap(props: ListFormProps) {
       empty={empty}
       footnote={footnote}
       summary={summary}
+      how={tabs.tab === 'todo' && todo.length > 0 ? info.howToTick : ''}
       {...(filtering ? { onClear: clearFilters } : {})}
       bottomPad={insets.bottom}
-      {...(beside ? {} : { raised, onRaise: setRaised })}
+      {...(aside ? {} : { raised, onRaise: setRaised })}
     />
   );
   const check = selected && !dropping ? (
@@ -518,7 +567,8 @@ export default function TableMap(props: ListFormProps) {
             style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
             <Text maxFontSizeMultiplier={PAINTED} style={styles.moreText}>MORE</Text>
           </Pressable>
-          {wide ? null : <ChromeButton kind="flip" color={ink.card} onPress={actions.flip} />}
+          <ChromeButton kind="add" color={ink.card} onPress={actions.add} />
+          <ChromeButton kind="flip" color={ink.card} onPress={actions.flip} />
         </View>
         <View style={{ marginLeft: column.left, width: column.width, height: stripH }}>
           <FilterStrip filters={filters} open={openFacet} onOpen={setOpenFacet} onChange={setFilters} words={words} />
@@ -561,25 +611,27 @@ export default function TableMap(props: ListFormProps) {
       ) : null}
 
       {/* The menu card: under the map on a phone, beside it on an iPad. */}
-      {beside ? (
-        <View style={[styles.panel, { left: column.left, top: headerH, width: panelW, height: H - headerH }]}>
-          <View style={styles.fill} aria-hidden={!!check} pointerEvents={check ? 'none' : 'auto'}>
+      {aside ? (
+        <Aside away={full} gone={gone} travel={-column.left - panelW - 20} reduced={reduced} style={[styles.panel, { left: column.left, top: headerH, width: panelW, height: H - headerH }]}>
+          <View style={styles.fill} aria-hidden={!!check && beside} pointerEvents={check && beside ? 'none' : 'auto'}>
             {menu}
           </View>
-          {check ? (
+          {check && beside ? (
             <Animated.View key={selected?.id} entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.fill}>
               {check}
             </Animated.View>
           ) : null}
-        </View>
+        </Aside>
       ) : (
+        <Animated.View
+          style={[styles.drawer, { left: column.left, width: column.width, height: drawerTo }, drawerStyle, gone && styles.gone]}
+          aria-hidden={!!check || !!dropping || full}
+          pointerEvents={check || dropping || full ? 'none' : 'auto'}>
+          {menu}
+        </Animated.View>
+      )}
+      {beside ? null : (
         <>
-          <Animated.View
-            style={[styles.drawer, { left: column.left, width: column.width, height: drawerTo }, drawerStyle]}
-            aria-hidden={!!check || !!dropping}
-            pointerEvents={check || dropping ? 'none' : 'auto'}>
-            {menu}
-          </Animated.View>
           {check ? (
             <Animated.View
               entering={reduced ? FadeIn.duration(120) : SlideInDown.duration(240)}
@@ -594,6 +646,18 @@ export default function TableMap(props: ListFormProps) {
       {/* What stands on the map: which map it is, the plus, the bell. */}
       {furniture ? (
         <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={full ? SHOW_LIST : FULL_MAP}
+            accessibilityHint={full ? 'Brings the menu back' : 'Gives the map the whole page'}
+            onPress={() => {
+              haptic.tap();
+              turnTo(!full);
+            }}
+            style={({ pressed }) => [styles.whole, { left: seen.left + 10, top: seen.top + (atTop ? 68 : 10) }, pressed && styles.pressed]}>
+            {full ? <IconList size={18} color={ink.sepia} strokeWidth={2.2} /> : <IconArrowsMaximize size={18} color={ink.sepia} strokeWidth={2} />}
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.wholeText}>{(full ? SHOW_LIST : FULL_MAP).toUpperCase()}</Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Which map is this? ${choice.decision.because}`}
@@ -622,17 +686,15 @@ export default function TableMap(props: ListFormProps) {
               !atTop && seen.height < 330 && styles.cornerRow,
             ]}>
             {places ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={words.add} onPress={(event) => {
+              <Pressable accessibilityRole="button" accessibilityLabel={words.dropPin} onPress={(event) => {
                   opens(event);
                   startAdding();
                 }}
                 style={({ pressed }) => [styles.plus, pressed && styles.plusDown]}>
-                <Svg width={20} height={20} viewBox="0 0 20 20">
-                  <Path d="M10 2.6c-.2 5 .2 10 0 14.8M2.6 10c5-.2 10 .2 14.8 0" stroke={ink.sepia} strokeWidth={2.4} strokeLinecap="round" fill="none" />
-                </Svg>
+                <IconMapPinPlus size={23} color={ink.sepia} strokeWidth={1.9} />
               </Pressable>
             ) : null}
-            <Bell label={words.bell} hint={words.bellHint} rung={rung} disabled={todo.length === 0} onPress={ring} />
+            <Bell label={words.pick.spoken} text={wide ? words.pick.full : words.pick.short} hint={words.bellHint} rung={rung} disabled={todo.length === 0} onPress={ring} />
           </View>
         </>
       ) : null}
@@ -792,6 +854,7 @@ const styles = StyleSheet.create({
 
   // Written in the order they are read, the map last of all; these say what lies over what.
   panel: { position: 'absolute', zIndex: 1, backgroundColor: ink.card, boxShadow: '4px 0px 14px rgba(0,0,0,0.35)' },
+  gone: { display: 'none' },
   drawer: { position: 'absolute', zIndex: 1, bottom: 0, overflow: 'hidden', backgroundColor: ink.card, boxShadow: '0px -3px 14px rgba(0,0,0,0.38)' },
   card: { position: 'absolute', zIndex: 1, bottom: 0 },
 
@@ -823,7 +886,22 @@ const styles = StyleSheet.create({
   },
   mapTagName: { fontFamily: font.sofia.bold, fontSize: 11.5, lineHeight: 14, letterSpacing: 1.8, color: ink.sepia },
   mapTagWhy: { fontFamily: font.reenie.regular, fontSize: 19, lineHeight: 19, color: ink.biro, paddingRight: 5 },
-  corner: { position: 'absolute', zIndex: 2, alignItems: 'center', gap: 4 },
+  corner: { position: 'absolute', zIndex: 2, alignItems: 'flex-end', gap: 4 },
+  whole: {
+    position: 'absolute',
+    zIndex: 2,
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    paddingHorizontal: 10,
+    backgroundColor: ink.card,
+    borderWidth: 1.5,
+    borderColor: ink.sepia,
+    borderRadius: 2,
+    boxShadow: '1px 2px 0 rgba(46,34,27,0.35)',
+  },
+  wholeText: { fontFamily: font.sofia.bold, fontSize: 13, lineHeight: 17, letterSpacing: 1.6, color: ink.sepia },
   cornerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   plus: {
     width: 46,

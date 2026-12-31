@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'world-map',
   name: 'Scratch map',
   engine: 'map',
+  howToTick: 'To tick one off, press it on the map or in the list, then “Rub the leaf off”.',
   statusBar: 'light',
   backdrop: '#141F3B',
   stage: { regular: 760, edgeToEdge: true },

@@ -1,6 +1,7 @@
 import { memo, use, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 
@@ -8,6 +9,7 @@ import { dayMonth, dayMonthYear, score } from '../shared/dates';
 import { BACK_VARIANTS, backSheet, faceSheet, PRINT, shadowSheet } from './draw/mats';
 import type { Sheet } from './draw/sheet';
 import { fitText } from './fitText';
+import { LinkedPhoto, usePhotoOf } from './LinkedPhoto';
 import { C, designOf, type MatDesign } from './palette';
 import { PHOTO } from './photo';
 import { Printed, Words } from './Printed';
@@ -46,14 +48,22 @@ interface SideProps {
 }
 
 /** The printed side of a mat: bright, and dated if you have been. With a picture, that is what is printed. */
-export const MatFace = memo(function MatFace({ item, size, first }: SideProps) {
+export const MatFace = memo(function MatFace({ item, size, first, held }: SideProps & {
+  /** Held up, with its name beneath: large enough for a photograph found of it. Lying on the bar, its name comes first. */
+  held?: boolean;
+}) {
   const design = useMemo(() => designOf(item), [item]);
   const photo = usePhotoSheet(item, design, size);
+  const found = usePhotoOf(item);
+  const linked = held ? found : undefined;
   const times = (item.visits?.length ?? 0) + 1;
   return (
     <View style={{ width: size, height: size }}>
       {photo === null ? (
-        <DrawnFace item={item} design={design} size={size} first={first} />
+        <>
+          <DrawnFace item={item} design={design} size={size} first={first} />
+          {linked ? <LinkedPhoto key={linked} uri={linked} name={footName(nameOf(item), size)} written={pencilled(item)} design={design} size={size} /> : null}
+        </>
       ) : (
         <PhotoFace item={item} design={design} size={size} first={first} sheet={photo === 'waiting' ? null : photo} />
       )}
@@ -62,10 +72,16 @@ export const MatFace = memo(function MatFace({ item, size, first }: SideProps) {
   );
 });
 
+/** On the plain foot under a picture. */
+function footName(name: string, size: number): { text: string; size: number } {
+  const fitted = fitText(name, { width: size * 0.68, maxLines: 1, max: size * 0.112, min: size * 0.078 });
+  return { text: fitted.lines[0] ?? '', size: fitted.size };
+}
+
 /** The name and the date share the plain foot, under the picture. */
 function PhotoFace({ item, design, size, first, sheet }: SideProps & { design: MatDesign; sheet: Sheet | null }) {
   const name = nameOf(item);
-  const fitted = useMemo(() => fitText(name, { width: size * 0.68, maxLines: 1, max: size * 0.112, min: size * 0.078 }), [name, size]);
+  const fitted = useMemo(() => footName(name, size), [name, size]);
   const written = pencilled(item);
   // A round mat is narrower down there.
   const room = design.shape === 'round' ? 0.5 : 0.74;
@@ -77,7 +93,7 @@ function PhotoFace({ item, design, size, first, sheet }: SideProps & { design: M
       {sheet ? <Printed sheet={sheet} first={first} /> : <View style={blank} />}
       <View style={[styles.centre, { top: size * (PHOTO.name - 0.1), height: size * 0.2 }]}>
         <Words numberOfLines={1} style={[styles.name, { fontSize: fitted.size, lineHeight: fitted.size * 1.1, letterSpacing: fitted.size * 0.03, color: design.ink }]}>
-          {fitted.lines[0]}
+          {fitted.text}
         </Words>
       </View>
       {written ? (
@@ -134,31 +150,43 @@ function DrawnFace({ item, design, size, first }: SideProps & { design: MatDesig
 /** Which of the few plain backs this mat has. */
 export const backVariant = (id: string) => Math.floor(seededFrom(`${id}/back`)() * BACK_VARIANTS);
 
-/** The plain side: the name in pencil, so you know which is which. */
+/** Whole words only, as large as they go: the top and bottom lines of a round mat have less room. */
+function stamped(name: string, size: number) {
+  const whole = ({ lines }: { lines: string[] }) => !lines.some((line) => line.endsWith('…'));
+  for (const [maxLines, width, max, min] of [[2, 0.85, 0.215, 0.15], [3, 0.8, 0.185, 0.13]] as const) {
+    const fitted = fitText(name, { width: size * width, maxLines, max: size * max, min: size * min });
+    if (whole(fitted)) return fitted;
+  }
+  return fitText(name, { width: size * 0.77, maxLines: 4, max: size * 0.13, min: size * 0.088 });
+}
+
+/** The plain side: the name stamped in solid ink, and in pencil under it where it is. */
 export const MatBack = memo(function MatBack({ item, size, isNext, first }: SideProps & { isNext: boolean }) {
   const { shape } = useMemo(() => designOf(item), [item]);
   const variant = useMemo(() => backVariant(item.id), [item.id]);
   const name = nameOf(item);
-  // Handwriting is narrower than the sign lettering the widths are for.
-  const fitted = useMemo(
-    () => fitText(name, { width: size * 0.92, maxLines: 3, max: size * 0.195, min: size * 0.13 }),
-    [name, size],
-  );
+  const fitted = useMemo(() => stamped(name, size), [name, size]);
   const next = use(NextNote);
-  const note = isNext ? next : item.due === 'overdue' ? `was due ${dayMonth(item.dueOn)}` : item.dueOn ? `by ${dayMonth(item.dueOn)}` : '';
+  const due = flags.dueDates && item.dueOn ? `${item.due === 'overdue' ? 'was due' : 'by'} ${dayMonth(item.dueOn)}` : '';
+  const red = isNext ? next : due;
+  // One line of handwriting, if the name has left room for it.
+  const place = fitted.lines.length < 3 ? (item.subtitle ?? '').trim() : '';
+  const note = red || place;
+  const hand = Math.min(size * 0.145, (size * (shape === 'round' && fitted.lines.length > 1 ? 0.74 : 0.84)) / Math.max(1, note.length * 0.4));
   return (
     <View style={{ width: size, height: size }}>
       <Printed sheet={backSheet(shape, size, variant)} first={first} />
-      <View style={[StyleSheet.absoluteFill, styles.pencilled, { transform: [{ rotate: `${variant * 2 - 4}deg` }] }]}>
+      <View style={[StyleSheet.absoluteFill, styles.pencilled, { transform: [{ rotate: `${variant * 4 - 2}deg` }] }]}>
         {fitted.lines.map((text, index) => (
           <Words
             key={index}
-            style={[styles.pencil, { fontSize: fitted.size, lineHeight: fitted.size * 0.98 }]}>
+            numberOfLines={1}
+            style={[styles.name, { fontSize: fitted.size, lineHeight: fitted.size, letterSpacing: fitted.size * 0.02, color: C.stamp }]}>
             {text}
           </Words>
         ))}
-        {note ? (
-          <Words style={[styles.red, { fontSize: size * 0.155, lineHeight: size * 0.17 }]}>{note}</Words>
+        {note && hand >= size * 0.105 ? (
+          <Words numberOfLines={1} style={[red ? styles.red : styles.pencil, { fontSize: hand, lineHeight: size * 0.16 }]}>{note}</Words>
         ) : null}
       </View>
     </View>
@@ -179,7 +207,7 @@ export function describe(item: ItemView, isNext: boolean, words: Pick<BarWords, 
     if (item.score !== undefined) parts.push(`${score(item.score)} out of 10`);
   } else {
     parts.push(isNext ? words.nextNote : words.todo);
-    if (item.dueOn) parts.push(`due ${dayMonthYear(item.dueOn)}`);
+    if (flags.dueDates && item.dueOn) parts.push(`due ${dayMonthYear(item.dueOn)}`);
   }
   return parts.filter(Boolean).join(', ');
 }
@@ -196,6 +224,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-5deg' }],
   },
   pencilled: { alignItems: 'center', justifyContent: 'center' },
-  pencil: { fontFamily: font.caveat.bold, color: C.pencil, textAlign: 'center' },
-  red: { fontFamily: font.caveat.bold, color: C.redPen, textAlign: 'center', marginTop: 1 },
+  // Room at each side for a last letter that leans out.
+  pencil: { paddingHorizontal: 5, fontFamily: font.caveat.bold, color: C.pencil, textAlign: 'center' },
+  red: { paddingHorizontal: 5, fontFamily: font.caveat.bold, color: C.redPen, textAlign: 'center' },
 });

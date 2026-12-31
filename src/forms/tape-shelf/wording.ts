@@ -1,6 +1,7 @@
 import type { Collection, ItemView } from '@/core';
 
 import { dayMonthYear } from '../shared/dates';
+import { pickWords, type PickWords } from '../shared/pickWords';
 import { wordsFor, type FormWords } from '../words';
 
 /** Everything the cabinet says. The telly's own words only for a list about the telly. */
@@ -9,8 +10,8 @@ export interface TapeWords extends FormWords {
   /** The note stuck under the tape that is in the machine. */
   snap: string;
   machine: string;
-  dip: string;
-  dipFrom(left: number, all: number): string;
+  /** On the big key. */
+  pick: PickWords;
   tick: string;
   again: string;
   lately: string;
@@ -25,8 +26,7 @@ export function tapeWords(collection: Collection): TapeWords {
     shared: Boolean(collection.sharedWith),
     snap: `snap this tab when ${words.done}`,
     machine: 'IN THE MACHINE',
-    dip: 'LUCKY DIP',
-    dipFrom: (left, all) => (left > 0 ? 'PULL ONE FROM THE PILE' : all > 0 ? 'PULL ONE FROM THE SLEEVES' : 'ONCE THERE IS A PILE'),
+    pick: pickWords(collection),
     tick: words.home ? 'Seen it' : words.Done,
     again: 'Dip again',
     lately: 'LAST IN A SLEEVE',

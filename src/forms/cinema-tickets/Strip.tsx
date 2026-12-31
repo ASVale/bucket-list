@@ -106,7 +106,7 @@ export function Strip({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="End of the roll. Turn over to add more"
+        accessibilityLabel="End of the roll. Add more"
         onPress={onFlip}
         style={{
           position: 'absolute',
@@ -120,7 +120,7 @@ export function Strip({
         <Paper sheet={stripSheet(end, strip.h, STOCKS[3])} />
         <View style={[styles.words, { height: strip.h, justifyContent: 'center' }]}>
           <Print style={[styles.title, { fontSize: 19 * text, lineHeight: 21 * text }]}>End of the roll</Print>
-          <Print style={[styles.numberSmall, { fontSize: 9.5 * text, lineHeight: 11 * text }]}>Turn over to add more</Print>
+          <Print style={[styles.numberSmall, { fontSize: 9.5 * text, lineHeight: 11 * text }]}>Add more</Print>
         </View>
       </Pressable>
     );

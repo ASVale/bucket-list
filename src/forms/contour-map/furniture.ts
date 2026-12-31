@@ -103,7 +103,7 @@ export function furnish({ frame, s, origin, map, scaleBar }: Layout): Furniture 
   const seas = SEAS.flatMap(([text, from, to, sag, size]) => {
     const [a, b] = [point(...from), point(...to)];
     if (Math.min(a.x, b.x) < inner.x0 + 4 || Math.max(a.x, b.x) > inner.x1 - 2) return [];
-    if (b.x > scaleBar.x && a.y < scaleBar.y + 22 && a.y > scaleBar.y - 22) return [];
+    if (scaleBar && b.x > scaleBar.x && a.y < scaleBar.y + 22 && a.y > scaleBar.y - 22) return [];
     const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + sag * 2 * print };
     return [{ text, size: size * print, way: [a, middle, b] as [Point, Point, Point] }];
   });

@@ -29,7 +29,7 @@ function props(): ListFormProps {
     collection, items, stats: statsOf(items), next: nextUp(items), todo, shortlist: todo, rest: [], done: items.filter(({ status }) => status === 'done'),
     actions: {
       tick: jest.fn(), untick: jest.fn(), openItem: jest.fn(), makeNext: jest.fn(), shortlist: jest.fn(), unshortlist: jest.fn(),
-      flip: jest.fn(), back: jest.fn(), pick: () => todo[0], together: jest.fn(),
+      add: jest.fn(), flip: jest.fn(), back: jest.fn(), pick: () => todo[0], together: jest.fn(),
     },
   };
 }
@@ -50,7 +50,7 @@ test('nothing gives a name away while they are disguised, and all is as it was a
 
   await press(/^Somebody is coming/);
   expect(words()).not.toMatch(SECRET);
-  for (const label of [/socks/, /^Pick one for/, /plain list/i]) {
+  for (const label of [/socks/, /^Pick .* for me/, /plain list/i]) {
     await press(label);
     expect(words()).toMatch(/Not while they’re looking/);
     await act(async () => void jest.advanceTimersByTime(5000));

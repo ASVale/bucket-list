@@ -92,8 +92,6 @@ function drawPart(canvas: SkCanvas, part: Part, accent: string) {
     noise(canvas, TOOL_W, TOOL_H, 0.05, 0.5, 0.34, { often: true, seed: 6, contrast: 2.2 });
   } else if (part.m === 'fleece') {
     noise(canvas, TOOL_W, TOOL_H, 0.42, 0.42, 0.7, { often: true, seed: 8, contrast: 2.6 });
-  } else {
-    noise(canvas, TOOL_W, TOOL_H, 0.6, 0.6, 0.22, { often: true, seed: 4 });
   }
   // Bevel: a lit edge at the top left, a shaded one at the bottom right.
   canvas.save();
@@ -173,7 +171,6 @@ export function outlineSheet(tool: ToolId, width: number): Sheet {
       flat(canvas, tool, C.shadow, 0.5);
     });
     wear(canvas, w, toolHeight(w), 0.55, seed, 0.16, true);
-    wear(canvas, w, toolHeight(w), 0.2, seed + 5, 0.7, true);
     canvas.restore();
   }, { stand: flatShape(tool, C.shadow), pad: 6, density: 2.5 });
 }

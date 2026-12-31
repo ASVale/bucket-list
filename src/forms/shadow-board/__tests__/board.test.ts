@@ -104,12 +104,12 @@ describe('sizes', () => {
       for (const total of [1, 22, 200]) {
         const m = measure(width, height, { top: 0, bottom: 0 }, { total, dated });
         const w = m.usable / m.columns;
-        const { toolX, tagX, labelX, labelW } = placeInSlot(m, w);
+        const { toolX, tagX, labelX, labelW } = placeInSlot(m, w, dated);
         expect(toolX).toBeGreaterThanOrEqual(0);
-        expect(toolX + m.tool.w).toBeLessThanOrEqual(w);
-        expect(tagX + m.tag.w).toBeLessThanOrEqual(w);
+        expect(toolX + m.tool.w).toBeLessThanOrEqual(labelX);
+        if (dated) expect(tagX + m.tag.w).toBeLessThanOrEqual(w);
         expect(labelX + labelW).toBeLessThanOrEqual(w);
-        expect(m.label.y).toBeGreaterThanOrEqual(m.tool.y + m.tool.h);
+        expect(Math.max(m.tool.y + m.tool.h, m.label.y + m.label.h)).toBeLessThanOrEqual(m.rowHeight);
       }
     }
   });
@@ -135,6 +135,10 @@ describe('evenWidth', () => {
     const width = evenWidth(title, 20, 180, 3);
     expect(width).toBeLessThan(180);
     expect(linesFor(title, width / 20)).toBe(linesFor(title, 180 / 20));
+  });
+  test('never sets a line narrower than its longest word', () => {
+    const width = evenWidth('Oil the wooden worktop', 24, 100, 3);
+    expect(width).toBeGreaterThan(labelWidth('worktop') * 24);
   });
   test('gives one line, or a title that is cut short, all the room', () => {
     expect(evenWidth('Fix it', 20, 180, 3)).toBe(180);

@@ -97,8 +97,9 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
   const save = useCallback(
     (itemId: ItemId, title: string, detail: string) => {
       const state = useStore.getState();
-      state.renameItem(id, itemId, title);
+      // The second line first, so that renaming knows whether it is the person's own.
       state.setItemDetails(id, itemId, { subtitle: detail });
+      state.renameItem(id, itemId, title);
     },
     [id],
   );

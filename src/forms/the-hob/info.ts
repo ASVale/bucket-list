@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'the-hob',
   name: 'The hob',
   engine: 'rows',
+  howToTick: 'To tick one off, press the round button beside it, or turn the big knob to off.',
   statusBar: 'dark',
   backdrop: '#DDE6D8',
   stage: { regular: 760 },

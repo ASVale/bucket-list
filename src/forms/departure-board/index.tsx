@@ -10,6 +10,7 @@ import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
 import { useRows } from '../engines/rows';
+import { pickWords } from '../shared/pickWords';
 import { Grain } from '../shared/Grain';
 import { haptic } from '../shared/haptics';
 import { BoardRow } from './BoardRow';
@@ -131,7 +132,7 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
     scrollY.set(event.contentOffset.y);
   });
 
-  const { openItem, flip } = actions;
+  const { openItem, flip, add } = actions;
   const renderItem = useCallback(
     ({ item: entry }: { item: Entry }) => {
       switch (entry.kind) {
@@ -164,8 +165,8 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
           return collection.items.length + rows.todo.count + rows.done.count === 0 ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Turn the board over and add some"
-              onPress={flip}>
+              accessibilityLabel="Add some"
+              onPress={add}>
               {line}
             </Pressable>
           ) : (
@@ -178,7 +179,7 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
           return <RowView text={entry.text} metrics={metrics} />;
       }
     },
-    [collection, flip, land, landing, metrics, openItem, rows.done.count, rows.todo.count, still],
+    [collection, add, land, landing, metrics, openItem, rows.done.count, rows.todo.count, still],
   );
 
   const scrollTo = (offset: number) => {
@@ -190,7 +191,7 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
     <>
       <Grain opacity={0.07} frequency={0.8} blendMode="srcOver" />
       {/* Read before the rows; the signs are kept over them, and over the flaps. */}
-      <Header metrics={metrics} onBack={actions.back} onFlip={flip} />
+      <Header metrics={metrics} onBack={actions.back} onAdd={actions.add} onFlip={flip} />
       <TopSigns
         collection={collection}
         todo={rows.todo.count}
@@ -284,7 +285,8 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
             actions.together?.();
           })
         }
-        onFlip={flip}
+        onAdd={actions.add}
+        pickWords={pickWords(collection)}
       />
     </>
   );

@@ -56,12 +56,12 @@ export interface SlotProps {
   onOpen(id: string): void;
 }
 
-/** One job: a painted outline, its hooks, its tape, and its tool if it is done. */
+/** One job: its name on tape, and beside it the outline and hooks of its tool, with the tool on them if it is done. */
 export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, landed, glowing, hanging, onOpen }: SlotProps) {
   const words = use(BoardWordsContext);
   const { item, got, isNext } = slot;
   const tool = toolFor(item.title, item.tags);
-  const { toolX, tagX, discX, labelW, labelX } = placeInSlot(m, w);
+  const { toolX, tagX, labelW, labelX } = placeInSlot(m, w, tag !== null && !got);
   const { finger, held, takeHeld, hangUp } = hanging;
   const open = useCallback(() => onOpen(item.id), [item.id, onOpen]);
 
@@ -113,7 +113,7 @@ export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, la
   return (
     <View style={{ position: 'absolute', left: x, bottom: 0, width: w, height: m.rowHeight }}>
       <GestureDetector gesture={pan} touchAction="pan-y">
-        <View style={{ position: 'absolute', left: 0, top: 0, width: w, height: m.label.y }}>
+        <View style={{ position: 'absolute', left: 0, top: 0, width: labelX, height: m.rowHeight }}>
           <Pressable
             accessibilityRole="checkbox"
             aria-checked={got}
@@ -143,7 +143,7 @@ export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, la
       </GestureDetector>
 
       {!got && item.rank && item.shortlisted && !landed ? (
-        <Animated.View exiting={leaves} pointerEvents="none" style={{ position: 'absolute', left: discX, top: 3 }}>
+        <Animated.View exiting={leaves} pointerEvents="none" style={{ position: 'absolute', left: 0, top: Math.max(0, m.tool.y - 5) }}>
           <Disc rank={item.rank} size={m.disc} />
         </Animated.View>
       ) : null}
@@ -169,12 +169,12 @@ export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, la
           position: 'absolute',
           left: labelX,
           top: m.label.y,
-          transform: [{ rotate: `${((slot.index * 7) % 5) * 0.55 - 1.1}deg` }, { scale: pressed ? 0.98 : 1 }],
+          transform: [{ rotate: `${((slot.index * 7) % 5) * 0.4 - 0.8}deg` }, { scale: pressed ? 0.98 : 1 }],
         })}>
-        <TapeLabel item={item} w={labelW} h={m.label.h} size={m.label.font} longest={m.label.longest} />
+        <TapeLabel item={item} w={labelW} h={m.label.h} size={m.label.font} longest={m.label.longest} crown={isNext && !got && !landed ? 9 * m.text : 0} />
       </Pressable>
       {isNext && !got && !landed ? (
-        <Animated.View exiting={leaves} pointerEvents="none" style={[styles.next, { left: labelX - 2, top: m.label.y - 17 * m.text }]}>
+        <Animated.View exiting={leaves} pointerEvents="none" style={[styles.next, { left: labelX + 5, top: m.label.y - 5 }]}>
           <DoNext scale={m.text} />
         </Animated.View>
       ) : null}
@@ -206,12 +206,12 @@ export function Disc({ rank, size }: { rank: number; size: number }) {
 
 function DoNext({ scale }: { scale: number }) {
   const { next } = use(BoardWordsContext);
-  const w = 98 * scale;
-  const h = 19 * scale;
+  const w = 84 * scale;
+  const h = 16 * scale;
   return (
     <View style={{ width: w, height: h }}>
       <Drawn sheet={hazardSheet(w, h)} />
-      <Words style={[styles.doNext, { fontSize: 14 * scale, lineHeight: h }]}>{next}</Words>
+      <Words style={[styles.doNext, { fontSize: 12.5 * scale, lineHeight: h }]}>{next}</Words>
     </View>
   );
 }
@@ -219,6 +219,6 @@ function DoNext({ scale }: { scale: number }) {
 const styles = StyleSheet.create({
   glow: { position: 'absolute', left: 0, top: 0 },
   rank: { fontFamily: font.barlow.bold, color: C.brassInk, textAlign: 'center' },
-  next: { position: 'absolute', transform: [{ rotate: '-2deg' }] },
+  next: { position: 'absolute', transform: [{ rotate: '-1.5deg' }] },
   doNext: { fontFamily: font.barlow.bold, color: C.black, textAlign: 'center', letterSpacing: 0.8, textTransform: 'uppercase' },
 });

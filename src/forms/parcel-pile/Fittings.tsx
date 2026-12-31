@@ -183,11 +183,13 @@ export function StuckTag({ width, name, words, disabled, small, onPress }: {
   const grown = useGrown();
   const narrow = width < 260;
   const h = Math.round((narrow ? 74 : small ? 50 : 58) * grown);
-  const text = disabled ? 'Nothing left to be stuck on' : words.stuck(name);
+  const text = disabled ? 'Nothing left to pick from' : words.pick.full;
+  const from = words.from(name);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={disabled ? text : words.pick(name)}
+      accessibilityLabel={disabled ? text : words.pick.spoken}
+      accessibilityHint={disabled || !from ? undefined : from}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
@@ -195,7 +197,7 @@ export function StuckTag({ width, name, words, disabled, small, onPress }: {
       <SheetImage sheet={tagSheet(Math.round(width), h)} />
       <View style={styles.stuck}>
         <Written text={fitHand(text, { width: width - 52, lines: narrow ? 2 : 1, max: 25 * grown, min: 16 })} colour={C.marker} seed="stuck" />
-        {small || narrow || disabled ? null : <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={styles.stuckSmall}>{words.stuckSmall}</Text>}
+        {small || narrow || disabled || !from ? null : <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={styles.stuckSmall}>{from}</Text>}
       </View>
     </Pressable>
   );

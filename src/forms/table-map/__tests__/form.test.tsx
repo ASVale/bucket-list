@@ -116,7 +116,7 @@ test('ticking from the card lays the knife and fork first, then tells the list',
 
 test('where the host cannot keep tags or new places, the form does not offer them', async () => {
   const { view, press } = await open(sample());
-  expect(view.queryByLabelText('Add a place')).toBeNull();
+  expect(view.queryByLabelText('Drop a pin for a place')).toBeNull();
   await press(/^Paper Lantern Otter, Japanese · /);
   expect(view.queryByLabelText(/^Change the tags on/)).toBeNull();
   // The tags themselves are still read out on the card.
@@ -147,7 +147,7 @@ test.each([
   const props = sample({ places: places() });
   const { view, onTheMenu } = await open(props, width, height, column);
   expect(view.getAllByRole('tab').length).toBeGreaterThanOrEqual(2);
-  expect(view.getByLabelText('Ring for a table')).toBeTruthy();
+  expect(view.getByLabelText('Pick a place for me')).toBeTruthy();
   expect(onTheMenu()).toHaveLength(props.todo.length);
   await view.unmount();
 });

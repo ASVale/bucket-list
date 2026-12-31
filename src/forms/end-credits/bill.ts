@@ -30,7 +30,8 @@ export type RollLine = { key: string; height: number } & (
 );
 
 export const asideLeading = (size: number) => Math.round(size * 1.32);
-const headHeight = (layout: CreditsLayout, first: boolean) => Math.round((first ? 18 : 38) + 52 * layout.scale);
+/** Larger than usual, the line that says how to tick wraps once more than there is room for. */
+const headHeight = (layout: CreditsLayout, first: boolean) => Math.round((first ? 18 : 38) + 52 * layout.scale + (layout.scale > 1 ? asideLeading(layout.type.aside) : 0));
 
 /** The one thing said under a name still to come, and only when a day was set. */
 export function dueText(item: ItemView): string {
@@ -39,7 +40,7 @@ export function dueText(item: ItemView): string {
 }
 
 /** Room for a name on a card of the roll. */
-const nameRoom = ({ frame }: CreditsLayout, billed: boolean) => frame.w - frame.inset - CUE - (billed ? BILLED : 0);
+export const nameRoom = ({ frame }: CreditsLayout, billed: boolean) => frame.w - frame.inset - CUE - (billed ? BILLED : 0);
 
 function nameOf(item: ItemView, look: Look, layout: CreditsLayout, billed = false): Fitted {
   return fitName(item.title, nameRoom(layout, billed), layout.type.name, 14 * layout.scale, 6, look.face);
@@ -81,10 +82,11 @@ export function comingLines(shortlist: readonly ItemView[], rest: readonly ItemV
     add(item, options.apart ? 'shortlisted' : 'mine');
   });
   if (others.length) {
-    head('rest', words.rest, !options.card && !queue.length);
+    // With nothing billed, this is the first heading, and says how to tick.
+    head('rest', queue.length ? words.rest : [words.rest[0], words.howToTick], !options.card && !queue.length);
     others.forEach((item) => add(item, 'rest'));
   }
-  if (top && !queue.length && !others.length) lines.push({ kind: 'note', key: 'only', title: '', text: words.onlyOne, height: 74 });
+  if (top && !queue.length && !others.length) lines.push({ kind: 'note', key: 'only', title: '', text: `${words.onlyOne} ${words.howToTick}`, height: 110 });
   // With nothing to come, the card at the top says all there is to say.
   if (top) lines.push({ kind: 'foot', key: 'foot', height: 250 * layout.scale });
   return lines;

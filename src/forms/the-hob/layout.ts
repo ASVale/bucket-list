@@ -80,7 +80,8 @@ export function layoutHob(
   const wallH = under + shelfH + 6;
   const shelfY = wallH - 13;
 
-  const lipH = Math.round(66 * grow) + insets.bottom;
+  // A narrow phone has a narrow strip beside the matches, so how to tick takes more lines of it.
+  const lipH = Math.round((width < 350 ? 76 : 66) * grow) + insets.bottom;
   const room = { y: wallH, h: height - wallH - lipH };
   // On a narrow phone a long name goes on to a third line, sooner than be cut.
   const row = Math.round(60 * grow) + (grow > 1 && width < 350 ? 20 : 0);

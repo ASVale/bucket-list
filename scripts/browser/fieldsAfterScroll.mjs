@@ -15,7 +15,7 @@ const HOME = 'http://localhost:8081';
 const SHORT = 480;
 const PAGES = [
   ['discover', '/discover', 'Search the lists by name or topic'],
-  ['desk', '/', 'Find a list, or anything on one'],
+  ['desk', '/', 'Search your lists and what’s on them'],
   ['new-list', '/new', 'Name of the list'],
   ['delete-account', '/settings/delete-account', null],
 ];

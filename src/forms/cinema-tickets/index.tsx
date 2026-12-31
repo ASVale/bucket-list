@@ -8,7 +8,9 @@ import type { ItemView } from '@/core';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import type { ListFormProps } from '../contract';
-import { wordsFor } from '../words';
+import { catalogue } from '../catalogue';
+import { pickWords } from '../shared/pickWords';
+import { oneOf, wordsFor } from '../words';
 import { useQueue } from '../engines/queue/useQueue';
 import { haptic } from '../shared/haptics';
 import { BulbSwitch, Dock, MachineKey, NeverMind, TogetherSign } from './Dock';
@@ -106,9 +108,10 @@ export default function CinemaTickets(props: ListFormProps) {
     exit();
   };
   const flip = leaveBy(actions.flip);
+  const add = leaveBy(actions.add);
   const openItem = (item: ItemView) => actions.openItem(item.id);
 
-  const { noun, nouns, done: doneWord, home } = wordsFor(collection, 'cinema-tickets');
+  const { noun, done: doneWord, home } = wordsFor(collection, 'cinema-tickets');
   const empty = stats.total === 0;
   const allDone = !empty && stats.todo === 0;
   const pool = allDone ? 'done' : withWatched && stats.done > 0 ? 'both' : 'todo';
@@ -127,6 +130,7 @@ export default function CinemaTickets(props: ListFormProps) {
         collection={collection}
         stats={stats}
         onBack={leaveBy(actions.back)}
+        onAdd={add}
         onFlip={flip}
       />
       <Animated.View entering={FadeIn.duration(220)} pointerEvents="box-none" style={styles.printed}>
@@ -145,7 +149,7 @@ export default function CinemaTickets(props: ListFormProps) {
               note={upcoming.length > 3 ? `${upcoming.length} waiting` : ''}>
               {home ? 'Up next' : 'In the queue'}
             </Label>
-            <Strip upcoming={upcoming} layout={layout} onOpen={openItem} onFlip={flip} />
+            <Strip upcoming={upcoming} layout={layout} onOpen={openItem} onFlip={add} />
             <Label
               layout={layout}
               y={layout.pile.labelY}
@@ -181,8 +185,8 @@ export default function CinemaTickets(props: ListFormProps) {
         ) : (
           <NoticeTicket
             layout={layout}
-            onPress={flip}
-            hint="Turns over to the plain list, where you can add more"
+            onPress={add}
+            hint="Adds to the list"
             copy={
               empty
                 ? { head: home ? 'Screen one · doors open' : 'Doors open', title: 'Coming soon', foot: `Your first ${noun}` }
@@ -216,7 +220,7 @@ export default function CinemaTickets(props: ListFormProps) {
 
         {empty ? (
           <Dock layout={layout}>
-            <MachineKey label={`Turn over and add ${nouns}`} icon="turn" height={layout.dock.buttonH} onPress={flip} />
+            <MachineKey label={`Add ${oneOf(noun)}`} icon="ticket" height={layout.dock.buttonH} onPress={add} />
           </Dock>
         ) : revealed ? (
           <Dock
@@ -259,6 +263,7 @@ export default function CinemaTickets(props: ListFormProps) {
         ) : (
           <Dock
             layout={layout}
+            how={allDone ? undefined : catalogue['cinema-tickets'].howToTick}
             row={
               allDone || stats.done === 0 ? null : (
                 <BulbSwitch
@@ -269,7 +274,7 @@ export default function CinemaTickets(props: ListFormProps) {
               )
             }>
             <MachineKey
-              label={allDone ? (home ? 'Pick one to see again' : 'Pick one from the stubs') : home ? `Pick tonight's ${noun}` : `Pick the next ${noun}`}
+              label={allDone ? pickWords(collection).again : pickWords(collection).full}
               icon="dice"
               height={layout.dock.buttonH}
               disabled={busy}

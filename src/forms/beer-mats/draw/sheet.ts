@@ -6,7 +6,7 @@ import { knownSheet as known, sheetOf, type Sheet, type SheetOptions, type Stand
 export type { Sheet, StandIn };
 
 /** The number goes up when a drawing changes: painted ones are kept on the device by name. */
-const named = (name: string) => `beer-mats/2/${name}`;
+const named = (name: string) => `beer-mats/3/${name}`;
 
 /** A sheet of this bar's own: see `shared/sheets.ts`. */
 export const drawSheet = (name: string, w: number, h: number, draw: (canvas: SkCanvas) => void, options?: SheetOptions): Sheet =>

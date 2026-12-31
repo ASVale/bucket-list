@@ -191,7 +191,7 @@ export function Card(props: CardProps) {
                 </Pressable>
               ) : null}
               {picked ? (
-                <LineButton label={words.tossAgain} onPress={onAgain} style={styles.grow} />
+                <LineButton label={size.width > 0 && size.width < 330 ? 'Another' : words.tossAgain} accessibilityLabel={words.tossAgain} onPress={onAgain} style={styles.grow} />
               ) : isNext ? (
                 <View style={[styles.isNext, styles.grow]}>
                   <Text maxFontSizeMultiplier={PAINTED} style={styles.isNextText}>

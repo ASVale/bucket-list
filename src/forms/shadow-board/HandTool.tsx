@@ -82,6 +82,9 @@ export function HandTool({ hand, hanging, metrics: m, home, box, onLand, onStill
     latest.current.onDropped();
   }, []);
 
+  /** Near enough to its outline for a finger to mean it. */
+  const reach = Math.max(w * 0.8, 48);
+
   const homeX = home.x + w / 2;
   const homeY = home.y + h / 2 + m.boardTop;
 
@@ -95,10 +98,10 @@ export function HandTool({ hand, hanging, metrics: m, home, box, onLand, onStill
       const at = finger.get();
       x = at.x;
       // Held a little above the finger, so that it can be seen.
-      y = (at.board ? at.y - scrollY.get() + m.boardTop : at.y) - h * 0.34;
+      y = (at.board ? at.y - scrollY.get() + m.boardTop : at.y) - h * 0.34 - 14;
       // The hooks draw it in when it is close.
       const gap = Math.hypot(x - homeX, y - ty);
-      const pull = Math.max(0, 1 - gap / (w * 0.9)) * 0.45;
+      const pull = Math.max(0, 1 - gap / reach) * 0.45;
       x += (homeX - x) * pull;
       y += (ty - 10 - y) * pull;
     }
@@ -117,7 +120,7 @@ export function HandTool({ hand, hanging, metrics: m, home, box, onLand, onStill
     const ty = homeY - scrollY.get();
     const { x, y } = inHand.get();
     // Either the tool or the finger being over the outline will do.
-    return Math.hypot(x - homeX, y - ty) < w * 0.8 || Math.hypot(at.x - homeX, fy - ty) < w * 0.78;
+    return Math.hypot(x - homeX, y - ty) < reach || Math.hypot(at.x - homeX, fy - ty) < reach;
   });
 
   useAnimatedReaction(

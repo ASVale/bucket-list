@@ -3,7 +3,8 @@ import { createContext, useContext, useEffect } from 'react';
 import { Easing, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { NavigationContext } from 'expo-router/react-navigation';
 
-import type { ItemView } from '@/core';
+import type { Collection, ItemView } from '@/core';
+import type { Artwork } from '@/services/lookup';
 
 import type { PullFrom, PullOutHandle } from '../shared/PullOut';
 import type { Metrics } from './metrics';
@@ -16,6 +17,9 @@ export interface Clubhouse {
   words: RailWords;
   /** What is knitted into each one's scarf. */
   lookOf(item: ItemView): Look;
+  collection: Collection;
+  /** The club's own badge, where one is known of. */
+  badgeOf(item: ItemView): Artwork | undefined;
   /** The number on its hook. */
   hookOf(item: ItemView): number;
   /** For weaving names with. Null until it is in: wait, and do not weave a blank. */

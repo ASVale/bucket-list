@@ -134,7 +134,7 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
   return (
     <View
       {...modal}
-      aria-label={settled ? `${item.title}. ${item.subtitle ?? ''}` : words.pick}
+      aria-label={settled ? `${item.title}. ${item.subtitle ?? ''}` : words.pick.full}
       style={[StyleSheet.absoluteFill, styles.over]}>
       <Animated.View style={[StyleSheet.absoluteFill, dim]}>
         <Night width={m.width} height={m.height} />
@@ -162,7 +162,7 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
         ) : (
           <Plate label={words.accept} tone="cream" w={panel} h={52} size={20} onPress={onAccept} style={{ marginTop: 16 }} />
         )}
-        <Plate label={words.again} spoken={`${words.pick} ${words.again}`} tone="green" w={panel} h={48} onPress={onAgain} style={{ marginTop: 11 }} />
+        <Plate label={words.again} spoken={`${words.pick.full}. ${words.again}`} tone="green" w={panel} h={48} onPress={onAgain} style={{ marginTop: 11 }} />
         <View style={[styles.row, m.grown > 1 && styles.wraps, { width: panel }]}>
           <Scrawl label={words.notNow} onPress={onClose} colour="#E9DFC4" />
           {onTogether ? <Scrawl label="Ask the others" onPress={onTogether} colour="#E9DFC4" /> : null}

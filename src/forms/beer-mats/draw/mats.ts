@@ -108,9 +108,9 @@ export function shadowSheet(shape: MatShape, size: number): Sheet {
 /** Pixels to a point: fewer on the big one that is held up. */
 export const densityFor = (s: number) => (s > 160 ? 2 : 2.5);
 
-export const BACK_VARIANTS = 4;
+export const BACK_VARIANTS = 2;
 
-/** The plain side: grey-brown pulp, a ghost of a printed ring, scuffs. */
+/** The plain side: pale pulp and a ghost of a printed ring. Kept quiet, as a name is read on it. */
 export function backSheet(shape: MatShape, size: number, variant: number): Sheet {
   const s = Math.round(size);
   return drawSheet(`back-${shape}-${s}-${variant}`, s, s, (canvas) => {
@@ -119,11 +119,10 @@ export function backSheet(shape: MatShape, size: number, variant: number): Sheet
     canvas.save();
     canvas.clipPath(pathOf(outline(shape, s, 0)), ClipOp.Intersect, true);
     canvas.drawRect(Skia.XYWHRect(0, 0, s, s), paintOf(C.board));
-    noise(canvas, s, s, 0.05, 0.05, 0.42, { octaves: 2, seed: variant + 2 });
-    noise(canvas, s, s, 0.75, 0.9, 0.8, { seed: variant + 9 });
+    noise(canvas, s, s, 0.75, 0.9, 0.5, { seed: variant + 9 });
     // Fibres in the pulp, light and dark.
     const flecks = Math.round((s * s) / 95);
-    const [dark, pale] = [paintOf('#5E4722', 0.3, 0.45), paintOf('#FFF6DC', 0.5, 0.45)];
+    const [dark, pale] = [paintOf('#5E4722', 0.22, 0.45), paintOf('#FFF6DC', 0.5, 0.45)];
     for (let i = 0; i < flecks; i++) {
       const x = random() * s;
       const y = random() * s;
@@ -134,7 +133,7 @@ export function backSheet(shape: MatShape, size: number, variant: number): Sheet
     }
     canvas.drawPath(pathOf(outline(shape, s, s * 0.055)), paintOf(C.boardPrint, 0.55, 1));
     canvas.drawPath(pathOf(outline(shape, s, s * 0.085)), paintOf(C.boardPrint, 0.3, 0.6));
-    if (variant % 2 === 1) wetRing(canvas, s * (0.25 + random() * 0.5), s * (0.2 + random() * 0.5), s * 0.36, 0.13, `b${variant}`);
+    if (variant % 2 === 1) wetRing(canvas, s * 0.88, s * 0.14, s * 0.36, 0.13, `b${variant}`);
     // Softened, slightly grubby rim.
     const rim = paintOf('#6B5227', 0.34, s * 0.05);
     rim.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, s * 0.02, true));

@@ -1,5 +1,6 @@
 import type { Collection } from '@/core';
 
+import { pickWords } from '../shared/pickWords';
 import { oneOf, wordsFor } from '../words';
 
 /**
@@ -30,8 +31,10 @@ export interface PosterWords {
   /** "been 3 times" */
   times(count: number): string;
   again: string;
-  /** The randomiser. */
+  /** The randomiser: plain on its button, in the poster's own way once it has landed. */
   toss: string;
+  /** The same, where the button has less room. */
+  tossShort: string;
   tossed: string;
   tossAgain: string;
   nothingLeft: string;
@@ -52,6 +55,7 @@ const count = (times: number) => (times === 2 ? 'twice' : `${times} times`);
 
 export function posterWords(collection: Collection): PosterWords {
   const { home, noun, nouns, done, Done, todo } = wordsFor(collection, 'world-map');
+  const pick = pickWords(collection);
   const own = { home, noun, nouns, done, Done, todo, Todo: todo.charAt(0).toUpperCase() + todo.slice(1) };
   if (home) {
     return {
@@ -65,15 +69,16 @@ export function posterWords(collection: Collection): PosterWords {
       been: (date) => (date ? `Been ${date}` : 'Been, some time or other'),
       times: (times) => `been ${count(times)}`,
       again: 'Went again?',
-      toss: 'Toss the coin',
+      toss: pick.full,
+      tossShort: pick.short,
       tossed: 'Heads. The coin says',
-      tossAgain: 'Toss again',
+      tossAgain: 'Pick another',
       nothingLeft: 'No leaf left to land on. The coin has retired.',
       years: 'The trips, year by year',
       yearsHint: 'Opens the timeline of your travels',
       finished: 'The whole world, scratched.',
       finishedLine: 'Not a fleck of leaf left. Frame it.',
-      empty: 'A blank poster. Turn it over and write somewhere in.',
+      empty: 'A blank poster. Add somewhere with the plus at the top.',
       offMap: 'Not on the poster: it has no place to pin it to.',
       loading: 'Unrolling the poster',
     };
@@ -89,15 +94,16 @@ export function posterWords(collection: Collection): PosterWords {
     been: (date) => (date ? `${Done} ${date}` : `${Done}, some time or other`),
     times: (times) => `${done} ${count(times)}`,
     again: 'Again since?',
-    toss: 'Toss the coin',
+    toss: pick.full,
+    tossShort: pick.short,
     tossed: 'Heads. The coin says',
-    tossAgain: 'Toss again',
+    tossAgain: 'Pick another',
     nothingLeft: 'No leaf left to land on. The coin has retired.',
     years: 'Year by year',
     yearsHint: 'Opens the timeline',
     finished: `Every ${noun} ${done}.`,
     finishedLine: 'Not a fleck of leaf left. Frame it.',
-    empty: 'A blank poster. Turn it over and write something in.',
+    empty: 'A blank poster. Add something with the plus at the top.',
     offMap: 'Not on the poster: it has no place to pin it to.',
     loading: 'Unrolling the poster',
   };

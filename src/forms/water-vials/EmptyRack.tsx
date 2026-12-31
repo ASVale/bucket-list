@@ -15,7 +15,7 @@ const STILL = {
 };
 
 /** A rack with nothing in it yet: clean glass, a blank label, and the way to start. */
-export function EmptyRack({ m, words, onFlip }: { m: Metrics; words: VialWords['empty']; onFlip: () => void }) {
+export function EmptyRack({ m, words, onAdd }: { m: Metrics; words: VialWords['empty']; onAdd: () => void }) {
   return (
     <View>
       <Canvas pointerEvents="none" style={{ width: m.width, height: m.canvasHeight }}>
@@ -63,7 +63,7 @@ export function EmptyRack({ m, words, onFlip }: { m: Metrics; words: VialWords['
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={onFlip}
+          onPress={onAdd}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.75 }]}>
           <Text maxFontSizeMultiplier={PAINTED} style={styles.buttonText}>{words.add}</Text>
         </Pressable>

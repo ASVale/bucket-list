@@ -115,7 +115,7 @@ export function listScene(
   let arrivalsTop = Infinity;
 
   if (todo.length + done.length === 0) {
-    line('note', 'n0', rowText(board, 'TURN ME OVER', 'ADD SOME', 'someday'));
+    line('note', 'n0', rowText(board, 'NOTHING YET', 'ADD SOME', 'someday'));
   } else {
     if (todo.length > 0) section('d', todo);
     else {

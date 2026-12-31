@@ -36,12 +36,12 @@ export function vialWords(collection: Collection): VialWords {
     empty: home
       ? {
           heading: 'Clean glass, no water',
-          body: 'Turn the rack over and write down the first lake, river or sea to swim.',
+          body: 'Add the first lake, river or sea to swim.',
           add: 'Add the first water',
         }
       : {
           heading: 'Clean glass, nothing in it',
-          body: `Turn the rack over and write down the first ${noun}.`,
+          body: `Add the first ${noun}.`,
           add: `Add the first ${noun}`,
         },
   };

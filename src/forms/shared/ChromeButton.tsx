@@ -2,13 +2,14 @@
 // all 7,000 of them.
 import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
 import IconListDetails from '@tabler/icons-react-native/IconListDetails';
+import IconPlus from '@tabler/icons-react-native/IconPlus';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { haptic } from './haptics';
 
 export interface ChromeButtonProps {
-  /** 'back' leaves the list; 'flip' turns the form over to the plain list. */
-  kind: 'back' | 'flip';
+  /** 'back' leaves the list; 'add' opens the sheet for adding to it; 'flip' turns the form over to the plain list. */
+  kind: 'back' | 'add' | 'flip';
   onPress: () => void;
   /** Icon colour. Pick one that reads on the form's header. */
   color: string;
@@ -18,12 +19,14 @@ export interface ChromeButtonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const LABELS = { back: 'Back to all lists', flip: 'Turn over to the plain list' } as const;
+const ICONS = { back: IconChevronLeft, add: IconPlus, flip: IconListDetails } as const;
+const LABELS = { back: 'Back to all lists', add: 'Add to this list', flip: 'Turn over to the plain list' } as const;
 
 /**
- * The two controls every form header carries. The form chooses where they sit
+ * The three controls every form header carries. The form chooses where they sit
  * and what colour they are; this keeps their meaning, size (44pt target) and
  * accessibility labels identical everywhere.
+ * 'add' goes straight to the left of 'flip': 40 pt between their left edges.
  * It takes the room of a 40 pt button, so that headers stay as they were drawn,
  * and can be pressed over 44.
  */
@@ -35,7 +38,7 @@ export function ChromeButton({
   size = 24,
   style,
 }: ChromeButtonProps) {
-  const Icon = kind === 'back' ? IconChevronLeft : IconListDetails;
+  const Icon = ICONS[kind];
   return (
     <Pressable
       accessibilityRole="button"

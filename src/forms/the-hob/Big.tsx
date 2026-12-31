@@ -32,7 +32,7 @@ export interface Answer {
   words: string;
   label?: string;
   strong?: boolean;
-  act: 'accept' | 'again' | 'back' | 'open' | 'together' | 'flip' | 'clear' | { ask: RecipeFilter };
+  act: 'accept' | 'again' | 'back' | 'open' | 'together' | 'add' | 'clear' | { ask: RecipeFilter };
 }
 
 export interface BigProps {

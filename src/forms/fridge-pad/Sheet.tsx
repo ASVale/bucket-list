@@ -26,6 +26,7 @@ import type { ItemId } from '@/core';
 import type { ListFormProps } from '../contract';
 import { roundNoun } from '../plain/wording';
 import { haptic } from '../shared/haptics';
+import { pickWords } from '../shared/pickWords';
 import { wordsFor } from '../words';
 import { BareBag } from './BareBag';
 import { fringePath } from './biro';
@@ -265,7 +266,7 @@ export const Sheet = memo(function Sheet(props: SheetProps) {
   const words: StripWords = !rounds
     ? collection.kind === 'checklist'
       ? { title: `Tear off: new ${round}`, note: usuals }
-      : { title: 'Pick one for me', note: tab === 'todo' ? `any one still ${wording.todo}` : `any one ${wording.done}` }
+      : { title: pickWords(collection).full, label: pickWords(collection).spoken, note: tab === 'todo' ? `any one still ${wording.todo}` : `any one ${wording.done}` }
     : stats.done > 0
       ? { title: `Tear off: new ${round}`, note: left > 0 && armed ? `${left} not ${wording.done}: flagged on the next` : usuals }
       : stats.total === 0
@@ -328,7 +329,7 @@ export const Sheet = memo(function Sheet(props: SheetProps) {
             onAdd={add}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            onTurnOver={checklist ? undefined : actions.flip}
+            onElsewhere={checklist ? undefined : actions.add}
           />
         ) : page.lines.length === 0 ? <BareBag layout={layout} empty={stats.total === 0} onBack={onList} /> : null}
       </View>

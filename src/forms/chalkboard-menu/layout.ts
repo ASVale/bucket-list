@@ -36,7 +36,7 @@ function writingArea(w: number, pad: number, scale: number, grown: number, short
     factsH,
     footY: 8 + captionH + titleH + factsH,
     /** Height with the one-row footer, and what a pick's two extra rows add. */
-    h: 8 + captionH + titleH + factsH + Math.round(52 * grown) + 6,
+    h: 8 + captionH + titleH + factsH + Math.round(62 * grown) + 6,
     extra: Math.round(90 * grown),
   };
   return { inner, box };

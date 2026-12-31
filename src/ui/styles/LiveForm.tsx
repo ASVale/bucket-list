@@ -24,6 +24,7 @@ const INERT: ListFormActions = {
   makeNext: nothing,
   shortlist: nothing,
   unshortlist: nothing,
+  add: nothing,
   flip: nothing,
   back: nothing,
 };

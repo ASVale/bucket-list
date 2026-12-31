@@ -36,6 +36,10 @@ const FLAGS: Record<FlagName, { name: string; does: string }> = {
     name: 'Due dates',
     does: 'Dates to do things by, finish-by dates, and the reminders and badges that go with them. Off, they are kept but not seen.',
   },
+  realArtwork: {
+    name: 'Real artwork',
+    does: 'Posters, covers, badges and pub fronts, and looking things up while typing. Off, there are none anywhere.',
+  },
 };
 
 const TIERS: { tier: Tier; name: string; line: string }[] = [

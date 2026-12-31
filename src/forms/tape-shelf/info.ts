@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'tape-shelf',
   name: 'Tapes by the telly',
   engine: 'rack',
+  howToTick: 'To tick one off, press it and snap its tab off. The yellow note does it for the one in the machine.',
   statusBar: 'light',
   backdrop: '#2A190E',
   stage: { regular: 760 },

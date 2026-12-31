@@ -5,13 +5,22 @@ import Svg, { Path } from 'react-native-svg';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
+import { useLarger } from '@/ui/shell/larger';
 
 import { colors, minTouch, space } from '../tokens';
+
+/** What the line says it does, fullest first: the first that goes in whole is written on it. */
+const SAYS = ['Search your lists and what’s on them', 'Search lists and what’s on them', 'Search inside your lists', 'Search inside'] as const;
+/** The average width of a letter of Inter, as a share of its size. */
+const LETTER = 0.53;
 
 /** A ruled line to write what you are looking for on. It looks through both tabs. */
 export function SearchLine({ text, onText }: { text: string; onText: (text: string) => void }) {
   const input = useRef<TextInputInstance>(null);
   const [writing, setWriting] = useState(false);
+  const [room, setRoom] = useState(0);
+  const { k } = useLarger();
+  const says = room ? (SAYS.find((words) => words.length * LETTER * 16 * k <= room) ?? SAYS[SAYS.length - 1]) : SAYS[0];
   return (
     <View style={[styles.line, writing && styles.writing]}>
       <Svg width={18} height={18} viewBox="0 0 24 24">
@@ -23,9 +32,10 @@ export function SearchLine({ text, onText }: { text: string; onText: (text: stri
         onChangeText={onText}
         onFocus={() => setWriting(true)}
         onBlur={() => setWriting(false)}
-        placeholder="Find a list"
+        placeholder={says}
+        onLayout={({ nativeEvent }) => setRoom(nativeEvent.layout.width)}
         placeholderTextColor={colors.pencil}
-        accessibilityLabel="Find a list, or anything on one"
+        accessibilityLabel="Search your lists and what’s on them"
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

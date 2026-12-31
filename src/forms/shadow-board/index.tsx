@@ -15,6 +15,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { flags } from '@/config/flags';
 import type { ItemId } from '@/core';
 import { useStageDimensions } from '@/ui/shell/stage';
 
@@ -30,6 +31,7 @@ import { Bench, boxSpot } from './Bench';
 import { BoardRow, Hardboard } from './BoardRow';
 import { dueTag, type DueTag } from './dueTag';
 import { HandTool } from './HandTool';
+import { HowTo, howToSize } from './HowTo';
 import { Lamp, useLamp } from './Lamp';
 import { measure, placeInSlot } from './metrics';
 import { MotionContext, SWING_MS, type BoardMotion } from './motion';
@@ -67,6 +69,7 @@ export default function ShadowBoard(props: ListFormProps) {
 
   // ---- dates ----------------------------------------------------------------
   const dated = useMemo<Dated[]>(() => {
+    if (!flags.dueDates) return [];
     const now = new Date();
     const key = ({ item }: Dated) => `${item.dueOn} ${item.dueAt ?? ''}`;
     return items
@@ -116,7 +119,8 @@ export default function ShadowBoard(props: ListFormProps) {
     return [{ says: '', pages: pagesOf(meant) }, { says: `${words.others} · ${rest.length}`, pages: pagesOf(other) }];
   }, [fresh, m.columns, onDone, rest.length, sections, words.others]);
   const finished = !onDone && total > 0 && stats.todo === 0;
-  const lead = finished ? Math.round(84 * m.text) : 8;
+  const howTo = useMemo(() => howToSize(m), [m]);
+  const lead = finished ? Math.round(84 * m.text) : onDone ? 8 : howTo.h + 12;
   const rows = useMemo(
     () => stackRows(lots, { columns: m.columns, side: m.side, usable: m.usable, rowHeight: m.rowHeight, headHeight: m.headHeight, lead, loose: words.loose }),
     [lots, m, lead, words.loose],
@@ -299,7 +303,7 @@ export default function ShadowBoard(props: ListFormProps) {
   // Drawn first, so that it is read before the board, and lifted back over it.
   const topBar = (
     <View pointerEvents="box-none" style={styles.above}>
-      <Top title={collection.title} stats={stats} dated={hasDates ? dated : []} metrics={m} tabs={tabs} busy={hand !== null} onBack={actions.back} onFlip={actions.flip} onFind={find} />
+      <Top title={collection.title} stats={stats} dated={hasDates ? dated : []} metrics={m} tabs={tabs} busy={hand !== null} onBack={actions.back} onAdd={actions.add} onFlip={actions.flip} onFind={find} />
     </View>
   );
   if (rows.length === 0) {
@@ -311,7 +315,7 @@ export default function ShadowBoard(props: ListFormProps) {
             metrics={m}
             why={total === 0 ? 'empty' : onDone ? 'none-done' : 'all-done'}
             lastDone={dayMonthYear(done[0]?.doneAt)}
-            onFlip={actions.flip}
+            onAdd={actions.add}
             onOther={() => tabs.setTab(onDone ? 'todo' : 'done')}
           />
           <View pointerEvents="box-none" style={styles.above}>
@@ -341,7 +345,7 @@ export default function ShadowBoard(props: ListFormProps) {
             ListHeaderComponent={
               <View style={{ height: lead }}>
                 <Hardboard metrics={m} from={0} height={lead} />
-                {finished ? <Plaque metrics={m} height={lead} lastDone={dayMonthYear(done[0]?.doneAt)} /> : null}
+                {finished ? <Plaque metrics={m} height={lead} lastDone={dayMonthYear(done[0]?.doneAt)} /> : onDone ? null : <HowTo metrics={m} fit={howTo} />}
               </View>
             }
             ListFooterComponent={
@@ -351,7 +355,7 @@ export default function ShadowBoard(props: ListFormProps) {
             }
             initialScrollIndex={turned ? undefined : firstRow}
             // The rest follow in turns of their own, so that opening is not one long wait.
-            initialNumToRender={2}
+            initialNumToRender={4}
             maxToRenderPerBatch={1}
             updateCellsBatchingPeriod={16}
             windowSize={settled ? 3 : 1}
@@ -369,7 +373,6 @@ export default function ShadowBoard(props: ListFormProps) {
                 next={onDone ? null : nextSlot}
                 out={hand !== null && hand.slot.id === nextId}
                 hanging={hanging}
-                hint={stats.done === 0 && !hand}
                 onFind={find}
                 onSwing={swing}
               />

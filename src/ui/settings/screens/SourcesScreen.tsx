@@ -1,7 +1,9 @@
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { countOf } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
+import { LOOKUP_CREDITS, PHOTO_CREDITS } from '@/services/lookup/credits';
 import { font } from '@/theme/fonts';
 
 import { TextButton } from '../../sketch/buttons';
@@ -58,6 +60,30 @@ export function SourcesScreen() {
               A swim being on a list does not mean it is safe or allowed. Check locally.
             </Text>
           </Card>
+          {flags.realArtwork && (
+            <Card title="Looked up online">
+              {LOOKUP_CREDITS.map(({ name, url, line }) => (
+                <View key={url} style={styles.row}>
+                  <TextButton
+                    label={name}
+                    accessibilityLabel={`${name}, opens in your browser`}
+                    onPress={() => void Linking.openURL(url)}
+                  />
+                  <Text style={scrapText.quiet}>{line}</Text>
+                </View>
+              ))}
+              {PHOTO_CREDITS.map(({ title, credit, url }) => (
+                <View key={url} style={styles.row}>
+                  <TextButton
+                    label={title}
+                    accessibilityLabel={`${title}, the photograph, opens in your browser`}
+                    onPress={() => void Linking.openURL(url)}
+                  />
+                  <Text style={scrapText.quiet}>{credit}</Text>
+                </View>
+              ))}
+            </Card>
+          )}
           <Card title="The maps">
             <Text style={scrapText.body}>
               Drawn from Natural Earth’s map data, by way of the world-atlas package.

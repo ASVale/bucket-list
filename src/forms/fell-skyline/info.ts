@@ -12,6 +12,7 @@ export const info: FormInfo = {
   id: 'fell-skyline',
   name: 'Skyline of the fells',
   engine: 'skyline',
+  howToTick: 'To tick one off, press it, then hold its picture, or press the first button under the picture.',
   tabs: true,
   statusBar: 'dark',
   backdrop: '#86A9B5',

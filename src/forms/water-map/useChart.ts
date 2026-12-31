@@ -1,10 +1,11 @@
 import { geoPath } from 'd3-geo';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ItemView } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
 import { useCamera } from '@/maps/canvas/useCamera';
 import { loadWaters, type WaterShapes } from '@/maps/data/waters/loadWaters';
+import { recentred } from '@/maps/fullMap';
 import { fitWorld, project, sheetExtent, unproject, type Size } from '@/maps/geo/projections';
 import { clampView, frameBox, toMap, type Box, type View, type ViewLimits } from '@/maps/geo/view';
 import { d3Projection, shapeAt, warmWorldOutlines, worldOutlines } from '@/maps/world/shapes';
@@ -49,6 +50,8 @@ const sizeOn = (box: Box | undefined, zoom: number) => (box ? Math.max(box.x1 - 
  * The chart behind the form: the waters fetched and laid out for this room,
  * each thing on the list given its place, and a camera over it all. `cover`
  * is how much of the foot of the room is under the drawer or a card just now.
+ * The sheet is laid out for `layout` and stays as it is; `now` is what lies
+ * over it, which is less on the full map.
  */
 export function useChart(input: {
   items: ItemView[];
@@ -56,13 +59,15 @@ export function useChart(input: {
   selectedId: string | null;
   floodingId: string | null;
   layout: Layout;
+  now: Layout;
   size: Size | null;
   cover: number;
   reduced: boolean;
   say(item: ItemView): string;
 }) {
-  const { items, nextId, selectedId, floodingId, layout, size, cover, reduced, say } = input;
+  const { items, nextId, selectedId, floodingId, layout, now, size, cover, reduced, say } = input;
   const { margin } = layout;
+  const over = now.margin;
   const [attempt, setAttempt] = useState(0);
 
   // ── Fetching: nothing until there is a room to lay it out in ──────────────
@@ -150,9 +155,9 @@ export function useChart(input: {
       content: sheetExtent(projection),
       width: size.width,
       height: size.height,
-      edge: { top: margin.top, right: margin.right + 6, bottom: cover, left: margin.left + 6 },
+      edge: { top: over.top, right: over.right + 6, bottom: cover, left: over.left + 6 },
     };
-  }, [projection, size, margin, cover]);
+  }, [projection, size, margin.left, margin.right, over, cover]);
 
   // Where it opens is settled once for a room, from the list as it was then.
   const room = projection && size ? `${key}:${size.width}x${size.height}` : null;
@@ -175,6 +180,29 @@ export function useChart(input: {
     setOpened({ room, home });
   }
   const camera = useCamera(limits, home, reduced);
+  // The list goes, or comes back: what was in the middle of the chart stays there. It grows to
+  // fill the page, and is as it was again unless it was moved in or out meanwhile.
+  const covered = useRef<Edges | null>(null);
+  const grew = useRef<{ from: number; to: number } | null>(null);
+  const turned = useRef(now);
+  useEffect(() => {
+    const clear: Edges = { ...over, bottom: cover };
+    const before = covered.current;
+    covered.current = clear;
+    if (turned.current.full === now.full) return;
+    turned.current = now;
+    if (!before || !projection) return;
+    const view = camera.current();
+    let { k } = view;
+    if (now.full) {
+      const { y0, y1 } = limits.content;
+      k = Math.max(k, Math.min(5, ((limits.height - clear.top - clear.bottom) / (y1 - y0)) * 0.98));
+      grew.current = { from: view.k, to: k };
+    } else if (grew.current && Math.abs(grew.current.to - k) < 0.02) k = grew.current.from;
+    // After the camera has made up its own mind about its new limits.
+    const frame = requestAnimationFrame(() => camera.flyTo(recentred(view, before, clear, limits, k), reduced ? 0 : 420));
+    return () => cancelAnimationFrame(frame);
+  }, [camera, cover, limits, now, over, projection, reduced]);
   if (!fine && projection && camera.settled.k >= Math.max(FINE_FROM, home.k * 1.5)) setFine(true);
   // Markers and names are settled for the zoom the chart last came to rest at: nothing is reckoned in mid-flight.
   const zoom = camera.settled.k;
@@ -302,10 +330,10 @@ export function useChart(input: {
       if (!marked) continue;
       const x = place.x * settled.k + settled.tx;
       const y = place.y * settled.k + settled.ty;
-      if (x > 0 && x < size.width && y > margin.top && y < size.height - cover) out.push({ id: item.id, x, y, label: say(item) });
+      if (x > 0 && x < size.width && y > over.top && y < size.height - cover) out.push({ id: item.id, x, y, label: say(item) });
     }
     return out;
-  }, [items, places, settled, size, selectedId, margin.top, cover, say]);
+  }, [items, places, settled, size, selectedId, over.top, cover, say]);
 
   // ── Finding and showing ───────────────────────────────────────────────────
   const itemIds = useMemo(() => new Set(items.map((item) => item.id)), [items]);
@@ -351,8 +379,8 @@ export function useChart(input: {
   );
 
   const clearOf = useCallback(
-    (bottom: number): Edges => ({ top: margin.top + 18, right: margin.right + 56, bottom: bottom + 26, left: margin.left + 22 }),
-    [margin],
+    (bottom: number): Edges => ({ top: over.top + 18, right: over.right + 56, bottom: bottom + 26, left: over.left + 22 }),
+    [over],
   );
 
   /** Bring a thing into the clear part of the room. False if it has nowhere to be shown. */

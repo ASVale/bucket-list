@@ -49,14 +49,14 @@ export function measure(width: number, height: number, insets: { top: number; bo
   const lying = wide && height < 1000;
   const side = lying ? Math.round(226 * (width >= 1000 ? grown : 1 + (grown - 1) * 0.4)) : 0;
   const title = insets.top + (compact ? 4 : 8);
-  const titleH = Math.round((compact ? 46 : wide ? 62 : 56) * grown);
-  const tabH = Math.round((compact ? 46 : 50) * grown);
+  const titleH = Math.round((compact ? 44 : wide ? 62 : 50) * grown);
+  const tabH = Math.round((wide ? 50 : 46) * grown);
   const tabW = Math.max(356, Math.min(Math.round(356 * grown), Math.round(width * 0.42)));
   const tabs = wide
-    ? { x: width - 58 - tabW, y: title + (titleH - tabH) / 2, w: tabW, h: tabH }
+    ? { x: width - 98 - tabW, y: title + (titleH - tabH) / 2, w: tabW, h: tabH }
     : { x: 12, y: title + titleH, w: width - 24, h: tabH };
   const chips = (wide ? title + titleH : tabs.y + tabH) + 2;
-  const plate = Math.round((compact ? 50 : 58) * grown);
+  const plate = Math.round((compact ? 48 : wide ? 58 : 52) * grown);
 
   const list = { x: side, w: width - side };
   const least = wide ? 60 : 50.5;
@@ -65,17 +65,17 @@ export function measure(width: number, height: number, insets: { top: number; bo
   const w = Math.max(44, Math.min(wide ? 54 : 46, Math.floor(cell) - 8));
   const length = compact ? 206 : wide ? 282 : 240;
 
-  const heldW = compact ? 66 : wide ? 96 : 78;
-  const sag = wide ? 14 : 9;
-  const under = Math.round((compact ? 112 : 120) * (1 + (grown - 1) * 0.6));
+  const heldW = compact ? 44 : wide ? 76 : 50;
+  const sag = wide ? 11 : 7;
+  const under = Math.round((wide ? 76 : 66) * (1 + (grown - 1) * 0.8));
   // The writing on a tag scales by itself: only its card is made bigger here, and fewer of them go across.
   const card = (least: number, tall: number, name: number, hand: number) => tags(list.w, least * grown, Math.round(tall * grown), name, hand);
   return {
     width, height, grown, wide, side, list,
-    header: { h: chips + 48, title, tabs, chips },
-    dock: { h: plate + 20 + Math.max(insets.bottom, 6), plate },
+    header: { h: chips + 46, title, tabs, chips },
+    dock: { h: plate + 16 + Math.max(insets.bottom, 6), plate },
     scarf: { across, cell, w, length, row: RAIL.hook + length + Math.round(w * 0.46) + 20 },
-    big: card(wide ? 122 : 100, wide ? 136 : 128, wide ? 22 : 20, wide ? 18 : 17),
+    big: card(wide ? 122 : 100, wide ? 136 : 118, wide ? 22 : 20, wide ? 18 : 17),
     small: card(wide ? 100 : 88, wide ? 120 : 112, wide ? 18 : 16.5, wide ? 16 : 15),
     held: { w: heldW, length: Math.min(list.w - 24, 560), sag, row: heldW + sag + under },
   };

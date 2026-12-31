@@ -2,6 +2,7 @@ import { ClipOp, Skia, type SkCanvas, type SkPicture, type SkSurface } from '@sh
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { PixelRatio } from 'react-native';
 
+import { baked } from './baked';
 import { without } from './baseline';
 import { easelFor, type Easel } from './easel';
 import { costing, sheetCost } from './moments';
@@ -78,7 +79,7 @@ class Painting implements Sheet, Job {
   private under: { surface: SkSurface; parts: SkPicture[]; at: number; wide: number; tall: number; y: number; rows: number; easel: Easel | null } | null = null;
   /** The graphics card let it down once: it is painted the slow way. */
   private slow = false;
-  /** Whether one kept from last time has been looked for, and is being. */
+  /** Whether one kept from last time, or made with the app, has been looked for, and is being. */
   private looked = false;
   private looking = false;
   /** Grain its drawing needs, being made. */
@@ -120,12 +121,12 @@ class Painting implements Sheet, Job {
     };
   }
 
-  /** Have it painted, unless it was kept from last time (`saved.ts`). */
+  /** Have it painted, unless it was kept from last time (`saved.ts`) or painted when the app was built (`baked.ts`). */
   private want() {
-    if (!saved || this.looked) return enqueue(this);
+    if ((!saved && !baked) || this.looked) return enqueue(this);
     if (this.looking) return;
     this.looking = true;
-    const look = saved.find(this.key).then((found) => {
+    const look = find(this.key).then((found) => {
       this.looking = false;
       this.looked = true;
       if (this.picture || this.failed) return found?.free();
@@ -311,6 +312,8 @@ class Painting implements Sheet, Job {
     return true;
   }
 }
+
+const find = async (key: string): Promise<Picture | null> => (await saved?.find(key)) ?? (await baked?.find(key)) ?? null;
 
 function tidy() {
   if (kept <= ROOM) return;

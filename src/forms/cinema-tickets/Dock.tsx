@@ -143,17 +143,20 @@ export function BulbSwitch({
 export interface DockProps {
   layout: FoyerLayout;
   row?: React.ReactNode;
+  /** How one is ticked off, under the keys. */
+  how?: string;
   children: React.ReactNode;
 }
 
 /** Bottom of the screen: one line of small choices above the machine's keys. */
-export function Dock({ layout, row, children }: DockProps) {
+export function Dock({ layout, row, how, children }: DockProps) {
   const { dock, ticket, column, left } = layout;
   if (dock.beside) {
     return (
       <View style={[styles.across, { left: left + 26, top: dock.y, width: column - 52, height: dock.h }]}>
         {row ? <View style={[styles.row, styles.besideKeys]}>{row}</View> : null}
         <View style={[styles.keys, styles.keysAcross, { height: dock.buttonH }]}>{children}</View>
+        {how ? <View style={styles.howAcross}><Print grows numberOfLines={3} style={styles.how}>{how}</Print></View> : null}
       </View>
     );
   }
@@ -161,6 +164,7 @@ export function Dock({ layout, row, children }: DockProps) {
     <View style={{ position: 'absolute', left: ticket.x, top: dock.y, width: ticket.w, height: dock.h }}>
       <View style={[styles.row, { height: dock.rowH }]}>{row}</View>
       <View style={[styles.keys, { height: dock.buttonH, marginTop: 4 }]}>{children}</View>
+      {how ? <Print grows numberOfLines={3} style={[styles.how, { marginTop: 5 }]}>{how}</Print> : null}
     </View>
   );
 }
@@ -205,6 +209,8 @@ export function TogetherSign({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  how: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 13.5, color: colour.cream, textAlign: 'center' },
+  howAcross: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 22 },
   across: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
   besideKeys: { flexShrink: 1, height: 44 },

@@ -1,7 +1,9 @@
 import { Canvas, Fill, Shader, Skia } from '@shopify/react-native-skia';
 import { memo, useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
+import { SheetImage } from '../shared/SheetImage';
+import { drawSheet } from './draw/sheet';
 import { C } from './palette';
 
 /**
@@ -10,9 +12,12 @@ import { C } from './palette';
  * repeats exactly once per `width`; down it, after `planks` of them, so the bar
  * can go on for as long as there are mats.
  *
- * This is the one thing drawn on a live canvas: the grain is far too much
- * arithmetic for the processor (seconds), and nothing at all for the graphics
- * chip. It is drawn once and then only moved.
+ * On a phone this is the one thing drawn on a live canvas: the grain is far too
+ * much arithmetic for the processor (seconds), and nothing at all for the
+ * graphics chip. It is drawn once and then only moved. In a browser starting
+ * two canvases held the page up for half a second, and there it is a sheet like
+ * the rest, one repeat of it laid end to end: there the chip paints sheets, and
+ * this one mostly comes ready painted (`shared/baked.web.ts`).
  */
 const SOURCE = `
 uniform float width;
@@ -100,7 +105,26 @@ export const PLANK = 118;
 
 const LATE_MS = 120;
 
-export const Wood = memo(function Wood({ width, height, planks = 0, from = 0, top = 0, late = false }: WoodProps) {
+const timber = (width: number, height: number, from: number, turn: number) =>
+  drawSheet(`wood-${width}-${height}-${from}-${turn}`, width, height, (canvas) => {
+    effect ??= Skia.RuntimeEffect.Make(SOURCE);
+    if (!effect) return;
+    const paint = Skia.Paint();
+    paint.setShader(effect.makeShader([width, from, turn]));
+    canvas.drawRect(Skia.XYWHRect(0, 0, width, height), paint);
+  }, { opaque: true, density: 2, rank: 0 });
+
+function LaidWood({ width, height, planks = 0, from = 0, top = 0 }: WoodProps) {
+  const turn = planks * PLANK;
+  const sheet = timber(width, turn || height, from, turn);
+  return (
+    <View pointerEvents="none" style={[styles.wood, styles.cut, { top, width, height }]}>
+      {Array.from({ length: turn ? Math.ceil(height / turn) : 1 }, (_, at) => <SheetImage key={at} sheet={sheet} y={at * turn} />)}
+    </View>
+  );
+}
+
+const LiveWood = memo(function Wood({ width, height, planks = 0, from = 0, top = 0, late = false }: WoodProps) {
   const [here, setHere] = useState(!late);
   useEffect(() => {
     if (here) return;
@@ -121,7 +145,10 @@ export const Wood = memo(function Wood({ width, height, planks = 0, from = 0, to
   );
 });
 
+export const Wood = Platform.OS === 'web' ? memo(LaidWood) : LiveWood;
+
 const styles = StyleSheet.create({
   wood: { position: 'absolute', left: 0, backgroundColor: C.wood },
+  cut: { overflow: 'hidden' },
   canvas: { flex: 1 },
 });

@@ -64,8 +64,8 @@ export function EmptyFoyer({ layout, noun, home }: { layout: FoyerLayout; noun: 
           place,
         ]}>
         {home
-          ? `The projector is warm and the seats are empty. Turn this over to put your first ${noun} on the bill.`
-          : `The doors are open and nobody is waiting. Turn this over to put your first ${noun} on the list.`}
+          ? `The projector is warm and the seats are empty. Add your first ${noun} and it goes on the bill.`
+          : `The doors are open and nobody is waiting. Add your first ${noun} to put it on the list.`}
       </Print>
       <View pointerEvents="none" style={[styles.through, { top: hemY + (dock.y - hemY - ropeH) * 0.55 }]}>
         <Paper sheet={ropeSheet(strip.down ? layout.column - 52 : ticket.w, ropeH)} x={ticket.x} />

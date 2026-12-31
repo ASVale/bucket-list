@@ -1,9 +1,12 @@
 import { memo, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Stop, Text as Letters } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
+
+import { colour } from './palette';
 
 /** Thirty-two points, long and short, each half dark and half light. */
 function star(points: number, first: number, long: number, short: number): { dark: string; light: string } {
@@ -19,11 +22,13 @@ function star(points: number, first: number, long: number, short: number): { dar
 }
 
 /** A pocket compass left lying on the sheet, a brass one, lit from the top left like everything else. */
-export const Compass = memo(function Compass({ size, needle, label, hint, onPress, disabled }: {
+export const Compass = memo(function Compass({ size, needle, label, text, hint, onPress, disabled }: {
   size: number;
   /** Degrees from north. */
   needle: SharedValue<number>;
   label: string;
+  /** The same, on the slip under it. */
+  text: string;
   hint: string;
   onPress(): void;
   disabled?: boolean;
@@ -48,8 +53,8 @@ export const Compass = memo(function Compass({ size, needle, label, hint, onPres
       accessibilityHint={hint}
       onPress={onPress}
       aria-disabled={disabled}
-      style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.965 : 1 }] })}>
-      <Svg width={size * 1.24} height={size * 1.24} viewBox="-62 -62 124 124" style={{ position: 'absolute', left: -size * 0.12, top: -size * 0.12 }}>
+      style={({ pressed }) => ({ minWidth: size, paddingTop: size - 4, alignItems: 'flex-end', transform: [{ scale: pressed ? 0.965 : 1 }] })}>
+      <Svg width={size * 1.24} height={size * 1.24} viewBox="-62 -62 124 124" style={{ position: 'absolute', right: -size * 0.12, top: -size * 0.12 }}>
         <Defs>
           <RadialGradient id="cm-shade" cx="50%" cy="50%" r="50%">
             <Stop offset="0.72" stopColor="#3A2812" stopOpacity="0.5" /><Stop offset="1" stopColor="#3A2812" stopOpacity="0" />
@@ -101,7 +106,7 @@ export const Compass = memo(function Compass({ size, needle, label, hint, onPres
           </Letters>
         ))}
       </Svg>
-      <Animated.View pointerEvents="none" style={[{ position: 'absolute', width: size, height: size }, turn]}>
+      <Animated.View pointerEvents="none" style={[{ position: 'absolute', right: 0, top: 0, width: size, height: size }, turn]}>
         <Svg width={size} height={size} viewBox="-50 -50 100 100">
           <Path d="M1.4 2L5 3L2.6 -32L-0.6 3Z" fill="#2A1C0A" opacity={0.22} transform="translate(1.6 2.4)" />
           <Path d="M0 -34L4.1 0H0Z" fill="#8F2015" /><Path d="M0 -34L-4.1 0H0Z" fill="#D34A38" />
@@ -110,13 +115,22 @@ export const Compass = memo(function Compass({ size, needle, label, hint, onPres
         </Svg>
       </Animated.View>
       {/* The glass over it all. */}
-      <View pointerEvents="none" style={{ position: 'absolute', width: size, height: size }}>
+      <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: 0, width: size, height: size }}>
         <Svg width={size} height={size} viewBox="-50 -50 100 100">
           <Path d="M-35.5 -10A37 37 0 0 1 -4 -36.7Q-23 -27 -35.5 -10Z" fill="#FFFFFF" opacity={0.5} />
           <Path d="M20 32.5A38 38 0 0 0 34 18Q28.500 27 20 32.500Z" fill="#FFFFFF" opacity={0.28} />
           <Circle r={40.4} fill="none" stroke="#3A2812" strokeWidth={1.6} opacity={0.16} />
         </Svg>
       </View>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.slip}>{text}</Text>
     </Pressable>
   );
+});
+
+const styles = StyleSheet.create({
+  // Wider than the compass, if the word on it is a long one.
+  slip: {
+    paddingHorizontal: 7, paddingTop: 1, paddingBottom: 2, fontFamily: font.fell.smallCaps, fontSize: 14.5, lineHeight: 18, color: colour.ink,
+    backgroundColor: colour.card, borderWidth: 0.9, borderColor: colour.ink, borderRadius: 2,
+  },
 });

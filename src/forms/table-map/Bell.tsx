@@ -15,6 +15,8 @@ import { ink } from './palette';
  */
 interface Props {
   label: string;
+  /** On the card in front of it. */
+  text: string;
   hint: string;
   /** Goes up by one each time it is rung, so that it rocks again. */
   rung: number;
@@ -22,7 +24,7 @@ interface Props {
   onPress(): void;
 }
 
-export default function Bell({ label, hint, rung, disabled, onPress }: Props) {
+export default function Bell({ label, text, hint, rung, disabled, onPress }: Props) {
   const reduced = useReducedMotion();
   const rock = useSharedValue(0);
   useEffect(() => {
@@ -58,14 +60,14 @@ export default function Bell({ label, hint, rung, disabled, onPress }: Props) {
         </Svg>
       </Animated.View>
       <View style={styles.tag}>
-        <Text maxFontSizeMultiplier={PAINTED} style={styles.tagText}>RING</Text>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.tagText}>{text.toUpperCase()}</Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 70, height: 72, alignItems: 'center', justifyContent: 'flex-end' },
+  button: { minWidth: 70, height: 72, alignItems: 'center', justifyContent: 'flex-end' },
   pressed: { transform: [{ translateY: 2 }] },
   off: { opacity: 0.45 },
   tag: {
@@ -78,5 +80,5 @@ const styles = StyleSheet.create({
     borderRadius: 1.5,
     transform: [{ rotate: '-2deg' }],
   },
-  tagText: { fontFamily: font.sofia.bold, fontSize: 11, lineHeight: 14, letterSpacing: 2.2, color: ink.sepia },
+  tagText: { fontFamily: font.sofia.bold, fontSize: 11, lineHeight: 14, letterSpacing: 1.5, color: ink.sepia },
 });

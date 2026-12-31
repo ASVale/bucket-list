@@ -114,7 +114,7 @@ export function LotRow({ total, layout, wording }: { total: number; layout: PadL
 export type Field = ComponentRef<typeof TextInput>;
 
 /** The next empty line, in pencil. Return puts it on the list and starts another. */
-export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, onFocus, onBlur, onTurnOver }: {
+export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, onFocus, onBlur, onElsewhere }: {
   field: Ref<Field>;
   value: string;
   empty: boolean;
@@ -124,23 +124,23 @@ export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, o
   onAdd: () => void;
   onFocus: () => void;
   onBlur: () => void;
-  /** Given when nothing can be written here: the plain side takes it instead. */
-  onTurnOver?: () => void;
+  /** Given when nothing can be written here: it is added from the card that opens instead. */
+  onElsewhere?: () => void;
 }) {
   const { pen, text, pad } = layout;
   const prompt = empty ? `write the first ${noun}` : 'add something';
   // Large, what is printed here is written to fit its line.
   const sized = (words: string, size: number) => (pen.large ? fitted(words, size, pen.width) : size);
   const box = { marginLeft: text, width: pen.width + 8, height: pen.line };
-  if (onTurnOver) {
+  if (onElsewhere) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Turn over to add ${oneOf(noun)}`}
-        onPress={onTurnOver}
+        accessibilityLabel={`Add ${oneOf(noun)}`}
+        onPress={onElsewhere}
         style={{ width: pad.w, height: pen.line, paddingLeft: text }}>
-        <Hand size={sized('turn over to add things', pen.struck)} weight="medium" tone={colour.pencil} style={{ lineHeight: pen.line, top: 4 }}>
-          turn over to add things
+        <Hand size={sized('add something', pen.struck)} weight="medium" tone={colour.pencil} style={{ lineHeight: pen.line, top: 4 }}>
+          add something
         </Hand>
       </Pressable>
     );

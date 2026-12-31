@@ -36,7 +36,7 @@ function propsOf(items: ItemView[], picks: (string | null)[] = []) {
     makeNext: jest.fn(),
     shortlist: jest.fn(),
     unshortlist: jest.fn(),
-    flip: jest.fn(),
+    add: jest.fn(), flip: jest.fn(),
     back: jest.fn(),
   };
   return { ...withItems(items), actions } satisfies ListFormProps;

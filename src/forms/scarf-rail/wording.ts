@@ -1,6 +1,8 @@
 import type { Collection } from '@/core';
 
-import { capital, oneOf, wordsFor } from '../words';
+import { pickWords, type PickWords } from '../shared/pickWords';
+import { info } from './info';
+import { capital, wordsFor } from '../words';
 
 /** What the clubhouse says: its own talk only for a list of grounds, and the list's own words for any other. */
 export interface RailWords {
@@ -9,14 +11,15 @@ export interface RailWords {
   been: string;
   noun: string;
   nouns: string;
-  /** Over the scarf held up. `due`: "Sat 14 Mar". */
-  heldUp(due: string): string;
+  /** By the scarf held up. */
+  heldUp: string;
   /** The same, when nothing has been chosen and this one is only first in line. */
   suggested: string;
   shortlist: string;
   rest: string;
   restNote: string;
-  hint: string;
+  /** How a thing is ticked off here. */
+  how: string;
   went: string;
   makeNext: string;
   isNext: string;
@@ -25,8 +28,7 @@ export interface RailWords {
   takeDown: string;
   hangBack: string;
   putTagBack: string;
-  pick: string;
-  pickNote: string;
+  pick: PickWords;
   accept: string;
   again: string;
   notNow: string;
@@ -60,9 +62,16 @@ export function railWords(collection: Collection): RailWords {
     takeDown: 'Take the scarf down',
     hangBack: 'Hang it back',
     putTagBack: 'Put the tag back',
-    pick: 'Scarves up!',
+    how: info.howToTick,
+    pick: pickWords(collection),
+    heldUp: 'Next up',
+    suggested: 'How about',
+    makeNext: 'Hold it up next',
+    isNext: 'Held up next',
+    accept: 'That’s the one',
+    notNow: 'Not now',
     again: 'Again!',
-    empty: `One rail, no hooks. Turn the page over and add your first ${noun}.`,
+    empty: `One rail, no hooks. Add your first ${noun}.`,
     invite: `Nothing on it yet. Take down any tag below and press “Shortlist it”.`,
     noneHere: (group: string) => `Not a scarf up for ${group} yet.`,
     latest: 'Last one up',
@@ -73,17 +82,9 @@ export function railWords(collection: Collection): RailWords {
   if (home) {
     return {
       ...shared,
-      heldUp: (due) => (due ? `Held up for ${due}` : 'Held up for next Saturday'),
-      suggested: 'Nothing picked for Saturday. How about',
       rest: 'Still to go',
       restNote: 'Take a tag down to add it to the shortlist',
-      hint: `Been to one? Hold its tag and up goes the scarf.`,
       went: `${we} been`,
-      makeNext: 'Hold it up for next Saturday',
-      isNext: 'Held up for next Saturday',
-      pickNote: 'Picks your next away day',
-      accept: 'That’s next Saturday sorted',
-      notNow: 'Not this week',
       pickedDone: 'Been before. Back again?',
       noneDone: 'No scarves yet. You never forget your first.',
       allDone: 'Every hook taken. Every pie eaten.',
@@ -94,17 +95,9 @@ export function railWords(collection: Collection): RailWords {
   }
   return {
     ...shared,
-    heldUp: (due) => (due ? `Held up for ${due}` : 'Held up for next time'),
-    suggested: 'Nothing held up yet. How about',
     rest: capital(todo),
     restNote: 'Take a tag down to add it to the shortlist',
-    hint: `${Done} one? Hold its tag and up goes the scarf.`,
     went: Done,
-    makeNext: 'Hold it up next',
-    isNext: 'Held up next',
-    pickNote: `Picks ${oneOf(noun)} for you`,
-    accept: 'That’s the one',
-    notNow: 'Not now',
     pickedDone: `${Done} before. Again?`,
     noneDone: 'No scarves up yet. You never forget your first.',
     allDone: `Every hook taken: all of them ${done}.`,

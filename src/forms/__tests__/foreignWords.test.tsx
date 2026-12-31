@@ -33,6 +33,8 @@ import WorldMap from '../world-map';
 // Each case renders a whole form. On a busy machine one can pass the default five seconds (seen 29 Dec 2026).
 jest.setTimeout(30_000);
 
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 // In at once, so that what is painted with it is read as well.
@@ -148,7 +150,7 @@ function propsFor(formId: Dress, list: Pick<Collection, 'title' | 'wording'>, st
     rest: queue.filter((item) => !item.shortlisted),
     done: items.filter(({ status }) => status === 'done').reverse(),
     actions: {
-      tick: jest.fn(), untick: jest.fn(), openItem: jest.fn(), makeNext: jest.fn(), shortlist: jest.fn(), unshortlist: jest.fn(), flip: jest.fn(), back: jest.fn(),
+      tick: jest.fn(), untick: jest.fn(), openItem: jest.fn(), makeNext: jest.fn(), shortlist: jest.fn(), unshortlist: jest.fn(), add: jest.fn(), flip: jest.fn(), back: jest.fn(),
       pick: () => queue[1] ?? items[0] ?? null, together: jest.fn(),
     },
   };

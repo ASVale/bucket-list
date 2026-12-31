@@ -1,0 +1,212 @@
+{
+ "dune": {
+  "title": "Dune",
+  "url": "https://upload.wikimedia.org/wikipedia/en/8/8e/Dune_%282021_film%29.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=52659577",
+  "source": "wikipedia"
+ },
+ "past-lives": {
+  "title": "Past Lives",
+  "url": "https://upload.wikimedia.org/wikipedia/en/d/da/Past_Lives_film_poster.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=72724981",
+  "source": "wikipedia"
+ },
+ "barbie": {
+  "title": "Barbie",
+  "url": "https://upload.wikimedia.org/wikipedia/en/0/0b/Barbie_2023_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=69091250",
+  "source": "wikipedia"
+ },
+ "parasite": {
+  "title": "Parasite",
+  "url": "https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=56746570",
+  "source": "wikipedia"
+ },
+ "aftersun": {
+  "title": "Aftersun",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/11/Aftersun.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=70850736",
+  "source": "wikipedia"
+ },
+ "perfect-days": {
+  "title": "Perfect Days",
+  "url": "https://upload.wikimedia.org/wikipedia/en/c/c9/Perfect_Days_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=73588582",
+  "source": "wikipedia"
+ },
+ "the-holdovers": {
+  "title": "The Holdovers",
+  "url": "https://upload.wikimedia.org/wikipedia/en/6/62/Holdovers_film_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=70173604",
+  "source": "wikipedia"
+ },
+ "spirited-away": {
+  "title": "Spirited Away",
+  "url": "https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=70091",
+  "source": "wikipedia"
+ },
+ "arrival": {
+  "title": "Arrival",
+  "url": "https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=43991244",
+  "source": "wikipedia"
+ },
+ "get-out": {
+  "title": "Get Out",
+  "url": "https://upload.wikimedia.org/wikipedia/en/a/a3/Get_Out_poster.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=48526729",
+  "source": "wikipedia"
+ },
+ "moonlight": {
+  "title": "Moonlight",
+  "url": "https://upload.wikimedia.org/wikipedia/en/8/84/Moonlight_%282016_film%29.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=48320630",
+  "source": "wikipedia"
+ },
+ "la-la-land": {
+  "title": "La La Land",
+  "url": "https://upload.wikimedia.org/wikipedia/en/a/ab/La_La_Land_%28film%29.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=47204682",
+  "source": "wikipedia"
+ },
+ "amelie": {
+  "title": "Amélie",
+  "url": "https://upload.wikimedia.org/wikipedia/en/5/53/Amelie_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=44302",
+  "source": "wikipedia"
+ },
+ "the-grand-budapest-hotel": {
+  "title": "The Grand Budapest Hotel",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=38041226",
+  "source": "wikipedia"
+ },
+ "mad-max-fury-road": {
+  "title": "Mad Max: Fury Road",
+  "url": "https://upload.wikimedia.org/wikipedia/en/6/6e/Mad_Max_Fury_Road.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=36426373",
+  "source": "wikipedia"
+ },
+ "oppenheimer": {
+  "title": "Oppenheimer",
+  "url": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=66850554",
+  "source": "wikipedia"
+ },
+ "everything-everywhere-all-at-once": {
+  "title": "Everything Everywhere All at Once",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=58342225",
+  "source": "wikipedia"
+ },
+ "in-the-mood-for-love": {
+  "title": "In the Mood for Love",
+  "url": "https://upload.wikimedia.org/wikipedia/en/4/45/In_the_Mood_for_Love_movie.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=213413",
+  "source": "wikipedia"
+ },
+ "portrait-of-a-lady-on-fire": {
+  "title": "Portrait of a Lady on Fire",
+  "url": "https://upload.wikimedia.org/wikipedia/en/c/cb/Portrait_of_a_Lady_on_Fire.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=60526291",
+  "source": "wikipedia"
+ },
+ "alien": {
+  "title": "Alien",
+  "url": "https://upload.wikimedia.org/wikipedia/en/c/c3/Alien_movie_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=23487440",
+  "source": "wikipedia"
+ },
+ "when-harry-met-sally": {
+  "title": "When Harry Met Sally",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/1c/WhenHarryMetSallyPoster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=33270",
+  "source": "wikipedia"
+ },
+ "hot-fuzz": {
+  "title": "Hot Fuzz",
+  "url": "https://upload.wikimedia.org/wikipedia/en/c/c9/HotFuzzUKposter.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=3006708",
+  "source": "wikipedia"
+ },
+ "knives-out": {
+  "title": "Knives Out",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/1f/Knives_Out_poster.jpeg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=58400663",
+  "source": "wikipedia"
+ },
+ "free-solo": {
+  "title": "Free Solo",
+  "url": "https://upload.wikimedia.org/wikipedia/en/9/9c/Free_Solo.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=58501687",
+  "source": "wikipedia"
+ },
+ "toy-story": {
+  "title": "Toy Story",
+  "url": "https://upload.wikimedia.org/wikipedia/en/1/13/Toy_Story.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=53085",
+  "source": "wikipedia"
+ },
+ "paddington-2": {
+  "title": "Paddington 2",
+  "url": "https://upload.wikimedia.org/wikipedia/en/b/b6/Paddington_2_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=52019421",
+  "source": "wikipedia"
+ },
+ "jaws": {
+  "title": "Jaws",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Jaws_movie_poster.jpg/330px-Jaws_movie_poster.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=74830",
+  "source": "wikipedia"
+ },
+ "casablanca": {
+  "title": "Casablanca",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b3/CasablancaPoster-Gold.jpg/330px-CasablancaPoster-Gold.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=57585",
+  "source": "wikipedia"
+ },
+ "some-like-it-hot": {
+  "title": "Some Like It Hot",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Some_Like_It_Hot_%281959_poster%29.png/330px-Some_Like_It_Hot_%281959_poster%29.png",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=76366",
+  "source": "wikipedia"
+ },
+ "my-neighbour-totoro": {
+  "title": "My Neighbour Totoro",
+  "url": "https://upload.wikimedia.org/wikipedia/en/0/02/My_Neighbor_Totoro_-_Tonari_no_Totoro_%28Movie_Poster%29.jpg",
+  "credit": "Poster from Wikipedia. It belongs to the film’s owners.",
+  "sourceUrl": "https://en.wikipedia.org/?curid=20669",
+  "source": "wikipedia"
+ }
+}

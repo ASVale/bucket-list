@@ -2,6 +2,7 @@ import type { ItemView } from '@/core';
 
 import { oneOf, wordsFor, type FormWords } from '../words';
 import type { ListFormProps } from '../contract';
+import { pickWords } from '../shared/pickWords';
 
 const NUMBERS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
 const inWords = (n: number) => NUMBERS[n] ?? String(n);
@@ -10,6 +11,7 @@ const inWords = (n: number) => NUMBERS[n] ?? String(n);
 export function wording(collection: ListFormProps['collection']) {
   const words: FormWords = wordsFor(collection, 'contour-map');
   const { home, noun, nouns } = words;
+  const pick = pickWords(collection);
   return {
     ...words,
     /** The cartouche. The list's own name, broken in two where it is the one it was drawn for. */
@@ -32,8 +34,8 @@ export function wording(collection: ListFormProps['collection']) {
     pencil: 'Pencil it in',
     unpencil: 'Rub out the pencil',
     open: 'Notes & date',
-    spin: 'Spin the compass',
-    again: 'Spin again',
+    pick,
+    again: 'Pick another',
     together: 'Decide together',
     landed: (item: ItemView) => `The compass says ${item.title}.`,
     finished: {

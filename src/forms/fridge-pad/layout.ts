@@ -15,6 +15,8 @@ export interface PadLayout {
   bind: number;
   /** Heading band, from the binding down to the double rule. */
   head: number;
+  /** Of the head, the lines at its foot that say how to tick. */
+  howTo: number;
   /** The strip at the foot. */
   foot: number;
   /** The printed margin line, and where writing starts. */
@@ -53,7 +55,9 @@ export function layoutPad(
   const between = flat ? beside + 14 : 24;
   const doorW = flat ? 214 : width - side - w - between - 16;
   const x = wide ? Math.max(side, Math.round((width - w - between - doorW) / 2)) : side;
-  const h = Math.round(height - y - Math.max(insets.bottom, 10) - 14);
+  const h = Math.round(height - y - Math.max(insets.bottom, 10) - 2);
+  // How to tick, under the name of the list: two lines of it on a narrow phone.
+  const howTo = Math.round((width < 350 ? 28 : 10) * grow);
   const margin = Math.round((width < 350 ? 18 : 30) * scale);
   const text = margin + 10;
   // Never less than a thumb needs, whatever the size of the phone.
@@ -61,7 +65,8 @@ export function layoutPad(
   const bind = Math.round(15 * scale);
   // On a phone the back button is beside them; on an iPad only standing up is.
   const from = Math.max(x, side - 6 + 44 + 4);
-  const to = Math.min(x + w - 2, width - side + 6 - 44 - 4);
+  // Two buttons on the other side: add, and turn over.
+  const to = Math.min(x + w - 2, width - side + 6 - 84 - 2);
   const gap = Math.round(6 * scale);
   const magnetW = Math.floor(Math.min(156, (to - from - gap) / 2));
   const magnets = { x: Math.round((from + to - magnetW * 2 - gap) / 2), y: top + 11, w: magnetW, h: y + bind - 8 - top, gap };
@@ -75,7 +80,8 @@ export function layoutPad(
     pad: { x, y, w, h },
     bind,
     // Large, what is left goes under the name of the list, and not beside it.
-    head: Math.round((grow > 1 ? 66 + 40 * grow : 68) * scale),
+    howTo,
+    head: Math.round((grow > 1 ? 66 + 40 * grow : 68) * scale) + howTo,
     foot: Math.round(62 * Math.max(0.94, scale) * grow),
     margin,
     text,

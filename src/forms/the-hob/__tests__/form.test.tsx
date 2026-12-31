@@ -87,7 +87,7 @@ describe('the hob', () => {
     await ask(view);
     const fits = props.todo.filter((one) => matchRecipe(one, wants) === 'yes');
     for (let i = 0; i < 4; i++) {
-      await fireEvent.press(view.getByLabelText(/^Strike a light/));
+      await fireEvent.press(view.getByLabelText(/^Pick .* for me/));
       await pass(5000);
       const [picked] = view.getAllByRole('header').map(({ children }) => String(children[0])).filter((text) => props.items.some(({ title }) => title === text));
       expect(fits.map(({ title }) => title)).toContain(picked);

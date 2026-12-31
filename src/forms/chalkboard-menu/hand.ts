@@ -266,7 +266,7 @@ export function writeMenu(
 
   if (upcoming.length === 0 && left > 0) {
     rows.push({ kind: 'course', key: 'course-rest', title: `On the ${board}` });
-    rows.push({ kind: 'note', key: 'rest', text: home ? 'Just the special. Turn over to add more' : 'Just that one. Turn over to add more', turn: true });
+    rows.push({ kind: 'note', key: 'rest', text: home ? 'Just the special. Add more' : 'Just that one. Add more', turn: true });
   }
 
   rows.push({ kind: 'cookedHead', key: 'cooked-head', title: Done });

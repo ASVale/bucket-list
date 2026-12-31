@@ -16,6 +16,7 @@ import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
 import { useRows } from '../engines/rows';
+import { pickWords } from '../shared/pickWords';
 import { stamp } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import { paintAhead, paintFirst } from '../shared/sheets';
@@ -227,7 +228,7 @@ export default function DateDueSlip(props: ListFormProps) {
     <SlipWordsContext.Provider value={words}>
     <View style={styles.page}>
       <SheetImage sheet={endpaperSheet(width, height)} />
-      <PageHead collection={collection} stats={stats} metrics={metrics} onBack={actions.back} onFlip={actions.flip} />
+      <PageHead collection={collection} stats={stats} metrics={metrics} onBack={actions.back} onAdd={actions.add} onFlip={actions.flip} />
 
       <Animated.View
         // Under the veil while a card is out.
@@ -315,7 +316,8 @@ export default function DateDueSlip(props: ListFormProps) {
             actions.together?.();
           })
         }
-        onFlip={actions.flip}
+        onAdd={actions.add}
+        pickWords={pickWords(collection)}
       />
     </View>
     </SlipWordsContext.Provider>

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { flags } from '@/config/flags';
 import { hasShortlist, takesRecipe, type ItemView } from '@/core';
+import { catalogue, resolveFormId } from '@/forms/catalogue';
 import { haptic } from '@/forms/shared/haptics';
 import { canEditItem, getCollection, useStore } from '@/state/store';
 import { useItem, useListMeta, type ListState } from '@/state/useList';
@@ -20,6 +21,7 @@ import { OnLetterboxd } from '@/ui/letterboxd/OnLetterboxd';
 import { MissingCard } from '@/ui/sheets/MissingCard';
 import { NoteField } from '@/ui/sheets/NoteField';
 import { QueueStrip } from '@/ui/sheets/QueueStrip';
+import { RealPicture } from '@/ui/sheets/RealPicture';
 import { WentAgain } from '@/ui/sheets/WentAgain';
 import { ScoreMark } from '@/ui/sheets/ScoreMark';
 import { EDGE, Entry, INDENT, Sheet, useCloseSheet, useScrollToFoot } from '@/ui/sheets/Sheet';
@@ -64,6 +66,7 @@ export default function ItemSheet() {
       onClose={close}
       under={item.subtitle ? <Text maxFontSizeMultiplier={PLAIN} style={styles.subtitle}>{item.subtitle}</Text> : null}>
       {item.picture ? <PictureEntry collection={list.collection} item={item} /> : null}
+      <RealPicture list={list} item={item} />
       <Specimen item={item} />
       {takesRecipe(list.collection, item) ? <RecipeEntry listId={list.collection.id} item={item} /> : null}
       <WithGroup list={list} item={item} />
@@ -94,6 +97,8 @@ export default function ItemSheet() {
     </Sheet>
   );
 }
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Printed particulars, one per ruled line. Nothing is shown if none are known. */
 function Specimen({ item }: { item: ItemView }) {
@@ -150,6 +155,7 @@ function TodoCard({ list, item, dating }: CardProps & { dating: boolean }) {
               }
             }}
           />
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.howTo}>{`On the list itself: ${lowerFirst(catalogue[resolveFormId(collection.formId)].howToTick)}`}</Text>
           <PencilButton
             label={isNext ? 'Already next' : 'Do next'}
             accessibilityLabel={isNext ? `${item.title} is already next` : `Do ${item.title} next`}
@@ -319,6 +325,7 @@ const styles = StyleSheet.create({
   lineValue: { flex: 1, fontFamily: font.mono.medium, fontSize: 13, lineHeight: 18, color: colors.ink },
   notChosen: { fontFamily: font.inter.semibold, fontSize: 18, lineHeight: 24, color: colors.pencil },
   actions: { gap: space.md },
+  howTo: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: space.xl, marginVertical: 4 },
   scoreRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginLeft: -4 },
   scoreText: { flex: 1, fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },

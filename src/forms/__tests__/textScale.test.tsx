@@ -16,6 +16,8 @@ import { propsOf } from '../testing';
 jest.setTimeout(60_000);
 
 const mockDevice = { fontScale: 1 };
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 393, height: 852, scale: 3, fontScale: mockDevice.fontScale }),
 }));
