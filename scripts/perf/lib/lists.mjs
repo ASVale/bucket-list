@@ -16,7 +16,7 @@ export const TURN_BACK = /^Turn the card over to /;
  */
 export const LISTS = {
   films: { title: 'Films with Rachel', tick: /^Roll the credits on .*: watched$/ },
-  recipes: { title: 'Our kitchen', tick: /: cooked$/ },
+  recipes: { title: 'Our kitchen', tick: /Turn it off/ },
   countries: { title: 'Countries' },
   grounds: { title: 'The 92', tick: /^I’ve been: /, pull: /Not been yet/ },
   pubs: { title: 'London pubs', tick: /^I went: / },

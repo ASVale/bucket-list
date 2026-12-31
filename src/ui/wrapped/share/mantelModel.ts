@@ -176,6 +176,13 @@ export const stand = {
   }),
 };
 
+/** The same mantelpiece for the sample's made-up year: it says so in the picture itself. */
+export const asSample = (model: MantelModel, name: string): MantelModel => ({
+  ...model,
+  credit: `A sample · ${name}’s year is made up`,
+  spoken: `Sample. A picture of ${name}’s ${model.label} as a mantelpiece. The year is made up.`,
+});
+
 /** The mantelpiece for a year. Null for an empty one: there is no picture of nothing. */
 export function mantelOf(wrapped: Wrapped, name?: string | null): MantelModel | null {
   const { summary, story, period } = wrapped;

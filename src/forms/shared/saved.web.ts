@@ -32,8 +32,16 @@ const DATABASE = 'bucket-list-artwork';
 const PICTURES = 'pictures';
 const ABOUT = 'about';
 const BUILD = '\u0000build';
+/** How closely a kept picture follows the painted one, from 0 to 1, where it is not kept exactly (`pack`). */
+const QUALITY = 0.9;
+/** How far a pixel's colour is from that of its square of four before it counts as fine colour (`fineColour`). */
+const FAR = 12;
+/** And the share of a picture's pixels that must be so for it to be kept exactly. */
+const FINE_SHARE = 0.02;
+/** Squares looked at in one picture, at most: the page waits while they are. Up to 600,000 pixels is looked at whole. */
+const LOOK = 150_000;
 /** Bytes of kept pictures, as stored (packed: `pack`). */
-const MOST = 160 * 1024 * 1024;
+const MOST = 20 * 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE_MS = 60 * DAY_MS;
 const OLD_MS = 14 * DAY_MS;
@@ -183,23 +191,63 @@ function nextFew(kept: Map<string, About>): { key: string; picture: Picture }[] 
 }
 
 /**
+ * A lossy WebP keeps one colour for each square of four pixels, at any quality,
+ * so a thin red rule or a narrow coloured stripe comes back dull or brown.
+ * Whether enough of a picture is like that for it to show. A large picture is
+ * judged by rows of squares spread evenly down it, each read on its own.
+ */
+function fineColour(paint: OffscreenCanvasRenderingContext2D, width: number, height: number): boolean {
+  const across = width >> 1;
+  const down = height >> 1;
+  const step = Math.max(1, Math.ceil((across * down) / LOOK));
+  const most = across * Math.ceil(down / step) * 4 * FINE_SHARE;
+  const red = [0, 0, 0, 0];
+  const blue = [0, 0, 0, 0];
+  let far = 0;
+  for (let row = 0; row < down; row += step) {
+    const pixels = paint.getImageData(0, row * 2, width, 2).data;
+    for (let x = 0; x + 1 < width; x += 2) {
+      for (let n = 0; n < 4; n++) {
+        const at = ((n >> 1) * width + x + (n & 1)) * 4;
+        const r = pixels[at];
+        const g = pixels[at + 1];
+        const b = pixels[at + 2];
+        const seen = pixels[at + 3] / 255;
+        red[n] = (0.5 * r - 0.42 * g - 0.08 * b) * seen;
+        blue[n] = (0.5 * b - 0.17 * r - 0.33 * g) * seen;
+      }
+      const middleRed = (red[0] + red[1] + red[2] + red[3]) / 4;
+      const middleBlue = (blue[0] + blue[1] + blue[2] + blue[3]) / 4;
+      for (let n = 0; n < 4; n++) if (Math.abs(red[n] - middleRed) + Math.abs(blue[n] - middleBlue) > FAR) far++;
+      if (far > most) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Squeezed by the browser: the plain pixels are many times the size.
  *
  * WebP and not PNG, because of where the work is done. Chrome makes a PNG on
  * this thread, a few rows in each idle moment, and a form with something always
  * moving on it leaves it next to none: one picture of the shadow board took
  * over three seconds, and the list was closed with nearly all of them unsaved.
- * It makes a WebP on another thread. At quality 1 nothing is lost but the last
- * step of a see-through colour (1 in 255). A browser that cannot make one hands
- * back a PNG instead, which is kept just the same.
+ * It makes a WebP on another thread. Most are lossy, at `QUALITY`: paper,
+ * wood and shadows look the same in about a quarter of the room, and see-through
+ * edges are kept exactly. One with fine colour in it is lossless (quality 1),
+ * where nothing is lost but the last step of a see-through colour (1 in 255). A
+ * browser that cannot make a WebP hands back a PNG instead, which is kept just
+ * the same, and being larger means fewer lists fit under `MOST`.
  */
 async function pack({ blob, width = 0, height = 0 }: Picture): Promise<Blob> {
   const bitmap = await createImageBitmap(blob as Blob);
   const canvas = new OffscreenCanvas(width, height);
   // In ordinary memory: from the graphics card it would have to be read back first, with the page held up.
-  canvas.getContext('2d', { willReadFrequently: true })?.drawImage(bitmap, 0, 0);
+  const paint = canvas.getContext('2d', { willReadFrequently: true });
+  paint?.drawImage(bitmap, 0, 0);
   bitmap.close();
-  return canvas.convertToBlob({ type: 'image/webp', quality: 1 });
+  const exact = !!paint && fineColour(paint, width, height);
+  return canvas.convertToBlob({ type: 'image/webp', quality: exact ? 1 : QUALITY });
 }
 
 /** A few pictures written, or the last-shown times noted, at a time. */

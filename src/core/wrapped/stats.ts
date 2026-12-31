@@ -2,9 +2,10 @@
  * Every stat Wrapped can make. Each maker returns nothing when there is too
  * little to go on: the least each needs is in `MIN`, in one place.
  *
- * Not here, on purpose: how long a thing sat on a shortlist before it was done.
- * Nothing records when a thing was put on a shortlist (`Tracker.shortlist` is a
- * plain list of ids), so the wait cannot be known and is not guessed at.
+ * Not here yet: how long a thing sat on a shortlist before it was done. When it
+ * was put there is recorded from 31 December 2026 (`Tracker.shortlistedAt`), so
+ * there is nothing to tell before the 2027 story. A thing with no date there
+ * has a wait nobody knows: leave it out, never guess.
  */
 import { allPicturesOf } from '../pictures';
 import { dateOfDay, dayIndex, dayOfDate, weekOfDay } from '../rewards/calendar';

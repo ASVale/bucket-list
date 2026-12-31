@@ -34,7 +34,6 @@ import {
   unlockId,
   weekIndex,
   weeklyQuests,
-  yearInReview,
   type Quest,
   type QuestProgress,
   type RewardEvent,
@@ -42,7 +41,6 @@ import {
   type RewardsState,
   type SocialCounts,
   type Unlock,
-  type YearReview,
 } from '@/core/rewards';
 import type { Collection, CollectionId, Tracker } from '@/core/types';
 
@@ -547,13 +545,4 @@ export function useWeeklyQuests(): QuestView[] {
       progress: questProgress(quest, events, timeZone),
     }));
   }, [quests, events, state]);
-}
-
-/** The year so far, or any earlier year. */
-export function useYearInReview(year: number): YearReview {
-  const state = useLive((live) => live.state);
-  return useMemo(() => {
-    const { lists, trackers } = listsNow();
-    return yearInReview({ year, collections: Object.values(lists), trackers: myTrackers(trackers), state, timeZone });
-  }, [year, state]);
 }

@@ -1,6 +1,6 @@
 import {
   addItem, createTracker, doNext, hasShortlist, nextUp, reconcile, removeCustomItem, reorderTracker, setNote, shortlist, statsOf,
-  tick, toViews, unshortlist, untick, withShortlist, type Collection, type ItemView, type ListKind, type Tracker,
+  tick, toViews, unshortlist, untick, withShortlist, withShortlistDates, type Collection, type ItemView, type ListKind, type Tracker,
 } from '..';
 
 const at = new Date('2026-12-30T12:00:00Z');
@@ -89,6 +89,52 @@ describe('the shortlist', () => {
     expect(withShortlist(set, start, ['a'])).toBe(start);
     // Without one yet, what they typed is still first.
     expect(chosen(old)).toEqual(['x']);
+  });
+
+  describe('has the day a thing was put on it', () => {
+    const [mon, tue, wed] = ['2027-01-04', '2027-01-05', '2027-01-06'].map((day) => new Date(`${day}T09:00:00Z`));
+    /** One change to a list, as the store makes it. */
+    const then = (before: Tracker, change: (tracker: Tracker) => Tracker, when: Date, list = set) =>
+      withShortlistDates(list, before, change(before), when);
+    const withC = then(start, (now) => shortlist(now, set, 'c'), mon!);
+
+    it('for each way of putting it there, and never for what was there already', () => {
+      expect(withC.shortlistedAt).toEqual({ c: mon!.toISOString() });
+      const more = then(then(withC, (now) => doNext(now, set, 'e'), tue!), (now) => addItem(now, { id: 'x', title: 'X' }), wed!);
+      expect(more.shortlistedAt).toEqual({ c: mon!.toISOString(), e: tue!.toISOString(), x: wed!.toISOString() });
+      // On it already, with or without a date: moving it up is not a new wait.
+      const moved = then(then(more, (now) => doNext(now, set, 'c'), wed!), (now) => doNext(now, set, 'b'), wed!);
+      expect(moved.shortlistedAt).toEqual(more.shortlistedAt);
+    });
+
+    it('through being done and undone', () => {
+      const done = then(withC, (now) => tick(now, 'c', tue!), tue!);
+      expect(done.shortlist).not.toContain('c');
+      expect(done.shortlistedAt).toEqual({ c: mon!.toISOString() });
+      expect(then(done, (now) => untick(now, 'c'), wed!).shortlistedAt).toEqual({ c: mon!.toISOString() });
+      // Done without ever being on it, or with no known date: undoing that does not make one up.
+      for (const id of ['a', 'd']) {
+        const ticked = then(start, (now) => tick(now, id, tue!), tue!);
+        expect(then(ticked, (now) => untick(now, id), wed!)).not.toHaveProperty('shortlistedAt');
+      }
+    });
+
+    it('until it is taken off or away, and afresh if it is put back', () => {
+      const off = then(withC, (now) => unshortlist(now, set, 'c'), tue!);
+      expect(off).not.toHaveProperty('shortlistedAt');
+      expect(then(off, (now) => shortlist(now, set, 'c'), wed!).shortlistedAt).toEqual({ c: wed!.toISOString() });
+      const typed = then(start, (now) => addItem(now, { id: 'x', title: 'X' }), mon!);
+      const typedAndDone = then(typed, (now) => tick(now, 'x', tue!), tue!);
+      for (const one of [typed, typedAndDone]) expect(then(one, (now) => removeCustomItem(now, 'x'), wed!)).not.toHaveProperty('shortlistedAt');
+    });
+
+    it('on ready-made sets only, and only when something changed', () => {
+      const queue = listOf('queue');
+      expect(then(createTracker(queue), (now) => doNext(now, queue, 'c'), mon!, queue)).not.toHaveProperty('shortlistedAt');
+      const noted = setNote(withC, 'c', 'n');
+      expect(withShortlistDates(set, withC, noted, tue!)).toBe(noted);
+      expect(withShortlistDates(set, withC, withC, tue!)).toBe(withC);
+    });
   });
 
   it('forgets what has left the set or been done elsewhere', () => {

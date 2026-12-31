@@ -391,6 +391,28 @@ describe('starting over', () => {
 });
 
 describe('saving and loading', () => {
+  it('remembers when a thing was shortlisted, after a relaunch and after it is done', async () => {
+    const id = s().addList(community);
+    const started = Date.now();
+    s().shortlist(id, 'macdui');
+    s().makeNext(id, 'lomond');
+    const dates = s().trackers[id].shortlistedAt!;
+    expect(Object.keys(dates).sort()).toEqual(['lomond', 'macdui']);
+    for (const date of Object.values(dates)) expect(Date.parse(date)).toBeGreaterThanOrEqual(started);
+    s().tick(id, 'macdui');
+    await relaunch();
+    expect(s().trackers[id].shortlistedAt).toEqual(dates);
+    expect(s().trackers[id].shortlist).toEqual(['lomond']);
+    // A copy is chosen when it is made, and what is done on the first is still to do on it.
+    const copy = s().duplicateList(id)!;
+    expect(Object.keys(s().trackers[copy].shortlistedAt!)).toEqual(['lomond']);
+    s().unshortlist(id, 'lomond');
+    expect(s().trackers[id].shortlistedAt).toEqual({ macdui: dates.macdui });
+    // The lists that came with the app have a shortlist nobody put there.
+    expect(s().trackers.pubs.shortlist!.length).toBeGreaterThan(0);
+    expect(s().trackers.pubs).not.toHaveProperty('shortlistedAt');
+  });
+
   it('brings everything back after a relaunch', async () => {
     const [first, second, third] = s().order;
     const mine = s().createList(diy)!;

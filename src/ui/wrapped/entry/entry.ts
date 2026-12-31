@@ -6,11 +6,15 @@
  * January it has settled. From February to November it is kept, with a quiet
  * line about the year being lived. And when no year can be opened there is
  * only that line, and nothing to press.
+ *
+ * Until there is a year of the person's own to open with anything in it, Me
+ * offers the sample in its place. Never both, and never on the desk.
  */
 import { dateOfDay, type TimeZone } from '@/core/rewards/calendar';
 import type { Collection, CollectionId, Tracker } from '@/core/types';
 import { gather } from '@/core/wrapped/gather';
 import type { Season } from '@/core/wrapped/season';
+import { SAMPLE_NAME } from '@/data/sampleYear/who';
 
 import { count } from '../../rewards/words';
 
@@ -20,6 +24,18 @@ export interface EarlierYear {
   year: number;
   /** False where going back needs membership: pressing it asks, as the year book does. */
   open: boolean;
+}
+
+/** The made-up year to play, while there is none of their own. */
+export interface SampleOffer {
+  year: number;
+  heading: string;
+  line: string;
+  action: string;
+  href: string;
+  /** How their own year stands, said quietly under it. */
+  own: string;
+  spoken: string;
 }
 
 export interface Entry {
@@ -42,6 +58,8 @@ export interface Entry {
   earlier: EarlierYear[];
   /** The year whose year book is offered: only one with something written in it. */
   book?: number;
+  /** In the place of all the above on Me, for somebody with no story of their own to open. The desk does not mention it. */
+  sample?: SampleOffer;
   /** Whether the home desk says so: December and January, with something to tell. */
   desk: boolean;
   /** What the close on the desk card says it does. */
@@ -80,6 +98,14 @@ export function doneByYear(
   return done;
 }
 
+/** The sample is of the year anybody's own story would be of today. */
+function sampleOf(year: number, own: string): SampleOffer {
+  const heading = 'A sample year';
+  const line = `${SAMPLE_NAME}’s ${year}, and all of it made up. Your own takes its place as soon as it can be played.`;
+  const action = 'Play the sample';
+  return { year, heading, line, action, href: '/me/sample', own, spoken: `The lap of honour. ${heading}. ${line} ${action}` };
+}
+
 /** A date until the last month, then a countdown: "opens on 1 December", "opens in 12 days". */
 function opens(daysLeft: number): string {
   if (daysLeft > 30) return 'opens on 1 December';
@@ -92,6 +118,7 @@ export function entryOf({ season, years }: { season: Season; years: readonly num
   for (const [year, things] of Object.entries(done)) if (Number(year) < season.year && things > 0) before.add(Number(year));
   const earlier = [...before].sort((a, b) => b - a).map((year) => ({ year, open: years.includes(year) }));
   const things = (year: number) => done[year] ?? 0;
+  const theirs = years.some((year) => things(year) > 0);
 
   if (lead === null) {
     // Nothing to open. Only ever outside December: in December the year being lived is open.
@@ -105,6 +132,7 @@ export function entryOf({ season, years }: { season: Season; years: readonly num
     return {
       state: 'waiting', year, done: n, heading, line, deskLine: line, earlier, desk: false,
       ...(n > 0 ? { book: year } : {}),
+      ...(theirs ? {} : { sample: sampleOf(season.year, line) }),
       putAway: '',
       spoken: `${heading}. ${line}`,
     };
@@ -133,6 +161,7 @@ export function entryOf({ season, years }: { season: Season; years: readonly num
     state, year: lead, done: n, heading, line, deskLine, action, href: storyAddress(), earlier,
     ...(ahead ? { ahead } : {}),
     ...(n > 0 ? { book: lead } : {}),
+    ...(theirs ? {} : { sample: sampleOf(lead, `Nothing in your ${lead} yet. Anything you tick before the year is out goes in.`) }),
     desk: season.prompt && n > 0,
     putAway: `Put this away until ${season.settled ? '' : 'next '}December. It stays on the Me tab.`,
     spoken: `The lap of honour. ${heading}. ${line} ${action}`,

@@ -11,6 +11,9 @@
  * One person's year and a group's both end here: which it is, is in the model
  * (`mantelOf`, `groupMantelOf`).
  *
+ * The sample ends here too, with nothing to save or send: only that the year is made up,
+ * and one plate that goes to the person's own lists.
+ *
  * `LapStory` and `GroupStory` mount this through the stage's `renderOver`, which is outside
  * the stage's own gestures: the buttons take their presses, and a tap anywhere
  * else falls through to the stage and turns back a card as it does elsewhere.
@@ -21,6 +24,8 @@ import { Image, Linking, Platform, Pressable, StyleSheet, Text, View } from 'rea
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { FULL_FROM } from '@/core/wrapped';
+import { InWords } from '@/core/wrapped/words';
 import { haptic } from '@/forms/shared/haptics';
 import { announce } from '@/ui/a11y/announce';
 
@@ -38,11 +43,19 @@ export const MANTEL_WALL = '#1E3836';
 /** The marks and the cross over it. */
 export const MANTEL_INK = ink.onDark;
 
+/** Whose sample it is, and what the way out of it does. */
+export interface MantelSample {
+  name: string;
+  onBegin(): void;
+}
+
 export interface MantelProps {
   /** What is on the picture. The same object for as long as it is the same year: a new one is a new picture. */
   model: MantelModel | null;
   /** The picture is a group's: the slips say that it does not tell who ticked what. */
   group?: boolean;
+  /** The year is made up: there is nothing to save or send. */
+  sample?: MantelSample;
   place: CardPlace;
   /** How the picture is handed over. The real ways unless said: this is for the proof page and for tests. */
   hands?: { save: typeof savePicture; send: typeof sharePicture };
@@ -106,9 +119,9 @@ const samePlace = (a: CardPlace, b: CardPlace) =>
   a.insets.left === b.insets.left &&
   a.insets.right === b.insets.right;
 
-export const Mantel = memo(Finale, (was, now) => was.model === now.model && was.group === now.group && was.hands === now.hands && samePlace(was.place, now.place));
+export const Mantel = memo(Finale, (was, now) => was.model === now.model && was.group === now.group && was.sample === now.sample && was.hands === now.hands && samePlace(was.place, now.place));
 
-function Finale({ model, group = false, place, hands }: MantelProps) {
+function Finale({ model, group = false, sample, place, hands }: MantelProps) {
   const stage = useStage(place);
   const picture = useYearPicture(model, place.active, place.reduced ? 0 : PAINT_AFTER);
   const clock = useArrive(place, ARRIVAL);
@@ -122,13 +135,15 @@ function Finale({ model, group = false, place, hands }: MantelProps) {
   const uri = ready ? picture.uri : null;
 
   const loaded = uri !== null && read === uri;
+  // The sample's way on does not wait on a picture that will not come.
+  const show = loaded || (sample !== undefined && picture.state === 'failed');
   useEffect(() => {
-    if (!loaded) {
+    if (!show) {
       showing.set(0);
       return;
     }
     showing.set(place.reduced ? SHOWING : withTiming(SHOWING, { duration: SHOWING, easing: Easing.linear }));
-  }, [loaded, place.reduced, showing]);
+  }, [show, place.reduced, showing]);
 
   const waits = place.buttons;
   const say = useCallback((next: Said | null) => {
@@ -197,12 +212,38 @@ function Finale({ model, group = false, place, hands }: MantelProps) {
           onLoad={() => setRead(uri)}
           onAgain={picture.again}
         />
-        <Plate box={plan.save} kind="brass" label="Save the picture" hint={canSaveToPhotos ? 'Adds the picture to your photos. Bucket List asks only to add to them.' : 'Saves the picture as a file.'} showing={showing} at={520} off={!ready || !loaded} busy={busy === 'save'} onPress={save} />
-        <Plate box={plan.send} kind="cream" label="Send it to someone" hint="Opens the share sheet with the picture and nothing else." showing={showing} at={660} off={!ready || !loaded} busy={busy === 'send'} onPress={send} />
-        <Small plan={plan} showing={showing} device={device} />
-        <Slip plan={plan} said={said} reduced={place.reduced} onPutAway={() => say(null)} />
+        {sample ? (
+          <Ending plan={plan} sample={sample} showing={showing} />
+        ) : (
+          <>
+            <Plate box={plan.save} kind="brass" label="Save the picture" hint={canSaveToPhotos ? 'Adds the picture to your photos. Bucket List asks only to add to them.' : 'Saves the picture as a file.'} showing={showing} at={520} off={!ready || !loaded} busy={busy === 'save'} onPress={save} />
+            <Plate box={plan.send} kind="cream" label="Send it to someone" hint="Opens the share sheet with the picture and nothing else." showing={showing} at={660} off={!ready || !loaded} busy={busy === 'send'} onPress={send} />
+            <Small plan={plan} showing={showing} lines={[`Made on this ${device}.`, 'Nothing leaves it until you send it.']} />
+            <Slip plan={plan} said={said} reduced={place.reduced} onPutAway={() => say(null)} />
+          </>
+        )}
       </Part>
     </View>
+  );
+}
+
+/** Under a sample's picture: that it is one, the way to a year of one's own, and how little that takes. */
+function Ending({ plan, sample, showing }: { plan: Plan; sample: MantelSample; showing: SharedValue<number> }) {
+  const { u } = useOrigin();
+  const fade = useAnimatedStyle(() => entering('fade', showing.value, 520, u));
+  const [x, y, w, h] = plan.save;
+  const mid = STAGE_WIDTH / 2;
+  const said = [`${sample.name}’s year is made up.`, 'Yours won’t be: it is told from what you tick.'];
+  return (
+    <>
+      <Part box={[x - 12, y - 4, w + 24, h + 8]} style={fade}>
+        <View accessible accessibilityRole="text" accessibilityLabel={`Sample. ${said.join(' ')}`} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <Words x={mid} y={y + h / 2 - 3} face={face.italic} size={21} color="#F6E3A8" align="centre">{said[0]!}</Words>
+        <Words x={mid} y={y + h / 2 + 18} face={face.formItalic} size={14.5} color="#D8E0D2" align="centre">{said[1]!}</Words>
+      </Part>
+      <Plate box={plan.send} kind="brass" label="Start your own year" hint="Closes the sample and goes to your lists." showing={showing} at={660} off={false} busy={false} onPress={() => { haptic.tap(); sample.onBegin(); }} />
+      <Small plan={plan} showing={showing} lines={['Tick one thing and it has begun.', `${InWords(FULL_FROM)} make a full story.`]} />
+    </>
   );
 }
 
@@ -430,15 +471,14 @@ function Again({ box, onPress }: { box: Box; onPress(): void }) {
 }
 
 /** The two small lines under the buttons: where the picture was made, and that it has gone nowhere. */
-function Small({ plan, showing, device }: { plan: Plan; showing: SharedValue<number>; device: string }) {
+function Small({ plan, showing, lines }: { plan: Plan; showing: SharedValue<number>; lines: readonly [string, string] }) {
   const { u } = useOrigin();
   const fade = useAnimatedStyle(() => entering('fade', showing.value, 820, u));
-  const lines = [`Made on this ${device}.`, 'Nothing leaves it until you send it.'];
   return (
     <Part box={[0, plan.small - 14, STAGE_WIDTH, 40]} style={fade}>
       <View accessible accessibilityRole="text" accessibilityLabel={lines.join(' ')} style={StyleSheet.absoluteFill} pointerEvents="none" />
-      <Words x={STAGE_WIDTH / 2} y={plan.small} face={face.formItalic} size={13} color="#D8E0D2" align="centre">{lines[0]!}</Words>
-      <Words x={STAGE_WIDTH / 2} y={plan.small + 19} face={face.formItalic} size={13} color="#D8E0D2" align="centre">{lines[1]!}</Words>
+      <Words x={STAGE_WIDTH / 2} y={plan.small} face={face.formItalic} size={13} color="#D8E0D2" align="centre">{lines[0]}</Words>
+      <Words x={STAGE_WIDTH / 2} y={plan.small + 19} face={face.formItalic} size={13} color="#D8E0D2" align="centre">{lines[1]}</Words>
     </Part>
   );
 }

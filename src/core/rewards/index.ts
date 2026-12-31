@@ -11,4 +11,3 @@ export * from './quests';
 export * from './streak';
 export * from './topics';
 export * from './types';
-export * from './year';

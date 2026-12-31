@@ -113,3 +113,25 @@ describe('addresses', () => {
     expect(oldYearAddress('2024&x=<script>')).toBe('/wrapped');
   });
 });
+
+describe('the sample', () => {
+  it('is offered where there is no story of their own to open, whatever the month', () => {
+    // December, with an empty year to open; and March and November, with none.
+    for (const [day, year] of [['2026-12-31', 2026], ['2027-03-10', 2026], ['2027-11-20', 2026]] as const) {
+      expect(entryFor(emptyYear, day).sample).toMatchObject({ year, action: 'Play the sample', href: '/me/sample' });
+    }
+  });
+
+  it('is still there for somebody whose year cannot be opened yet, and says how that stands', () => {
+    const season = seasonOf(at('2027-03-10'), ZONE);
+    expect(entryOf({ season, years: [] }, { 2027: 40 }).sample?.own).toBe('Your look back at 2027 opens on 1 December. 40 things in it so far.');
+  });
+
+  it('is gone from the first thing of their own that can be opened, and back if that is unticked', () => {
+    const season = seasonOf(at('2026-12-30'), ZONE);
+    const offered = (things: number) => entryOf({ season, years: [2026] }, { 2026: things }).sample !== undefined;
+    expect([0, 1, 6, 0].map(offered)).toEqual([true, false, false, true]);
+    expect(entryFor(oneTick, '2026-12-30')).not.toHaveProperty('sample');
+    expect(entryFor(richYear, '2027-03-10')).not.toHaveProperty('sample');
+  });
+});

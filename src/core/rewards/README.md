@@ -1,6 +1,6 @@
 # Rewards
 
-Points, thirty named levels, a weekly streak, badges, awards, titles, avatars, three weekly suggestions and a year in review. Pure TypeScript here; what is stored on the device, and the hooks, are in `src/state/rewards.ts`.
+Points, thirty named levels, a weekly streak, badges, awards, titles, avatars and three weekly suggestions. Pure TypeScript here; what is stored on the device, and the hooks, are in `src/state/rewards.ts`.
 
 **The idea.** Nothing earned is stored. `evaluate()` works it all out from the lists every time, so it cannot drift. Only what the lists cannot tell us is kept: a short event log (ids and numbers only), what the user has been shown, what they are wearing, and this week's quests.
 
@@ -87,7 +87,6 @@ setSocial({ friends: 4, groupLists: 1, comments: 12, savedByOthers: 3 });
 | Nearly there | `nextUp(state, 3)` and `remainingText(step)`: "3 more to go" |
 | Titles, avatars | `TITLES`, `AVATARS`; allowed ids in `state.titles`, `state.avatars`; `ruleText(rule)` for a locked one's caption; `chooseTitle`, `chooseAvatar` return false if locked |
 | This week | `useWeeklyQuests()`: `text`, `progress` |
-| Year | `useYearInReview(year)` |
 
 - **Selectors.** `useRewards((state) => state.level)` re-renders on each recalculation; pick a number or string (`state.level.name`) for anything that should stay still.
 - **Surprises.** If `badge.hidden` and nothing is earned, do not show its name or how to earn it. An empty album space with "a surprise" is right.

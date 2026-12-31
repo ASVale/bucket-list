@@ -54,6 +54,7 @@ import {
   unshortlist as unshortlistIn,
   withoutPictures,
   withShortlist,
+  withShortlistDates,
   type CalendarDate,
   type Collection,
   type CollectionId,
@@ -671,8 +672,9 @@ export const useStore = create<StoreState>()(
         const tracker = own(trackers, collectionId);
         const collection = own(lists, collectionId);
         if (!tracker || !collection) return true;
-        const next = claim(tracker, change(tracker, collection), itemId);
-        if (next === tracker) return true;
+        const changed = claim(tracker, change(tracker, collection), itemId);
+        if (changed === tracker) return true;
+        const next = withShortlistDates(collection, tracker, changed, new Date());
         if (what && !mayBecome(collectionId, what, { collection, tracker: next }, { collection, tracker })) return false;
         set({ trackers: { ...trackers, [collectionId]: next } });
         return true;
@@ -832,7 +834,7 @@ export const useStore = create<StoreState>()(
           if (!mayBecome(collectionId, 'What Letterboxd gave you', merged, { collection, tracker })) return [];
           set({
             lists: { ...lists, [collectionId]: merged.collection },
-            trackers: { ...trackers, [collectionId]: merged.tracker },
+            trackers: { ...trackers, [collectionId]: withShortlistDates(collection, tracker, merged.tracker, new Date()) },
           });
           return merged.fates;
         },
@@ -856,6 +858,7 @@ export const useStore = create<StoreState>()(
           // its progress is cleared by the same rule, and change both at once.
           const tracker = trackers[collectionId];
           const item = list.items.find((candidate) => candidate.id === itemId)!;
+          const without = removeCustomItem({ ...tracker, customItems: [...tracker.customItems, item] }, itemId);
           set({
             lists: {
               ...lists,
@@ -863,10 +866,7 @@ export const useStore = create<StoreState>()(
             },
             trackers: {
               ...trackers,
-              [collectionId]: removeCustomItem(
-                { ...tracker, customItems: [...tracker.customItems, item] },
-                itemId,
-              ),
+              [collectionId]: withShortlistDates(list, tracker, without, new Date()),
             },
           });
         },
@@ -1022,16 +1022,18 @@ export const useStore = create<StoreState>()(
           const title = clean(source.title, TEXT_LIMITS.listTitle - suffix.length) + suffix;
           const { sharedWith: _notShared, ...rest } = source;
           const list: Collection = { ...rest, id, title };
-          const tracker = progress.customItems.reduce(addItemTo, createTracker(list));
+          const blank = createTracker(list);
+          const tracker = progress.customItems.reduce(addItemTo, blank);
           // The order they had put it in, and what they had chosen, are the list rather than the progress.
           const chosen = hasShortlist(source) && progress.shortlist;
           insert(
             list,
-            {
+            // Chosen for the copy today, whenever they were for the first one.
+            withShortlistDates(list, blank, {
               ...tracker,
               queue: listOrder(source, progress),
               ...(chosen && { shortlist: [...new Set([...chosen, ...(tracker.shortlist ?? [])])] }),
-            },
+            }, new Date()),
             'own',
           );
           return id;

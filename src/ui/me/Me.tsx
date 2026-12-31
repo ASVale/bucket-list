@@ -90,11 +90,11 @@ export function Me() {
           {two ? (
             <View style={[styles.columns, { width, gap }]}>
               <View style={[styles.column, { width: left }]}><ExampleHistory />{card}{invitation}{kept}{rhythm}{receipt}{links}</View>
-              <View style={[styles.column, { width: right }]}>{next}{newest}{quests}{year}</View>
+              <View style={[styles.column, { width: right }]}>{next}{beginner ? year : null}{newest}{quests}{beginner ? null : year}</View>
             </View>
           ) : (
             <View style={[styles.column, { width }]}>
-              <ExampleHistory />{card}{beginner ? <>{next}{invitation}</> : <>{invitation}</>}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{year}{receipt}{links}
+              <ExampleHistory />{card}{beginner ? <>{next}{invitation}{year}</> : <>{invitation}</>}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{beginner ? null : year}{receipt}{links}
             </View>
           )}
         </ScrollView>

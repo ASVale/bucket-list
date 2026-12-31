@@ -15,7 +15,9 @@
  *  - nothing new this year: the card on the wall says how many waters, no more;
  *  - many new ones: four are written down and the rest counted;
  *  - long names: written smaller, then cut;
- *  - a short phone: a shorter glass, the same share of it full.
+ *  - a short phone: a shorter glass, the same share of it full. The flask is
+ *    smaller, or not there, and fewer waters are named beside the lens, so that
+ *    nothing stands in front of the card on the wall.
  */
 import { memo, type ReactNode } from 'react';
 import { interpolate, useAnimatedStyle, useDerivedValue } from 'react-native-reanimated';
@@ -38,6 +40,23 @@ const HALF = 50;
 const DEEP = 8.5;
 /** Up to this share the lens is needed. */
 const LENS_UP_TO = 0.125;
+/** The lens, rim and all, from its middle. */
+const LENS = 63;
+/** A flask any smaller than this is a toy: the bench is left clear. */
+const LEAST_FLASK = 0.42;
+/** The card on the wall: the most waters it names, what is over the first of them, and the height of each. */
+const INDEX_ROWS = 5;
+const INDEX_HEAD = 74;
+const INDEX_ROW = 20;
+
+/** This year's waters as they are written on the card: by name while there is room, and the rest counted. */
+function indexRows(added: readonly string[], room: number): { text: string; named: boolean }[] {
+  const most = Math.max(1, Math.min(INDEX_ROWS, room));
+  const shown = added.length > most ? added.slice(0, most - 1) : added;
+  const more = added.length - shown.length;
+  return [...shown.map((text) => ({ text, named: true })), ...(more > 0 ? [{ text: shown.length ? `and ${num(more)} more` : `${num(more)} of them`, named: false }] : [])];
+}
+const indexHeight = (rows: number) => (rows > 0 ? INDEX_HEAD + rows * INDEX_ROW : 54);
 
 export function WaterShare({ stat, place }: CardProps<'water-share'>) {
   const stage = useStage(place);
@@ -58,6 +77,11 @@ const Bench = memo(function Bench({ stage, clock, stat }: { stage: Stage; clock:
   const level = floor - high * Math.min(1, share);
   const fresh = Math.min(share, addedKm2 / totalKm2);
   const lens = share <= LENS_UP_TO;
+  const index = plate + 128;
+  // Beside the lens the card stops short of its rim; the flask is made to stand clear of the card instead.
+  const names = lens ? Math.floor((Math.min(level, bench - 34) - LENS - 8 - index - INDEX_HEAD) / INDEX_ROW) : INDEX_ROWS;
+  const rows = indexRows(added.map(({ title }) => title), names);
+  const flask = Math.min(1, (bench + 18 - (index + indexHeight(rows.length) + 12)) / 144);
 
   const fill = useDerivedValue(() => easeOut(span(clock.value, 650, 1100)));
   const rock = usePoke('wob');
@@ -67,7 +91,7 @@ const Bench = memo(function Bench({ stage, clock, stat }: { stage: Stage; clock:
   return (
     <Card stage={stage} spoken={stat.spoken} ground={WALL} grain={0.16} wall={<Laboratory stage={stage} bench={bench} />}>
       <Plate y={plate} headline={stat.headline} clock={clock} />
-      <Index clock={clock} y={plate + 128} added={added.map(({ title }) => title)} swum={swum} waters={waters} />
+      <Index clock={clock} y={index} rows={rows} swum={swum} waters={waters} />
 
       {/* The far side of the glass, the water, then the near side over it. */}
       <Art>
@@ -112,9 +136,9 @@ const Bench = memo(function Bench({ stage, clock, stat }: { stage: Stage; clock:
       <Marks full={full} high={high} lens={lens} share={share} />
       {lens ? (
         <Lens clock={clock} share={share} fresh={fresh} cy={level} bench={bench} full={full} />
-      ) : (
-        <Flask clock={clock} bench={bench} />
-      )}
+      ) : flask >= LEAST_FLASK ? (
+        <Flask clock={clock} bench={bench} k={flask} />
+      ) : null}
       <Poke box={[CX - 60, full - 20, lens ? 78 : 124, high + 44]} onPoke={rock.poke} />
 
       <Arrive clock={clock} kind="rise" at={2100} box={[0, captionBottom - 120, 393, 128]}>
@@ -229,12 +253,9 @@ function Plate({ y, headline, clock }: { y: number; headline: string; clock: Clo
 }
 
 /** An index card pinned to the wall: how many waters, and this year's by name. */
-function Index({ clock, y, added, swum, waters }: { clock: Clock; y: number; added: readonly string[]; swum: number; waters: number }) {
-  const shown = added.length > 5 ? added.slice(0, 4) : added;
-  const more = added.length - shown.length;
-  const rows = [...shown, ...(more > 0 ? [`and ${num(more)} more`] : [])];
+function Index({ clock, y, rows, swum, waters }: { clock: Clock; y: number; rows: ReturnType<typeof indexRows>; swum: number; waters: number }) {
   const [x, w] = [216, 150];
-  const h = 54 + (rows.length > 0 ? 20 + rows.length * 20 : 0);
+  const h = indexHeight(rows.length);
   return (
     <Arrive clock={clock} kind="slap" at={1500} turn={1.8} box={[x, y, w, h]}>
       <Art box={[x - 6, y - 12, w + 24, h + 30]}>
@@ -258,10 +279,10 @@ function Index({ clock, y, added, swum, waters }: { clock: Clock; y: number; add
       <Words x={x + 12} y={y + 16} w={w} face={face.over} size={10} spacing={1.9} color="#8E2F27">SWUM IN, EVER</Words>
       <Words x={x + 12} y={y + 41} w={w} face={face.hand} size={24} color="#1E3247">{`${num(swum)} of ${num(waters)}`}</Words>
       {rows.length > 0 ? <Words x={x + 12} y={y + 63} w={w} face={face.over} size={10} spacing={1.9} color="#8E2F27">NEW THIS YEAR</Words> : null}
-      {rows.map((title, at) => {
-        const text = wrapToFit(title, face.hand, { width: w - 22, size: 18.5, least: 12.5, lines: 1 });
+      {rows.map((row, at) => {
+        const text = wrapToFit(row.text, face.hand, { width: w - 22, size: 18.5, least: 12.5, lines: 1 });
         return (
-          <Words key={at} x={x + 12} y={y + 81.5 + at * 20} w={w} face={face.hand} size={text.size} color={at < shown.length ? '#1E3247' : '#5C6C78'}>{text.lines[0]}</Words>
+          <Words key={at} x={x + 12} y={y + 81.5 + at * 20} w={w} face={face.hand} size={text.size} color={row.named ? '#1E3247' : '#5C6C78'}>{text.lines[0]}</Words>
         );
       })}
     </Arrive>
@@ -501,10 +522,10 @@ function Through({ x, y, r, share, fresh }: { x: number; y: number; r: number; s
 }
 
 /** A flask it was poured from, stood by when no lens is needed. */
-function Flask({ clock, bench }: { clock: Clock; bench: number }): ReactNode {
+function Flask({ clock, bench, k }: { clock: Clock; bench: number; k: number }): ReactNode {
   const [x, y] = [298, bench + 18];
   return (
-    <Arrive clock={clock} kind="drop" at={300} pivot="bottom" box={[x - 56, y - 142, 112, 150]}>
+    <Arrive clock={clock} kind="drop" at={300} pivot="bottom" box={[x - 56 * k, y - 142 * k, 112 * k, 150 * k]} view={[x - 56, y - 142, 112, 150]}>
       <Art box={[x - 66, y - 146, 150, 164]}>
         <Defs>
           <LinearGradient id="waterFlask" x1="0" y1="0" x2="1" y2="0">

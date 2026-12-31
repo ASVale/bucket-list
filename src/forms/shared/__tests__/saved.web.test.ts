@@ -56,8 +56,10 @@ describe('keeping painted pictures in a browser', () => {
   let before: Record<string, unknown>;
   let database: ReturnType<typeof fakeDatabase>;
   let quiet: (() => void)[];
-  let packs: { type?: string; finish: (file: Blob) => void; fail: () => void }[];
+  let packs: { type?: string; quality?: number; finish: (file: Blob) => void; fail: () => void }[];
   let web: typeof SavedWeb;
+  /** The colour of each pixel of what is being packed, by its place in a row. */
+  let colour: (x: number) => number[];
 
   /** One quiet moment, and everything begun in it packed. */
   const moment = async () => {
@@ -72,6 +74,7 @@ describe('keeping painted pictures in a browser', () => {
     database = fakeDatabase();
     quiet = [];
     packs = [];
+    colour = () => [200, 180, 140, 255];
     world.__DEV__ = false;
     // `turns.ts` would open one for good, and the test runner would never finish.
     world.MessageChannel = undefined;
@@ -80,9 +83,18 @@ describe('keeping painted pictures in a browser', () => {
     world.requestIdleCallback = (work: () => void) => quiet.push(work);
     world.createImageBitmap = async () => ({ close: () => {} });
     world.OffscreenCanvas = class {
-      getContext = () => ({ drawImage: () => {} });
-      convertToBlob = ({ type }: { type?: string }) =>
-        new Promise<Blob>((resolve, reject) => packs.push({ type, finish: resolve, fail: () => reject(new Error('no')) }));
+      getContext = () => ({
+        drawImage: () => {},
+        getImageData: (_x: number, _y: number, width: number, height: number) => {
+          // One row made and copied down: the large pictures here are millions of pixels.
+          const row = Uint8ClampedArray.from({ length: width * 4 }, (_, at) => colour(at >> 2)[at % 4]);
+          const data = new Uint8ClampedArray(width * height * 4);
+          for (let y = 0; y < height; y++) data.set(row, y * width * 4);
+          return { data };
+        },
+      });
+      convertToBlob = ({ type, quality }: { type?: string; quality?: number }) =>
+        new Promise<Blob>((resolve, reject) => packs.push({ type, quality, finish: resolve, fail: () => reject(new Error('no')) }));
     };
     jest.resetModules();
     web = jest.requireActual('../saved.web');
@@ -101,6 +113,55 @@ describe('keeping painted pictures in a browser', () => {
     quiet.shift()?.();
     await settle();
     expect(packs.map(({ type }) => type)).toEqual(['image/webp']);
+  });
+
+  it('packs lossy, but lossless where there is fine colour to lose', async () => {
+    web.saved?.put('paper', picture());
+    quiet.shift()?.();
+    await settle();
+    colour = (x) => (x % 2 ? [190, 30, 30, 255] : [240, 220, 120, 255]);
+    packs.splice(0).forEach(({ quality, finish }) => {
+      expect(quality).toBe(0.9);
+      finish(new Blob(['packed']));
+    });
+    await settle();
+    web.saved?.put('stripes', picture());
+    quiet.shift()?.();
+    await settle();
+    expect(packs.map(({ quality }) => quality)).toEqual([1]);
+  });
+
+  it('drops the longest unseen first when they come to more than the limit, and ends under it', async () => {
+    const MB = 1024 * 1024;
+    let now = 1_000;
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    const keep = async (name: string) => {
+      now += 1_000;
+      web.saved?.put(name, picture());
+      quiet.shift()?.();
+      await settle();
+      packs.splice(0).forEach(({ finish }) => finish({ size: 6 * MB } as Blob));
+      await settle();
+    };
+    for (const name of ['one', 'two', 'three']) await keep(name);
+    // Shown again, so it is no longer the longest unseen.
+    now += 1_000;
+    (await web.saved?.find('one'))?.free();
+    await moment();
+    expect(database.names()).toEqual(['one', 'two', 'three']);
+    await keep('four');
+    // 24 MB was too many; 12 MB is left, under four fifths of 20 MB.
+    expect(database.names()).toEqual(['one', 'four']);
+    clock.mockRestore();
+  });
+
+  it('keeps the PNG a browser hands back when it cannot make a WebP', async () => {
+    web.saved?.put('one', picture());
+    quiet.shift()?.();
+    await settle();
+    packs[0].finish(new Blob(['pixels'], { type: 'image/png' }));
+    await settle();
+    expect(database.names()).toEqual(['one']);
   });
 
   it('saves nothing while what is on show is still being painted', async () => {

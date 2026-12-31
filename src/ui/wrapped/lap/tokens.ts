@@ -49,7 +49,7 @@ export const stuff = {
   pen: '#FFE9A8',
 } as const;
 
-/** The colour of the marks, the cross and the buttons over a wall. */
+/** The colour of the marks and the cross over a wall. (Back and Next have their own, `FEET` in `../Story`.) */
 export const ink = {
   onDark: '#F4ECD8',
   onLight: '#2B2416',

@@ -72,6 +72,30 @@ export function doNext(tracker: Tracker, collection: Collection, itemId: ItemId)
   };
 }
 
+/**
+ * `after` with the date on whatever the person has just put on the shortlist.
+ * Every change to a list goes through here (`update` in the store), so nothing
+ * that adds to the shortlist has to know about dates.
+ *
+ * A date stays when the thing is done, and is still there if that is undone. It
+ * goes when the thing is taken off, so putting it back starts a new wait. A
+ * thing that was there with no date is never given one: when is not known. A
+ * wait can come out below nothing, because `doneAt` can be set to an earlier day.
+ */
+export function withShortlistDates(collection: Pick<Collection, 'kind'>, before: Tracker, after: Tracker, at: Date): Tracker {
+  const had = shortlistOf(collection, before);
+  if (!had || (after.shortlist === before.shortlist && after.entries === before.entries)) return after;
+  const known = new Map(Object.entries(before.shortlistedAt ?? {}));
+  const dates = new Map([...known].filter(([id]) => !isTodo(after, id)));
+  for (const id of after.shortlist ?? []) {
+    const date = had.has(id) || !isTodo(before, id) ? known.get(id) : at.toISOString();
+    if (date) dates.set(id, date);
+  }
+  if (dates.size === known.size && [...dates].every(([id, date]) => known.get(id) === date)) return after;
+  const { shortlistedAt: _before, ...rest } = after;
+  return dates.size > 0 ? { ...rest, shortlistedAt: Object.fromEntries(dates) } : rest;
+}
+
 /** Apply a dragged order: see `reorder` in `rank.ts`. */
 export const reorderTracker = (tracker: Tracker, order: readonly ItemId[]): Tracker => ({
   ...tracker,

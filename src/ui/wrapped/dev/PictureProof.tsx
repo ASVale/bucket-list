@@ -92,8 +92,8 @@ function Png({ year, name }: { year: Wrapped; name?: string }) {
 
 type Proof = StoryCard & { what: 'before' | 'finale' };
 const CARDS: Proof[] = [
-  { id: 'before', what: 'before', spoken: 'The card before the last. Tap to go on.', seconds: 0, ink: MANTEL_INK },
-  { id: 'finale', what: 'finale', spoken: 'Your year on the mantelpiece.', seconds: 0, ink: MANTEL_INK },
+  { id: 'before', what: 'before', spoken: 'The card before the last. Tap to go on.', seconds: 0, ink: MANTEL_INK, foot: 'dark' },
+  { id: 'finale', what: 'finale', spoken: 'Your year on the mantelpiece.', seconds: 0, ink: MANTEL_INK, foot: 'dark' },
 ];
 
 /** The finale as `LapStory` is to mount it: a plain wall on the stage, and the finale over it. */

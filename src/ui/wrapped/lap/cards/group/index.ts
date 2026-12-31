@@ -12,6 +12,7 @@ import type { ComponentType } from 'react';
 
 import type { GroupOnlyKind, GroupStat, GroupStatOf } from '@/core/wrapped';
 
+import type { Foot } from '../../../Story';
 import type { GroupCardProps } from '../../Card';
 import { Corners, CORNERS_INK } from './Corners';
 import { GroupOpening, GROUP_OPENING_INK } from './GroupOpening';
@@ -29,21 +30,23 @@ export interface GroupCardEntry<K extends GroupOnlyKind> {
   Card: ComponentType<GroupCardProps<K>>;
   /** The colour of the marks and the cross over this card's wall: `ink.onDark` or `ink.onLight`. */
   ink: string;
+  /** What is behind Back and Next at the foot of the card, on every size of screen: often not what is behind the cross. */
+  foot: Foot;
 }
 
 /** The card for each kind. */
 export const GROUP_CARDS: { [K in GroupOnlyKind]: GroupCardEntry<K> } = {
-  'group-opening': { Card: GroupOpening, ink: GROUP_OPENING_INK },
-  'group-roll-call': { Card: GroupRollCall, ink: GROUP_ROLL_CALL_INK },
-  tally: { Card: Tally, ink: TALLY_INK },
-  corners: { Card: Corners, ink: CORNERS_INK },
-  'same-day': { Card: SameDay, ink: SAME_DAY_INK },
-  openers: { Card: Openers, ink: OPENERS_INK },
-  begun: { Card: Begun, ink: BEGUN_INK },
-  relay: { Card: Relay, ink: RELAY_INK },
-  'group-milestone': { Card: GroupMilestone, ink: GROUP_MILESTONE_INK },
-  reach: { Card: Reach, ink: REACH_INK },
-  'group-next': { Card: GroupNext, ink: GROUP_NEXT_INK },
+  'group-opening': { Card: GroupOpening, ink: GROUP_OPENING_INK, foot: 'dark' },
+  'group-roll-call': { Card: GroupRollCall, ink: GROUP_ROLL_CALL_INK, foot: 'dark' },
+  tally: { Card: Tally, ink: TALLY_INK, foot: 'light' },
+  corners: { Card: Corners, ink: CORNERS_INK, foot: 'light' },
+  'same-day': { Card: SameDay, ink: SAME_DAY_INK, foot: 'dark' },
+  openers: { Card: Openers, ink: OPENERS_INK, foot: 'dark' },
+  begun: { Card: Begun, ink: BEGUN_INK, foot: 'light' },
+  relay: { Card: Relay, ink: RELAY_INK, foot: 'dark' },
+  'group-milestone': { Card: GroupMilestone, ink: GROUP_MILESTONE_INK, foot: 'light' },
+  reach: { Card: Reach, ink: REACH_INK, foot: 'dark' },
+  'group-next': { Card: GroupNext, ink: GROUP_NEXT_INK, foot: 'dark' },
 };
 
 /** A stat only a group has, told apart from the ones drawn by one person's cards. */

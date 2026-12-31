@@ -98,6 +98,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.18",
     "playwright-core": "^1.66.1",
+    "pngjs": "^7.0.0",
     "typescript": "~6.0.3"
   },
   "scripts": {

@@ -23,27 +23,32 @@ export function MeCard() {
  * under them are the year being lived, the years before, and the year book.
  * With no year to open there is the stud and a pencilled place for the sign,
  * and nothing to press.
+ *
+ * Somebody with no story of their own yet is offered the sample in its place,
+ * with how their own year stands said under it.
  */
 export function MeCardView({ entry }: { entry: Entry }) {
   const router = useRouter();
   const { check, slip } = useUpsell();
   const { width: window } = useLayout();
-  const { state, href, earlier, book } = entry;
+  const { state, earlier, book, sample } = entry;
+  const { year, heading, line, action, href, spoken } = sample ?? entry;
+  const ahead = sample?.own ?? entry.ahead;
 
   const lead = (
     <>
       <Sign
-        year={entry.year}
+        year={year}
         width={window < 360 ? 112 : 136}
         kind="titled"
         on="paper"
-        pencilled={state === 'waiting'}
-        label={state === 'so-far' ? 'so far' : undefined}
+        pencilled={!sample && state === 'waiting'}
+        label={sample ? 'sample' : state === 'so-far' ? 'so far' : undefined}
       />
       <View style={styles.text}>
-        <Text style={styles.title} accessibilityRole="header">{entry.heading}</Text>
-        <Text style={styles.line}>{entry.line}</Text>
-        {entry.action ? <Text style={styles.open}>{entry.action}</Text> : null}
+        <Text style={styles.title} accessibilityRole="header">{heading}</Text>
+        <Text style={styles.line}>{line}</Text>
+        {action ? <Text style={styles.open}>{action}</Text> : null}
       </View>
     </>
   );
@@ -53,7 +58,7 @@ export function MeCardView({ entry }: { entry: Entry }) {
       {href ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={entry.spoken}
+          accessibilityLabel={spoken}
           onPress={() => {
             haptic.tap();
             router.push(href as Href);
@@ -65,9 +70,9 @@ export function MeCardView({ entry }: { entry: Entry }) {
         <View style={styles.lead}>{lead}</View>
       )}
 
-      {entry.ahead || earlier.length > 0 || book !== undefined ? (
+      {ahead || earlier.length > 0 || book !== undefined ? (
         <View style={styles.under}>
-          {entry.ahead ? <Text style={styles.ahead}>{entry.ahead}</Text> : null}
+          {ahead ? <Text style={styles.ahead}>{ahead}</Text> : null}
           {earlier.length > 0 ? (
             <View style={styles.earlier}>
               <Text style={styles.earlierTitle}>Earlier years</Text>

@@ -34,18 +34,18 @@ export const keptBy = (members: number) => (members === 1 ? 'just you, so far' :
 /** The cards of a group's year, in order. */
 export function groupCards(story: GroupWrapped): GroupLapCard[] {
   const stats = story.story
-    .map((stat): GroupLapCard => ({ what: 'stat', id: stat.id, spoken: stat.spoken, stat, ink: entryFor(stat).ink }));
+    .map((stat): GroupLapCard => ({ what: 'stat', id: stat.id, spoken: stat.spoken, stat, ink: entryFor(stat).ink, foot: entryFor(stat).foot }));
   const { group, period, tier, summary } = story;
   if (tier === 'empty') {
     // One card pointing at the lists they share; or, with nothing waiting on any, the bare wall.
     return stats.length > 0
       ? stats.slice(0, 1)
-      : [{ what: 'bare', id: 'bare', spoken: `${group.name}, ${period.label}: nothing ticked yet. Tick something on a list you share and it will be here.`, ink: COVER_INK }];
+      : [{ what: 'bare', id: 'bare', spoken: `${group.name}, ${period.label}: nothing ticked yet. Tick something on a list you share and it will be here.`, ink: COVER_INK, foot: 'dark' }];
   }
   return [
-    { what: 'cover', id: 'cover', spoken: `The lap of honour. ${group.name}, ${period.label}. Everything ticked off, taking a bow.`, seconds: 0, ink: COVER_INK },
+    { what: 'cover', id: 'cover', spoken: `The lap of honour. ${group.name}, ${period.label}. Everything ticked off, taking a bow.`, seconds: 0, ink: COVER_INK, foot: 'dark' },
     ...stats,
-    { what: 'finale', id: 'finale', spoken: summary.lines.filter(Boolean).join(' '), seconds: 0, ink: MANTEL_INK },
+    { what: 'finale', id: 'finale', spoken: summary.lines.filter(Boolean).join(' '), seconds: 0, ink: MANTEL_INK, foot: 'dark' },
   ];
 }
 

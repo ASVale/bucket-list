@@ -328,6 +328,8 @@ export interface ExportedList {
     visits?: { at: string; comment?: string; picture?: { file: string; addedAt: string } }[];
     /** You had put it on the shortlist of a ready-made set. */
     onShortlist?: true;
+    /** When you put it there. Kept after it is done; missing where the app did not know. */
+    shortlistedAt?: string;
     /** What goes into it and how it is made, if that was written down. */
     recipe?: Omit<RecipeDetails, 'kind'>;
     addedByYou?: true;

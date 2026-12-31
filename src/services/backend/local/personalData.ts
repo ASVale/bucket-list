@@ -99,6 +99,7 @@ function exportVisits(title: string, entry: Entry | undefined): Pick<ExportedLis
 
 function exportList(own: OwnList): ExportedList {
   const typedIn = new Set(own.tracker.customItems.map((item) => item.id));
+  const shortlistedAt = new Map(Object.entries((hasShortlist(own.collection) && own.tracker.shortlistedAt) || {}));
   return {
     title: own.collection.title,
     visibility: own.visibility,
@@ -112,6 +113,7 @@ function exportList(own: OwnList): ExportedList {
       // From the entry and not the view, so that any kept from before a tick was undone are there too.
       ...exportVisits(view.title, own.tracker.entries[view.id]),
       ...(view.shortlisted && hasShortlist(own.collection) ? { onShortlist: true as const } : {}),
+      ...(shortlistedAt.has(view.id) ? { shortlistedAt: shortlistedAt.get(view.id) } : {}),
       ...(view.details ? { recipe: withoutKind(view.details) } : {}),
       ...(typedIn.has(view.id) ? { addedByYou: true as const } : {}),
       ...(own.tracker.entries[view.id]?.from === 'example' ? { fromExample: true as const } : {}),

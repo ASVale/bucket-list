@@ -10,6 +10,8 @@
  * of its own (`name`), hung under the sign by two cords. The shelf gives a
  * little height to make room for it.
  *
+ * The sample's cover says on that board that the year is made up.
+ *
  * `bare` is the same wall for a year with nothing in it and nothing waiting:
  * the sign, and an empty shelf.
  */
@@ -35,7 +37,7 @@ export interface CoverProps {
   /** What is written on the luggage label. */
   tag: string;
   spoken: string;
-  /** A group's name, as its members typed it: it goes on a board under the sign. */
+  /** What goes on a board under the sign: a group's name, as its members typed it, or the sample's few plain words. */
   name?: string;
   /** Nothing on the shelf, and no "tap to begin". */
   bare?: boolean;

@@ -55,8 +55,8 @@ prototype's: they come from the stat.
    inner one is `memo`'d on those. A card is re-rendered when it comes on
    show, and that must cost nothing (see "Fast turns").
 
-2. In `cards/index.ts`, add it to `CARDS`. A kind of stat without a card does
-   not compile.
+2. In `cards/index.ts`, add it to `CARDS`, with its ink and its foot (see "The foot
+   of a card"). A kind of stat without a card does not compile.
 
 3. Look at it (see "Looking at a card") at all four sizes, in its finished
    state and arriving, with the awkward data as well as the usual.
@@ -450,6 +450,21 @@ What holds for all of them:
 | `reach` (tin cans) | Near together: fields and a village between, not a sea. | A place takes three lines on its board, then is cut. Too little hill over the words: no wall and no sheep. |
 | `group-milestone` (cake) | 10: the figure as tall as the cake allows. Little wall over it: no paper fans. | 10,000: the figure as wide as the cake. A title takes three lines on its flag, then is cut. |
 | `group-next` (sign-up sheet) | One row: a short sheet with the hall clock over it. | Five rows; a title takes two or three lines, then is cut. |
+
+## The foot of a card
+
+With motion turned down or a screen reader on, Back and Next lie over the foot of
+every card. Each entry in the registries says whether its wall is `dark` or
+`light` there (`foot`), which is often not what it is at the top (`ink`), and
+the buttons take their colours from that (`FEET` in `Story.tsx`).
+
+## The sample
+
+`/me/sample` is a made-up year on these same cards, so a card needs nothing for
+it. `LapStory` is given `sample`, and hangs a "Sample" card from the studs over
+every card (`Sample.tsx`, through the stage's `hung`): the cards are told of a
+deeper top inset, so whatever keeps to `stage.top` is clear of it. The finale
+then has one way on in place of save and send.
 
 ## The story around the cards
 

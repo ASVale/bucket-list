@@ -14,7 +14,6 @@ import {
   useRewards,
   useRewardsStore,
   useWeeklyQuests,
-  useYearInReview,
   withoutRewards,
 } from '../rewards';
 import { useStore, type NewList } from '../store';
@@ -93,12 +92,9 @@ describe('starting', () => {
 
   it('starts a new person at level 1 with nothing done', async () => {
     brandNew();
-    const { result } = await renderHook(() => ({
-      pending: usePendingUnlocks(), state: useRewards(), year: useYearInReview(new Date().getFullYear()),
-    }));
+    const { result } = await renderHook(() => ({ pending: usePendingUnlocks(), state: useRewards() }));
     expect(result.current.state).toMatchObject({ points: 0, unlocks: [], level: { level: 1 }, counts: nothingDone });
     expect(result.current.state.streak).toMatchObject({ current: 0, longest: 0 });
-    expect(result.current.year.total).toBe(0);
     expect(result.current.pending).toEqual([]);
     expect(rewards().log.events).toEqual([]);
   });
@@ -327,13 +323,6 @@ describe('quests', () => {
     expect(rewards().quests).toHaveLength(3);
     expect(rewards().quests.some((quest) => quest.collectionId === id)).toBe(false);
   });
-});
-
-it('reviews the year from what is on the lists now', async () => {
-  tickOff(4);
-  refreshRewards();
-  const { result } = await renderHook(() => useYearInReview(new Date().getFullYear()));
-  expect(result.current).toMatchObject({ total: 4, previousTotal: 0 });
 });
 
 it('takes social counts and keeps the ones it is not given', () => {

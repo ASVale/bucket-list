@@ -101,3 +101,5 @@ Nothing in `supabase/` has been changed for the first three.
 ### Later visits and the shortlist
 
 `entries.shortlisted` is `Tracker.shortlist` (ready-made sets only), and `entry_visits` is `Entry.visits`: day and comment. Both belong to the person alone, exactly as `entry_notes` do: no friend, group or public query may read them, and `publish`, `friendProgress` and `groupProgress` never carry them. A visit's picture stays on the device, so there is no column for one.
+
+`Tracker.shortlistedAt`, when each thing was put on the shortlist, stays on the device too and has no column. If it is ever given one, it must not be on `entries`: the date outlives the tick, and friends may read the rows of what is done. Keep it apart, as visits are.

@@ -30,14 +30,29 @@ import { haptic } from '@/forms/shared/haptics';
 import { announce } from '@/ui/a11y/announce';
 import { font } from '@/theme/fonts';
 
+/**
+ * The Back and Next buttons, by what is behind them at the foot of a card: a
+ * dark bench under a pale wall wants pale buttons, whatever colour the cross at
+ * the top is. The ground is a thin wash inside the button that takes a middling
+ * wall far enough from the lettering (4.5 to 1 at least) and is hardly seen on
+ * the others.
+ */
+export const FEET = {
+  dark: { ink: '#F4ECD8', ground: 'rgba(16, 13, 10, 0.36)' },
+  light: { ink: '#2B2416', ground: 'rgba(255, 250, 236, 0.36)' },
+} as const;
+export type Foot = keyof typeof FEET;
+
 export interface StoryCard {
   id: string;
   /** Read out when the card arrives: the whole of what it says. */
   spoken: string;
   /** How long it stays before the next. 0 waits for a tap. */
   seconds?: number;
-  /** The colour of the marks, the cross and the buttons over this card. */
+  /** The colour of the marks and the cross over the top of this card. */
   ink?: string;
+  /** What its foot is like, where Back and Next go. */
+  foot: Foot;
 }
 
 /** What a card is told about where it is. */
@@ -77,6 +92,14 @@ export interface MarksProps {
   front?: SharedValue<number>;
 }
 
+/** Something hung from the marks and over every card, for as long as the story is up. It takes no touches. */
+export interface Hung {
+  /** How much lower the cards begin, to be clear of it. */
+  room: number;
+  /** Drawn in the marks' own width, from the middle of them down. */
+  Mark(props: Pick<MarksProps, 'count' | 'width'>): ReactNode;
+}
+
 export interface StoryProps<Card extends StoryCard> {
   cards: readonly Card[];
   /**
@@ -96,6 +119,7 @@ export interface StoryProps<Card extends StoryCard> {
   renderOver?(card: Card, place: CardPlace): ReactNode;
   /** The marks along the top, in whatever dress suits. */
   Marks?: (props: MarksProps) => ReactNode;
+  hung?: Hung;
   onLeave(): void;
   /** Called as each card comes on show. */
   onCard?(card: Card, index: number): void;
@@ -140,9 +164,11 @@ const REST_APART = 60;
  */
 const TICK = 125;
 
-export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks = PlainMarks, onLeave, onCard, start = 0, backdrop = '#14110E' }: StoryProps<Card>) {
+export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks = PlainMarks, hung, onLeave, onCard, start = 0, backdrop = '#14110E' }: StoryProps<Card>) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const room = hung?.room ?? 0;
+  const clear = useMemo(() => (room ? { ...insets, top: insets.top + room } : insets), [insets, room]);
   const reduced = useReducedMotion();
   const reader = useScreenReader();
   const last = cards.length - 1;
@@ -354,11 +380,12 @@ export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks
   const chrome = useAnimatedStyle(() => ({ opacity: withTiming(held ? 0 : 1, { duration: 160 }) }), [held]);
 
   if (!card) return <View style={[styles.fill, { backgroundColor: backdrop }]} />;
-  const place = (at: number): CardPlace => ({ index: at, active: at === index, width, height, insets, reduced, held: held && at === index, buttons: reader || reduced, front });
+  const place = (at: number): CardPlace => ({ index: at, active: at === index, width, height, insets: clear, reduced, held: held && at === index, buttons: reader || reduced, front });
   // The ones either side wait made and drawn, so that turning to one has nothing to make or paint. The rest are only made.
   const drawn = (at: number) => at === index || (at >= around - 1 && at <= around + AHEAD);
   const mounted = [...new Set([...kept, index])].filter((at) => at <= last).sort((a, b) => a - b);
   const top = insets.top + (Platform.OS === 'web' ? 10 : 4);
+  const marksWidth = Math.max(0, width - insets.left - insets.right - 24 - 44 - 40);
 
   return (
     <View style={[styles.fill, { backgroundColor: backdrop }]}>
@@ -407,6 +434,13 @@ export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks
           </View>
         </GestureDetector>
 
+        {/* Not part of the bar, which is put away while a card is held: this stays. */}
+        {hung ? (
+          <View style={[styles.hung, { top: top + 22, left: insets.left + 12 + 40 + 2 }]} pointerEvents="none">
+            <hung.Mark count={cards.length} width={marksWidth} />
+          </View>
+        ) : null}
+
         <Animated.View style={[styles.bar, { top, left: insets.left + 12, right: insets.right + 12 }, chrome]} pointerEvents="box-none">
           {/* The pause button's place is kept when it is not there, so the marks do not shift from card to card. */}
           {timed ? (
@@ -431,7 +465,7 @@ export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks
             <View style={styles.small} />
           )}
           <View style={styles.marks} pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={`${index + 1} of ${cards.length}`}>
-            <Marks count={cards.length} index={index} progress={progress} ink={ink} width={Math.max(0, width - insets.left - insets.right - 24 - 44 - 40)} front={front} />
+            <Marks count={cards.length} index={index} progress={progress} ink={ink} width={marksWidth} front={front} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={leave} hitSlop={4} style={({ pressed }) => [styles.close, { opacity: pressed ? 0.5 : 1 }]}>
             <Inked inks={inks} front={front} size={18}>
@@ -444,8 +478,8 @@ export function Story<Card extends StoryCard>({ cards, render, renderOver, Marks
 
         {/* For anyone not using a finger: the same moves as buttons. Shown when nothing moves on by itself. */}
         <View style={[styles.steps, { bottom: insets.bottom + 12, left: insets.left + 16, right: insets.right + 16 }, !(reader || reduced) && styles.unseen]} pointerEvents={reader || reduced ? 'box-none' : 'none'}>
-          <Step label="Back" hidden={index === 0} ink={ink} onPress={() => step(-1)} />
-          <Step label="Next" hidden={index === last} ink={ink} onPress={() => step(1)} />
+          <Step label="Back" hidden={index === 0} foot={card.foot} onPress={() => step(-1)} />
+          <Step label="Next" hidden={index === last} foot={card.foot} onPress={() => step(1)} />
         </View>
       </Animated.View>
     </View>
@@ -517,10 +551,11 @@ function InkLayer({ ink, inks, front, children }: { ink: string; inks: readonly 
   return <Animated.View style={[StyleSheet.absoluteFill, OWN_SHEET, seen]}>{children}</Animated.View>;
 }
 
-function Step({ label, hidden, ink, onPress }: { label: string; hidden: boolean; ink: string; onPress: () => void }) {
+function Step({ label, hidden, foot, onPress }: { label: string; hidden: boolean; foot: Foot; onPress: () => void }) {
   if (hidden) return <View />;
+  const { ink, ground } = FEET[foot];
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label === 'Back' ? 'The one before' : 'The next one'} onPress={onPress} style={({ pressed }) => [styles.step, { borderColor: ink, opacity: pressed ? 0.55 : 1 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label === 'Back' ? 'The one before' : 'The next one'} onPress={onPress} style={({ pressed }) => [styles.step, { borderColor: ink, backgroundColor: ground, opacity: pressed ? 0.55 : 1 }]}>
       <Text style={[styles.stepText, { color: ink }]} maxFontSizeMultiplier={1.3}>{label}</Text>
     </Pressable>
   );
@@ -573,6 +608,7 @@ const styles = StyleSheet.create({
   edge: { position: 'absolute', top: 0, bottom: 0, width: EDGE, zIndex: 2 },
   undrawn: { visibility: 'hidden' } as ViewStyle,
   bar: { position: 'absolute', zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  hung: { position: 'absolute', zIndex: 4 },
   marks: { flex: 1, minHeight: 28, justifyContent: 'center' },
   small: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

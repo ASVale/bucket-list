@@ -16,7 +16,7 @@ const MODALS = ['new', 'import', 'letterboxd', 'premium'];
  * that can be pulled down, because a finger here is moving a picture (and in
  * Wrapped the story has its own pull down).
  */
-const FULL = ['picture/[itemId]', 'picture/[itemId]/view', 'wrapped', 'group/[id]/wrapped'];
+const FULL = ['picture/[itemId]', 'picture/[itemId]/view', 'wrapped', 'group/[id]/wrapped', 'me/sample'];
 
 /** "me/avatar/index" and "me/avatar" are the same place. */
 const tidy = (name: string) => name.replace(/\/index$/, '');

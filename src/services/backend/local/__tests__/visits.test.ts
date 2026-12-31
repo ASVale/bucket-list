@@ -17,6 +17,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 const picture: ItemPicture = { id: 'beef00d5'.repeat(4), width: 1280, height: 960, crop: { x: 0, y: 0, side: 1 }, addedAt: '2026-12-29T12:00:00.000Z' };
 const PUB = 'the-mayflower';
 const AT = '2026-12-20T12:00:00.000Z';
+const PUT_ON = '2026-11-05T12:34:56.000Z';
 let t: Setup;
 const put = (id: string, change: (tracker: Tracker) => Tracker) => {
   const own = t.lists.get(id)!;
@@ -26,6 +27,7 @@ beforeEach(async () => {
   t = setUp();
   await join(t);
   const pubs = t.lists.get('pubs')!.collection;
+  put('pubs', (tracker) => ({ ...tracker, shortlistedAt: { 'the-dove': PUT_ON, [PUB]: PUT_ON } }));
   put('pubs', (tracker) =>
     addVisit(tick(shortlist(tracker, pubs, 'the-dove'), PUB, new Date('2026-12-01T12:00:00Z')), PUB, { id: 'v', at: AT, note: 'SECRET VISIT', picture }));
 });
@@ -35,6 +37,9 @@ it('are in the copy of the data, with the shortlist', async () => {
   const mayflower = (await exported()).find(({ title }) => title === 'The Mayflower')!;
   expect(mayflower.visits).toEqual([{ at: AT, comment: 'SECRET VISIT', picture: { file: expect.stringMatching(/beef00d5\.jpg$/), addedAt: picture.addedAt } }]);
   expect((await exported()).filter(({ onShortlist }) => onShortlist).length).toBeGreaterThan(0);
+  // The day it was put there is in the copy too, for what is done as well.
+  expect((await exported()).filter(({ shortlistedAt }) => shortlistedAt).map(({ title, shortlistedAt }) => [title, shortlistedAt]).sort())
+    .toEqual([['The Dove', PUT_ON], ['The Mayflower', PUT_ON]]);
   // One kept from before a tick was undone is still held, so it is still in the copy.
   put('pubs', (tracker) => untick(tracker, PUB));
   const kept = (await exported()).filter(({ visits }) => visits);
@@ -49,11 +54,11 @@ it('are in the copy of the data, with the shortlist', async () => {
 
 it('go nowhere when the list is published or shared with a group, exactly like notes', async () => {
   const list = await good(t.backend.community.publish('pubs', { title: 'Pubs', description: 'x', interests: ['pubs'] }));
-  expect(JSON.stringify(await good(t.backend.community.get(list.id)))).not.toMatch(/SECRET|beef00d5|visits|shortlist/);
+  expect(JSON.stringify(await good(t.backend.community.get(list.id)))).not.toMatch(/SECRET|beef00d5|visits|shortlist|12:34:56/);
   const group = await good(t.backend.groups.create('Us'));
   await good(t.backend.sharing.setVisibility('pubs', 'group', group.id));
-  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, 'pubs')))).not.toMatch(/SECRET|beef00d5|visits|shortlist/);
-  expect(t.written()).not.toMatch(/SECRET|beef00d5|"visits"|"shortlist"/);
+  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, 'pubs')))).not.toMatch(/SECRET|beef00d5|visits|shortlist|12:34:56/);
+  expect(t.written()).not.toMatch(/SECRET|beef00d5|"visits"|"shortlist|12:34:56/);
 });
 
 it('has tags, positions and facts of a place in the copy, as stored', async () => {

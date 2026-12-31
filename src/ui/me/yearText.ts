@@ -1,32 +1,6 @@
-/** The year as plain writing, for sharing, and which years there are. */
-import type { YearReview } from '@/core/rewards';
+/** Which years there are, and which of them may be opened. */
 import { myTrackers } from '@/state/rewards';
 import { useStore } from '@/state/store';
-
-import { count, monthName } from '../rewards/words';
-
-/** The busiest month, unless it shares the honour. */
-export function busyMonth({ byMonth, busiestMonth }: YearReview): string | null {
-  const most = Math.max(...byMonth);
-  return busiestMonth && byMonth.filter((done) => done === most).length === 1 ? monthName(busiestMonth) : null;
-}
-
-/** Counts, titles and scores only. Notes are private and never go in. */
-export function yearAsText(review: YearReview): string {
-  const { year, total, bestRated, byList, superlatives, unlocks } = review;
-  const lines = [`My ${year}: ${count(total, 'thing')} done.`];
-  const busy = busyMonth(review);
-  if (busy && total > 2) lines.push(`Busiest month: ${busy}.`);
-  if (bestRated.length > 0) {
-    lines.push('', 'The best of it:', ...bestRated.map(({ title, score }, i) => `${i + 1}. ${title}${score === undefined ? '' : `, ${score.toFixed(1)}`}`));
-  }
-  const finished = byList.filter(({ finishedThisYear }) => finishedThisYear);
-  if (finished.length > 0) lines.push('', `Finished: ${finished.map(({ title }) => title).join(', ')}.`);
-  if (superlatives.length > 0) lines.push('', ...superlatives.slice(0, 4).map(({ label, title, display }) => `${label}: ${title}, ${display}.`));
-  if (unlocks.length > 0) lines.push('', `${count(unlocks.length, 'thing')} for the cabinet.`);
-  lines.push('', 'Kept in Bucket List.');
-  return lines.join('\n');
-}
 
 /** Years in which the person did anything, newest first. */
 export function yearsWithSomething(): number[] {

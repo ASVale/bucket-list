@@ -229,6 +229,12 @@ export interface Tracker {
    * particular order. Read it with `shortlistOf`: see `shortlist.ts`.
    */
   shortlist?: ItemId[];
+  /**
+   * When the person put things on `shortlist` (ISO 8601), kept once they are
+   * done so that the wait can be told. Missing where it is not known: whatever
+   * was on it before 31 December 2026 or came that way. See `withShortlistDates`.
+   */
+  shortlistedAt?: Record<ItemId, string>;
   /** Rated items per band, best first. */
   ratings: Record<Sentiment, ItemId[]>;
   /** Items the user typed in themselves. */
