@@ -17,6 +17,9 @@ import { MOST_TAGS, TAG_LENGTH, TITLE_LENGTH, tidyTag, withoutTag, withTag, type
 import type { Decision } from './provider/decide';
 import type { Found, LatLng, PlaceSearch, ProviderId, Suggestion } from './provider/types';
 import { MAP_NAMES, mapInSentence, type Words } from './wording';
+import { BucketLine } from '@/ui/brand/BucketLoad';
+
+const FINDING = 'Finding it';
 
 /** The sheets laid over the form: tags, a new place, taking the list away, which map, and the first-use notice. */
 export interface Room {
@@ -514,7 +517,7 @@ export function SearchPlace({ room, search, onFound, onDropPin, onClose }: Searc
     onClose();
   };
   const choose = (one: Suggestion) => {
-    setSaid('Finding it…');
+    setSaid(FINDING);
     search
       .resolve(one.placeId)
       .then((place) => (place ? onFound(place, typed.trim()) : setSaid('Google could not say where that is.')))
@@ -525,7 +528,7 @@ export function SearchPlace({ room, search, onFound, onDropPin, onClose }: Searc
     <Sheet {...room} kicker="Search by name" title="Where is it?" onClose={close}>
       <Field label="Its name" value={typed} onChangeText={setTyped} autoFocus maxLength={120} placeholder="Start typing" returnKeyType="search" />
       <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>What you type here is sent to Google, and nothing else is.</Text>
-      {said ? <LiveText maxFontSizeMultiplier={PAINTED} style={styles.said}>{said}</LiveText> : null}
+      {said === FINDING ? <BucketLine label="Finding it" words={styles.said} /> : said ? <LiveText maxFontSizeMultiplier={PAINTED} style={styles.said}>{said}</LiveText> : null}
       <View>
         {shown.map((one) => (
           <Pressable

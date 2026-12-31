@@ -24,6 +24,7 @@ import { pageWidth, Problem, StepPage, usePagePad } from './StepPage';
 import { TickLine } from './TickLine';
 import { generalProblem } from './words';
 import { grown, PAINTED, PLAIN } from '../a11y/textScale';
+import { BucketLoad } from '../brand/BucketLoad';
 
 const SUGGESTED = 3;
 const MOST = 12;
@@ -152,13 +153,7 @@ export function StarterStep() {
         </View>
       }>
       {matching.status === 'loading' && !adding ? (
-        <View style={styles.grid} accessible accessibilityLabel="Fetching lists">
-          {[0, 1, 2, 3].map((index) => (
-            <View key={index} style={{ width: cell, height: 150 }}>
-              <Sketch mark="box" dashed color={colors.faint} seed={index + 3} />
-            </View>
-          ))}
-        </View>
+        <BucketLoad label="Fetching lists" height={300} />
       ) : matching.status === 'error' && !adding ? (
         <View style={styles.nothing}>
           <Problem>{matching.error ? generalProblem(matching.error) : 'The lists could not be fetched.'}</Problem>

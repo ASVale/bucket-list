@@ -34,6 +34,7 @@ import { capitalise, ordinal, questionsLeft, sentimentWords } from '@/ui/sheets/
 import { InkButton, TextButton } from '@/ui/sketch/buttons';
 import { useWordSize } from '@/ui/sketch/useWordSize';
 import { colors, minTouch, space } from '@/ui/tokens';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 
 export default function RateSheet() {
   const { id, itemId } = useLocalSearchParams<{ id: string; itemId: string }>();
@@ -41,7 +42,7 @@ export default function RateSheet() {
   const found = useItem(id, itemId);
   const close = useCloseSheet(getCollection(id) ? id : undefined);
 
-  if (!hydrated) return <View style={{ flex: 1, backgroundColor: colors.card }} />;
+  if (!hydrated) return <BucketScreen label="Fetching your list" quiet backdrop={colors.card} />;
   if (!found) {
     return (
       <MissingCard

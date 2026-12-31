@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { useRewards } from '@/state/rewards';
 import { font } from '@/theme/fonts';
 
 import { grown, PAINTED } from '../a11y/textScale';
+import { BucketLoad } from '../brand/BucketLoad';
 import { weeksHeight } from '../calendar/weeks';
 import { rhythmLine } from '../rewards/words';
 import { colors, space } from '../tokens';
@@ -25,7 +26,7 @@ export function YourCalendar({ width, now }: { width: number; now?: Date }) {
   const k = grown(useWindowDimensions().fontScale, PAINTED);
   return (
     <Part title="What you’ve done">
-      <Suspense fallback={<View style={{ height: weeksHeight(k) }} />}><Weeks width={width} k={k} now={now} /></Suspense>
+      <Suspense fallback={<BucketLoad label="Opening your calendar" quiet height={weeksHeight(k)} />}><Weeks width={width} k={k} now={now} /></Suspense>
       <Text style={styles.line}>{runLine(streak)}</Text>
     </Part>
   );

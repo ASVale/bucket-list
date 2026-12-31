@@ -27,6 +27,7 @@ import { InkButton, PencilButton, TextButton } from '@/ui/sketch/buttons';
 import { useWordSize } from '@/ui/sketch/useWordSize';
 import { ItemComments } from '@/ui/social/comments/ItemComments';
 import { colors, space } from '@/ui/tokens';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 
 export default function ItemSheet() {
   const { id, itemId, due } = useLocalSearchParams<{ id: string; itemId: string; due?: string }>();
@@ -36,7 +37,8 @@ export default function ItemSheet() {
   // Blank while the sheet slides away after its item has been removed.
   const [leaving, setLeaving] = useState(false);
 
-  if (!hydrated || leaving) return <View style={{ flex: 1, backgroundColor: colors.card }} />;
+  if (leaving) return <View style={{ flex: 1, backgroundColor: colors.card }} />;
+  if (!hydrated) return <BucketScreen label="Fetching your list" quiet backdrop={colors.card} />;
   if (!found) {
     return (
       <MissingCard

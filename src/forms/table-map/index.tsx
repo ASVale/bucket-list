@@ -33,6 +33,7 @@ import type { Camera, Covered, Flight, LatLng, MapPin, MapSurfaceProps, PlaceSea
 import { AddPlace, More, Notice, SearchPlace, TagEditor, TakeAway, WhichMap, type ExportFormat, type ExportScope, type Room } from './Sheets';
 import { useMapChoice } from './useMapChoice';
 import { MAP_NAMES, price, wordsOf } from './wording';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 
 /**
  * Map of tables: a list of places on a map you drag, with the list itself under
@@ -638,11 +639,11 @@ export default function TableMap(props: ListFormProps) {
 
       <View style={[styles.map, mapBox]}>
         {provider === 'google' && choice.apiKey ? (
-          <Suspense fallback={<View style={styles.waiting} />}>
+          <Suspense fallback={<BucketScreen label="Fetching the map" quiet dark backdrop={ink.table} />}>
             <GoogleMap {...surface} apiKey={choice.apiKey} searchRef={setSearch} />
           </Suspense>
         ) : provider === 'apple' ? (
-          <Suspense fallback={<View style={styles.waiting} />}>
+          <Suspense fallback={<BucketScreen label="Fetching the map" quiet dark backdrop={ink.table} />}>
             <AppleMap {...surface} />
           </Suspense>
         ) : (
@@ -786,7 +787,6 @@ export default function TableMap(props: ListFormProps) {
 const styles = StyleSheet.create({
   room: { overflow: 'hidden', backgroundColor: ink.table },
   map: { position: 'absolute' },
-  waiting: { flex: 1, backgroundColor: ink.table },
   fill: { ...StyleSheet.absoluteFill },
   cross: { position: 'absolute', width: 44, height: 44 },
 

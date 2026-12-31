@@ -19,6 +19,7 @@ import { useLarger } from '../shell/larger';
 import { colors, space } from '../tokens';
 import { YearCover } from './YearCover';
 import { yearFromAddress } from './yearText';
+import { BucketScreen } from '../brand/BucketLoad';
 
 interface Line { key: string; at: number; month: number; day: number; title: string; list: string; score?: number; note?: string }
 interface Heading { key: string; heading: number; done: number }
@@ -70,7 +71,7 @@ export function YearBook() {
   useEffect(() => {
     if (hydrated && known && !allowed) router.replace('/me/year' as Href);
   }, [hydrated, known, allowed, router]);
-  if (!hydrated || !allowed) return <View style={styles.fill} />;
+  if (!hydrated || !allowed) return <BucketScreen label="Opening your year book" quiet style={styles.fill} />;
 
   return (
     <View style={styles.fill}>

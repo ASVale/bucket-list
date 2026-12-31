@@ -18,6 +18,7 @@ import { checkNow } from './keepUp';
 import { checkedText, newsText, troubleWords } from './words';
 import { Lined } from '../Lined';
 import { LiveView } from '../a11y/Live';
+import { BucketLine } from '../brand/BucketLoad';
 
 /** Keeping a films list in step with a Letterboxd diary. Nothing at all while the switch is off. */
 export function KeepUpCard({ listId }: { listId: CollectionId }) {
@@ -115,7 +116,7 @@ function Connected({ listId }: { listId: CollectionId }) {
       <Lined style={styles.name} numberOfLines={1} accessibilityLabel={`Connected to ${username}`}>@{username}</Lined>
       <LiveView arrives={false} style={styles.state}>
         {busy ? (
-          <Text style={scrapText.body}>Asking Letterboxd…</Text>
+          <BucketLine label="Asking Letterboxd" />
         ) : (
           <>
             {words ? (

@@ -23,6 +23,7 @@ import { ago, firstName, problemOf, suggestionReason, waitWords } from './words'
 import { Lined } from '../Lined';
 import { LiveView } from '../a11y/Live';
 import { grown, PAINTED, PLAIN } from '../a11y/textScale';
+import { BucketLine } from '../brand/BucketLoad';
 
 /** Add a friend: by name, from the people you might know, or by giving your own. */
 export function AddFriends() {
@@ -54,7 +55,7 @@ function Ways() {
         </Entry>
       ) : null}
       <Entry label="People you might know">
-        {suggestions.status === 'loading' ? <Text style={styles.text}>Having a think…</Text> : null}
+        {suggestions.status === 'loading' ? <BucketLine label="Having a think" /> : null}
         {suggestions.status === 'error' && suggestions.error ? (
           <>
             <ProblemLine error={suggestions.error} />
@@ -188,7 +189,7 @@ function Search() {
           : typed.length === 0 ? <Text style={styles.text}>The first few letters will do.</Text>
           : typed.length < 2 ? <Text style={styles.text}>One more letter…</Text>
           : wait > 0 ? <Text style={styles.text}>That was a lot of looking. It starts again by itself {waitWords(wait)}.</Text>
-          : looking ? <Text style={styles.text}>Looking…</Text>
+          : looking ? <BucketLine label="Looking" />
           : results.status === 'error' && results.error ? (
             <>
               <Text style={styles.text}>{problemOf(results.error).text}</Text>

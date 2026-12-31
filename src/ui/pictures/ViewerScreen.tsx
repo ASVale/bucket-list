@@ -23,6 +23,7 @@ import { useCloseSheet } from '../sheets/Sheet';
 import { usePictureUri } from './useArtwork';
 import { picturePaths } from './words';
 import { Lined } from '../Lined';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 
 const CLOSEST = 5;
 
@@ -34,7 +35,7 @@ export default function ViewerScreen() {
   const item = found?.item;
   const picture = visit ? visitsOf(found?.list.tracker.entries[itemId]).find((one) => one.id === visit)?.picture : item?.picture;
   const close = useCloseSheet(getCollection(id) ? id : undefined);
-  if (!hydrated) return <View style={styles.room} />;
+  if (!hydrated) return <BucketScreen label="Fetching the picture" quiet dark style={styles.room} />;
   if (!item || !picture) {
     return (
       <MissingCard

@@ -6,10 +6,10 @@
 //   /group/x/wrapped?who=richGroup&at=3  opening at the fourth card
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { lazy, Suspense, useCallback } from 'react';
-import { View } from 'react-native';
 
 import { useGroupWrapped } from '@/state/wrapped';
 import { useFontsReady } from '@/theme/loading';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 import { groupPath } from '@/ui/social/paths';
 import { GroupNotYet, GroupUnavailable } from '@/ui/wrapped/lap/GroupShut';
 import { GroupStory } from '@/ui/wrapped/lap/GroupStory';
@@ -19,12 +19,7 @@ import { lapFonts } from '@/ui/wrapped/lap/tokens';
 const Fixture = __DEV__ ? lazy(() => import('@/ui/wrapped/dev/GroupFixtureStory')) : null;
 
 /** The wall, while the lettering loads and the lists are fetched. */
-const Wall = ({ busy = false }: { busy?: boolean }) => (
-  <View
-    style={{ flex: 1, backgroundColor: '#1B302B' }}
-    {...(busy ? { accessible: true, accessibilityRole: 'progressbar' as const, accessibilityLabel: 'Fetching the year' } : {})}
-  />
-);
+const Wall = () => <BucketScreen label="Fetching the year" quiet dark backdrop="#1B302B" />;
 
 export default function GroupWrappedRoute() {
   const { id, year, who, at } = useLocalSearchParams<{ id: string; year?: string | string[]; who?: string; at?: string }>();
@@ -50,7 +45,7 @@ function Theirs({ id, asked, toGroup, toFriends }: { id: string; asked: string |
   const state = useGroupWrapped(id, asked);
   switch (state.status) {
     case 'loading':
-      return <Wall busy />;
+      return <Wall />;
     case 'unavailable':
       return <GroupUnavailable why={state.why} onLeave={toFriends} />;
     case 'not-yet':

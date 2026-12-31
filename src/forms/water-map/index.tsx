@@ -33,6 +33,7 @@ import { Surfacing, SURFACE_MS } from './Surfacing';
 import { Depths, Shafts, Tide, type Level } from './Tide';
 import { useChart } from './useChart';
 import { chartWords } from './wording';
+import { BucketMark } from '@/ui/brand/BucketLoad';
 
 /** How long a water takes to fill. */
 const DIVE_MS = 1350;
@@ -453,7 +454,7 @@ export default function WaterMap(props: ListFormProps) {
           />
         ) : (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
-            <Lifebuoy size={46} id="wait" />
+            <BucketMark size={96} />
             <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>{words.loading}</Text>
           </View>
         )}

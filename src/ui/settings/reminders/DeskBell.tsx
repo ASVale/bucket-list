@@ -15,6 +15,7 @@ import { font } from '@/theme/fonts';
 import { useLarger } from '../../shell/larger';
 import { colors, space } from '../../tokens';
 import { BRASS } from '../wood';
+import { BucketLine } from '@/ui/brand/BucketLoad';
 
 /**
  * The master switch: a shop-counter bell. Off, there is a duster over it; on,
@@ -85,7 +86,7 @@ export function DeskBell({ on, busy, onPress }: { on: boolean; busy: boolean; on
         </Animated.View>
       </View>
       <View style={[styles.words, { flexBasis: 130 * k }]}>
-        <Text style={styles.state}>{busy ? 'Asking…' : on ? 'Reminders are on' : 'Reminders are off'}</Text>
+        {busy ? <BucketLine label="Asking" words={styles.state} /> : <Text style={styles.state}>{on ? 'Reminders are on' : 'Reminders are off'}</Text>}
         <Text style={styles.how}>{on ? 'Press the bell to cover it up' : 'Press the bell to uncover it'}</Text>
       </View>
     </Pressable>

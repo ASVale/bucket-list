@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Visibility } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
@@ -17,6 +17,7 @@ import { TextButton } from '../sketch/buttons';
 import { colors, minTouch, space } from '../tokens';
 import { Scrap, scrapText } from './scraps';
 import { SHARING, sharingProblem } from './words';
+import { BucketLine, BucketMark } from '../brand/BucketLoad';
 
 /** The lending card: who may take this list off the shelf and look at it. */
 export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }) {
@@ -67,7 +68,7 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
                 <View style={styles.box}>
                   <Sketch mark="ring" color={on ? colors.ink : colors.faint} strokeWidth={1.5} seed={title.length + 1} />
                   {busy === visibility ? (
-                    <ActivityIndicator size="small" color={colors.ink} />
+                    <BucketMark size={24} />
                   ) : on ? (
                     <View style={styles.dot} />
                   ) : null}
@@ -121,7 +122,7 @@ function GroupChoice({
   const groups = useGroups();
   const mine = (groups.data ?? []).filter((group) => group.myRole !== 'invited');
   if (groups.status === 'loading') {
-    return <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.groups]}>Looking up your groups…</Text>;
+    return <BucketLine label="Looking up your groups" style={styles.groups} />;
   }
   if (groups.status === 'error') {
     return (

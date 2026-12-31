@@ -26,6 +26,7 @@ import type { PageProps } from './PersonPage';
 import { InviteCard } from './Requests';
 import { count, firstName, sentenceList } from './words';
 import { Lined } from '../Lined';
+import { BucketLine } from '../brand/BucketLoad';
 
 /** A group: who is in it, the lists it keeps, and everything you can do about it. */
 export function GroupPage({ id, onBack, onPerson, onGone }: PageProps & { id: string; onGone: () => void }) {
@@ -117,7 +118,7 @@ function Inside({ group, onPerson, onGone }: { group: GroupSummary; onPerson: Pa
       <View style={styles.block}>
         <Heading note={count(joined.length, 'person', 'people')}>Who’s in it</Heading>
         <View style={styles.sheet}>
-          {members.status === 'loading' ? <Text style={styles.text}>Finding everyone…</Text> : null}
+          {members.status === 'loading' ? <BucketLine label="Finding everyone" /> : null}
           {members.error && !members.data ? <ProblemLine error={members.error} /> : null}
           {people.map((member, index) => {
             const you = member.person.id === myId;
@@ -245,7 +246,7 @@ function Invite({ group, members, onClose }: { group: GroupSummary; members: rea
     <Stuck style={{ marginTop: space.xl }}>
       <Text style={styles.emptyTitle} accessibilityRole="header">Who should come in?</Text>
       <Text style={styles.text}>They get an invitation and choose for themselves. Once in, they see every list in the group and can tick things off.</Text>
-      {friends.status === 'loading' ? <Text style={styles.text}>Finding your friends…</Text> : null}
+      {friends.status === 'loading' ? <BucketLine label="Finding your friends" /> : null}
       {free.map((friend) => (
         <View key={friend.id} style={[styles.member, styles.topRuled]}>
           <Avatar id={friend.avatarId} size={38} />

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import type { CommentTarget } from '@/services/backend/types';
 import { friendActions, useComments, type ShownComment } from '@/state/social';
@@ -17,6 +17,7 @@ import { Composer } from './Composer';
 import { CommentEntry, type Asked } from './Entry';
 import { reportThing } from './words';
 import { LiveText } from '../../a11y/Live';
+import { BucketLine } from '../../brand/BucketLoad';
 
 export interface CommentsProps {
   target: CommentTarget;
@@ -86,7 +87,7 @@ export function Comments({ target, first, label }: CommentsProps) {
       {thread.status === 'error' && thread.error ? <View style={styles.inset}><ProblemSlip error={thread.error} onAgain={() => void thread.refresh()} /></View> : null}
       {thread.hasMore ? (
         <View style={styles.inset}>
-          {thread.loadingMore ? <ActivityIndicator color={colors.pencil} accessibilityLabel="Finding earlier comments" />
+          {thread.loadingMore ? <BucketLine label="Finding earlier comments" />
             : <TextButton label="Earlier comments" onPress={() => void thread.loadMore()} />}
         </View>
       ) : null}

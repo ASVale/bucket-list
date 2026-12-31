@@ -35,6 +35,7 @@ import { suggestionReason } from './words';
 import { WeekStrip } from './WeekStrip';
 import { Lined } from '../Lined';
 import { LiveText } from '../a11y/Live';
+import { BucketLoad, BucketMark } from '../brand/BucketLoad';
 
 type Part = 'lately' | 'people' | 'groups';
 
@@ -82,7 +83,7 @@ export function FriendsScreen({ selected: given, onBack }: { selected?: Selected
   const onPerson = (person: PersonCard) => open({ person: person.id });
 
   if (status === 'loading') {
-    return <View style={styles.fill}><SugarPaper /></View>;
+    return <View style={styles.fill}><SugarPaper /><BucketLoad label="Finding your friends" quiet size={112} style={styles.fill} /></View>;
   }
   if (!can) {
     return (
@@ -300,6 +301,7 @@ function Earlier({ hasMore, loading, oldest, onMore }: { hasMore: boolean; loadi
           }}
           style={({ pressed: down }) => [styles.earlierButton, { opacity: down && !loading ? 0.55 : 1 }]}>
           <Sketch mark="box" color={loading ? colors.faint : colors.ink} seed={7} dashed={loading} />
+          {loading ? <BucketMark size={24} /> : null}
           <Text style={styles.earlierText}>{loading ? 'Turning back…' : 'Earlier news'}</Text>
         </Pressable>
       ) : (

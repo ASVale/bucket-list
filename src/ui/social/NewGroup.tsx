@@ -20,6 +20,7 @@ import { GuestCard, useCanMeet } from './Guest';
 import { groupPath, useShowInTab } from './paths';
 import { count, firstName, sentenceList } from './words';
 import { Lined } from '../Lined';
+import { BucketLine } from '../brand/BucketLoad';
 
 /** Start a group: what it is called, and who to ask in. */
 export function NewGroup() {
@@ -80,7 +81,7 @@ function Form() {
         <ProblemLine error={wrong} />
       </Entry>
       <Entry label="Who’s in it?">
-        {friends.status === 'loading' ? <Text style={styles.text}>Finding your friends…</Text> : null}
+        {friends.status === 'loading' ? <BucketLine label="Finding your friends" /> : null}
         {friends.status === 'error' ? <><ProblemLine error={friends.error} /><TextButton label="Try again" onPress={() => void friends.refresh()} /></> : null}
         {friends.status === 'empty' ? (
           <>

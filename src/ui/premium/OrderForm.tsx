@@ -26,6 +26,7 @@ import { chargeSteps, LEGAL_PLACEHOLDERS, MEMBERSHIP, NOT_ON_SALE, PLAN_NOTES, P
 import { CutLine, PencilTick } from './drawings';
 import { Body, Heading, Leaf } from './Leaf';
 import { PaperSlip, SlipText } from './PaperSlip';
+import { BucketLoad } from '../brand/BucketLoad';
 
 export function usePlanChoice() {
   return useState<PlanId>(() => useEntitlements.getState().interest?.planId ?? DEFAULT_PLAN);
@@ -238,16 +239,7 @@ export function WaitingPage() {
     <Leaf>
       <Heading>Looking for your card</Heading>
       <Body>One moment.</Body>
-      <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.plans}>
-        {[0, 1, 2, 3].map((row) => (
-          <View key={row} style={styles.plan}>
-            <View style={styles.box}>
-              <Sketch mark="box" seed={row + 5} dashed color={colors.faint} />
-            </View>
-            <View style={[styles.blank, { width: `${64 - row * 9}%` }]} />
-          </View>
-        ))}
-      </View>
+      <BucketLoad label="Looking for your card" quiet height={240} />
     </Leaf>
   );
 }
@@ -294,5 +286,4 @@ const styles = StyleSheet.create({
   missingTitle: { fontFamily: font.inter.semibold, fontSize: 15, lineHeight: 21, color: colors.ink },
   missingText: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 21, color: '#5C584F', marginTop: 2 },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, marginTop: space.lg },
-  blank: { height: 14, marginTop: 9, backgroundColor: colors.rule },
 });

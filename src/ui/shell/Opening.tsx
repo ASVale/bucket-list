@@ -5,6 +5,7 @@ import { ChromeButton } from '@/forms/shared/ChromeButton';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 
+import { BucketLoad } from '../brand/BucketLoad';
 import { fitSize } from '../launcher/format';
 import { colors } from '../tokens';
 import { useLarger } from './larger';
@@ -22,7 +23,7 @@ interface OpeningProps {
 
 /**
  * What holds the place of a view that is still being fetched: its own colour,
- * whose it is, and the way back, so that a screen never opens on nothing.
+ * whose it is, and the way back, so that a screen never opens on nothing. The logo is written while it waits.
  */
 export function Opening({ title, line, backdrop, light, width, onBack }: OpeningProps) {
   const insets = useSafeAreaInsets();
@@ -48,12 +49,15 @@ export function Opening({ title, line, backdrop, light, width, onBack }: Opening
         </View>
         <View style={styles.balance} />
       </View>
+      <BucketLoad label={`Opening ${title}`} quiet size={112} dark={light} style={styles.load} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  /** In the middle of what is left, a little high, as the eye has it. */
+  load: { flex: 1, paddingBottom: '22%' },
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
   words: { flex: 1, minWidth: 0, alignItems: 'center' },
   title: { fontFamily: font.inter.bold, letterSpacing: -0.4, textAlign: 'center' },

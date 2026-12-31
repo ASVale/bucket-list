@@ -40,6 +40,7 @@ import { FilmsDone } from './FilmsDone';
 import { Leaves, WayOut } from './Pieces';
 import { bringFilmsLabel, sortFates } from './words';
 import { LiveView } from '../a11y/Live';
+import { BucketLoad } from '@/ui/brand/BucketLoad';
 
 type Step = 'file' | 'check';
 const STEPS: readonly Step[] = ['file', 'check'];
@@ -249,7 +250,7 @@ export function BringIn() {
       }}
     />
   ) : to && !target ? (
-    <Text style={styles.lead}>{hydrated ? 'That list is not here any more.' : 'Fetching the list…'}</Text>
+    hydrated ? <Text style={styles.lead}>That list is not here any more.</Text> : <BucketLoad label="Fetching the list" height={260} />
   ) : to && fixed ? (
     <ConfirmSlip
       tone="offer"
@@ -355,7 +356,7 @@ export function BringIn() {
       <FilmsCheck library={slowLibrary} fates={merged.fates} sorted={sorted} views={byId} wording={wording} />
     </>
   ) : (
-    <Text style={styles.lead}>Working it out…</Text>
+    <BucketLoad label="Working it out" height={260} />
   );
 
   const heading = done ? null : step === 'check' ? 'Here is what comes of it' : leaves ? 'What was in it' : 'Bring in from Letterboxd';

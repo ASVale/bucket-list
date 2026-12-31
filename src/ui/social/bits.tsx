@@ -11,6 +11,7 @@ import type { BackendError, Result } from '@/services/backend/types';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 
+import { BucketLoad } from '../brand/BucketLoad';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space, type } from '../tokens';
@@ -92,17 +93,9 @@ export function ProblemSlip({ error, onAgain }: { error: BackendError; onAgain?:
   );
 }
 
-/** Pencil outlines of what is about to be stuck in: there from the first frame, so a page never opens empty. */
+/** What is about to be stuck in, while it is fetched: the logo being written, in about the room that `rows` will take. */
 export function Pencilled({ rows = 3, height = 84, label }: { rows?: number; height?: number; label: string }) {
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={{ gap: space.md }}>
-      {Array.from({ length: rows }, (_, index) => (
-        <View key={index} style={{ height }}>
-          <Sketch mark="box" dashed color="#B49F91" seed={index + 2} />
-        </View>
-      ))}
-    </View>
-  );
+  return <BucketLoad label={label} height={Math.min(rows * (height + space.md), 320)} words={{ color: colors.ink }} />;
 }
 
 export interface Act {

@@ -23,6 +23,7 @@ import { spread } from './spread';
 import { pageWidth, Problem, StepPage, usePagePad } from './StepPage';
 import { generalProblem } from './words';
 import { grown, PAINTED, PLAIN } from '../a11y/textScale';
+import { BucketMark } from '../brand/BucketLoad';
 
 const SETTLE_MS = 220;
 const NONE: string[] = [];
@@ -149,6 +150,7 @@ function Preview(props: { things: DeskThing[]; chosen: number; waiting: boolean;
         words ?? `Lists you will be offered: ${things.map((thing) => thing.look.collection.title).join(', ')}`
       }>
       <DeskPaper />
+      {chosen > 0 && words && waiting ? <BucketMark size={30} /> : null}
       {words ? <Text style={styles.previewWords}>{words}</Text> : null}
       {things.map((thing, index) => (
         <Animated.View

@@ -43,6 +43,7 @@ import { useDropped } from './useDropped';
 import { useReading } from './useReading';
 import { bringLabel } from './words';
 import { useModal } from '../a11y/useModal';
+import { BucketLoad } from '@/ui/brand/BucketLoad';
 
 const LABELS: Record<ImportStep, string> = { sheet: 'Sheet', columns: 'Columns', check: 'Check', list: 'List' };
 const HEADINGS: Record<ImportStep, string> = {
@@ -289,7 +290,7 @@ export function ImportSheet() {
       }}
     />
   ) : to && !target ? (
-    <Text style={styles.plain}>{hydrated ? 'That list is not here any more.' : 'Fetching the list…'}</Text>
+    hydrated ? <Text style={styles.plain}>That list is not here any more.</Text> : <BucketLoad label="Fetching the list" height={260} />
   ) : to && fixed ? (
     <ConfirmSlip
       tone="offer"
@@ -319,7 +320,7 @@ export function ImportSheet() {
       onShow={(y) => scroller.current?.scrollTo({ y: Math.max(0, pageTop.current + y - space.md), animated: !reduced })}
     />
   ) : step === 'check' ? (
-    slowRows ? <CheckStep reading={slowRows} items={arrivals} wording={{ done: doneWord, todo, noun }} /> : <Text style={styles.plain}>Working it out…</Text>
+    slowRows ? <CheckStep reading={slowRows} items={arrivals} wording={{ done: doneWord, todo, noun }} /> : <BucketLoad label="Working it out" height={260} />
   ) : (
     <ListStep
       settled={settled}

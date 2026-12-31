@@ -12,7 +12,7 @@ import IconZoomOut from '@tabler/icons-react-native/IconZoomOut';
 import { useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState, type ComponentType, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
@@ -40,6 +40,7 @@ import { usePictureJob, type PictureJob } from './usePictureJob';
 import { cutShape, pictureWords, VISIT_WORDS, type CutShape } from './words';
 import { Lined } from '../Lined';
 import { LiveView } from '../a11y/Live';
+import { BucketMark, BucketScreen } from '../brand/BucketLoad';
 
 /** Give something a picture: choose it, cut it to shape, and see it printed before it is kept. */
 export default function PictureScreen() {
@@ -47,7 +48,7 @@ export default function PictureScreen() {
   const hydrated = useStore((state) => state.hydrated);
   const found = useItem(id, itemId);
   const close = useCloseSheet(getCollection(id) ? id : undefined);
-  if (!hydrated) return <View style={styles.room} />;
+  if (!hydrated) return <BucketScreen label="Fetching the picture" quiet dark style={styles.room} />;
   // A visit that has been taken off is not the thing itself: its picture must not be cut by mistake.
   const visit = visitId ? visitsOf(found?.list.tracker.entries[itemId]).find((one) => one.id === visitId) : undefined;
   if (!found || (visitId && !visit)) {
@@ -215,7 +216,7 @@ function Waiting({ stage, shape, busy }: { stage: number; shape: CutShape; busy:
       <Svg width={stage} height={stage} style={StyleSheet.absoluteFill}>
         <Path d={cutPath(shape, size, (stage - size) / 2)} fill="#0C2C23" fillOpacity={0.28} stroke={paint.print} strokeWidth={2.4} strokeDasharray="11 8" strokeLinecap="round" />
       </Svg>
-      {busy ? <ActivityIndicator size="large" color={paint.print} /> : <IconPhoto size={stage * 0.17} color={paint.print} strokeWidth={1.3} />}
+      {busy ? <BucketMark size={stage * 0.3} dark /> : <IconPhoto size={stage * 0.17} color={paint.print} strokeWidth={1.3} />}
       {busy ? <Text style={styles.waitingText}>Getting it ready…</Text> : null}
     </LiveView>
   );

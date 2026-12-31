@@ -6,10 +6,12 @@ import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 import { opens } from '@/ui/a11y/useModal';
 
+import { BucketMark } from '../brand/BucketLoad';
 import { colors, minTouch, space, type } from '../tokens';
 import { Sketch } from './Sketch';
 
 interface ButtonProps {
+  /** One that ends in "…" is waiting for something, and has the logo being written beside it. */
   label: string;
   onPress: () => void;
   /** Spoken instead of the label where the label alone is ambiguous. */
@@ -18,6 +20,8 @@ interface ButtonProps {
   icon?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
+
+const waits = (label: string) => label.endsWith('…');
 
 /** The main action: a slab of ink with slightly uneven edges. */
 export function InkButton({ label, onPress, accessibilityLabel, icon, style }: ButtonProps) {
@@ -37,7 +41,7 @@ export function InkButton({ label, onPress, accessibilityLabel, icon, style }: B
       ]}>
       <Sketch mark="slab" color={colors.ink} seed={label.length} />
       {/* In a box of its own, or the web paints the slab over it. */}
-      {icon ? <View>{icon}</View> : null}
+      {waits(label) ? <BucketMark size={24} dark /> : icon ? <View>{icon}</View> : null}
       <Text maxFontSizeMultiplier={PLAIN} style={[styles.label, { color: colors.card }]}>{label}</Text>
     </Pressable>
   );
@@ -74,7 +78,7 @@ export function PencilButton({
         seed={label.length + 3}
         dashed={disabled}
       />
-      {icon}
+      {waits(label) ? <BucketMark size={24} /> : icon}
       <Text maxFontSizeMultiplier={PLAIN} style={[styles.label, disabled && { color: colors.pencil }]}>{label}</Text>
     </Pressable>
   );
@@ -99,7 +103,8 @@ export function TextButton({
       }}
       // "Back" is narrower than a finger.
       hitSlop={{ left: 6, right: 6 }}
-      style={({ pressed }) => [styles.text, { opacity: pressed ? 0.55 : 1 }, style]}>
+      style={({ pressed }) => [styles.text, waits(label) && styles.textWaiting, { opacity: pressed ? 0.55 : 1 }, style]}>
+      {waits(label) ? <BucketMark size={24} /> : null}
       <View>
         <Text maxFontSizeMultiplier={PLAIN} style={styles.textLabel}>{label}</Text>
         <View
@@ -132,5 +137,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   text: { minHeight: minTouch, justifyContent: 'center', alignSelf: 'flex-start' },
+  textWaiting: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   textLabel: { fontFamily: font.inter.medium, fontSize: 14, color: colors.ink },
 });

@@ -34,6 +34,7 @@ import { Sheet, type Snap } from './Sheet';
 import { Toss, TOSS_MS } from './Toss';
 import { useAtlas } from './useAtlas';
 import { posterWords } from './wording';
+import { BucketMark } from '@/ui/brand/BucketLoad';
 
 const dress = scratchMap;
 const RUB_MS = 1300;
@@ -419,7 +420,7 @@ export default function WorldMap(props: ListFormProps) {
           </FlatMap>
         ) : (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
-            <CoinArt size={40} />
+            <BucketMark size={96} dark />
             <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>{words.loading}</Text>
           </View>
         )}

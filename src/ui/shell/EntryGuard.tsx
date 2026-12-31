@@ -11,11 +11,12 @@ import { EraseDevice } from '../settings/EraseDevice';
 import { InkButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { entryFor } from './entry';
+import { BucketScreen } from '../brand/BucketLoad';
 
 /**
  * Sends whoever is here where they belong (see `entry.ts`). The root layout has
  * already asked who that is.
- * Until that is settled the page is blank paper, so nobody sees a screen they
+ * Until that is settled the page is only the logo being written, so nobody sees a screen they
  * are about to be taken away from.
  */
 export function EntryGuard({ children, onSettled }: { children: ReactNode; onSettled: () => void }) {
@@ -37,7 +38,7 @@ export function EntryGuard({ children, onSettled }: { children: ReactNode; onSet
   return (
     <View style={styles.fill}>
       {children}
-      {settled ? null : <View style={styles.cover}>{failed ? <CouldNotStart /> : null}</View>}
+      {settled ? null : <View style={styles.cover}>{failed ? <CouldNotStart /> : <BucketScreen label="Opening Bucket List" quiet />}</View>}
     </View>
   );
 }

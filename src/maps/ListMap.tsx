@@ -30,6 +30,7 @@ import { buildModel, passes, type Filter } from './model';
 import { skPath } from './pins/SkiaArt';
 import { buildScene, isWorldScene } from './scene';
 import { useWorld } from './world/useWorld';
+import { BucketMark } from '@/ui/brand/BucketLoad';
 
 export interface ListMapProps {
   list: ListState;
@@ -253,7 +254,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
           />
         ) : !ready ? (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
-            <Compass color={chrome.onBackdrop} paper={dress.backdrop} size={54} />
+            <BucketMark size={96} dark={dress.statusBar === 'light'} />
             <Text maxFontSizeMultiplier={PAINTED} style={[styles.waitingText, { color: chrome.onBackdrop }]}>{words.loading}</Text>
           </View>
         ) : globe && world.world ? (

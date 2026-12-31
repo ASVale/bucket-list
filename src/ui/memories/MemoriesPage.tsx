@@ -21,6 +21,7 @@ import { Leaf } from './Leaf';
 import { MonthPages, Quiet } from './MonthPages';
 import { Corners } from './Mounted';
 import { Picture } from './Picture';
+import { BucketLoad } from '../brand/BucketLoad';
 
 const BINDING = 30;
 
@@ -62,7 +63,7 @@ export function MemoriesPage() {
   const ready = hydrated && hand;
 
   let pages;
-  if (!ready) pages = <Leaf style={regular ? [styles.leaf, { width: spread ? leafWidth * 2 : leafWidth }] : styles.fill}>{null}</Leaf>;
+  if (!ready) pages = <Leaf style={regular ? [styles.leaf, { width: spread ? leafWidth * 2 : leafWidth }] : styles.fill}><BucketLoad label="Finding what happened on this day" quiet size={112} style={styles.fill} /></Leaf>;
   else if (!oldest) {
     pages = (
       <Leaf style={regular ? [styles.leaf, { width: spread ? leafWidth * 2 : leafWidth }] : styles.fill} holes={regular ? BINDING : undefined}>

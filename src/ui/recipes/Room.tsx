@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 
 import type { CollectionId, ItemId, ItemView, RecipeDetails } from '@/core';
 import type { ListState } from '@/state/useList';
@@ -10,6 +9,7 @@ import { useFontsReady } from '@/theme/loading';
 
 import { MissingCard } from '../sheets/MissingCard';
 import { useRecipe } from './useRecipe';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 
 const LETTERING = [
   font.caveat.semibold, font.caveat.bold, font.courier.bold, font.inter.medium, font.inter.semibold, font.inter.bold, font.mono.bold,
@@ -39,7 +39,7 @@ export function Room({ listId, itemId, children }: { listId: CollectionId; itemI
   return (
     <>
       <StatusBar style="light" />
-      {found.state !== 'found' || !lettered ? <View style={{ flex: 1, backgroundColor: '#80512E' }} /> : children(found)}
+      {found.state !== 'found' || !lettered ? <BucketScreen label="Finding the recipe" quiet dark backdrop="#80512E" /> : children(found)}
     </>
   );
 }

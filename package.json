@@ -110,6 +110,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "artwork": "node scripts/artwork/index.mjs",
+    "logo": "node scripts/logo/make.mjs",
     "test:db": "node --experimental-vm-modules --no-warnings node_modules/jest/bin/jest.js --config supabase/jest.config.js",
     "check": "npm run typecheck && npm run lint && npm run test",
     "postinstall": "setup-skia-web public"

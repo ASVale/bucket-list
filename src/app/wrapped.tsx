@@ -6,12 +6,12 @@
 //   /wrapped?who=richYear&at=3  opening at the fourth card
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lazy, Suspense, useCallback } from 'react';
-import { View } from 'react-native';
 
 import { yearAsked } from '@/core/wrapped/season';
 import { useSession } from '@/state/session';
 import { useWrapped, useWrappedShelf } from '@/state/wrapped';
 import { useFontsReady } from '@/theme/loading';
+import { BucketScreen } from '@/ui/brand/BucketLoad';
 import { LapStory } from '@/ui/wrapped/lap/LapStory';
 import { NotYet } from '@/ui/wrapped/lap/NotYet';
 import { lapFonts } from '@/ui/wrapped/lap/tokens';
@@ -20,7 +20,7 @@ import { lapFonts } from '@/ui/wrapped/lap/tokens';
 const Fixture = __DEV__ ? lazy(() => import('@/ui/wrapped/dev/FixtureStory')) : null;
 
 /** The wall, while the lettering loads: never a card in the wrong face. */
-const Wall = () => <View style={{ flex: 1, backgroundColor: '#1B302B' }} />;
+const Wall = () => <BucketScreen label="Opening your year" quiet dark backdrop="#1B302B" />;
 
 export default function WrappedRoute() {
   const { year, who, at } = useLocalSearchParams<{ year?: string | string[]; who?: string; at?: string }>();

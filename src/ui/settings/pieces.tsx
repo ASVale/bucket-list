@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PencilTick } from '@/forms/plain/PencilTick';
 import { haptic } from '@/forms/shared/haptics';
@@ -11,6 +11,7 @@ import { useLarger } from '../shell/larger';
 import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
+import { BucketMark } from '../brand/BucketLoad';
 
 export { Scrap as Card, scrapText } from '../listsettings/scraps';
 
@@ -66,7 +67,7 @@ export function Choice({ label, line, on, busy = false, disabled = false, onPres
       style={({ pressed }) => [styles.choice, { opacity: pressed ? 0.6 : 1 }]}>
       <View style={styles.ring}>
         <Sketch mark="ring" color={on ? colors.ink : colors.faint} strokeWidth={1.5} seed={label.length + 1} />
-        {busy ? <ActivityIndicator size="small" color={colors.ink} /> : on ? <View style={styles.dot} /> : null}
+        {busy ? <BucketMark size={24} /> : on ? <View style={styles.dot} /> : null}
       </View>
       <View style={styles.words}>
         <View style={styles.name}>

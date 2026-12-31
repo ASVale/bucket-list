@@ -36,6 +36,7 @@ import { MAX_SCALE, PieceRow, type PieceActions } from './Pieces';
 import { StampPanel } from './StampPanel';
 import { stripOf, YEAR_MAP } from './strip';
 import { TargetPanel } from './TargetPanel';
+import { BucketLoad } from '@/ui/brand/BucketLoad';
 
 // The small map at the head of each year, and the shapes of the world with it,
 // are fetched only by a list that has places.
@@ -105,7 +106,7 @@ function Timeline({ list }: { list: ListState }) {
             const marked = ids.flatMap((itemId) => items.find((item) => item.id === itemId) ?? []);
             const names = marked.slice(0, 6).map((item) => item.title).join(', ');
             return (
-              <Suspense fallback={<View style={{ height: YEAR_MAP - 12 }} />}>
+              <Suspense fallback={<BucketLoad label="Drawing the map" quiet size={72} height={YEAR_MAP - 12} />}>
                 <YearMap
                   collection={{ id: collection.id, items }}
                   items={marked}

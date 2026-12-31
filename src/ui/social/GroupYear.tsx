@@ -17,6 +17,7 @@ import { groupEntryOf, type GroupEntry } from '../wrapped/entry/groupEntry';
 import { Tape } from './bits';
 import { page } from './look';
 import { groupYearPath } from './paths';
+import { BucketLoad } from '../brand/BucketLoad';
 
 const LETTERING = [font.yeseva.regular, font.barlow.semibold] as const;
 const CLARET = '#8E1F2B';
@@ -40,7 +41,7 @@ function Ticket({ group }: { group: GroupSummary }) {
   const entry = useMemo(() => (shelf.status === 'ready' ? groupEntryOf(shelf, shelf.done) : null), [shelf]);
   if (entry) return <GroupYearView groupId={group.id} entry={entry} />;
   // Its place is kept while the lists are read, so that nothing under it moves.
-  return shelf.status === 'loading' && group.lists.some(({ doneCount }) => doneCount > 0) ? <View style={[styles.block, styles.ticket]} /> : null;
+  return shelf.status === 'loading' && group.lists.some(({ doneCount }) => doneCount > 0) ? <BucketLoad label="Fetching the group’s year" quiet size={64} style={[styles.block, styles.ticket]} /> : null;
 }
 
 /** A ticket's outline: square corners, and a bite out of the top and the foot where the stub tears off. */
