@@ -1,2 +1,0 @@
-__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),e.spread=function(t,n){const o=new Set(t),s=[];let f=!0;for(;f;){f=!1;for(const t of n)for(const n of o)if(n.interests.includes(t)){o.delete(n),s.push(n),f=!0;break}}return[...s,...o]}},3393,[]);
-(function(){var s=typeof document!=="undefined"&&document.currentScript;if(s&&s.namespaceURI==="http://www.w3.org/1999/xhtml"&&s.tagName==="SCRIPT"&&typeof s.src==="string"&&s.src){var k="__expo_chunk_completion__";(globalThis[k]||(globalThis[k]=new Set())).add(s.src);}})();
