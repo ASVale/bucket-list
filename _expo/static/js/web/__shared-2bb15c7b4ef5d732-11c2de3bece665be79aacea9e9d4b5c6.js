@@ -1,0 +1,3 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"ARTWORK",{enumerable:!0,get:function(){return t}});const t={crests:{},'pub-signs':{}}},2358,[]);
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"artworkFor",{enumerable:!0,get:function(){return n}});var t=r(d[0]);const n=(n,o)=>Object.hasOwn(t.ARTWORK[n],o)?t.ARTWORK[n][o]:void 0},2359,[2358]);
+(function(){var s=typeof document!=="undefined"&&document.currentScript;if(s&&s.namespaceURI==="http://www.w3.org/1999/xhtml"&&s.tagName==="SCRIPT"&&typeof s.src==="string"&&s.src){var k="__expo_chunk_completion__";(globalThis[k]||(globalThis[k]=new Set())).add(s.src);}})();
