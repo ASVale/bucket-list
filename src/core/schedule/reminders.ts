@@ -1,4 +1,6 @@
-import { nextUp, toViews } from '../tracker';
+import { flags } from '@/config/flags';
+
+import { toViews } from '../tracker';
 import type {
   CalendarDate,
   ClockTime,
@@ -31,8 +33,6 @@ export interface ReminderSettings {
   overdue: boolean;
   /** At most one a week, only for a list that is behind its target. */
   paceCheckIns: boolean;
-  /** Sunday evening, only when nothing has been ticked all week. */
-  weeklyStreak: boolean;
   /** Name no list or item, for a lock screen other people can see. */
   hideDetails: boolean;
   /** Nothing arrives from `from` until `to`. The range may cross midnight. */
@@ -47,7 +47,6 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = {
   morningOf: true,
   overdue: true,
   paceCheckIns: true,
-  weeklyStreak: false,
   hideDetails: false,
   quietHours: { on: true, from: '21:30', to: '08:00' },
   muted: [],
@@ -59,22 +58,27 @@ export interface PlannedReminder {
   fireAt: Date;
   title: string;
   body: string;
-  /** Where tapping it should lead. `itemId` only when it is about one item. */
-  data: { collectionId: CollectionId; itemId?: ItemId };
+  /** Where tapping it should lead. */
+  data: ReminderLink;
 }
+
+/** A list, or one thing on it (`itemId`), or the person's Wrapped. */
+export type ReminderLink = { collectionId: CollectionId; itemId?: ItemId } | { to: 'wrapped' };
 
 export interface ReminderInput {
   /** In home-screen order, without archived lists. */
   collections: readonly Collection[];
   trackers: Readonly<Record<CollectionId, Tracker>>;
   settings: ReminderSettings;
+  /** Years the person has done something in, so that an empty Wrapped is never announced. */
+  yearsWithTicks?: readonly number[];
   now: Date;
   tz?: string;
 }
 
 /** All that a reminder says when details are hidden. */
 export const HIDDEN_DUE = 'Something on a list is due';
-/** For a list falling behind and a quiet week, when nothing may be due. */
+/** For a list falling behind, when nothing may be due. */
 export const HIDDEN_NOTE = 'A note from Bucket List';
 
 /**
@@ -87,6 +91,8 @@ export const MAX_PLANNED = 50;
 export const MORNING: ClockTime = '09:00';
 export const EVENING: ClockTime = '18:30';
 const PACE_TIME: ClockTime = '10:00';
+/** On 1 December, the day a year's Wrapped opens (`core/wrapped/season.ts`). */
+const WRAPPED_TIME: ClockTime = '10:00';
 /** How many Saturdays ahead to look for one on which a list will be behind. */
 const PACE_WEEKS = 26;
 
@@ -135,6 +141,10 @@ function deadline(finishBy: CalendarDate, from: CalendarDate): string {
  * is not in it should be cancelled (see `sync` in the notifications service).
  *
  * The plan assumes nothing more gets ticked. When something is, plan again.
+ *
+ * Only good news, by decision of the owner (31 Dec 2026): that the year's
+ * Wrapped is ready. What is due, and a list falling behind, are planned only
+ * while `flags.dueDates` is on. Nothing here says what has not been done.
  */
 export function planReminders(input: ReminderInput): PlannedReminder[] {
   const { settings, now, tz } = input;
@@ -163,11 +173,11 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     return [{ collection, tracker, todo }];
   });
 
-  for (const { collection, todo } of lists) {
-    planDue(collection, todo);
+  if (flags.dueDates) {
+    for (const { collection, todo } of lists) planDue(collection, todo);
+    if (settings.paceCheckIns) planPace();
   }
-  if (settings.paceCheckIns) planPace();
-  if (settings.weeklyStreak) planStreak();
+  planWrapped();
 
   return plan
     .sort((a, b) => a.fireAt.getTime() - b.fireAt.getTime() || (a.id < b.id ? -1 : 1))
@@ -255,27 +265,19 @@ export function planReminders(input: ReminderInput): PlannedReminder[] {
     }
   }
 
-  /** This Sunday if the week has no tick yet, otherwise next Sunday. */
-  function planStreak() {
-    const list = lists.find(({ todo }) => todo.length > 0);
-    const next = list && nextUp(list.todo);
-    const time = quiet(EVENING, 'earlier');
-    if (!list || !next || !time) return;
-    const monday = weekStart(dateIn(now, tz));
-    // Every list counts here, including muted and archived ones.
-    const tickedThisWeek = Object.values(input.trackers).some((tracker) =>
-      Object.values(tracker.entries).some((entry) => {
-        const at = new Date(entry.status === 'done' ? (entry.doneAt ?? NaN) : NaN);
-        return !Number.isNaN(at.getTime()) && weekStart(dateIn(at, tz)) === monday;
-      }),
-    );
-    let sunday = addDays(monday, 6);
-    if (tickedThisWeek || instantOf(sunday, time, tz) <= now) sunday = addDays(sunday, 7);
-    add(sunday, time, {
-      id: `week:${sunday}`,
-      title: 'A quiet week so far',
-      body: `${shorten(next.title)} is next on ${shorten(list.collection.title, 40)} if you fancy it`,
-      data: { collectionId: list.collection.id, itemId: next.id },
-    }, HIDDEN_NOTE);
+  /** Once a year, when it opens, and only if there is something in it. It names no list, so there is nothing to hide. */
+  function planWrapped() {
+    const year = Number(dateIn(now, tz).slice(0, 4));
+    const time = quiet(WRAPPED_TIME, 'later');
+    if (!time || !input.yearsWithTicks?.includes(year)) return;
+    const fireAt = instantOf(`${year}-12-01`, time, tz);
+    if (fireAt <= now) return;
+    plan.push({
+      id: `wrapped:${year}`,
+      fireAt,
+      title: 'Your Wrapped is ready',
+      body: `Everything you got up to in ${year}, told a card at a time`,
+      data: { to: 'wrapped' },
+    });
   }
 }

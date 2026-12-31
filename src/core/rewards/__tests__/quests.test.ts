@@ -7,6 +7,9 @@ import { weekIndex, zoneOffset } from '../calendar';
 import { QUESTS_A_WEEK, questProgress, questText, weeklyQuests } from '../quests';
 import type { Quest, RewardEvent } from '../types';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 const week = weekIndex(NOW.getTime(), zoneOffset(LONDON));
 const at = NOW.getTime();
 

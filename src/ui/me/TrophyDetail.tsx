@@ -18,7 +18,7 @@ import { Avatar } from '../avatars';
 import { Award, Badge, LevelObject, MATERIAL_NAME, materialOf } from '../rewards/art';
 import { NameTape } from '../rewards/NameTape';
 import { Ruler } from '../rewards/Ruler';
-import { FELT } from '../rewards/Tray';
+import { FAMILY_COLOUR } from '../rewards/BadgeCell';
 import { useWear, type Wearable } from '../rewards/wear';
 import { longDate, progressText, trophyPath } from '../rewards/words';
 import { PencilButton } from '../sketch/buttons';
@@ -30,29 +30,25 @@ import { sourceOf } from './source';
 
 const FORMAL = [font.fraunces.semiboldItalic, font.fraunces.bold] as const;
 
-/** One thing from the cabinet, close to. */
-export function TrophyDetail({ id, width, onLevel }: { id: string; width: number; onLevel: (n: number) => void }) {
+/** One badge, award or level, close to. */
+export function TrophyDetail({ id, onLevel }: { id: string; onLevel: (n: number) => void }) {
   const badge = useRewards((state) => state.badges.find((one) => one.id === id));
   const award = useRewards((state) => state.awards.find((one) => one.id === id));
   const entry = badgeById(id);
   const awardEntry = awardById(id);
-  if (entry && badge && !(entry.hidden && badge.tier === 0)) return <BadgeDetail badge={entry} progress={badge} width={width} />;
-  if (awardEntry && award) return <AwardDetail award={awardEntry} progress={award} width={width} />;
+  if (entry && badge && !(entry.hidden && badge.tier === 0)) return <BadgeDetail badge={entry} progress={badge} />;
+  if (awardEntry && award) return <AwardDetail award={awardEntry} progress={award} />;
   const level = /^level-(\d+)$/.exec(id);
-  if (level && LEVELS[Number(level[1]) - 1]) return <LevelDetail n={Number(level[1])} width={width} onLevel={onLevel} />;
+  if (level && LEVELS[Number(level[1]) - 1]) return <LevelDetail n={Number(level[1])} onLevel={onLevel} />;
   // An address with a surprise's own name in it is answered no differently.
-  return <Surprise width={width} />;
+  return <Surprise />;
 }
 
-function Case({ felt, width, children }: { felt: string; width: number; children: ReactNode }) {
-  return (
-    <View style={[styles.case, { width: Math.min(width, 330) }]}>
-      <View style={[styles.felt, { backgroundColor: felt }]}>{children}</View>
-    </View>
-  );
+function Panel({ of, children }: { of: keyof typeof FAMILY_COLOUR; children: ReactNode }) {
+  return <View style={[styles.panel, { backgroundColor: FAMILY_COLOUR[of] }]}>{children}</View>;
 }
 
-function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: BadgeProgress; width: number }) {
+function BadgeDetail({ badge, progress }: { badge: BadgeEntry; progress: BadgeProgress }) {
   const router = useRouter();
   const { tier, tiers, value } = progress;
   const [looking, setLooking] = useState(Math.max(1, tier));
@@ -63,9 +59,9 @@ function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: 
   const { big } = useLarger();
   return (
     <View style={styles.all}>
-      <Case felt={FELT[badge.family]} width={width}>
+      <Panel of={badge.family}>
         <Badge id={badge.id} tier={shown.tier} size={200} state={shown.earned ? 'earned' : 'blind'} />
-      </Case>
+      </Panel>
       <Text style={styles.name} accessibilityRole="header">{badge.name}</Text>
       <Text style={styles.how}>{shown.how}</Text>
       {badge.hidden ? <Text style={styles.small}>This one was a surprise.</Text> : null}
@@ -127,16 +123,16 @@ function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: 
   );
 }
 
-function AwardDetail({ award, progress, width }: { award: AwardEntry; progress: AwardProgress; width: number }) {
+function AwardDetail({ award, progress }: { award: AwardEntry; progress: AwardProgress }) {
   const ready = useFontsReady(FORMAL);
   const name = useSession((state) => state.profile?.displayName?.trim());
   const { earned, earnedAt, value, goal } = progress;
   const serif = (face: string) => (ready ? face : font.inter.semibold);
   return (
     <View style={styles.all}>
-      <Case felt={FELT.awards} width={width}>
+      <Panel of="awards">
         <Award id={award.id} size={224} state={earned ? 'earned' : 'blind'} />
-      </Case>
+      </Panel>
       {earned ? (
         <View style={styles.certificate}>
           <View style={styles.border} />
@@ -168,7 +164,7 @@ function AwardDetail({ award, progress, width }: { award: AwardEntry; progress: 
   );
 }
 
-function LevelDetail({ n, width, onLevel }: { n: number; width: number; onLevel: (n: number) => void }) {
+function LevelDetail({ n, onLevel }: { n: number; onLevel: (n: number) => void }) {
   const now = useRewards((state) => state.level);
   const points = useRewards((state) => state.points);
   const level = LEVELS[n - 1];
@@ -177,15 +173,13 @@ function LevelDetail({ n, width, onLevel }: { n: number; width: number; onLevel:
   const go = (to: number) => () => onLevel(to);
   return (
     <View style={styles.all}>
-      <Case felt={FELT.levels} width={width}>
-        <View style={styles.levelMat}>
-          <LevelObject level={n} size={190} inked={reached ? 1 : next ? Math.min(0.96, now.fraction) : 0} />
-        </View>
-      </Case>
+      <Panel of="levels">
+        <LevelObject level={n} size={210} inked={reached ? 1 : next ? Math.min(0.96, now.fraction) : 0} />
+      </Panel>
       <Text style={styles.name} accessibilityRole="header">{level.name}</Text>
       <Text style={styles.how}>{reached ? level.line : next ? 'Being inked in as you go.' : 'Further along.'}</Text>
       <Text style={styles.progress}>
-        {`No. ${n} of ${LEVELS.length}. `}
+        {`Level ${n} of ${LEVELS.length}. `}
         {level.points === 0 ? 'Everybody starts here.' : reached ? `Reached at ${level.points.toLocaleString('en-GB')} points.` : `${(level.points - points).toLocaleString('en-GB')} points to go.`}
       </Text>
       <View style={styles.steps}>
@@ -197,13 +191,13 @@ function LevelDetail({ n, width, onLevel }: { n: number; width: number; onLevel:
   );
 }
 
-function Surprise({ width }: { width: number }) {
+function Surprise() {
   const left = useRewards((state) => state.badges.filter(({ id, tier }) => tier === 0 && badgeById(id)?.hidden).length);
   return (
     <View style={styles.all}>
-      <Case felt={FELT.calendar} width={width}>
+      <Panel of="calendar">
         <Badge id="surprise" tier={1} size={210} state="sealed" />
-      </Case>
+      </Panel>
       <Text style={styles.name} accessibilityRole="header">A surprise</Text>
       <Text style={styles.how}>
         {left > 0
@@ -273,9 +267,7 @@ export const detailPath = (id: string) => trophyPath(id) as Href;
 
 const styles = StyleSheet.create({
   all: { alignItems: 'center' },
-  case: { backgroundColor: '#9A6A3C', borderRadius: 10, padding: 11, borderWidth: 1, borderColor: '#C4935F', borderBottomWidth: 5, borderBottomColor: '#6B4423', boxShadow: '3px 9px 18px rgba(40,34,16,0.32)' },
-  felt: { minHeight: 256, borderRadius: 2, alignItems: 'center', justifyContent: 'center', boxShadow: 'inset 0px 8px 14px rgba(0,0,0,0.42)' },
-  levelMat: { backgroundColor: '#F3ECD9', padding: 14, borderRadius: 2, boxShadow: '1px 3px 7px rgba(0,0,0,0.4)' },
+  panel: { alignSelf: 'stretch', minHeight: 276, borderRadius: 14, paddingVertical: space.xl, alignItems: 'center', justifyContent: 'center' },
   name: { fontFamily: font.inter.bold, fontSize: 27, lineHeight: 33, letterSpacing: -0.7, color: colors.ink, textAlign: 'center', marginTop: space.xl },
   how: { fontFamily: font.inter.regular, fontSize: 17, lineHeight: 24, color: colors.ink, textAlign: 'center', marginTop: 4, maxWidth: 380 },
   small: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: sage.pencil },
@@ -299,7 +291,7 @@ const styles = StyleSheet.create({
   source: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: minTouch, borderBottomWidth: 1, borderBottomColor: sage.rule, paddingVertical: 8 },
   sourceText: { flex: 1, minWidth: 0 },
   sourceTitle: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 22, color: colors.ink },
-  certificate: { alignSelf: 'stretch', maxWidth: 440, backgroundColor: '#FFF9EA', marginTop: space.xl, paddingHorizontal: 32, paddingTop: 34, paddingBottom: 26, alignItems: 'center', boxShadow: `2px 7px 16px ${sage.shadow}` },
+  certificate: { width: '100%', maxWidth: 440, backgroundColor: '#FFF9EA', marginTop: space.xl, paddingHorizontal: 32, paddingTop: 34, paddingBottom: 26, alignItems: 'center', boxShadow: `2px 7px 16px ${sage.shadow}` },
   border: { position: 'absolute', left: 9, right: 9, top: 9, bottom: 9, borderWidth: 3, borderColor: '#B98A2F' },
   borderInner: { position: 'absolute', left: 15, right: 15, top: 15, bottom: 15, borderWidth: 1, borderColor: '#B98A2F' },
   certName: { fontSize: 28, lineHeight: 35, color: '#2B2115', textAlign: 'center' },

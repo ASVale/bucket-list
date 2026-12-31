@@ -1,5 +1,5 @@
 /**
- * Development only: the two ways into Wrapped on any day of the year, for a
+ * Development only: the way into Wrapped on any day of the year, for a
  * made-up person, without waiting for the calendar. The cards are the real
  * ones; only what they are told is made up. Putting the desk card away here is
  * the real thing too, remembered on this device.
@@ -17,10 +17,8 @@ import { useLayout } from '@/ui/layout';
 import { sage } from '@/ui/me/look';
 import { colors, minTouch, space } from '@/ui/tokens';
 
-import { DeskCardView } from '../DeskCard';
 import { doneByYear, entryOf } from '../entry';
 import { MeCardView } from '../MeCard';
-import { bringBack, PUT_AWAY_KEY, usePutAway } from '../putAway';
 
 const DAYS = [
   { on: '2026-12-30', name: 'December' },
@@ -36,18 +34,15 @@ export interface EntryProofsProps {
   who?: string;
   /** "1" for somebody whose membership has the earlier years. */
   member?: string;
-  /** "me" or "desk", to look at one alone. */
-  only?: string;
   /** "1" to leave the choices off, for a photograph. */
   bare?: string;
 }
 
 const personOf = (id: string | undefined): Person => PEOPLE.find((person) => person.id === id) ?? PEOPLE[3]!;
 
-export function EntryProofs({ on, who, member, only, bare }: EntryProofsProps) {
+export function EntryProofs({ on, who, member, bare }: EntryProofsProps) {
   const router = useRouter();
-  const { gutter, width, size } = useLayout();
-  const stored = usePutAway();
+  const { gutter, width } = useLayout();
   const person = personOf(who);
   const day = /^\d{4}-\d{2}-\d{2}$/.test(on ?? '') ? on! : DAYS[0].on;
   const isMember = member === '1';
@@ -62,8 +57,6 @@ export function EntryProofs({ on, who, member, only, bare }: EntryProofsProps) {
 
   const room = width - gutter * 2;
   const meWidth = Math.min(room, 520);
-  const deskWidth = Math.min(room, size === 'regular' ? 1120 : 520);
-  const away = entry.desk && stored.season === entry.year;
 
   return (
     <SafeAreaView style={styles.page}>
@@ -82,44 +75,16 @@ export function EntryProofs({ on, who, member, only, bare }: EntryProofsProps) {
           </>
         )}
         <Text style={styles.meta}>
-          {day} · {entry.state} · season {season.year}{season.settled ? ', settled' : ', so far'} · opens {years.join(', ') || 'nothing'} · desk {entry.desk ? 'says so' : 'says nothing'}
+          {day} · {entry.state} · season {season.year}{season.settled ? ', settled' : ', so far'} · opens {years.join(', ') || 'nothing'}
         </Text>
         <Text style={styles.meta}>Read aloud: {entry.spoken}</Text>
 
-        {only === 'desk' ? null : (
-          <>
-            <Text style={styles.heading} accessibilityRole="header">On the Me tab</Text>
-            <View style={[styles.me, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
-              <View style={{ width: meWidth }}>
-                <MeCardView entry={entry} />
-              </View>
-            </View>
-          </>
-        )}
-
-        {only === 'me' ? null : (
-          <>
-            <Text style={styles.heading} accessibilityRole="header">On the home desk</Text>
-            <View style={{ width: deskWidth }}>
-              <DeskCardView entry={entry} width={deskWidth} />
-              {entry.desk && !away ? null : (
-                <Text style={styles.nothing}>
-                  {away
-                    ? `Put away for the ${entry.year} season. It is back on 1 December ${entry.year + 1}.`
-                    : 'Nothing on the desk: it is not December or January, or there is nothing to tell.'}
-                </Text>
-              )}
-            </View>
-            <Text style={styles.meta}>
-              {PUT_AWAY_KEY}: {stored.read ? (stored.season ?? 'nothing kept') : 'not read yet'}
-            </Text>
-            {stored.season === null ? null : (
-              <Pressable accessibilityRole="button" onPress={bringBack} style={styles.tab}>
-                <Text style={styles.tabText}>Forget that it was put away</Text>
-              </Pressable>
-            )}
-          </>
-        )}
+        <Text style={styles.heading} accessibilityRole="header">On the Me tab</Text>
+        <View style={[styles.me, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
+          <View style={{ width: meWidth }}>
+            <MeCardView entry={entry} />
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -159,5 +124,4 @@ const styles = StyleSheet.create({
   meta: { fontFamily: font.mono.medium, fontSize: 12, lineHeight: 18, color: colors.ink, opacity: 0.7 },
   heading: { fontFamily: font.inter.bold, fontSize: 18, lineHeight: 24, color: colors.ink, marginTop: space.xl },
   me: { backgroundColor: sage.paper, paddingVertical: space.xl },
-  nothing: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 22, color: colors.pencil },
 });

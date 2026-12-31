@@ -1,5 +1,5 @@
 import {
-  ago, dayHeading, inCommonLine, pastTense, problemOf, sentenceList, suggestionReason, tallyLine, waitWords,
+  ago, dayHeading, inCommonLine, pastTense, problemOf, sentenceList, suggestionReason, waitWords,
 } from '../words';
 
 const now = new Date(2026, 11, 29, 12);
@@ -23,12 +23,6 @@ test('lists and reasons', () => {
   expect(suggestionReason([], ['football', 'pubs'])).toBe('Likes football and pubs and bars, like you');
   expect(inCommonLine(['films'], ['films', 'tv'], 1)).toBe('You both like films · 1 list in common');
   expect(inCommonLine([], ['tv'], 0)).toBe('');
-});
-
-test('a tally names you last and is never a ranking', () => {
-  const tally = [{ id: 'me', name: 'Alex', count: 5 }, { id: 'r', name: 'Rachel Marlowe', count: 7 }];
-  expect(tallyLine(tally, 'me')).toBe('Rachel ticked 7, you ticked 5');
-  expect(tallyLine([], 'me')).toMatch(/first/);
 });
 
 test('waits are said in sensible units', () => {

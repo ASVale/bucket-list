@@ -1,7 +1,6 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 
 import { titleById } from '@/core/rewards';
 import { haptic } from '@/forms/shared/haptics';
@@ -9,38 +8,28 @@ import type { FriendRequest, GroupSummary, PersonCard } from '@/services/backend
 import { friendActions, groupActions } from '@/state/social';
 import { font } from '@/theme/fonts';
 
+import { PLAIN } from '../a11y/textScale';
+import { Avatar } from '../avatars/Avatar';
 import { colors, space } from '../tokens';
 import { ProblemLine, SmallButton, useAct } from './bits';
-import { page, tiltOf } from './look';
-import { DOLL_RATIO, PaperDoll } from './PaperDoll';
+import { WideButton } from './group/pieces';
+import { ON_JOINING } from './group/words';
+import { page } from './look';
 import { ago, count, firstName } from './words';
 import { Lined } from '../Lined';
 
-const ENVELOPE = '#FBF3DF';
-
-/** An opened envelope, its flap up behind whoever is standing in it. */
-function Envelope({ children, tilt }: { children: React.ReactNode; tilt: number }) {
+/** Something waiting for an answer: a line like any other person's, with the two answers under it. */
+function Waiting({ children, answers }: { children: React.ReactNode; answers: React.ReactNode }) {
   const [width, setWidth] = useState(0);
   return (
     <Animated.View
       layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(180).reduceMotion(ReduceMotion.System)}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={[styles.envelope, { transform: [{ rotate: `${tilt}deg` }] }]}>
-      {width > 0 ? (
-        <Svg width={width} height={46} style={styles.flap}>
-          <Path d={`M0 46L${width / 2 - 14} 5Q${width / 2} -3 ${width / 2 + 14} 5L${width} 46Z`} fill="#EADBB8" />
-          <Path d={`M0 46L${width / 2 - 14} 5Q${width / 2} -3 ${width / 2 + 14} 5L${width} 46`} fill="none" stroke="#CDB98C" strokeWidth={1} />
-        </Svg>
-      ) : null}
-      <View style={styles.body}>
-        <View style={styles.airmail} aria-hidden>
-          {Array.from({ length: 40 }, (_, i) => (
-            <View key={i} style={[styles.dash, { backgroundColor: i % 2 ? '#C93A3F' : '#2F5D9B' }]} />
-          ))}
-        </View>
-        {children}
-      </View>
+      style={styles.card}>
+      {children}
+      {/* Under the words, or from the edge where the two would not fit side by side there. */}
+      <View style={[styles.buttons, width > 0 && width < 300 && { marginLeft: 0 }]}>{answers}</View>
     </Animated.View>
   );
 }
@@ -51,15 +40,25 @@ export function RequestCard({ request, onPerson }: { request: FriendRequest; onP
   const { busy, problem, run } = useAct();
   const name = firstName(person.displayName);
   return (
-    <Envelope tilt={tiltOf(person.id, 0.9)}>
+    <Waiting
+      answers={(
+        <>
+          <SmallButton
+            label="Yes, friends" ink disabled={busy} accessibilityLabel={`Accept ${name}’s request`}
+            onPress={() => void run(() => friendActions.accept(person)).then((result) => result?.ok && haptic.ticked())}
+          />
+          <SmallButton
+            label="No thanks" disabled={busy} accessibilityLabel={`Decline ${name}’s request. They are not told`}
+            onPress={() => void run(() => friendActions.decline(person.id))}
+          />
+        </>
+      )}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${person.displayName}, @${person.username}, would like to be friends. Open their page`}
         onPress={() => onPerson(person)}
         style={styles.who}>
-        <View style={{ width: 66, height: 66 * DOLL_RATIO, marginTop: -34 }}>
-          <PaperDoll id={person.id} avatarId={person.avatarId} width={66} />
-        </View>
+        <Avatar id={person.avatarId} size={44} />
         <View style={styles.text}>
           <Lined style={styles.title} numberOfLines={3}>{person.displayName} would like to be friends</Lined>
           <Lined style={styles.small} numberOfLines={2}>
@@ -67,71 +66,81 @@ export function RequestCard({ request, onPerson }: { request: FriendRequest; onP
           </Lined>
         </View>
       </Pressable>
-      <View style={styles.buttons}>
-        <SmallButton
-          label="Yes, friends" ink disabled={busy} accessibilityLabel={`Accept ${name}’s request`}
-          onPress={() => void run(() => friendActions.accept(person)).then((result) => result?.ok && haptic.ticked())}
-        />
-        <SmallButton
-          label="No thanks" disabled={busy} accessibilityLabel={`Decline ${name}’s request. They are not told`}
-          onPress={() => void run(() => friendActions.decline(person.id))}
-        />
-      </View>
       <ProblemLine error={problem} />
-    </Envelope>
+    </Waiting>
   );
 }
 
-/** Someone would like you in their group. */
-export function InviteCard({ group, onJoined }: { group: GroupSummary; onJoined?: (id: string) => void }) {
-  const { busy, problem, run } = useAct();
-  const joined = useRef(onJoined);
+/** The two answers to being asked into a group. */
+function useAnswer(group: GroupSummary) {
+  const act = useAct();
+  return {
+    ...act,
+    join: () => void act.run(() => groupActions.accept(group.id)).then((result) => result?.ok && haptic.ticked()),
+    decline: () => void act.run(() => groupActions.leave(group.id)),
+  };
+}
+
+/** Someone would like you in their group: a line among your groups, which opens to say what joining means. */
+export function InviteCard({ group, onOpen }: { group: GroupSummary; onOpen: () => void }) {
+  const { busy, problem, decline } = useAnswer(group);
   const by = group.invitedBy;
   return (
-    <Envelope tilt={tiltOf(group.id, 0.9)}>
+    <Waiting
+      answers={(
+        <>
+          <SmallButton label="Have a look" ink disabled={busy} accessibilityLabel={`Have a look at ${group.name}, and join`} onPress={onOpen} />
+          <SmallButton label="No thanks" disabled={busy} accessibilityLabel={`Turn down ${group.name}`} onPress={decline} />
+        </>
+      )}>
       <View style={styles.who}>
-        {by ? (
-          <View style={{ width: 66, height: 66 * DOLL_RATIO, marginTop: -34 }}>
-            <PaperDoll id={by.id} avatarId={by.avatarId} width={66} />
-          </View>
-        ) : null}
+        {by ? <Avatar id={by.avatarId} size={44} /> : null}
         <View style={styles.text}>
           <Lined style={styles.title} numberOfLines={3}>
             {by ? `${firstName(by.displayName)} has asked you into ` : 'You’ve been asked into '}{group.name}
           </Lined>
-          <Text style={styles.small}>
-            {by ? `From @${by.username}. ` : ''}{count(group.memberCount, 'person', 'people')} so far. You’ll see its lists once you join.
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.small}>
+            {by ? `@${by.username}. ` : ''}{count(group.memberCount, 'person', 'people')} so far
           </Text>
         </View>
       </View>
-      <View style={styles.buttons}>
-        <SmallButton
-          label="Join them" ink disabled={busy} accessibilityLabel={`Join ${group.name}`}
-          onPress={() => void run(() => groupActions.accept(group.id)).then((result) => {
-            if (!result?.ok) return;
-            haptic.ticked();
-            joined.current?.(group.id);
-          })}
-        />
-        <SmallButton
-          label="No thanks" disabled={busy} accessibilityLabel={`Turn down ${group.name}`}
-          onPress={() => void run(() => groupActions.leave(group.id))}
-        />
+      <ProblemLine error={problem} />
+    </Waiting>
+  );
+}
+
+/** The page of a group you have been asked into: who asked, and what joining it means. */
+export function Invitation({ group, onDeclined }: { group: GroupSummary; onDeclined: () => void }) {
+  const { busy, problem, join, run } = useAnswer(group);
+  const by = group.invitedBy;
+  return (
+    <View>
+      <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.name}>{group.name}</Text>
+      <View style={[styles.who, { marginTop: space.lg }]}>
+        {by ? <Avatar id={by.avatarId} size={56} /> : null}
+        <View style={styles.text}>
+          <Lined style={styles.title} numberOfLines={3}>{by ? `${by.displayName} has asked you in` : 'You’ve been asked in'}</Lined>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.small}>{by ? `@${by.username}. ` : ''}{count(group.memberCount, 'person', 'people')} so far</Text>
+        </View>
+      </View>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.means}>Once you’re in you see its lists, and can tick things off for everyone, add to them and leave comments.</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.means}>{ON_JOINING}</Text>
+      <View style={{ gap: 10, marginTop: space.xl }}>
+        <WideButton label={busy ? 'Joining…' : `Join ${group.name}`} busy={busy} onPress={join} />
+        <WideButton label="No thanks" outline disabled={busy} onPress={() => void run(() => groupActions.leave(group.id)).then((result) => result?.ok && onDeclined())} />
       </View>
       <ProblemLine error={problem} />
-    </Envelope>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  envelope: { marginTop: 44, marginBottom: space.md },
-  flap: { position: 'absolute', top: -45, left: 0 },
-  body: { backgroundColor: ENVELOPE, borderRadius: 2, padding: space.lg, paddingTop: 20, boxShadow: `2px 6px 12px ${page.shadow}` },
-  airmail: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 5, flexDirection: 'row', gap: 6, overflow: 'hidden' },
-  dash: { width: 14, height: 5, transform: [{ skewX: '-35deg' }] },
-  who: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md },
+  card: { paddingTop: 9, paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: page.rule },
+  who: { flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 44 },
   text: { flex: 1, gap: 2 },
-  title: { fontFamily: font.inter.semibold, fontSize: 16.5, lineHeight: 22, letterSpacing: -0.2, color: colors.ink },
+  title: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 21.5, letterSpacing: -0.2, color: colors.ink },
   small: { fontFamily: font.inter.regular, fontSize: 13.5, lineHeight: 19, color: page.pencil },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
+  name: { fontFamily: font.inter.bold, fontSize: 26, lineHeight: 32, letterSpacing: -1, color: colors.ink, marginTop: space.sm },
+  means: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 22, color: '#55514A', marginTop: space.md },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm, marginLeft: 57 },
 });

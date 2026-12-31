@@ -1,3 +1,5 @@
+import { flags } from '@/config/flags';
+
 import { isPicture, picturePart, picturesOf } from './pictures';
 import { commitRating, scoreOf, type Comparison } from './rating';
 import { dueStatus, isCalendarDate, isClockTime } from './schedule/calendar';
@@ -283,7 +285,8 @@ export interface Clock {
  * Every item merged with its progress: the shortlist in queue order, then the
  * rest still to do in queue order, then done items, most recently done first.
  * Where everything is on the shortlist (see `hasShortlist`) there is no rest. Give a `clock` to have each due date
- * judged (`due`); without one, views carry only the date itself.
+ * judged (`due`); without one, views carry only the date itself. While
+ * `flags.dueDates` is off no view has a due date, whatever is saved.
  */
 export function toViews(collection: Collection, tracker: Tracker, clock?: Clock): ItemView[] {
   const addPicture = (view: ItemView, entry: Entry | undefined) => {
@@ -293,7 +296,7 @@ export function toViews(collection: Collection, tracker: Tracker, clock?: Clock)
   const addPlans = (view: ItemView, entry: Entry | undefined) => {
     addPicture(view, entry);
     if (entry?.note) view.note = entry.note;
-    if (!entry?.due) return;
+    if (!flags.dueDates || !entry?.due) return;
     view.dueOn = entry.due.on;
     if (entry.due.at) view.dueAt = entry.due.at;
     if (clock) view.due = dueStatus(entry.due, clock.now, clock.tz);

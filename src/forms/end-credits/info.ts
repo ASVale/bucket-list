@@ -25,6 +25,8 @@ export const info: FormInfo = {
 /** Every face it is set in, beyond those of `src/forms/shared`. */
 export const fonts: readonly FontName[] = [
   'Cinzel_500Medium', 'Cinzel_700Bold', 'BodoniModa_600SemiBold_Italic', 'PinyonScript_400Regular',
+  // The names, each on a card of its own (`NAMES` in `type.ts`, with two of those above).
+  'Anton_400Regular', 'DMSerifDisplay_400Regular', 'Jost_700Bold', 'YesevaOne_400Regular', 'CourierPrime_700Bold', 'Outfit_800ExtraBold',
 ];
 
 /** How it behaves, for the style picker. */

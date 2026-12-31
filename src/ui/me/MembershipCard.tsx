@@ -79,7 +79,7 @@ export function MembershipCard({ width }: { width: number }) {
           style={({ pressed }) => [styles.level, { opacity: pressed ? 0.6 : 1 }]}>
           <LevelObject level={level} size={46} />
           <View style={styles.levelText}>
-            <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>Kept in, no. {level}</Text>
+            <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>Level {level}</Text>
             <Text style={styles.levelName} maxFontSizeMultiplier={PLAIN}>{levelName}</Text>
           </View>
         </Pressable>

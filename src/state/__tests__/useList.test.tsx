@@ -6,6 +6,9 @@ import { dateIn } from '@/core';
 import { useStore } from '../store';
 import { useCollection, useCollections, useItem, useList, useListMeta, useUpcoming } from '../useList';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

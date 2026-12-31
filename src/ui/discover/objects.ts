@@ -9,7 +9,7 @@ const LOW: Partial<Record<FormId, number>> = { 'cinema-tickets': 88, 'departure-
 
 export const objectHeight = (formId: FormId, room: number) => Math.min(room, LOW[formId] ?? 116);
 
-/** A list on a shelf: its object, with nothing said about anyone's progress. */
-export function shelfLook(list: CommunityListSummary, formId: FormId = list.formId): ObjectLook {
+/** A list as its picture, with nothing said about anyone's progress. */
+export function listLook(list: CommunityListSummary, formId: FormId = list.formId): ObjectLook {
   return { ...communityLook({ ...list, formId }), stats: null };
 }

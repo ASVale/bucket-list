@@ -2,8 +2,11 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { countOf, isExamplePicture } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
+import type { BackendError } from '@/services/backend/types';
+import { groupListActions, useGroups } from '@/state/social';
 import { useStore, type ListMeta } from '@/state/store';
 import type { ListState } from '@/state/useList';
 
@@ -14,6 +17,7 @@ import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { handOver, toChecklist, toExport, type Handed } from './exportList';
 import { Scrap, scrapText } from './scraps';
+import { sharingProblem } from './words';
 import { PLAIN } from '@/ui/a11y/textScale';
 
 type Told = Exclude<Handed, 'cancelled'> | 'downloaded';
@@ -30,6 +34,8 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const [told, setTold] = useState<Told | null>(null);
+  const [problem, setProblem] = useState<BackendError | null>(null);
+  const groups = useGroups();
   const { collection, items, stats } = list;
   const { id, title, wording } = collection;
 
@@ -54,13 +60,37 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
     pictures > 0 ? countOf(pictures, 'picture') : null,
   ].filter(Boolean);
   const said = lost.join(', ').replace(/, ([^,]*)$/, ' and $1');
-  const others =
-    meta.visibility === 'group' ? ' The group keeps its own copy.' : '';
+  const group = meta.visibility === 'group' ? groups.data?.find((one) => one.id === meta.groupId) : undefined;
+  const mayTakeOut = group?.lists.some((one) => one.listId === id && one.canTakeOut) ?? false;
   const consequence =
     meta.origin === 'sample'
       ? `What you have done on it goes: ${said}. The example list itself can be put back, fresh, from Settings, then Lists.`
-      : `This throws away ${said}. It cannot be undone.${others}`;
+      : `This throws away ${said}. It cannot be undone.`;
 
+  if (asking && group) {
+    return (
+      <ConfirmSlip
+        question={`Take “${title}” out of ${group.name}?`}
+        consequence="It goes for everybody in the group, with its comments. Nobody’s own lists are touched."
+        confirmLabel="Take it out"
+        cancelLabel="Leave it"
+        onCancel={() => setAsking(false)}
+        onShown={onAsk}
+        onConfirm={() => {
+          setAsking(false);
+          void groupListActions.takeOut(group.id, id).then((result) => {
+            if (!result.ok) {
+              haptic.warned();
+              setProblem(result.error);
+              return;
+            }
+            haptic.slam();
+            if (result.value.keptAs !== id) home();
+          });
+        }}
+      />
+    );
+  }
   if (asking) {
     return (
       <ConfirmSlip
@@ -92,14 +122,14 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
       />
       {meta.archived ? (
         <Job
-          label="Bring it back out"
-          text="It is put away at the moment. Everything on it is as you left it."
+          label="Bring it back"
+          text="It is archived at the moment. Everything on it is as you left it."
           onPress={() => useStore.getState().unarchiveList(id)}
         />
       ) : (
         <Job
-          label="Put it away"
-          text="Off your lists and out of “due soon”, with nothing lost. Bring it back whenever you like."
+          label="Archive it"
+          text={`Hides it from your lists${flags.dueDates ? ' and from “due soon”' : ''}, with nothing lost. Bring it back whenever you like.`}
           onPress={() => {
             useStore.getState().archiveList(id);
             home();
@@ -127,15 +157,23 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
       <LiveView style={told ? styles.told : undefined}>
         {told ? <Text maxFontSizeMultiplier={PLAIN} style={told === 'failed' ? scrapText.problem : scrapText.good}>{HANDED[told]}</Text> : null}
       </LiveView>
-      <Job
-        label="Delete this list"
-        text="You will be asked first."
-        destructive
-        onPress={() => {
-          haptic.warned();
-          setAsking(true);
-        }}
-      />
+      {!group || mayTakeOut ? (
+        <Job
+          label={group ? 'Take it out of the group' : 'Delete this list'}
+          text="You will be asked first."
+          destructive
+          onPress={() => {
+            haptic.warned();
+            setProblem(null);
+            setAsking(true);
+          }}
+        />
+      ) : (
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>It is {group.name}’s list. Whoever put it there, or whoever runs the group, can take it out.</Text>
+      )}
+      <LiveView style={problem ? styles.told : undefined}>
+        {problem ? <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>{sharingProblem(problem)}</Text> : null}
+      </LiveView>
     </Scrap>
   );
 }

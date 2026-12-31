@@ -13,6 +13,7 @@ import { announce } from '@/ui/a11y/announce';
 import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { opens } from '@/ui/a11y/useModal';
 
+import { useLayout } from '../layout';
 import { InkButton, TextButton } from '../sketch/buttons';
 import { Markup } from './art/Markup';
 import { boardTop, BoardPage, type YearBoard } from './BoardPage';
@@ -75,7 +76,8 @@ function useInert(on: boolean) {
 
 /** Everything the person has done, on a calendar with a page to a month, hung on a painted wall. */
 export function CalendarView({ today, all, boards, start, opened, focused, onLeave, onItem, onWrapped, onBook, onLists }: CalendarViewProps) {
-  const { width, height, fontScale } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const { width, height } = useLayout();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   useFontsReady(FACES);

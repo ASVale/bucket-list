@@ -1,5 +1,5 @@
-import { Cabinet } from '@/ui/me/Cabinet';
+import { Badges } from '@/ui/me/Badges';
 
-export default function TrophiesPage() {
-  return <Cabinet />;
+export default function BadgesPage() {
+  return <Badges />;
 }

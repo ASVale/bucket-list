@@ -19,7 +19,12 @@ export interface PendingCode {
 }
 
 export interface StoredGroupList {
+  /** The group's own list. On accounts from before 31 December 2026 it was whoever's list was shared: see `World.syncGroup`. */
   listId: CollectionId;
+  /** The list it was made from, or itself. Missing on those accounts, until they are next looked at. */
+  originId?: CollectionId;
+  /** Only on lists from then: ticks by others from before this did not mean that everybody did it. */
+  since?: string;
   addedBy: string;
   /** Kept so the group still has its items if the person deletes their copy. */
   snapshot?: Collection;
@@ -192,8 +197,10 @@ function repairGroup(group: Raw): StoredGroup {
     ...(group as unknown as StoredGroup),
     members: those(group.members, (one) => isText(one.userId) && isDate(one.joinedAt)),
     invites: those(group.invites, (one) => has(one, 'userId', 'invitedBy') && isDate(one.at)),
-    lists: lists.map(({ snapshot, ...list }) => ({
+    lists: lists.map(({ snapshot, originId, since, ...list }) => ({
       ...list,
+      ...(isText(originId) && originId ? { originId } : {}),
+      ...(isDate(since) ? { since } : {}),
       ...(isCollection(snapshot) ? { snapshot } : {}),
       ticks: entriesOf(list.ticks, (tick) => isRecord(tick) && isText(tick.by) && isDate(tick.at)),
       inStep: texts(list.inStep),

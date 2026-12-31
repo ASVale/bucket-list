@@ -34,8 +34,8 @@ it('says nothing about them when a list is published, or shared with a group', a
   const list = await good(t.backend.community.publish('swims', { title: 'Swims', description: 'x', interests: ['swimming'] }));
   expect(JSON.stringify(await good(t.backend.community.get(list.id)))).not.toMatch(/c0ffee|6578616d|picture/);
   const group = await good(t.backend.groups.create('Us'));
-  await good(t.backend.sharing.setVisibility('pubs', 'group', group.id));
-  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, 'pubs')))).not.toMatch(/c0ffee|6578616d|picture/);
+  const { listId } = await good(t.backend.groupLists.add(group.id, 'pubs'));
+  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, listId)))).not.toMatch(/c0ffee|6578616d|picture/);
   // Nor is there any trace of one in what the backend writes down for itself.
   expect(t.written()).not.toMatch(/c0ffee|6578616d|"pictures"/);
 });

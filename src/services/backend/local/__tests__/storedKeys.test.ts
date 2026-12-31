@@ -27,6 +27,8 @@ const EXPORTED_AS_STORED = [
   'bucket-list/entitlements',
   'bucket-list/explained/',
   'bucket-list/explained/reminder-offer',
+  // The groups' lists looked at in their full design, and those whose link to one's own has been explained. The copy in memory is forgotten by `onErase` in its own file.
+  'bucket-list/group-views',
   'bucket-list/letterboxd',
   // Says that a browser keeps long lists in its database. Nothing else is in it.
   'bucket-list/lists-far',

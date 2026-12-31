@@ -44,7 +44,7 @@ describe('legal pages', () => {
     expect(linesOf(filled)[0]).toBe(`Version ${TERMS_VERSION}, ${dateOf(TERMS_VERSION)}`);
     expect(linesOf(filled).slice(1)).toEqual(linesOf(terms).slice(1));
     expect(countBlanks(filled)).toBe(countBlanks(terms) - 2);
-    expect(linesOf(stamped(privacyPolicy, PRIVACY_NOTICE_VERSION))[0]).toBe('Last updated: 29 December 2026');
+    expect(linesOf(stamped(privacyPolicy, PRIVACY_NOTICE_VERSION))[0]).toBe('Last updated: 31 December 2026');
   });
 
   test('marks are read, and a blank is never mistaken for a link', () => {

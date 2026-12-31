@@ -18,7 +18,7 @@ const rows: Row[] = [
   ['notebook-carrier', 'Notebook Carrier', level(6), 'common'],
   ['person-of-interests', 'Person of Interests', level(10), 'uncommon'],
   ['biscuit-tin-archivist', 'Biscuit-Tin Archivist', level(13), 'uncommon'],
-  ['keeper-of-the-cabinet', 'Keeper of the Cabinet', level(20), 'scarce'],
+  ['keeper-of-the-cabinet', 'Keeper of the Collection', level(20), 'scarce'],
   ['curator-in-residence', 'Curator in Residence', level(27), 'rare'],
 
   ['list-maker', 'Maker of Lists', badge('blank-page-cure'), 'common'],

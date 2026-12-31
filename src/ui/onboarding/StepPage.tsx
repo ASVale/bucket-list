@@ -13,7 +13,7 @@ import { grown, PLAIN } from '../a11y/textScale';
 /** The unused lines at the foot of the card. */
 const BLANK = Array.from({ length: 24 }, (_, index) => index);
 
-/** How wide the page is when it lies beside the desk. */
+/** How wide the page is when the lists are beside it. */
 export const pageWidth = ({ width }: Pick<Layout, 'width'>) => Math.min(580, Math.round(width * 0.54));
 
 /** Space either side of the writing. */
@@ -48,7 +48,7 @@ export function StepPage({
   // see the question, so it follows the answer and is scrolled to.
   const large = grown(useWindowDimensions().fontScale, PLAIN) > 1.6;
   const inline = wide || (large && height < 700);
-  // Beside the desk the foot follows the answer, so a tall screen is not a
+  // Beside the lists the foot follows the answer, so a tall screen is not a
   // question at the top and a button half a metre below it.
   const foot = footer ? (
     <View

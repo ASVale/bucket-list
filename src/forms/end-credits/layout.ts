@@ -15,8 +15,8 @@ export interface CreditsLayout {
   tabs: Box;
   roll: Box;
   dock: Box;
-  /** The columns of a credit, from the left of the roll. */
-  cols: { pad: number; left: number; gutter: number; right: number; end: number };
+  /** A film's card in the roll: how far in from its edge, how wide, how tall with one line on it, and the room before its name. */
+  frame: { x: number; w: number; h: number; inset: number };
   type: { name: number; aside: number; role: number; card: number };
   scale: number;
 }
@@ -31,18 +31,13 @@ export function layoutCredits(
   fontScale: number,
   /** The roll shown is long enough for the strip. */
   strip: boolean,
-  /** The left column holds dates, which need more of the line than a number on the bill. */
-  dated: boolean,
 ): CreditsLayout {
   const width = room.column?.width ?? room.width;
   const scale = grown(fontScale, PAINTED);
   const wide = width >= REGULAR;
-  const columns = (w: number, roomy: boolean) => {
-    const pad = roomy ? 22 : w < 350 ? 8 : 12;
-    const end = 46;
-    const left = Math.round((roomy ? 108 : w < 350 ? 84 : 98) * (dated ? 1 : 0.8) * Math.min(1.12, scale));
-    const gutter = roomy ? 18 : w < 350 ? 9 : 13;
-    return { pad, left, gutter, end, right: w - pad * 2 - left - gutter - end - (strip ? STRIP - pad / 2 : 0) };
+  const framed = (w: number, roomy: boolean) => {
+    const x = roomy ? 20 : w < 350 ? 8 : 10;
+    return { x, w: w - x * 2 - (strip ? STRIP - x + 2 : 0), h: roomy ? 78 : 68, inset: roomy ? 26 : w < 350 ? 14 : 18 };
   };
   if (!wide) {
     const headerH = Math.round(46 * scale);
@@ -58,7 +53,7 @@ export function layoutCredits(
       wide, beside: false, screen: { x: 0, y: 0, w: width, h: room.height },
       header: { x: 8, y: top, w: width - 16, h: headerH },
       card: null, tabs: { x: 18, y: top + headerH, w: width - 36, h: tabsH }, roll, dock,
-      cols: columns(width, false), type: { name: 17 * scale, aside: 14.5 * scale, role: 11 * scale, card: (width < 350 ? 30 : 38) * scale }, scale,
+      frame: framed(width, false), type: { name: (width < 350 ? 34 : 40) * scale, aside: 14.5 * scale, role: 11 * scale, card: (width < 350 ? 42 : 54) * scale }, scale,
     };
   }
   const left = room.column?.left ?? 0;
@@ -70,7 +65,7 @@ export function layoutCredits(
   const dockH = Math.round(56 * scale);
   const under = header.y + header.h + 8;
   const floor = screen.y + screen.h;
-  const type = { name: 19 * scale, aside: 16 * scale, role: 12 * scale, card: (lying ? 34 : 52) * scale };
+  const type = { name: 46 * scale, aside: 16 * scale, role: 12 * scale, card: (lying ? 48 : 76) * scale };
   if (lying) {
     const side = Math.round(Math.min(300, screen.w * 0.4));
     const x = screen.x + 22;
@@ -81,7 +76,7 @@ export function layoutCredits(
       wide, beside: true, screen, header, dock, roll,
       card: { x, y: under + 6, w: side, h: dock.y - under - 6 - 78 },
       tabs: { x: roll.x + 16, y: under, w: roll.w - 32, h: 56 },
-      cols: columns(roll.w, false), type: { ...type, name: 17.5 * scale, aside: 15 * scale, role: 11.5 * scale }, scale,
+      frame: framed(roll.w, false), type: { ...type, name: 40 * scale, aside: 15 * scale, role: 11.5 * scale }, scale,
     };
   }
   const card = { x: screen.x + 34, y: under + 6, w: screen.w - 68, h: Math.round(262 * scale) };
@@ -89,5 +84,5 @@ export function layoutCredits(
   const dock = { x: screen.x + (screen.w - 360) / 2, y: floor - 20 - dockH, w: 360, h: dockH };
   const roll = { x: screen.x + 14, y: tabs.y + tabs.h, w: screen.w - 28, h: 0 };
   roll.h = dock.y - roll.y - 10;
-  return { wide, beside: true, screen, header, card, tabs, dock, roll, cols: columns(roll.w, true), type, scale };
+  return { wide, beside: true, screen, header, card, tabs, dock, roll, frame: framed(roll.w, true), type, scale };
 }

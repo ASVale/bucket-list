@@ -1,27 +1,30 @@
 import { useRouter, type Href } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import type { FormId } from '@/core';
+import { originOf, personalCopyOf, type FormId } from '@/core';
 import { catalogue } from '@/forms/catalogue';
 import { haptic } from '@/forms/shared/haptics';
 import type { BackendError, CommunityListDetail, GroupSummary } from '@/services/backend/types';
 import { useSession } from '@/state/session';
-import { communityActions, groupActions, useGroups } from '@/state/social';
+import { communityActions, groupListActions, useGroups, useSharing } from '@/state/social';
 import { useStore } from '@/state/store';
-import { useCollection, useListMeta } from '@/state/useList';
+import { useListMeta } from '@/state/useList';
 import { font } from '@/theme/fonts';
 
 import { AccountPrompt } from '../onboarding/AccountPrompt';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { Done, ProblemLine, ProblemSlip } from '../social/bits';
+import { SHOWN } from '../social/group/words';
 import { useCanMeet } from '../social/Guest';
+import { count } from '../social/words';
+import { BucketLine, BucketMark } from '../brand/BucketLoad';
 import { colors, minTouch, space } from '../tokens';
 import { publishHref } from './published';
 import { Lined } from '../Lined';
 
-/** Taking a list home: to keep alone, or with a group. */
+/** Adding a list to your own, or to a group. */
 export function TakeHome({ list, formId, onStyle }: {
   list: CommunityListDetail;
   /** The style it will be taken in. */
@@ -31,12 +34,16 @@ export function TakeHome({ list, formId, onStyle }: {
   const router = useRouter();
   const myId = useSession((state) => state.profile?.id);
   const mine = list.author !== null && list.author.id === myId;
-  const have = useCollection(list.id) !== undefined;
-  const putAway = useListMeta(list.id)?.archived ?? false;
+  // Never a group's list under the same id, which is what some older lists are.
+  const ownId = useStore((state) => personalCopyOf(state, list.id));
+  const have = ownId !== null;
+  const putAway = useListMeta(ownId ?? '')?.archived ?? false;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendError | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const [together, setTogether] = useState(false);
+  /** The group's list it was just made into. */
+  const [inGroup, setIn] = useState<string | null>(null);
 
   /** The id of your copy, made now in the chosen style if there is none. */
   const take = async (): Promise<string | null> => {
@@ -59,11 +66,11 @@ export function TakeHome({ list, formId, onStyle }: {
   const add = () => during(async () => {
     if (!(await take())) return;
     haptic.slam();
-    setSaid('It’s on your desk, and private to you.');
+    setSaid('Added to your lists. Only you can see it.');
   });
   const open = () => during(async () => {
-    // Your own published list lives on your desk under another id.
-    const listId = mine ? list.listId : list.id;
+    // Your own published list is among your lists under another id.
+    const listId = mine ? list.listId : ownId;
     if (!listId) return;
     if (putAway) useStore.getState().unarchiveList(listId);
     router.push(`/list/${listId}` as Href);
@@ -72,9 +79,8 @@ export function TakeHome({ list, formId, onStyle }: {
     if (list.listId) router.push(publishHref(list.listId));
   };
   const share = (group: GroupSummary) => during(async () => {
-    const listId = await take();
-    if (!listId) return;
-    const result = await groupActions.setVisibility(listId, 'group', group.id);
+    setProblem(null);
+    const result = await groupListActions.addReadyMade(group.id, list.id, formId);
     if (!result.ok) {
       haptic.warned();
       setProblem(result.error);
@@ -82,7 +88,8 @@ export function TakeHome({ list, formId, onStyle }: {
     }
     haptic.slam();
     setTogether(false);
-    setSaid(`Shared with “${group.name}”. Anyone in it can tick things off.`);
+    setSaid(`${group.name} has it now, with nothing ticked.`);
+    setIn(result.value.listId);
   });
 
   if (mine) {
@@ -98,7 +105,7 @@ export function TakeHome({ list, formId, onStyle }: {
   return (
     <View style={styles.all}>
       {said ? null : have ? (
-        <Text style={styles.quiet}>{putAway ? 'You have this already, put away in your drawer.' : 'You already have this on your desk.'}</Text>
+        <Text style={styles.quiet}>{putAway ? 'You already have this one. It’s in your archive.' : 'You already have this one in your lists.'}</Text>
       ) : (
         <View style={styles.style}>
           <Text style={styles.styleText}>
@@ -108,43 +115,45 @@ export function TakeHome({ list, formId, onStyle }: {
         </View>
       )}
       {said ? <Done>{said}</Done> : null}
+      {said && inGroup ? <TextButton label="Open the group’s list" onPress={() => router.push(`/list/${inGroup}` as Href)} /> : null}
       <InkButton
-        label={have ? 'Open my copy' : busy && !together ? 'Wrapping it up…' : 'Add to my lists'}
+        label={have ? 'Open mine' : busy && !together ? 'Adding it…' : 'Add to my lists'}
         onPress={() => void (have ? open() : add())}
       />
       {together ? null : (
         <PencilButton
-          label={have ? 'Keep it with a group' : 'Add it and keep it together'}
+          label="Add it to a group"
           onPress={() => {
             setSaid(null);
+            setIn(null);
             setTogether(true);
           }}
         />
       )}
-      {together ? <Groups listId={list.id} have={have} busy={busy} onChoose={(group) => void share(group)} onClose={() => setTogether(false)} /> : null}
+      {together ? <Groups listId={list.id} ownId={ownId} looksBack={list.kind !== 'checklist'} busy={busy} onChoose={(group) => void share(group)} onClose={() => setTogether(false)} /> : null}
       <ProblemLine error={problem} />
     </View>
   );
 }
 
-/** Which group to keep it with, and what that means for what you have done. */
-function Groups({ listId, have, busy, onChoose, onClose }: {
-  listId: string; have: boolean; busy: boolean; onChoose: (group: GroupSummary) => void; onClose: () => void;
+/** Which group to add it to, and what that means for what you have done. */
+function Groups({ listId, ownId, looksBack, busy, onChoose, onClose }: {
+  listId: string; ownId: string | null; looksBack: boolean; busy: boolean; onChoose: (group: GroupSummary) => void; onClose: () => void;
 }) {
   const router = useRouter();
   const can = useCanMeet();
   const groups = useGroups();
-  const meta = useListMeta(listId);
+  const linked = useSharing(ownId ?? '').data?.inGroups ?? [];
+  const meta = useStore((state) => state.meta);
   const [asking, setAsking] = useState<GroupSummary | null>(null);
   if (!can) return <AccountPrompt reason="Make an account to keep a list with other people." />;
   if (asking) {
-    const moving = meta?.visibility === 'group' && meta.groupId !== asking.id;
     return (
       <ConfirmSlip
         tone="offer"
-        question={`Share your copy with “${asking.name}”?`}
-        consequence={`Everyone in the group will see what you have ticked on it, and anyone can tick or un-tick.${moving ? ' It stops being shared with the group it is with now.' : ''} Your notes stay yours.`}
-        confirmLabel={busy ? 'Sharing…' : 'Share it'} cancelLabel="Not now"
+        question={`Add it to ${asking.name}?`}
+        consequence={`The group gets a list of its own, with nothing ticked. ${looksBack ? 'One tick there is for everyone. ' : ''}${ownId ? `It’s linked to yours, which stays as it is: ${SHOWN.charAt(0).toLowerCase()}${SHOWN.slice(1)}` : 'It doesn’t go in your own lists.'}`}
+        confirmLabel={busy ? 'Adding it…' : 'Add it'} cancelLabel="Not now"
         onCancel={() => setAsking(null)} onConfirm={() => onChoose(asking)}
       />
     );
@@ -152,27 +161,28 @@ function Groups({ listId, have, busy, onChoose, onClose }: {
   const inside = (groups.data ?? []).filter((group) => group.myRole !== 'invited');
   return (
     <View style={styles.groups}>
-      <Text style={styles.strongLine} accessibilityRole="header">Who with?</Text>
-      {groups.status === 'loading' ? <Text style={styles.quiet}>Looking up your groups…</Text> : null}
+      <Text style={styles.strongLine} accessibilityRole="header">Which group?</Text>
+      {groups.status === 'loading' ? <BucketLine label="Looking up your groups" /> : null}
       {groups.status === 'error' && groups.error ? <ProblemSlip error={groups.error} onAgain={() => void groups.refresh()} /> : null}
-      {groups.data && inside.length === 0 ? <Text style={styles.quiet}>You aren’t in a group yet. Start one, invite a friend, then come back for this.</Text> : null}
+      {groups.data && inside.length === 0 ? <Text style={styles.quiet}>You aren’t in a group yet. Start one, then add this to it.</Text> : null}
       {inside.map((group) => {
-        const here = meta?.visibility === 'group' && meta.groupId === group.id;
+        // One linked to yours, or one made from this that is not.
+        const here = linked.some((one) => one.groupId === group.id)
+          || group.lists.some((one) => meta[one.listId]?.visibility === 'group' && originOf(meta, one.listId) === listId);
         return (
           <Pressable
             key={group.id}
             accessibilityRole="button"
             aria-disabled={here || busy}
-            accessibilityLabel={here ? `${group.name} already keeps this` : `Keep it with ${group.name}`}
+            accessibilityLabel={here ? `${group.name} has this already` : `Add it to ${group.name}`}
             disabled={here || busy}
             onPress={() => {
               haptic.step();
-              if (have) setAsking(group);
-              else onChoose(group);
+              setAsking(group);
             }}
             style={({ pressed }) => [styles.group, pressed && { backgroundColor: '#FFF3A8' }]}>
             <Lined style={styles.groupName} numberOfLines={1}>{group.name}</Lined>
-            {busy ? <ActivityIndicator size="small" color={colors.pencil} /> : <Text style={styles.quiet}>{here ? 'has it already' : `${group.memberCount} people`}</Text>}
+            {busy ? <BucketMark size={24} /> : <Text style={styles.quiet}>{here ? 'has it already' : count(group.memberCount, 'person', 'people')}</Text>}
           </Pressable>
         );
       })}

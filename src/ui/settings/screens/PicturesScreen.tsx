@@ -15,7 +15,7 @@ import { TextButton } from '../../sketch/buttons';
 import { capital } from '../../together/words';
 import { colors, space } from '../../tokens';
 import { sizeOf } from '../data/copyOfData';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, Fact, Job, Outcome, scrapText, Toggle } from '../pieces';
 
 /** Shown at once; the rest are asked for. Each is a picture to read from the device. */
@@ -62,7 +62,7 @@ export function PicturesScreen() {
   }, [held]);
 
   return (
-    <DrawerPage
+    <SettingsPage
       title="Your pictures"
       parent="/settings/privacy"
       left={

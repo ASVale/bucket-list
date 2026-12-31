@@ -154,7 +154,7 @@ export const catalogue: Record<FormId, FormInfo> = {
   },
   'date-due-slip': {
     id: 'date-due-slip',
-    name: 'Date-due slip',
+    name: 'Library slip',
     engine: 'rows',
     statusBar: 'dark',
     backdrop: '#D6C7A2',

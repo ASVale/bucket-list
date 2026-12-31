@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
-import type { CollectionId, ItemId, PlannedReminder } from '@/core';
+import type { PlannedReminder } from '@/core';
 import { useSettings } from '@/state/settings';
 
 type Library = typeof import('expo-notifications');
@@ -252,10 +252,7 @@ export function cancelAll(): Promise<void> {
 }
 
 /** What a tapped reminder was about. */
-export interface TappedReminder {
-  collectionId: CollectionId;
-  itemId?: ItemId;
-}
+export type TappedReminder = PlannedReminder['data'];
 
 /**
  * The reminder the user has just tapped, or null; including the tap that
@@ -275,11 +272,13 @@ export function useTappedReminder(): [tapped: TappedReminder | null, clear: () =
       if (!library || left) return;
       const take = (response: ReturnType<Library['getLastNotificationResponse']>) => {
         const data = response?.notification.request.content.data;
-        if (typeof data?.collectionId !== 'string') return;
-        setTapped({
-          collectionId: data.collectionId,
-          ...(typeof data.itemId === 'string' ? { itemId: data.itemId } : {}),
-        });
+        if (data?.to === 'wrapped') setTapped({ to: 'wrapped' });
+        else if (typeof data?.collectionId === 'string') {
+          setTapped({
+            collectionId: data.collectionId,
+            ...(typeof data.itemId === 'string' ? { itemId: data.itemId } : {}),
+          });
+        } else return;
         library.clearLastNotificationResponse();
       };
       try {

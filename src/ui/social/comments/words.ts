@@ -65,7 +65,7 @@ export function reportThing(thing: 'comment' | 'list'): ReportWords {
     what: flags.demoBackend
       ? 'This will go to the people who look after Bucket List, but this is a preview: for now the report stays on this device and nobody reads it.'
       : `This goes to the people who look after Bucket List, with the ${thing}. Whoever wrote it isn’t told who reported it.`,
-    notBlocked: thing === 'comment' ? 'You won’t see this comment again.' : 'You won’t see this list in Discover again. A copy you already took stays on your desk.',
+    notBlocked: thing === 'comment' ? 'You won’t see this comment again.' : 'You won’t see this list in Discover again. A copy you already took stays in your lists.',
     done: flags.demoBackend ? 'Noted on this device. In this preview nobody reads reports.' : 'Thank you. Your report has been sent.',
   };
 }

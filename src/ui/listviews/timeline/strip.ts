@@ -2,6 +2,7 @@
  * What is on the tape and where: the timeline turned into a run of pieces of
  * known height, the furthest date first. Pure, so that 200 items cost sums.
  */
+import { flags } from '@/config/flags';
 import {
   dateIn,
   daysBetween,
@@ -252,7 +253,7 @@ export function stripOf({ timeline, items, today, openYears, scale = 1, noteChar
   const quiet = month ? monthIndex(month) - monthIndex(now) - 1 : 0;
   if (quiet > 0) add('fold-now', { kind: 'fold', months: quiet, ahead: true });
   late.forEach(plan);
-  if (plans.length === 0) add('no-plans', { kind: 'no-plans' });
+  if (flags.dueDates && plans.length === 0) add('no-plans', { kind: 'no-plans' });
   add('today', { kind: 'today' });
 
   if (history.length === 0 && timeline.undated.length === 0) add('no-history', { kind: 'no-history' });

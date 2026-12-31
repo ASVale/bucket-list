@@ -45,10 +45,30 @@ const LOOKS: Partial<Record<FormId, SpineLook>> = {
   'parcel-pile': { body: '#C69A62', ink: '#2A1807', band: '#A4262C', trim: '#EFE3C4', family: font.gochi.regular, scale: 1.16 },
 };
 
-export function spineLook(collection: Collection): SpineLook {
+/** What is different about a group's copy, as in the drawings in `launcher/miniatures`. */
+const SECOND: Partial<Record<FormId, Partial<SpineLook>>> = {
+  'cinema-tickets': { band: '#9AD1D4' },
+  'chalkboard-menu': { ink: '#FFE28A' },
+  'departure-board': { band: '#6EE7A0' },
+  'date-due-slip': { body: '#C9A262', ink: '#3A2A18', band: '#1F4A3A' },
+  'sticker-album': { band: '#FFD25E' },
+  'beer-mats': { body: '#0B4F3C', band: '#07382B' },
+  'water-vials': { body: '#F0DFB6' },
+  'fridge-pad': { band: '#2743B8' },
+  'shadow-board': { band: '#2C6E9E' },
+  'the-hob': { body: '#1F4D3C', ink: '#F6F0E2' },
+  'scarf-rail': { body: '#164A34' },
+  'bedside-books': { body: '#1F4E79', band: '#163A5B' },
+  'table-map': { ink: '#2F5D4A', trim: '#2F5D4A' },
+  'tape-shelf': { trim: '#1E56B0', ink: '#1B3F8F' },
+  'parcel-pile': { band: '#2B4039' },
+};
+
+export function spineLook(collection: Collection, ours = false): SpineLook {
+  const look = LOOKS[collection.formId];
   return (
-    LOOKS[collection.formId] ?? {
-      body: cardLook(collection).stock,
+    (look && ours ? { ...look, ...SECOND[collection.formId] } : look) ?? {
+      body: cardLook(collection, ours).stock,
       ink: colors.ink,
       band: 'rgba(90,70,30,0.10)',
       trim: colors.margin,

@@ -10,6 +10,7 @@ import { communityIndex } from './community';
 import { createActivity, createComments, createCommunity } from './contentAreas';
 import { Engine, type LocalOptions } from './engine';
 import { createGroups, createSharing } from './groupAreas';
+import { createGroupLists } from './groupLists';
 import { storeLists } from './lists';
 import { ownRewards, resetOtherStores, stopReminders } from './otherStores';
 import { createFriends, createInterests, createModeration, createProfiles } from './peopleAreas';
@@ -21,6 +22,7 @@ export class LocalBackend implements Backend {
   readonly profiles: Backend['profiles'];
   readonly friends: Backend['friends'];
   readonly groups: Backend['groups'];
+  readonly groupLists: Backend['groupLists'];
   readonly sharing: Backend['sharing'];
   readonly community: Backend['community'];
   readonly comments: Backend['comments'];
@@ -56,13 +58,15 @@ export class LocalBackend implements Backend {
     const world = new World(engine);
     const auth = createAuth(engine, world);
     const comments = createComments(engine, world);
+    const groupLists = createGroupLists(engine, world);
 
     this.auth = auth.area;
     this.demoInbox = auth.demoInbox;
     this.profiles = createProfiles(engine, world, auth.onProfileChanged);
     this.friends = createFriends(engine, world);
     this.groups = createGroups(engine, world);
-    this.sharing = createSharing(engine, world);
+    this.groupLists = groupLists.area;
+    this.sharing = createSharing(engine, world, groupLists.add);
     this.moderation = createModeration(engine, world, comments.authorOf);
     this.comments = comments.area(this.moderation);
     this.community = createCommunity(engine, world);

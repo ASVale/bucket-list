@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewInstance, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -8,17 +7,18 @@ import type { ItemView } from '@/core';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
-import { dayMonth } from '../shared/dates';
 import { haptic } from '../shared/haptics';
+import { dueText } from './bill';
+import { CutCard } from './CutCard';
 import { CardFrame, Plate, Projector, SwelledRule, Upward } from './Drawn';
 import type { CreditsLayout } from './layout';
+import { lookOf } from './looks';
 import { C } from './palette';
-import { evenText, face, fitLabel, fitName, leading, setAside, type Fitted } from './type';
+import { evenText, face, fitLabel, fitName, lettering, type Fitted } from './type';
 import type { Wording } from './wording';
 
 /** How long the card is held for before the credits roll. */
 const HOLD_MS = 760;
-const TRACK = 0.05;
 const PLATE = 48;
 const plateHeight = (scale: number) => Math.round(PLATE * scale);
 /** The line over the name: "Tonight’s feature presentation". */
@@ -27,19 +27,17 @@ const topLine = (words: Wording, width: number, scale: number) => fitLabel(words
 /** The plate clears the fans in the corners: between them, or on a narrow card above them. */
 const plateAt = (width: number) => (width < 330 ? { side: 24, up: 42 } : { side: 38, up: 28 });
 
-export interface CardFit { name: Fitted; asideLines: number; aside: string; asideSize: number; height: number }
-
-/** The card's own setting, and so how tall it must be. */
-export function fitCard(item: ItemView | null, width: number, layout: CreditsLayout, words: Wording): CardFit {
-  const room = width - 56;
+/** The height of the card with nothing on the bill, and of one with a name on it as that is set. */
+export function fitCard(item: ItemView | null, width: number, layout: CreditsLayout, words: Wording): { name: Fitted | null; due: string; height: number } {
   const { type, scale } = layout;
-  if (!item) return { name: { size: 26 * scale, lines: 1, text: '' }, asideLines: 3, aside: '', asideSize: 16 * scale, height: Math.round(272 * scale) };
-  const name = fitName(item.title, room, Math.round(type.card), 15, 5, TRACK);
-  const due = item.dueOn ? `${item.due === 'overdue' ? 'was due' : 'by'} ${dayMonth(item.dueOn)}` : '';
-  const aside = setAside([...words.cardAside(item), due], room, 16 * scale);
-  const asideLines = Math.min(4, aside.lines);
-  const height = 24 + topLine(words, width, scale).lines * 18 * scale + 10 + name.lines * leading(name.size) + 8 + 12 + 8 + asideLines * 21 * scale + 16 + plateHeight(scale) + plateAt(width).up;
-  return { name, asideLines, aside: aside.text, asideSize: aside.size, height: Math.round(height) };
+  if (!item) return { name: null, due: '', height: Math.round(272 * scale) };
+  const due = dueText(item);
+  const rest = 24 + topLine(words, width, scale).lines * 18 * scale + 12 + 10 + 12 + (due ? 6 + 21 * scale : 0) + 16 + plateHeight(scale) + plateAt(width).up;
+  const set = (max: number) => fitName(item.title, width - 56, max, 14, 5, lookOf(item).face);
+  let name = set(type.card);
+  // Beside the roll the card has a height of its own, and a long name has to go into it.
+  for (let max = type.card; layout.card && max > 14 && rest + name.lines * name.lead > layout.card.h; max *= 0.94) name = set(max);
+  return { name, due, height: Math.round(rest + name.lines * name.lead) };
 }
 
 export interface TitleCardProps {
@@ -76,6 +74,7 @@ export const TitleCard = memo(function TitleCard(props: TitleCardProps) {
 function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: TitleCardProps & { item: ItemView }) {
   const { scale } = layout;
   const fit = fitCard(item, width, layout, words);
+  const look = lookOf(item);
   const top = topLine(words, width, scale);
   const art = useArtwork(item);
   const reduced = useReducedMotion();
@@ -109,7 +108,7 @@ function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: T
     <Animated.View entering={FadeIn.duration(reduced ? 120 : 520)} style={{ width, height, opacity: gone ? 0 : 1 }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[words.top, item.title, fit.aside, item.picture ? 'has a picture' : ''].filter(Boolean).join(', ')}
+        accessibilityLabel={[words.top, item.title, ...words.about(item), fit.due, item.picture ? 'has a picture' : ''].filter(Boolean).join(', ')}
         accessibilityHint={`Opens its card. Hold to roll the credits: ${words.done}`}
         onPressIn={press}
         onPressOut={release}
@@ -117,40 +116,36 @@ function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: T
           if (Date.now() - since.current < 420) onOpen(item);
         }}
         style={[styles.card, styles.pressable, { width, height }]}>
+        <CutCard look={look} width={width} height={height} bordered />
+        {/* Printed in the card's own colour, so that the lettering reads on it as it does on the paper. */}
         {photo && !tall ? (
           <View style={styles.still}>
             <Art art={photo} width={width - 13} height={height - 13} />
-            <LinearGradient colors={['rgba(8,7,5,0.8)', 'rgba(8,7,5,0.74)', 'rgba(8,7,5,0.88)']} style={StyleSheet.absoluteFill} />
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: look.ground, opacity: 0.9 }]} />
           </View>
         ) : null}
-        <CardFrame width={width} height={height} />
+        <CardFrame width={width} height={height} line={look.ink} corner={look.ink} inset={5} />
         <Animated.View style={[styles.inside, { width: width - 56 }, rising]}>
           {tall ? (
             <View style={styles.above}>
-              {photo ? <View style={styles.print}><Art art={photo} width={width - 90} height={Math.round((width - 90) / 1.85)} /></View> : art ? null : <Projector width={Math.min(196, width * 0.68)} />}
+              {photo ? <View style={[styles.print, { borderColor: look.ink }]}><Art art={photo} width={width - 90} height={Math.round((width - 90) / 1.85)} /></View> : art ? null : <Projector width={Math.min(196, width * 0.68)} color={look.ink} body={look.ground} />}
             </View>
           ) : null}
-          <Text style={[styles.label, { fontSize: top.size, lineHeight: 18 * scale }]} numberOfLines={top.lines} adjustsFontSizeToFit allowFontScaling={false}>
+          <Text style={[styles.label, { color: look.ink, fontSize: top.size, lineHeight: 18 * scale }]} numberOfLines={top.lines} adjustsFontSizeToFit allowFontScaling={false}>
             {top.text}
           </Text>
           <View ref={name} collapsable={false} style={styles.nameBox}>
-            <Text style={[styles.name, { fontSize: fit.name.size, lineHeight: leading(fit.name.size), letterSpacing: fit.name.size * TRACK }]} numberOfLines={fit.name.cut} allowFontScaling={false}>
-              {fit.name.text}
-            </Text>
+            {fit.name ? <Text style={[lettering(fit.name), styles.centred, { color: look.ink }]} numberOfLines={fit.name.cut} allowFontScaling={false}>{fit.name.text}</Text> : null}
           </View>
-          <SwelledRule width={Math.min(168, width * 0.46)} />
-          {fit.aside ? (
-            <Text style={[styles.aside, { fontSize: fit.asideSize, lineHeight: 21 * scale, marginTop: 8 }]} numberOfLines={fit.asideLines} allowFontScaling={false}>
-              {fit.aside}
-            </Text>
-          ) : null}
+          <SwelledRule width={Math.min(168, width * 0.46)} color={look.ink} />
+          {fit.due ? <Text style={[styles.aside, { color: look.ink, fontSize: 16 * scale, lineHeight: 21 * scale, marginTop: 6 }]} allowFontScaling={false}>{fit.due}</Text> : null}
         </Animated.View>
         <View style={{ height: plateHeight(scale) + plate.up - 8 }} />
       </Pressable>
       {/* Beside the card's own button and not inside it: a screen reader needs to find both. */}
       <View style={[styles.plate, { bottom: plate.up, left: plate.side }]}>
-        <PlateButton label={words.roll} says={words.rollLabel(item)} width={plateW} scale={scale} icon onPress={roll}>
-          <Animated.View style={[styles.fill, filling]} />
+        <PlateButton label={words.roll} says={words.rollLabel(item)} width={plateW} scale={scale} color={look.ink} icon onPress={roll}>
+          <Animated.View style={[styles.fill, { backgroundColor: look.ink }, filling]} />
         </PlateButton>
       </View>
     </Animated.View>
@@ -174,8 +169,8 @@ export function PlateWords({ label, width, size, scale, color }: { label: string
   );
 }
 
-export function PlateButton({ label, says, width, scale, icon, onPress, children }: {
-  label: string; says?: string; width: number; scale: number; icon?: boolean; onPress(): void; children?: React.ReactNode;
+export function PlateButton({ label, says, width, scale, color, icon, onPress, children }: {
+  label: string; says?: string; width: number; scale: number; color?: string; icon?: boolean; onPress(): void; children?: React.ReactNode;
 }) {
   const height = plateHeight(scale);
   return (
@@ -188,9 +183,9 @@ export function PlateButton({ label, says, width, scale, icon, onPress, children
       }}
       style={({ pressed }) => [styles.button, { width, height, opacity: pressed ? 0.65 : 1 }]}>
       <View style={styles.clip}>{children}</View>
-      <Plate width={width} height={height} look="gold" />
-      {icon ? <View><Upward /></View> : null}
-      <PlateWords label={label} width={width - (icon ? 56 : 34)} size={13.5} scale={scale} color={C.lit} />
+      <Plate width={width} height={height} look="line" color={color} />
+      {icon ? <View><Upward color={color} /></View> : null}
+      <PlateWords label={label} width={width - (icon ? 56 : 34)} size={13.5} scale={scale} color={color ?? C.lit} />
     </Pressable>
   );
 }
@@ -201,10 +196,11 @@ const styles = StyleSheet.create({
   pressable: { userSelect: 'none' } as ViewStyle,
   still: { position: 'absolute', left: 6.5, top: 6.5, right: 6.5, bottom: 6.5, overflow: 'hidden' },
   above: { marginBottom: 30 },
-  print: { padding: 3, borderWidth: 0.8, borderColor: 'rgba(246,241,226,0.55)' },
+  print: { padding: 3, borderWidth: 0.8 },
   inside: { alignItems: 'center' },
   label: { fontFamily: face.role, color: C.gold, letterSpacing: 1.95, textAlign: 'center' },
-  nameBox: { alignSelf: 'stretch', marginTop: 10, marginBottom: 8 },
+  nameBox: { alignSelf: 'stretch', marginTop: 12, marginBottom: 10 },
+  centred: { textAlign: 'center', paddingLeft: 6, marginLeft: -6 },
   // The room round it is for its glow, which the edge of the text would cut.
   name: { padding: 22, margin: -22, fontFamily: face.name, color: C.lamp, textAlign: 'center', textShadowColor: 'rgba(255,244,214,0.42)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
   script: { fontFamily: face.script, color: C.lamp, textAlign: 'center', paddingHorizontal: 14, textShadowColor: 'rgba(255,244,214,0.42)', textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
@@ -212,6 +208,6 @@ const styles = StyleSheet.create({
   plate: { position: 'absolute' },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 12 },
   clip: { position: 'absolute', left: 6, right: 6, top: 3, bottom: 3, overflow: 'hidden' },
-  fill: { flex: 1, backgroundColor: 'rgba(242,201,107,0.34)', transformOrigin: 'left' },
+  fill: { flex: 1, opacity: 0.3, transformOrigin: 'left' },
   buttonText: { fontFamily: face.name, textAlign: 'center', flexShrink: 1 },
 });

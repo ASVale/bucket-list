@@ -182,7 +182,10 @@ describe('delete my account', () => {
     await w.gemma.run('select leave_group($1)', [w.group]);
     await w.olive.run(`select delete_my_account('olive')`);
     expect(await db.admin.rows('select 1 from groups')).toEqual([]);
-    expect(await mentions('OLIVE-GROUP')).toEqual([]);
+    // Gemma kept a copy of the list when she left, and that is all there is.
+    const kept = await mentions('OLIVE-GROUP');
+    expect(kept).toHaveLength(1);
+    expect(await w.gemma.rows(`select title from collections where scope = 'personal'`)).toEqual([{ title: 'OLIVE-GROUP' }]);
   });
 });
 
@@ -260,6 +263,7 @@ describe('a careless or hostile write with no "where"', () => {
     ['entry_notes', `body = 'attack'`],
     ['entry_visits', `body = 'attack'`],
     ['look_back_choices', 'look_back = true'],
+    ['group_ratings', `sentiment = 'meh'`],
   ];
 
   test('covers every table the app can update', async () => {
@@ -275,7 +279,9 @@ describe('a careless or hostile write with no "where"', () => {
       items: 'collection_id in (select collection_id from trackers where owner_id = $1)',
       entries: 'tracker_id in (select id from trackers where owner_id = $1)', entry_notes: 'author_id = $1',
       entry_visits: 'author_id = $1', look_back_choices: 'user_id = $1',
+      group_ratings: 'user_id = $1',
     };
+    await w.gemma.run(`insert into group_ratings (tracker_id, item_id, sentiment) values ($1, 'one', 'loved')`, [w.lists.group]);
     for (const [table, change] of WRITES) {
       await w.sid.run(`update ${table} set ${change}`);
       const total = await db.admin.value(`select count(*)::int from ${table} where ${change}`);

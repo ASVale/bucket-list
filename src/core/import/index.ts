@@ -13,6 +13,6 @@ export * from './read';
 export * from './sheet';
 export * from './slices';
 export * from './suggest';
-export { IGNORE, targetById, TARGETS, type RowDraft, type Target } from './targets';
+export { IGNORE, OFFERED, targetById, TARGETS, type RowDraft, type Target } from './targets';
 export { bandOf, readDate, readDone, readRating, type Scale } from './values';
 export * from './write';

@@ -16,6 +16,7 @@
  * `not-allowed` / `finish-sign-up` (account not finished).
  */
 import type {
+  AlsoTicked,
   Collection,
   CollectionId,
   FormId,
@@ -93,8 +94,12 @@ export type NotAllowedReason =
   | 'finish-sign-up'
   /** Comments need a list that is shared. */
   | 'not-shared'
-  /** Kept with a group: other people's additions are not yours to publish. */
+  /** It is a group's list: other people's additions are not yours to publish, share elsewhere or make private. */
   | 'group-list'
+  /** Only whoever put a list in a group, or the group's owner, can take it out. */
+  | 'not-yours-to-take-out'
+  /** Two lists with nothing the same on them cannot be linked. */
+  | 'nothing-in-common'
   /** Only friends can be invited to a group. */
   | 'friends-only'
   /** Only the group's owner can do this. */
@@ -284,6 +289,8 @@ export interface DataExport {
     lists: {
       title: string;
       addedBy: string;
+      /** The list of your own that it is linked to. */
+      yourOwnList: string | null;
       items: string[];
       ticks: { item: string; by: string; at: string }[];
     }[];
@@ -337,6 +344,8 @@ export interface ExportedList {
     addedByYou?: true;
     /** It came already done with an example list. */
     fromExample?: true;
+    /** Ticked because a group of yours did it. */
+    fromYourGroup?: true;
   }[];
 }
 
@@ -478,7 +487,22 @@ export interface GroupSummary {
   /** Who invited you; null unless `myRole` is `invited`. */
   invitedBy: PersonCard | null;
   /** Empty while you are only invited. */
-  lists: { listId: CollectionId; title: string; doneCount: number; itemCount: number }[];
+  lists: GroupListSummary[];
+}
+
+export interface GroupListSummary {
+  /** The group's own list. It is on your device too, as any list is: `/list/${listId}`. */
+  listId: CollectionId;
+  title: string;
+  /** Done by the group. */
+  doneCount: number;
+  itemCount: number;
+  /** Your own list of the same things that it is linked to, if any. */
+  personalId: CollectionId | null;
+  /** Null when they have left, or you have blocked them. */
+  addedBy: PersonCard | null;
+  /** You put it there, or you run the group. */
+  canTakeOut: boolean;
 }
 
 export interface GroupMember {
@@ -497,7 +521,9 @@ export interface GroupsArea {
   accept(groupId: GroupId): Promise<Result<GroupSummary>>;
   /**
    * Leave, or turn down an invitation. If the owner leaves, the longest-standing
-   * member takes over; an empty group disappears. Your own copy of its lists stays.
+   * member takes over; an empty group disappears. The group's lists go from yours. Your
+   * own lists that were linked stay, with everything ticked. A group's list that you had
+   * none of your own for stays with you as a private one.
    */
   leave(groupId: GroupId): Promise<Result<null>>;
   /** Owner only. Also withdraws an invitation. */
@@ -508,11 +534,71 @@ export interface GroupsArea {
   members(groupId: GroupId): Promise<Result<GroupMember[]>>;
 }
 
+// --- A group's lists ---------------------------------------------------------
+
+/** A new, empty list for a group. */
+export type NewGroupList = Pick<Collection, 'title' | 'kind' | 'formId' | 'ranked' | 'wording'>;
+
+export interface PutInGroup {
+  /** The group's list. */
+  listId: CollectionId;
+  /** False if the group had it already: that one is as it was. */
+  added: boolean;
+  /** Your own list that it is linked to. */
+  personalId: CollectionId | null;
+}
+
+/** One of your own lists that a group's could be linked to. */
+export interface Linkable {
+  listId: CollectionId;
+  title: string;
+  /** How many things are on both. */
+  inCommon: number;
+}
+
+/**
+ * A group's lists are its own, apart from anybody's personal ones. Any member may add,
+ * change and remove things on them, tick and un-tick. A tick there also ticks the
+ * personal list of each member who has one linked; a tick on a personal list never ticks
+ * the group's. The rules are in `src/core/social/groupLists.ts`.
+ *
+ * All need a member of the group; any other group is `not-found`. What makes a list
+ * may be `not-allowed` (`too-many-lists`) or `rate-limited` (100 an hour).
+ */
+export interface GroupListsArea {
+  /**
+   * Put one of your lists in a group: the group gets its own copy with nothing ticked,
+   * linked to yours, which stays exactly as it was. Errors: `not-allowed` (`group-list`,
+   * for another group's), `invalid` (title, items).
+   */
+  add(groupId: GroupId, listId: CollectionId): Promise<Result<PutInGroup>>;
+  /** Put a ready-made list straight in a group. You get none of your own; one you have is linked. */
+  addReadyMade(groupId: GroupId, id: CommunityListId, formId?: FormId): Promise<Result<PutInGroup>>;
+  /** Make an empty list in a group. Errors: `invalid` (title, wording, formId). */
+  create(groupId: GroupId, list: NewGroupList): Promise<Result<PutInGroup>>;
+  /**
+   * Take a list out of a group, for everybody, with its comments. Nobody's own list is
+   * touched. A member who had none, but had something of their own on it, keeps it as a
+   * private one: `keptAs` is that, or your linked list, or null.
+   * Errors: `not-allowed` (`not-yours-to-take-out`).
+   */
+  takeOut(groupId: GroupId, listId: CollectionId): Promise<Result<{ keptAs: CollectionId | null }>>;
+  /** Your own copy of a group's list, linked, with everything ticked that the group has. The one you have if it is linked already. */
+  keepCopy(groupId: GroupId, listId: CollectionId): Promise<Result<{ listId: CollectionId; added: boolean }>>;
+  /** Link it to a list of your own, or null to keep them apart from now on. Errors: `not-allowed` (`nothing-in-common`, `group-list`). */
+  link(groupId: GroupId, listId: CollectionId, personalId: CollectionId | null): Promise<Result<{ personalId: CollectionId | null }>>;
+  /** Your own lists that it could be linked to, those with most in common first. */
+  linkable(groupId: GroupId, listId: CollectionId): Promise<Result<Linkable[]>>;
+}
+
 export interface ListSharing {
   listId: CollectionId;
+  /** `group`: it is that group's list, not one of your own. */
   visibility: ListVisibility;
   /** Set only when visibility is `group`. */
   groupId: GroupId | null;
+  /** For a list of your own: the groups whose lists are linked to it. */
+  inGroups: { groupId: GroupId; listId: CollectionId }[];
 }
 
 export interface SharedListSummary {
@@ -551,6 +637,20 @@ export interface GroupProgress {
   ticks: Record<ItemId, { by: PersonCard | null; at: string }>;
   /** How many each member has ticked, by name: never a league table. */
   tally: { person: PersonCard; count: number }[];
+  /**
+   * Who has done a thing themselves, on a list of their own that is linked to this one,
+   * and when. It may still be to do for the group. You are among them. Only ever the
+   * person and the date. Items nobody has done so are missing.
+   */
+  doneThemselves: Record<ItemId, { person: PersonCard; at: string }[]>;
+  /** Your own list that it is linked to. */
+  personalId: CollectionId | null;
+}
+
+/** After a tick for the group. */
+export interface GroupTicked extends GroupProgress {
+  /** It ticked your own list too. Take it off there with the list store's `untick(listId, itemId)`: it stays off. */
+  alsoTicked: AlsoTicked | null;
 }
 
 export interface FriendWithList {
@@ -569,8 +669,9 @@ export interface SharingArea {
   /** How one of your lists is shared. Lists start private. */
   get(listId: CollectionId): Promise<Result<ListSharing>>;
   /**
-   * Choose who sees a list. `group` needs a `groupId` of a group you are in and
-   * adds the list to it, combining what you have done with what the group has.
+   * Choose who sees one of your own lists. `group` needs a `groupId` of a group you are
+   * in and is the same as `groupLists.add`: the group gets its own, and who sees yours
+   * is as it was. Errors: `not-allowed` (`group-list`, for a group's).
    */
   setVisibility(
     listId: CollectionId,
@@ -578,22 +679,21 @@ export interface SharingArea {
     groupId?: GroupId,
   ): Promise<Result<ListSharing>>;
   /**
-   * The group's progress on a shared list. Ticks made on your own copy of the
-   * list (the ordinary list screen) and ticks by other members are brought into
-   * step each time this is called, so call it when a group list is opened and
-   * after a tick.
+   * The group's progress on one of its lists. Ticks made on the ordinary list
+   * screen and ticks by other members are brought into step each time this is
+   * called, so call it when a group's list is opened and after a tick.
    */
   groupProgress(groupId: GroupId, listId: CollectionId): Promise<Result<GroupProgress>>;
   /**
    * Tick or un-tick for the whole group, recorded as done by you. Any member can
-   * undo any tick. If your own copy is shared with this group it changes too.
+   * undo any tick.
    */
   setGroupTick(
     groupId: GroupId,
     listId: CollectionId,
     itemId: ItemId,
     done: boolean,
-  ): Promise<Result<GroupProgress>>;
+  ): Promise<Result<GroupTicked>>;
   /** Someone's progress on a list they share with you, for comparing. */
   friendProgress(friendId: UserId, listId: CollectionId): Promise<Result<SharedProgress>>;
   /** Friends who have this list and share it with you, by name. */
@@ -723,6 +823,8 @@ export interface CommentsArea {
   add(target: CommentTarget, body: string): Promise<Result<Comment>>;
   /** Those with `canRemove`: your own, and anyone's on a list you published. */
   remove(id: CommentId): Promise<Result<null>>;
+  /** How many you can see on each thing on a group's list, done or not. Things with none are missing. */
+  counts(groupId: GroupId, listId: CollectionId): Promise<Result<Record<ItemId, number>>>;
   /** Same as `moderation.report` for a comment. It disappears for you at once. */
   report(id: CommentId, reason: ReportReason, details?: string): Promise<Result<null>>;
 }
@@ -808,6 +910,7 @@ export interface Backend {
   readonly profiles: ProfilesArea;
   readonly friends: FriendsArea;
   readonly groups: GroupsArea;
+  readonly groupLists: GroupListsArea;
   readonly sharing: SharingArea;
   readonly community: CommunityArea;
   readonly comments: CommentsArea;

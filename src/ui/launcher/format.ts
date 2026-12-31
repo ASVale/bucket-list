@@ -11,22 +11,10 @@ export function progressLine(stats: Stats | null, wording: Wording): string {
   return `${stats.done} of ${stats.total} ${wording.done}`;
 }
 
-/** "12 of 30", for objects with no room for the word. */
-export function shortProgress(stats: Stats | null): string {
-  if (!stats) return BLANK;
-  if (stats.total === 0) return 'empty';
-  return stats.todo === 0 ? `all ${stats.total}` : `${stats.done} of ${stats.total}`;
-}
-
 /** A text fact, if the item has it. */
-export function textFact(item: ItemView | null, key: string): string | undefined {
+export function textFact(item: Pick<ItemView, 'facts'> | null, key: string): string | undefined {
   const value = item?.facts?.[key];
   return typeof value === 'string' && value ? value : undefined;
-}
-
-/** The short form of a title where the data has one. */
-export function shortTitle(item: ItemView): string {
-  return textFact(item, 'short') ?? item.title;
 }
 
 /**
@@ -72,6 +60,8 @@ interface Setting {
   min: number;
   max: number;
   lines: number;
+  /** What a line fewer is worth: it is taken at this share of the largest size, and no smaller. */
+  fewer?: number;
 }
 
 /**
@@ -79,7 +69,7 @@ interface Setting {
  * and never broken inside a word. If it cannot all go in at the smallest size it is
  * shortened after a whole word, not in the middle of one.
  */
-export function setName(name: string, { width, height = Infinity, ratio, leading = 1.05, min, max, lines }: Setting) {
+export function setName(name: string, { width, height = Infinity, ratio, leading = 1.05, min, max, lines, fewer = 0.72 }: Setting) {
   const words = name.trim().split(/\s+/);
   /** How many lines the words take at a size; more than any limit if one is too long. */
   const rows = (some: readonly string[], size: number) => {
@@ -101,8 +91,7 @@ export function setName(name: string, { width, height = Infinity, ratio, leading
   for (let size = max; size >= min; size -= 0.5) {
     const count = rows(words, size);
     if (count > lines || count * size * leading > height) continue;
-    // A line fewer is worth a somewhat smaller size, but not a much smaller one.
-    if (!best || (count < best.lines && size >= best.size * 0.72)) best = { text: name, size, lines: count };
+    if (!best || (count < best.lines && size >= best.size * fewer)) best = { text: name, size, lines: count };
   }
   if (best) return best;
   const most = Math.max(1, Math.min(lines, Math.floor(height / (min * leading))));

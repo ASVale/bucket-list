@@ -16,7 +16,7 @@ import { colors, space } from '../../tokens';
 import { categoriesOf, fileName, sizeOf, type Handed } from '../data/copyOfData';
 import { handOverFile, handOverZip, sweepExports } from '../data/handOver';
 import { picturesToCopy, writeCopy } from '../data/pictureCopy';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, Outcome, scrapText } from '../pieces';
 import { problemOf } from '../problem';
 
@@ -52,7 +52,7 @@ export function ExportScreen() {
   }, [tries]);
 
   return (
-    <DrawerPage
+    <SettingsPage
       title="Export my data"
       parent="/settings/privacy"
       left={

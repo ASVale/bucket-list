@@ -54,7 +54,7 @@ export function checkBeforePublishing(draft: PublishDraft, rules?: TextFilterRul
   } else if (!description.value) {
     problems.description = 'Say a word or two about it, so people know what they are taking.';
   }
-  if (draft.interests.length === 0) problems.interests = 'Choose at least one topic, so it goes in the right drawer.';
+  if (draft.interests.length === 0) problems.interests = 'Choose at least one topic, so people can find it.';
   else if (draft.interests.length > MAX_TOPICS) problems.interests = 'Three topics is the most.';
 
   for (const word of Object.values(draft.wording)) {

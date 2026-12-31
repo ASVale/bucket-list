@@ -185,7 +185,7 @@ async function settle(page, longest = 9000) {
 
 async function putAwayCeremonies(page) {
   for (let i = 0; i < 6; i++) {
-    const away = page.getByRole('button', { name: /Put them all away|Into the cabinet/ }).first();
+    const away = page.getByRole('button', { name: /Skip the rest|^Done$/ }).first();
     if (!(await away.isVisible().catch(() => false))) return;
     await away.click({ timeout: 3000 }).catch(() => {});
     await page.waitForTimeout(1200);

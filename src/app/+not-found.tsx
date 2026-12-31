@@ -8,7 +8,7 @@ export default function NotFound() {
   return (
     <DeskNotice
       mark="question"
-      title="Nothing filed here"
+      title="Nothing here"
       text="The page may have moved, or the link may have a slip of the pen in it. Your lists are where you left them."
       action="Back to my lists"
       onPress={() => router.replace('/')}

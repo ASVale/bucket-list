@@ -27,7 +27,7 @@ const BITE = 7;
 
 /**
  * The way into the group's year: a ticket taped to its page. Through December
- * and January, when a person's own is on their desk, it goes over the lists;
+ * and January, when a person's own is on their home page, it goes over the lists;
  * for the rest of the year it goes under them (`where`). Nothing at all when
  * there is nothing to say.
  */

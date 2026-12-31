@@ -106,7 +106,7 @@ export const LapSlot = memo(
       <Cover
         place={place}
         label={signOf(wrapped)}
-        line={bare ? 'nothing on the shelf, yet' : sample ? `${sample}’s year, taking a bow` : 'everything you did, taking a bow'}
+        line={bare ? 'nothing here, yet' : sample ? `${sample}’s year, taking a bow` : 'everything you did, taking a bow'}
         tag={bare ? 'room for the first' : sample ? 'yours next' : name ? `kept by ${name}` : 'all yours'}
         name={sample ? SAMPLE_WORDS : undefined}
         spoken={card.spoken}

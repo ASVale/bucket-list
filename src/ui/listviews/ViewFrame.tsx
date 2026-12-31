@@ -47,7 +47,7 @@ export function ViewFrame({ listId, view, paper, children }: ViewFrameProps) {
         </Card>
       ) : hydrated ? (
         <MissingCard
-          eyebrow="Nothing filed here"
+          eyebrow="Nothing here"
           title="This card is blank"
           text="There is no list by that name on this device. It may have been deleted."
           onClose={leave}

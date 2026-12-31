@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
@@ -9,7 +10,7 @@ import { connectRewards, refreshRewards } from '@/state/rewards';
 import { flushSaves } from '@/state/saving';
 import { getCollection, useStore } from '@/state/store';
 
-import { resetDesk } from '../home/deskStore';
+import { resetHome } from '../home/homeStore';
 import { openOnList } from './openOnList';
 
 /**
@@ -25,6 +26,10 @@ export function StartUp() {
   useEffect(() => {
     if (!tapped || !ready) return;
     clear();
+    if ('to' in tapped) {
+      router.push('/wrapped');
+      return;
+    }
     if (!getCollection(tapped.collectionId)) return; // deleted since
     openOnList(tapped.collectionId, tapped.itemId);
   }, [tapped, ready, clear]);
@@ -54,7 +59,7 @@ export function StartUp() {
   useEffect(() => watchPictures(useStore), []);
 
   // Erasing your data clears storage; this forgets what is still in memory.
-  useEffect(() => onErase(resetDesk), []);
+  useEffect(() => onErase(resetHome), []);
 
   return null;
 }

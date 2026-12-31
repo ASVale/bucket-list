@@ -180,6 +180,10 @@ export interface Entry {
   pictureOffered?: true;
   /** Set while this is not the person's own doing. See `mine.ts`. */
   from?: 'example' | 'shared';
+  /** On a person's own list: ticked because this group's list was. Gone once they change the date themselves. See `social/groupLists.ts`. */
+  viaGroup?: CollectionId;
+  /** On a group's list: the person's own list has been told of this tick, once, and that is where it is counted. */
+  passedOn?: true;
   /** What Letterboxd last said about this film, so that only what changes there is brought over again. */
   letterboxd?: FromLetterboxd;
 }

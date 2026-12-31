@@ -1,5 +1,8 @@
 /** For tests only: a `LocalBackend` with everything around it in memory, and a clock to move. */
-import { asExample, createTracker, ownProgress, tick, tickedByAnother, untick, type Collection, type CollectionId, type Tracker } from '@/core';
+import {
+  allPassedOn, asExample, createTracker, follow, letGo, link, ownProgress, personalCopy, personalCopyOf, personalOf, tickedByAnother, tickOn, untickOn,
+  type Collection, type CollectionId, type Shelf, type Tracker,
+} from '@/core';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
 
 import type { BackendError, Result } from './types';
@@ -57,23 +60,69 @@ export function memoryLists(): ListSource & { own: Map<CollectionId, OwnList> } 
   });
   const make = (collection: Collection, seeded: boolean): OwnList =>
     withTracker(
-      { collection, visibility: 'private', groupId: null },
+      { collection, visibility: 'private', groupId: null, originId: collection.id },
       asExample(createTracker(collection, seeded ? sampleSeeds[collection.id] : {})),
     );
-  const fresh = () => new Map(sampleCollections.map((one) => [one.id, make(one, true)]));
+  const shelve = (): Shelf => {
+    const all = [...lists.own];
+    return {
+      lists: Object.fromEntries(all.map(([id, own]) => [id, own.collection])),
+      trackers: Object.fromEntries(all.map(([id, own]) => [id, own.tracker])),
+      meta: Object.fromEntries(all.map(([id, { visibility, groupId, originId, personalId }]) =>
+        [id, { visibility, originId, ...(groupId && { groupId }), ...(personalId !== undefined && { personalId }) }])),
+    };
+  };
+  const putBack = ({ lists: kept, trackers, meta }: Shelf) => {
+    lists.own = new Map(Object.keys(kept).map((id) => {
+      const { visibility, groupId = null, originId = id, personalId } = meta[id];
+      return [id, withTracker({ collection: kept[id], visibility, groupId, originId, ...(personalId !== undefined && { personalId }) }, trackers[id])];
+    }));
+  };
+  const fresh = (): Map<CollectionId, OwnList> => new Map(sampleCollections.map((one) => [one.id, make(one, true)]));
   const lists = {
     own: fresh(),
     ready: async () => {},
     all: () => [...lists.own.values()],
     get: (id: CollectionId) => lists.own.get(id) ?? null,
-    setDone: (id: CollectionId, itemId: string, doneAt: string | null, byAnother = false) => {
-      const own = lists.own.get(id)!;
-      const tracker = doneAt ? tick(own.tracker, itemId, new Date(doneAt)) : untick(own.tracker, itemId);
-      lists.own.set(id, withTracker(own, byAnother ? tickedByAnother(tracker, itemId) : tracker));
+    setDone: (id: CollectionId, itemId: string, doneAt: string | null, how: Parameters<ListSource['setDone']>[3] = {}) => {
+      const { collection, tracker: was } = lists.own.get(id)!;
+      const ticked = doneAt ? tickOn(collection, was, itemId, new Date(doneAt)) : untickOn(collection, was, itemId);
+      const tracker = doneAt && how.notMine ? tickedByAnother(ticked, itemId) : ticked;
+      const shelf = shelve();
+      const other = personalOf(shelf, id);
+      const isTicked = () => other !== null && lists.own.get(other)!.tracker.entries[itemId]?.status === 'done';
+      const before = isTicked();
+      const now = { ...shelf, trackers: { ...shelf.trackers, [id]: tracker } };
+      putBack({ ...now, trackers: follow(now, id, was, new Date(START), how) });
+      return other && !before && isTicked() ? { listId: other, title: lists.own.get(other)!.collection.title, itemId } : null;
     },
     setVisibility: (id: CollectionId, visibility: OwnList['visibility'], groupId: string | null) =>
       void lists.own.set(id, { ...lists.own.get(id)!, visibility, groupId }),
-    add: (collection: Collection) => void lists.own.set(collection.id, make(collection, false)),
+    add: (collection: Collection) => {
+      const known = personalCopyOf(shelve(), collection.id);
+      if (known) return known;
+      const id = lists.own.has(collection.id) ? `copy-of-${collection.id}` : collection.id;
+      lists.own.set(id, { ...make({ ...collection, id }, false), originId: collection.id });
+      return id;
+    },
+    addGroupList: (collection: Collection, { personalId, ...of }: Parameters<ListSource['addGroupList']>[1]) => {
+      lists.own.set(collection.id, { ...make(collection, false), ...of, visibility: 'group' });
+      if (personalId) lists.link(collection.id, personalId);
+    },
+    link: (id: CollectionId, personalId: CollectionId | null) => putBack(link(shelve(), id, personalId, new Date(START))),
+    keepCopy: (id: CollectionId, original?: Collection) => {
+      const { collection, tracker, originId } = lists.own.get(id)!;
+      const readyMade = original && !lists.own.has(original.id) ? original : undefined;
+      const copy = personalCopy(collection, tracker, readyMade?.id ?? `my-${id}`, readyMade);
+      lists.own.set(copy.list.id, withTracker({ collection: copy.list, visibility: 'private', groupId: null, originId }, copy.tracker));
+      lists.own.set(id, withTracker({ ...lists.own.get(id)!, personalId: copy.list.id }, allPassedOn(tracker)));
+      return copy.list.id;
+    },
+    letGo: (id: CollectionId, always: boolean) => {
+      const { shelf, keptAs } = letGo(shelve(), id, new Date(START), always);
+      putBack(shelf);
+      return keptAs;
+    },
     stored: async () => null,
     erase: () => void (lists.own = fresh()),
   };

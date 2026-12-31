@@ -44,13 +44,13 @@ it('is the only way anything is spoken: nothing writes a live region or an annou
   expect(using(/accessibilityLiveRegion|aria-live|announceForAccessibility/)).toEqual([]);
 });
 
-it('everything laid over the page can be left by a scrub or Escape: it uses `useModal`, or is one of three that do it themselves', () => {
+it('everything laid over the page can be left by a scrub or Escape: it uses `useModal`, or is one of two that do it themselves', () => {
   expect(using(/accessibilityViewIsModal|aria-modal/).sort()).toEqual([
     // Goes back into its place first, and hands the focus back there.
     'forms/shared/PullOut.tsx',
-    // The system's own `Modal`, which does the rest.
-    'ui/premium/PaperSlip.tsx',
     // A route, in a browser only.
     'ui/shell/SheetFrame.tsx',
   ]);
+  // The slip is laid by `Over`, whose own test says how it is left.
+  expect(fs.readFileSync('src/ui/premium/PaperSlip.tsx', 'utf8')).toMatch(/<Over label=\{title\} onClose=\{onClose\}>/);
 });

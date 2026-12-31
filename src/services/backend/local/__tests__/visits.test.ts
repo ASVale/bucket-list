@@ -62,8 +62,8 @@ it('go nowhere when the list is published or shared with a group, exactly like n
   const list = await good(t.backend.community.publish('pubs', { title: 'Pubs', description: 'x', interests: ['pubs'] }));
   expect(JSON.stringify(await good(t.backend.community.get(list.id)))).not.toMatch(/SECRET|beef00d5|visits|shortlist|12:34:56/);
   const group = await good(t.backend.groups.create('Us'));
-  await good(t.backend.sharing.setVisibility('pubs', 'group', group.id));
-  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, 'pubs')))).not.toMatch(/SECRET|beef00d5|visits|shortlist|12:34:56/);
+  const { listId } = await good(t.backend.groupLists.add(group.id, 'pubs'));
+  expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, listId)))).not.toMatch(/SECRET|beef00d5|visits|shortlist|12:34:56/);
   expect(t.written()).not.toMatch(/SECRET|beef00d5|"visits"|"shortlist|12:34:56/);
 });
 

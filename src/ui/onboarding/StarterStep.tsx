@@ -31,7 +31,7 @@ const MOST = 12;
 const GAP = 18;
 const NONE: string[] = [];
 
-/** What is on the page: the lists in order, those on the desk already, and those marked. */
+/** What is on the page: the lists in order, those they have already, and those marked. */
 interface Shelf {
   lists: CommunityListSummary[];
   here: ReadonlySet<string>;
@@ -61,26 +61,26 @@ export function StarterStep() {
   const [problem, setProblem] = useState<string | null>(null);
   /**
    * The page as it was when the button was pressed. Each list that is added
-   * changes what is on the desk, and so what would be suggested: while they are
+   * changes what they have, and so what would be suggested: while they are
    * being added, the page shows this instead.
    */
   const [adding, setAdding] = useState<Shelf | null>(null);
   const examples = useMemo(() => (hydrated ? exampleIds() : []), [hydrated]);
 
   const offered = spread(matching.items, interests.length > 0 ? interests : ALL).slice(0, MOST);
-  // With the examples kept, some of these are on the desk already.
-  const onDesk = (id: string) => Boolean(lists[id]) && (keep || !examples.includes(id));
-  const fresh = offered.filter((list) => !onDesk(list.id));
-  const already = offered.filter((list) => onDesk(list.id));
+  // With the examples kept, they have some of these already.
+  const have = (id: string) => Boolean(lists[id]) && (keep || !examples.includes(id));
+  const fresh = offered.filter((list) => !have(list.id));
+  const already = offered.filter((list) => have(list.id));
   const shelf: Shelf = adding ?? {
     lists: [...fresh, ...already],
     here: new Set(already.map((list) => list.id)),
-    chosen: (picked ?? fresh.slice(0, SUGGESTED).map((list) => list.id)).filter((id) => !onDesk(id)),
+    chosen: (picked ?? fresh.slice(0, SUGGESTED).map((list) => list.id)).filter((id) => !have(id)),
   };
   const { chosen } = shelf;
   const chosenKey = chosen.join();
 
-  // Wide screens show the desk as it will be.
+  // Wide screens show their lists as they will be.
   useEffect(() => {
     if (!wide) return;
     const ids = chosenKey ? chosenKey.split(',') : [];
@@ -134,7 +134,7 @@ export function StarterStep() {
       heading="Start with these?"
       lead={
         interests.length > 0
-          ? 'Ready-made lists that go with your stickers. Nothing on them is ticked yet.'
+          ? 'Ready-made lists that go with what you picked. Nothing on them is ticked yet.'
           : 'A few that people keep. Nothing on them is ticked yet.'
       }
       footer={
@@ -143,10 +143,10 @@ export function StarterStep() {
           <InkButton
             label={
               adding
-                ? 'Putting them on your desk…'
+                ? 'Adding your lists…'
                 : chosen.length === 0
-                  ? 'Go to my desk'
-                  : `Add ${chosen.length === 1 ? 'one list' : `${chosen.length} lists`} to my desk`
+                  ? 'Go to my lists'
+                  : `Add ${chosen.length === 1 ? 'one list' : `${chosen.length} lists`}`
             }
             onPress={() => void add()}
           />
@@ -193,13 +193,13 @@ export function StarterStep() {
             The example lists
           </Text>
           <Text style={styles.about}>
-            This preview comes with {examples.length} lists already on the desk, partly ticked off, so you can see how
-            it all looks in use.
+            This preview comes with {examples.length} lists already made and partly ticked off, so you can see how it all
+            looks in use.
           </Text>
           <TickLine radio label="Keep them" on={keep} onChange={() => !adding && setKeep(true)} />
           <TickLine
             radio
-            label="Start with a clear desk"
+            label="Start with no lists"
             note="Takes the examples away, with anything you’ve ticked on them."
             on={!keep}
             onChange={() => !adding && setKeep(false)}
@@ -210,7 +210,7 @@ export function StarterStep() {
   );
 }
 
-/** One ready-made list, as the object it will be on the desk. */
+/** One ready-made list, as the picture it will have among their own. */
 function Offer({
   list,
   width,
@@ -235,7 +235,7 @@ function Offer({
       aria-disabled={here}
       aria-checked={on || here}
       disabled={here}
-      accessibilityLabel={`${list.title}, ${list.itemCount} on it, by ${by}${here ? '. Already on your desk' : ''}`}
+      accessibilityLabel={`${list.title}, ${list.itemCount} on it, by ${by}${here ? '. Already in your lists' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [{ width, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
       <View style={styles.object}>
@@ -255,7 +255,7 @@ function Offer({
             {on ? <Sketch mark="swipe" color={colors.highlighter} seed={list.title.length} style={styles.glow} /> : null}
             <Text style={styles.title}>{list.title}</Text>
           </View>
-          <Text style={styles.count}>{here ? 'already on your desk' : `${list.itemCount} on it, by ${by}`}</Text>
+          <Text style={styles.count}>{here ? 'already in your lists' : `${list.itemCount} on it, by ${by}`}</Text>
         </View>
       </View>
     </Pressable>

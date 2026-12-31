@@ -9,7 +9,7 @@ import { font } from '@/theme/fonts';
 
 import { useLayout } from '../layout';
 import { Badge } from '../rewards/art';
-import { CellLabel, FELT, Tray } from '../rewards/Tray';
+import { CellLabel } from '../rewards/BadgeCell';
 import { count, inWords, mondayOf } from '../rewards/words';
 import { TextButton } from '../sketch/buttons';
 import { BackButton, useBack } from '../social/bits';
@@ -20,7 +20,7 @@ import { Quests } from './Quests';
 const RULES = [
   ['Where they come from', 'Your own lists, and what you haven’t done in a while. Everybody’s three are different.'],
   ['What they give', `${POINTS.quest} points each, on top of whatever the thing itself is worth.`],
-  ['If you don’t', 'Nothing happens. They go in the bin on Sunday night and three new ones are pinned up.'],
+  ['If you don’t', 'Nothing happens. On Monday there are three new ones.'],
 ] as const;
 
 /** The week's three suggestions, and how they work. */
@@ -50,7 +50,7 @@ export function QuestsPage() {
             <Text style={styles.title} accessibilityRole="header">Three for this week</Text>
             <Text style={styles.line}>
               {done === 3 ? 'All three done. ' : done > 0 ? `${inWords(done)} done. ` : 'Small suggestions, not homework. '}
-              {week === undefined ? '' : `The next three go up on Monday ${mondayOf(week + 1)}.`}
+              {week === undefined ? '' : `The next three arrive on Monday ${mondayOf(week + 1)}.`}
             </Text>
             <View style={styles.quests}><Quests side={side} /></View>
             <View style={[styles.lower, side && styles.lowerSide]}>
@@ -63,14 +63,14 @@ export function QuestsPage() {
                 ))}
               </Part>
               <Part title="For doing all three" note={everDone > 0 ? `You have done ${count(everDone, 'suggestion')} so far.` : undefined} style={side ? styles.half : undefined}>
-                <Tray felt={FELT.calendar}>
+                <View style={styles.cells}>
                   {all?.tiers.map((tier) => (
                     <View key={tier.tier} style={styles.cell} accessible accessibilityLabel={`${tier.how} ${tier.earned ? 'Earned' : 'Not yet earned'}`}>
                       <Badge id="three-for-three" tier={tier.tier} size={Math.min(84, (side ? width / 2 : width) / 4)} state={tier.earned ? 'earned' : 'blind'} />
-                      <CellLabel room={(side ? width / 2 : width) / 3 - 20}>{tier.earned ? 'Earned' : `${Math.min(all.value, tier.goal)} of ${tier.goal}`}</CellLabel>
+                      <CellLabel room={(side ? width / 2 : width) / 3 - 20} muted={!tier.earned}>{tier.earned ? 'Earned' : `${Math.min(all.value, tier.goal)} of ${tier.goal}`}</CellLabel>
                     </View>
                   ))}
-                </Tray>
+                </View>
                 <TextButton label="See the badge" onPress={() => router.push('/me/trophies/three-for-three' as Href)} style={styles.link} />
               </Part>
             </View>
@@ -92,6 +92,7 @@ const styles = StyleSheet.create({
   rule: { marginBottom: space.md },
   ruleName: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   ruleText: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 21, color: sage.pencil },
+  cells: { flexDirection: 'row' },
   cell: { flex: 1, alignItems: 'center', paddingVertical: space.md },
   link: { marginTop: space.sm },
 });

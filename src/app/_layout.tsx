@@ -14,9 +14,9 @@ import { useStore } from '@/state/store';
 import { watchWording } from '@/state/wording';
 import { startFonts, stationeryFonts } from '@/theme/fonts';
 import { loadFonts, useFontsReady } from '@/theme/loading';
-import { useLayout } from '@/ui/layout';
 import { NoticeHost } from '@/ui/privacy/NoticeHost';
 import { SavingHost } from '@/ui/saving/SavingHost';
+import { BarHost, ScreenRoom } from '@/ui/shell/Bar';
 import { CeremonySlot } from '@/ui/shell/CeremonySlot';
 import { fetchNextScreens } from '@/ui/shell/ahead';
 import { mayDraw } from '@/ui/shell/entry';
@@ -66,7 +66,6 @@ export default function RootLayout() {
 }
 
 function Screens() {
-  const regular = useLayout().size === 'regular';
   const status = useSession((state) => state.status);
   const segments = useSegments() as string[];
   const onSettled = useCallback(() => {
@@ -81,26 +80,35 @@ function Screens() {
   }, []);
   return (
     <EntryGuard onSettled={onSettled}>
-      {/* How each route arrives is decided by its name: see screens.ts. */}
-      <Stack
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          contentStyle: { backgroundColor: presentationOf(route.name) === 'sheet' ? 'transparent' : colors.paper },
-          ...screenOptionsFor(route.name, { os: Platform.OS, regular }),
-        })}
-        screenLayout={({ route, children }) =>
-          // Not even under a cover: see mayDraw.
-          !mayDraw(status, route.name, segments) ? (
-            <></>
-          ) : presentationOf(route.name) === 'sheet' ? (
-            <SheetFrame>
+      <BarHost>
+        {/* How each route arrives is decided by its name: see screens.ts. */}
+        <Stack
+          screenOptions={({ route }) => ({
+            headerShown: false,
+            contentStyle: { backgroundColor: presentationOf(route.name) === 'sheet' ? 'transparent' : colors.paper },
+            ...screenOptionsFor(route.name, { os: Platform.OS }),
+          })}
+          screenLayout={({ route, children }) =>
+            // Not even under a cover: see mayDraw.
+            !mayDraw(status, route.name, segments) ? (
+              <></>
+            ) : route.name === 'list/[id]' ? (
+              // Its own layout gives each of its screens their room.
               <ScreenCatch>{children}</ScreenCatch>
-            </SheetFrame>
-          ) : (
-            <ScreenCatch>{children}</ScreenCatch>
-          )
-        }
-      />
+            ) : (
+              <ScreenRoom name={route.name}>
+                {presentationOf(route.name) === 'sheet' ? (
+                  <SheetFrame>
+                    <ScreenCatch>{children}</ScreenCatch>
+                  </SheetFrame>
+                ) : (
+                  <ScreenCatch>{children}</ScreenCatch>
+                )}
+              </ScreenRoom>
+            )
+          }
+        />
+      </BarHost>
     </EntryGuard>
   );
 }

@@ -11,6 +11,8 @@ export const C = {
   lit: '#F2C96B',
   rule: 'rgba(217,191,122,0.42)',
   ink: '#14110B',
+  /** A button on the screen, before anything is lettered on it. */
+  plate: '#17130C',
 } as const;
 
 export const clear = 'rgba(12,11,9,0)';

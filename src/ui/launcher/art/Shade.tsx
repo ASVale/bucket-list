@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-/** The soft shadow of something lying on the desk. Goes under its drawing: an SVG cannot blur on a phone. */
+/** The soft shadow of something lying on the page. Goes under its drawing: an SVG cannot blur on a phone. */
 export function Shade({ width, height, top = 0, left = 0, lift = 1, turn = 0 }: { width: number; height: number; top?: number; left?: number; lift?: number; turn?: number }) {
   return (
     <View

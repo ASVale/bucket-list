@@ -4,15 +4,15 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import type { Collection } from '@/core';
+import { countOf } from '@/core/schedule/words';
 import { haptic } from '@/forms/shared/haptics';
 import { useSettings, type OpeningSort } from '@/state/settings';
 import { useStore } from '@/state/store';
 import { useArchivedCollections } from '@/state/useList';
 
-import { Spine } from '../../home/Spine';
 import { TextButton } from '../../sketch/buttons';
 import { colors, space } from '../../tokens';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { restoreDeletedSamples } from '../data/samples';
 import { Card, Choice, Fact, Job, Outcome, scrapText, Toggle } from '../pieces';
 
@@ -23,17 +23,17 @@ const SORTS: { sort: OpeningSort; label: string; line: string }[] = [
   { sort: 'score', label: 'Best score', line: 'What you rated highest comes first.' },
 ];
 
-/** Lists that have been put away, and how lists behave everywhere. */
+/** Archived lists, and how lists behave everywhere. */
 export function ListsScreen() {
   const router = useRouter();
   const reduced = useReducedMotion();
   const haptics = useSettings((state) => state.haptics);
   return (
-    <DrawerPage
+    <SettingsPage
       title="Lists"
       left={
         <>
-          <PutAway />
+          <Archived />
           <Samples />
         </>
       }
@@ -41,8 +41,8 @@ export function ListsScreen() {
         <>
           <Card title="What order they are in">
             <Job
-              label="Tidy them on the desk"
-              line="Lists stay in the order you put them. On your lists page you can drag them about, and pin the ones you want drawn large."
+              label="Arrange my lists"
+              line="Lists stay in the order you put them. You can change it, and pin the ones that matter most, on your lists page."
               last
               onPress={() => router.navigate('/')}
             />
@@ -116,36 +116,35 @@ function Samples() {
   );
 }
 
-function PutAway() {
+function Archived() {
   const archived = useArchivedCollections();
+  const trackers = useStore((state) => state.trackers);
   const [said, setSaid] = useState<string | null>(null);
-  const [width, setWidth] = useState(0);
   const back = ({ id, title }: Collection) => {
     haptic.thud();
     useStore.getState().unarchiveList(id);
-    setSaid(`${title} is back on your desk.`);
+    setSaid(`${title} is back in your lists.`);
   };
   return (
-    <Card title={archived.length === 0 ? 'Nothing put away' : 'Put away'}>
+    <Card title={archived.length === 0 ? 'No archived lists' : 'Archived lists'}>
       <Text style={scrapText.body}>
         {archived.length === 0
-          ? 'When you are done with a list but not ready to part with it, choose “Put it away” in its settings and it waits here.'
-          : 'Off the desk, with every tick and note still on them.'}
+          ? 'When you are done with a list but want to keep it, choose “Archive it” in its settings and it waits here.'
+          : 'Hidden from your lists, with every tick and note still on them.'}
       </Text>
-      <View onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)} style={styles.spines}>
-        {width > 0
-          ? archived.map((list) => (
-              <View key={list.id} style={styles.row}>
-                <Spine collection={list} width={width - 88} height={56} />
-                <TextButton
-                  label="Take out"
-                  accessibilityLabel={`Take ${list.title} out again`}
-                  onPress={() => back(list)}
-                />
+      {archived.length > 0 ? (
+        <View style={styles.archived}>
+          {archived.map((list) => (
+            <View key={list.id} style={styles.row}>
+              <View style={styles.words}>
+                <Text style={scrapText.strong}>{list.title}</Text>
+                <Text style={scrapText.quiet}>{countOf(list.items.length + (trackers[list.id]?.customItems.length ?? 0), list.wording.noun)}</Text>
               </View>
-            ))
-          : null}
-      </View>
+              <TextButton label="Bring back" accessibilityLabel={`Bring ${list.title} back to your lists`} onPress={() => back(list)} />
+            </View>
+          ))}
+        </View>
+      ) : null}
       <Outcome tone="good">{said}</Outcome>
     </Card>
   );
@@ -154,6 +153,7 @@ function PutAway() {
 const styles = StyleSheet.create({
   said: { flexGrow: 1, flexShrink: 1, flexBasis: 170, color: colors.ink },
   note: { marginTop: space.md },
-  spines: { marginTop: space.md, gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  archived: { marginTop: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.rule },
+  words: { flex: 1, minWidth: 0 },
 });

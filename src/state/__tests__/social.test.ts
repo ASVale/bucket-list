@@ -4,7 +4,7 @@ import { setBackend } from '@/services/backend';
 import { socialCache } from '@/services/backend/cache';
 import { MINA, OLA, RACHEL } from '@/services/backend/local/people';
 import { good, join, setUp, type Setup } from '@/services/backend/testing';
-import type { CommentTarget, PersonCard } from '@/services/backend/types';
+import type { CommentTarget, PersonCard, PutInGroup } from '@/services/backend/types';
 
 import { useSession } from '../session';
 import { useStore } from '../store';
@@ -12,6 +12,8 @@ import {
   communityActions,
   friendActions,
   groupActions,
+  groupListActions,
+  useCommentCounts,
   useComments,
   useCommunity,
   useCommunityList,
@@ -209,6 +211,38 @@ it('ticks for a group at once, with my name on it', async () => {
   expect(result.current.data!.ticks.alien!.by!.username).toBe('alex_t');
   await act(async () => void (await result.current.setTick('nope', true)));
   await waitFor(() => expect(result.current.data!.ticks).not.toHaveProperty('nope'));
+});
+
+it('puts a list of mine in a group, and says what a tick there also ticked', async () => {
+  const { id: groupId } = await good(groupActions.create('Pudding club'));
+  let put: PutInGroup;
+  await act(async () => {
+    put = await good(groupListActions.add(groupId, 'swims'));
+  });
+  expect(put!).toMatchObject({ added: true, personalId: 'swims' });
+  const { result } = await renderHook(() => useGroupProgress(groupId, put.listId));
+  await waitFor(() => expect(result.current.status).toBe('ready'));
+  expect(result.current.data!.ticks).toEqual({});
+  const own = t.lists.get('swims')!;
+  const itemId = own.collection.items.find(({ id }) => own.tracker.entries[id]?.status !== 'done')!.id;
+  await act(async () => {
+    expect(await good(result.current.setTick(itemId, true))).toMatchObject({
+      alsoTicked: { listId: 'swims', title: own.collection.title, itemId },
+    });
+  });
+  expect(t.lists.get('swims')!.tracker.entries[itemId]).toMatchObject({ status: 'done', viaGroup: put!.listId });
+});
+
+it('counts the comments on each thing on a group’s list', async () => {
+  const counts = await renderHook(() => useCommentCounts('group-rachel', 'films'));
+  await waitFor(() => expect(counts.result.current.status).toBe('ready'));
+  const before = counts.result.current.data!.alien ?? 0;
+  const comments = await renderHook(() => useComments({ on: 'item', groupId: 'group-rachel', listId: 'films', itemId: 'alien' }));
+  await waitFor(() => expect(['ready', 'empty']).toContain(comments.result.current.status));
+  await act(async () => void (await good(comments.result.current.add('Tonight?'))));
+  await waitFor(() => expect(counts.result.current.data!.alien).toBe(before + 1));
+  const none = await renderHook(() => useCommentCounts(null, 'films'));
+  expect(none.result.current.data ?? {}).toEqual({});
 });
 
 it('reloads what an action changed', async () => {

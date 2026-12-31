@@ -39,7 +39,7 @@ export function InterestsStep() {
   const [saving, setSaving] = useState(false);
   const { things, waiting } = useWhatTurnsUp(chosen);
 
-  // On a wide screen the lists that match are laid on the desk beside the page.
+  // On a wide screen the lists that match are shown beside the page.
   useEffect(() => {
     if (wide) useFlow.setState({ desk: chosen.length > 0 ? things : null });
   }, [wide, things, chosen.length]);
@@ -74,13 +74,13 @@ export function InterestsStep() {
   return (
     <StepPage
       heading="What are you into?"
-      lead="Peel off a few and stick them on. Three or so gives us something to go on; none is fine too."
+      lead="Pick a few. Three or so gives us something to go on; none is fine too."
       footer={
         <View style={styles.foot}>
           {wide ? null : <Preview things={things} chosen={chosen.length} waiting={waiting} short={layout.height < 620} />}
           {problem ? <Problem>{problem}</Problem> : null}
           <InkButton
-            label={saving ? 'Sticking them on…' : chosen.length === 0 ? 'None for now' : 'Those are mine'}
+            label={saving ? 'Saving…' : chosen.length === 0 ? 'None for now' : 'Those are mine'}
             onPress={() => void next()}
           />
         </View>
@@ -112,7 +112,7 @@ export function InterestsStep() {
   );
 }
 
-/** The community lists that go with these interests, as things for the desk. */
+/** The community lists that go with these interests, as things to show. */
 function useWhatTurnsUp(chosen: readonly string[]): { things: DeskThing[]; waiting: boolean } {
   const [settled, setSettled] = useState<string[]>(() => [...chosen]);
   const key = chosen.join();
@@ -130,7 +130,7 @@ function useWhatTurnsUp(chosen: readonly string[]): { things: DeskThing[]; waiti
   return { things: settled.length > 0 ? things : [], waiting: status === 'loading' || settled.join() !== key };
 }
 
-/** On a phone: the edge of the desk, and what is turning up on it. */
+/** On a phone: the lists that go with what has been picked so far. */
 function Preview(props: { things: DeskThing[]; chosen: number; waiting: boolean; short: boolean }) {
   const { chosen, waiting, short } = props;
   const things = props.things.slice(0, 3);
@@ -190,8 +190,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.md,
     overflow: 'hidden',
-    borderRadius: 4,
-    boxShadow: 'inset 0px 2px 6px rgba(50,40,20,0.18)',
+    borderRadius: 10,
   },
   previewWords: {
     fontFamily: font.caveat.semibold,

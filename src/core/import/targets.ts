@@ -4,6 +4,8 @@
  * one, write it in `extras.ts`: everything else (the guess, the picker, the
  * preview, the saved spreadsheet's headings) goes by this list.
  */
+import { flags } from '@/config/flags';
+
 import type { CalendarDate, Due, Item } from '../types';
 
 import { extraTargets } from './extras';
@@ -283,6 +285,9 @@ const TARGETS_BUILT_IN: readonly Target[] = [
 
 /** The columns that are read, in the order the picker offers them. */
 export const TARGETS: readonly Target[] = [...TARGETS_BUILT_IN, ...extraTargets];
+
+/** Those the person may choose. While due dates are off, a column of them is known for what it is and left out. */
+export const OFFERED: readonly Target[] = flags.dueDates ? TARGETS : TARGETS.filter(({ id }) => id !== 'due');
 
 export const IGNORE = 'ignore';
 

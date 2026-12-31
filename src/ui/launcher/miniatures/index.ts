@@ -58,6 +58,10 @@ const miniatures: Partial<Record<FormId, Miniature>> = {
   'parcel-pile': { Component: lettered('parcel-pile', ParcelMiniature), span: 'half', height: 172 },
 };
 
+/** There is one drawing of each object now, and it fits any width. Only the group page still asks. */
+export const isCompact = (_formId: FormId, _width: number): boolean => false;
+export const leastWidth = (_formId: FormId): number => 0;
+
 const stationery: Miniature = { Component: IndexCardMiniature, span: 'half', height: 146 };
 
 export function miniatureFor(formId: FormId): Miniature {

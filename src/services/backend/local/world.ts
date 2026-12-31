@@ -4,8 +4,12 @@
  */
 import {
   allItems,
+  CAPS,
   canSeeCard,
   canSeeTracker,
+  countsForMember,
+  doneThemselves,
+  looksBack,
   reconcileShared,
   type Collection,
   type CollectionId,
@@ -19,7 +23,7 @@ import {
 } from '@/core';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
 
-import type { PersonCard, ProfileBadge, SharedListSummary, Standing } from '../types';
+import type { CommentTarget, PersonCard, ProfileBadge, SharedListSummary, Standing } from '../types';
 import type { CommunityIndexEntry } from './community';
 import { notFound, type Engine } from './engine';
 import { fraction } from './hash';
@@ -53,6 +57,10 @@ const samples = new Map(sampleCollections.map((collection) => [collection.id, co
 export const listsWithRachel = sampleCollections
   .filter((collection) => collection.sharedWith === 'Rachel')
   .map((collection) => collection.id);
+/** Made from a list that the user has one of their own of: the two are linked. */
+export const RACHEL_PUBS = 'group-rachel-pubs';
+export const WALK_PUBS = 'group-pub-walk-pubs';
+const PUBS_TOGETHER = 4;
 
 export class World {
   constructor(private readonly engine: Engine) {}
@@ -124,7 +132,7 @@ export class World {
   async resolve(listId: CollectionId, group?: StoredGroupList): Promise<Collection | null> {
     const own = this.engine.options.lists.get(listId);
     if (own) return { ...own.collection, items: allItems(own.collection, own.tracker) };
-    return group?.snapshot ?? (await this.original(listId));
+    return group?.snapshot ?? (await this.original(group?.originId ?? listId));
   }
 
   /** A list as published, without anything I have added to my copy. */
@@ -136,6 +144,38 @@ export class World {
     // Only what a list is made of: generated files carry more (their source, say).
     const { title, kind, formId, ranked, wording, items } = await entry.load();
     return { id: entry.id, title, kind, formId, ranked, wording, items };
+  }
+
+  /** The list one of mine was made from, which is what other people have. Any other id is its own. */
+  originOf(listId: CollectionId): CollectionId {
+    return this.engine.options.lists.get(listId)?.originId ?? listId;
+  }
+
+  /** My own list made from this one, if I have it. */
+  personalCopy(originId: CollectionId): OwnList | null {
+    const { lists } = this.engine.options;
+    const isIt = (own: OwnList | null) => own?.originId === originId && own.visibility !== 'group';
+    const same = lists.get(originId);
+    return isIt(same) ? same : (lists.all().find(isIt) ?? null);
+  }
+
+  /** The same, or failing that a group's. */
+  copyOf(originId: CollectionId): OwnList | null {
+    return this.personalCopy(originId) ?? this.engine.options.lists.all().find((own) => own.originId === originId) ?? null;
+  }
+
+  /** My own list that a group's is linked to. */
+  linkedTo(groupListId: CollectionId): OwnList | null {
+    const { lists } = this.engine.options;
+    const link = lists.get(groupListId)?.personalId;
+    const own = link ? lists.get(link) : null;
+    return own && own.visibility !== 'group' ? own : null;
+  }
+
+  /** As many lists of my own as one person may have, with those I have published. */
+  hasRoomForList(me: Account): boolean {
+    const mine = this.engine.options.lists.all().filter((own) => own.visibility !== 'group').length;
+    return mine + me.published.length < CAPS.lists_each;
   }
 
   /** Every list a demo person keeps: starter lists, and community lists they like. */
@@ -199,7 +239,7 @@ export class World {
       wording: collection.wording,
       doneCount: this.doneCount(list),
       itemCount: list.itemCount,
-      inCommon: this.engine.options.lists.get(list.listId) !== null,
+      inCommon: this.copyOf(list.listId) !== null,
     };
   }
 
@@ -263,71 +303,149 @@ export class World {
   }
 
   /**
-   * Bring the group's ticks and my own copy into step (if my copy is shared
-   * with this group), and pick up a list shared from the list screen.
+   * Bring the group's lists and those on this device into step: what is ticked, what is
+   * on them, and which of my own they are linked to. Every member has every one of them
+   * here, so that a group's list opens as any other does.
    */
   syncGroup(me: Account, group: StoredGroup): void {
     const { lists } = this.engine.options;
     for (const own of lists.all()) {
-      if (own.visibility === 'group' && own.groupId === group.id) this.addToGroup(me, group, own.collection.id);
+      if (own.visibility === 'group' && own.groupId === group.id) this.addToGroup(me, group, own);
     }
+    const joinedAt = group.members.find((one) => one.userId === me.id)?.joinedAt ?? this.engine.iso();
     for (const shared of group.lists) {
-      const own = lists.get(shared.listId);
-      if (own?.visibility !== 'group' || own.groupId !== group.id) {
-        // Not linked (any more): a later link starts by combining both sides.
-        if (shared.inStep.length > 0) {
-          shared.inStep = [];
-          this.engine.touch();
-        }
-        continue;
-      }
-      const isMine = (itemId: ItemId) => own.mine.entries[itemId]?.status === 'done';
-      const mine: Record<ItemId, string> = {};
+      const own = this.onDevice(me, group, shared);
+      if (!own) continue;
+      const since = shared.since && shared.since > joinedAt ? shared.since : joinedAt;
       const inStep = new Set(shared.inStep);
-      for (const { itemId, status, doneAt } of Object.values(own.tracker.entries)) {
+      const mine: Record<ItemId, string> = {};
+      for (const { itemId, status, doneAt, from } of Object.values(own.tracker.entries)) {
         if (status !== 'done') continue;
         const tick = ownValue(shared.ticks, itemId);
         // What came with an example list is not something I did, so the group is
         // not told that I did. It is only kept in step if it is there already.
-        if (!isMine(itemId) && !tick && !inStep.has(itemId)) continue;
+        if (from && !tick && !inStep.has(itemId)) continue;
         // Accounts made when the examples were put down to me.
-        if (!isMine(itemId) && tick?.by === me.id && group.id === RACHEL_GROUP) {
+        if (from && tick?.by === me.id && group.id === RACHEL_GROUP) {
           shared.ticks[itemId] = { ...tick, by: RACHEL };
           this.engine.touch();
         }
         mine[itemId] = doneAt ?? this.engine.iso();
       }
       const next = reconcileShared(shared.ticks, mine, shared.inStep, me.id);
+      // How the thing is counted is up to the list that counts it.
+      const counting = this.linkedTo(shared.listId) ?? own;
+      const lookedBackOn = looksBack(counting.collection, counting.tracker);
       for (const { itemId, doneAt } of next.own) {
-        const by = ownValue(next.ticks, itemId)?.by;
-        lists.setDone(shared.listId, itemId, doneAt, by !== undefined && by !== me.id);
+        const tick = ownValue(next.ticks, itemId);
+        lists.setDone(shared.listId, itemId, doneAt, {
+          byAnother: tick?.by !== me.id,
+          notMine: tick !== undefined && !countsForMember(tick, me.id, since, lookedBackOn),
+          early: tick !== undefined && tick.by !== me.id && Date.parse(tick.at) <= Date.parse(since),
+        });
       }
-      const before = Object.keys(shared.ticks).sort().join();
-      const changed = before !== Object.keys(next.ticks).sort().join();
-      const stepChanged = [...shared.inStep].sort().join() !== [...next.inStep].sort().join();
+      const changed = JSON.stringify([shared.ticks, shared.inStep]) !== JSON.stringify([next.ticks, next.inStep]);
       shared.ticks = next.ticks;
       shared.inStep = next.inStep;
-      const snapshotChanged = this.keepSnapshot(shared, own);
-      if (changed || stepChanged || snapshotChanged) this.engine.touch();
+      if (this.keepSnapshot(shared, own) || changed) this.engine.touch();
     }
   }
 
-  /** Keep the group's copy of the items up to date with mine. */
+  /** A group's list as it is on this device: put there if it is not, and linked to one of my own if I have one and never said otherwise. */
+  private onDevice(me: Account, group: StoredGroup, shared: StoredGroupList): OwnList | null {
+    const { lists } = this.engine.options;
+    const known = lists.get(shared.listId);
+    const isHere = known?.visibility === 'group' && known.groupId === group.id;
+    // Until 31 December 2026 a group's list was one of somebody's own. Where it was mine and
+    // shared with this group, that one is the group's now. Otherwise the group's gets its own id.
+    const isOld = shared.originId === undefined;
+    const originId = shared.originId ?? known?.originId ?? shared.listId;
+    if (!isHere && (known || isOld)) this.giveOwnId(me, group, shared);
+    if (isOld) {
+      shared.originId = originId;
+      shared.since = this.engine.iso();
+      this.engine.touch();
+    }
+    if (!isHere) {
+      const sample = samples.get(originId);
+      const collection = shared.snapshot ?? (sample && plain(sample));
+      if (!collection) return null;
+      shared.inStep = [];
+      lists.addGroupList({ ...collection, id: shared.listId }, { groupId: group.id, originId });
+      this.engine.touch();
+    }
+    if (lists.get(shared.listId)?.personalId === undefined) {
+      const personal = this.personalCopy(originId);
+      if (personal) lists.link(shared.listId, personal.collection.id);
+    }
+    return lists.get(shared.listId);
+  }
+
+  /** What is said about it goes with it. */
+  private giveOwnId(me: Account, group: StoredGroup, shared: StoredGroupList): void {
+    const before = shared.listId;
+    shared.listId = this.engine.id('shared');
+    const move = (target: CommentTarget): CommentTarget =>
+      target.on === 'item' && 'groupId' in target && target.groupId === group.id && target.listId === before
+        ? { ...target, listId: shared.listId }
+        : target;
+    me.comments = me.comments.map((one) => ({ ...one, target: move(one.target) }));
+    me.planned = me.planned.map((event) => (event.does === 'reply' ? { ...event, target: move(event.target) } : event));
+    this.engine.touch();
+  }
+
+  /** Keep the group's copy of the items up to date with what is on this device. */
   private keepSnapshot(shared: StoredGroupList, own: OwnList): boolean {
-    const plain = ({ sharedWith: _name, ...collection }: Collection): Collection => collection;
     const snapshot = plain({ ...own.collection, items: allItems(own.collection, own.tracker) });
     // Until something on it is changed, a starter list is read from the app itself.
-    const sample = samples.get(shared.listId);
-    const kept = shared.snapshot ?? (sample && plain(sample));
+    const sample = samples.get(shared.originId ?? shared.listId);
+    const kept = shared.snapshot ?? (sample && { ...plain(sample), id: shared.listId });
     if (JSON.stringify(snapshot) === JSON.stringify(kept)) return false;
     shared.snapshot = snapshot;
     return true;
   }
 
-  addToGroup(me: Account, group: StoredGroup, listId: CollectionId): void {
-    if (group.lists.some((list) => list.listId === listId)) return;
-    group.lists.push({ listId, addedBy: me.id, ticks: {}, inStep: [] });
+  /** A list on this device that says it is this group's, and that the group does not know. */
+  private addToGroup(me: Account, group: StoredGroup, { collection: { id }, originId }: OwnList): void {
+    if (group.lists.some((list) => list.listId === id)) return;
+    group.lists.push({ listId: id, originId, since: this.engine.iso(), addedBy: me.id, ticks: {}, inStep: [] });
     this.engine.touch();
+  }
+
+  /**
+   * Who in the group has done what themselves, on a list of their own that is linked to
+   * the group's: the person and the day, and nothing else of theirs. Not anybody blocked.
+   */
+  async doneThemselves(me: Account, group: StoredGroup, shared: StoredGroupList, items: readonly Item[]): Promise<Record<ItemId, { person: PersonCard; at: string }[]>> {
+    const originId = shared.originId ?? shared.listId;
+    const rows: { person: PersonCard; dates: Record<ItemId, string> }[] = [];
+    for (const { userId } of group.members) {
+      const person = this.card(me, userId);
+      if (!person) continue;
+      if (userId === me.id) {
+        const own = this.linkedTo(shared.listId);
+        if (own) rows.push({ person, dates: doneThemselves(own.tracker) });
+        continue;
+      }
+      const who = demoPerson(userId);
+      const list = who && this.listsOf(who).find((one) => one.listId === originId);
+      const original = list && (await this.original(originId));
+      if (!list || !original) continue;
+      const dates = Object.entries(this.progress(userId, list, original.items)).flatMap(([itemId, { doneAt }]) => {
+        // What the group had done by then came to their list from the group's.
+        const tick = ownValue(shared.ticks, itemId);
+        return tick && tick.at <= doneAt ? [] : [[itemId, doneAt] as const];
+      });
+      rows.push({ person, dates: Object.fromEntries(dates) });
+    }
+    rows.sort((a, b) => byName(a.person, b.person));
+    return Object.fromEntries(items.flatMap(({ id }) => {
+      const those = rows.flatMap(({ person, dates }) => {
+        const at = ownValue(dates, id);
+        return at ? [{ person, at }] : [];
+      });
+      return those.length > 0 ? [[id, those]] : [];
+    }));
   }
 
   /** What a new account finds: friends to start with, one group, one invitation. */
@@ -349,8 +467,9 @@ export class World {
           { userId: me.id, joinedAt: ago(0) },
         ],
         invites: [],
-        lists: listsWithRachel.map((listId) => ({
+        lists: [...listsWithRachel.map((listId) => ({
           listId,
+          originId: listId,
           addedBy: RACHEL,
           ticks: Object.fromEntries(
             (sampleSeeds[listId]?.done ?? []).map((done, index): [ItemId, SharedTick] => [
@@ -359,7 +478,18 @@ export class World {
             ]),
           ),
           inStep: [],
-        })),
+        })), {
+          listId: RACHEL_PUBS,
+          originId: 'pubs',
+          addedBy: RACHEL,
+          // Some of those that are ticked on the example too: they went together.
+          ticks: Object.fromEntries(
+            (sampleSeeds.pubs?.done ?? []).slice(0, PUBS_TOGETHER).map((done): [ItemId, SharedTick] => [
+              done.itemId, { by: RACHEL, at: done.doneAt < ago(0) ? done.doneAt : ago(0) },
+            ]),
+          ),
+          inStep: [],
+        }],
       },
       {
         id: PUB_WALK_GROUP,
@@ -369,7 +499,8 @@ export class World {
         invites: [{ userId: me.id, invitedBy: PRIYA, at: ago(0) }],
         lists: [
           {
-            listId: 'pubs',
+            listId: WALK_PUBS,
+            originId: 'pubs',
             addedBy: PRIYA,
             ticks: Object.fromEntries(
               pubs.filter((pub) => fraction(`walk:${pub.id}`) < 0.25).map((pub, index): [ItemId, SharedTick] => [
@@ -384,6 +515,8 @@ export class World {
     ];
   }
 }
+
+const plain = ({ sharedWith: _name, ...collection }: Collection): Collection => collection;
 
 export const byName = (a: PersonCard, b: PersonCard) => a.displayName.localeCompare(b.displayName);
 

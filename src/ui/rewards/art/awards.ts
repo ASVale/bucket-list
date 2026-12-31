@@ -1,7 +1,6 @@
 /** The eleven awards, on a 48 × 48 grid. `m` in a mark's name means it is struck in the award's metal. */
 import { E, L, P, R, S, T, type Ink, type Layer } from './draw';
 
-const vol = (x: number, ink: Ink): Layer[] => [[R(x, 11, 6, 28, 0.8), ink], [`M${x} 16H${x + 6}M${x} 34H${x + 6}`, 'y', 1.4], [`M${x + 3} 20V29`, 'w', 1.4]];
 const calendar = (cx: number, deg: number, ink: Ink): Layer[] => [[T(cx, 27, 17, 25, deg), 'w'], [T(cx - Math.sin(deg * 0.01745) * -10.4, 27 - 10.4, 17, 5, deg), ink]];
 
 export const AWARD_ART: Record<string, readonly Layer[]> = {
@@ -24,8 +23,11 @@ export const AWARD_ART: Record<string, readonly Layer[]> = {
     [R(5, 3, 38, 42), 'w'], ['M5 3H43V45H5Z', 'r', 2.4], [R(10, 8, 28, 27), 'g'], [R(14, 11, 20, 21), 'w'], [R(17, 14, 14, 15), 'r'], [R(19.6, 16.6, 8.8, 9.8), 'w'], [R(21.6, 18.6, 4.8, 5.8), 'n'],
     ['M12 38V42M16 38.2H19V42H16ZM22 38.2H25V42H22ZM28 38.2H31V42H28Z', 'r', 1.5],
   ],
+  // Roll of Honour
   'shelf-of-honour': [
-    [R(2, 39, 44, 5, 1), 'z'], ...vol(9, 'r'), ...vol(15.1, 'g'), ...vol(21.2, 'n'), ...vol(27.3, 'u'), ...vol(33.4, 't'), ['M8 39V20Q3 24 3 39ZM40 39V20Q45 24 45 39Z', 'y'],
+    [R(8, 7, 32, 34), 'w'], [R(8, 7, 32, 34), 's', 1.2],
+    ...(['r', 'g', 'b', 'u', 't'] as const).flatMap((ink, i): Layer[] => [[`M13 ${14.6 + i * 5}l1.8 2l3.4 -4.4`, ink, 1.8], [`M22 ${14.6 + i * 5}H35`, 'e', 1.6]]),
+    [R(4, 3, 40, 6, 3), 'z'], [R(4, 39, 40, 6, 3), 'z'], ...([[4, 6], [44, 6], [4, 42], [44, 42]] as const).map(([x, y]): Layer => [E(x, y, 2.6, 3.4), 'y']),
   ],
   'the-golden-pencil': [
     [R(3, 12, 42, 28, 3), 'z'], [R(6, 15, 36, 22, 2), 'u'], ['M8 19Q18 16 28 19T41 18', 'n', 1.3], [T(22, 27, 24, 6, -14), 'y'], [T(22, 25.6, 24, 2, -14), 'w'], [P(33, 21.4, 34.6, 27, 40, 22.6), 's'], [P(37.4, 22, 38, 24.4, 40, 22.6), 'k'], [T(9.4, 30.2, 3.6, 6, -14), 'p'], ['M13 27L14 30M16 26L17 31M12.6 31L15 31.8', 'z', 1.2],

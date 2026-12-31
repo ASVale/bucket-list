@@ -30,19 +30,12 @@ const minutesOf = (item: ItemView) => {
   const minutes = item.facts?.minutes;
   return typeof minutes === 'number' && minutes > 0 ? minutes : null;
 };
-export const lengthOf = (item: ItemView): string => {
-  const minutes = minutesOf(item);
-  return minutes ? `${minutes} min` : '';
-};
 
 /** What a whole programme runs to, and how many of it would not say. */
 export function programme(items: readonly ItemView[]): { time: string; untold: number } | null {
   const known = items.flatMap((item) => minutesOf(item) ?? []);
   return known.length ? { time: runningTime(known.reduce((a, b) => a + b, 0)), untold: items.length - known.length } : null;
 }
-
-/** A name to put after "directed by": not a year, and not a note to self. */
-const isName = (text: string | undefined): text is string => Boolean(text) && !/\d/.test(text!) && text!.length <= 48;
 
 export type Band = Sentiment | 'none';
 
@@ -67,14 +60,12 @@ export function wordingFor(collection: Collection) {
     top: home ? 'Tonight’s feature presentation' : 'Top of the bill',
     roll: home ? 'Roll credits when it ends' : 'Roll the credits',
     rollLabel: (item: ItemView) => `Roll the credits on ${item.title}: ${done}`,
-    coming: ['Coming attractions', home ? 'in order of appearance on the sofa' : 'in order of appearance'] as const,
+    coming: ['Coming attractions', 'hold one to give it top billing'] as const,
+    topBilling: 'Give it top billing',
     rest: ['And the rest of the programme', 'not on the bill, only in the building'] as const,
     reel: (n: number, from: number, to: number) => [`Reel ${spelled(n)}`, `numbers ${from} to ${to}`] as const,
-    /** Under a name on the bill: "Wells, 2022 · Rachel’s pick". */
-    aside: (item: ItemView) => [[item.subtitle, year(item)].filter(Boolean).join(', '), whose(item)],
-    /** On the title card, in full. */
-    cardAside: (item: ItemView) =>
-      [home && isName(item.subtitle) ? `directed by ${item.subtitle}` : item.subtitle ?? '', minutesOf(item) ? `${minutesOf(item)} minutes` : year(item), whose(item)],
+    /** Read out and not shown: "Wells, 2022", "102 minutes", "Rachel’s pick". */
+    about: (item: ItemView) => [[item.subtitle, year(item)].filter(Boolean).join(', '), minutesOf(item) ? `${minutesOf(item)} minutes` : '', whose(item)].filter(Boolean),
     times: (visits: number) => `${visits === 2 ? 'twice' : `${spelled(visits)} times`} now`,
     add: `Put another ${noun} on the bill`,
     addFirst: `Bill the first ${noun}`,

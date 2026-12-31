@@ -16,7 +16,7 @@ import { sizeOf } from '../data/copyOfData';
 import { measureStorage, type StoredKey } from '../data/erase';
 import { resetEverySample } from '../data/samples';
 import { announceAgain, sendTestReminder } from '../data/testBench';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, Job, Outcome, scrapText, Toggle } from '../pieces';
 
 /** What has to be true before each switch may be turned on. */
@@ -26,11 +26,12 @@ const NEEDS: Record<FlagName, string> = {
   demoBackend: 'A hosted service to turn it off. On, accounts run on this device and codes go to the demo inbox.',
   demoHistory: 'Nothing, but only for review and filming. With it on, a new person starts at level 10 having done nothing.',
   letterboxdFeed: 'A yes from the owner, a line in the privacy policy and the App Store labels, and a check with Letterboxd: see docs/letterboxd.md.',
+  dueDates: 'A yes from the owner, who turned them off so that the app never nags, and the reminder line back in the privacy policy.',
 };
 
 export function DeveloperScreen() {
   return (
-    <DrawerPage
+    <SettingsPage
       title="Developer"
       left={
         <>
@@ -72,7 +73,7 @@ function Samples() {
       {__DEV__ && !flags.demoHistory ? (
         <Toggle
           label="Count the example lists as mine"
-          line="Fills the cabinet, the year and On this day, to look them over. Me says so while it is on."
+          line="Fills the badges, the year and On this day, to look them over. Me says so while it is on."
           on={counted}
           onChange={(on) => useRewardsStore.getState().setCountExamples(on)}
         />
@@ -106,7 +107,7 @@ function Samples() {
 
 const SENT: Record<SyncResult['status'], string> = {
   synced: 'On its way. Lock the phone to see it arrive.',
-  'not-allowed': 'Notifications are not allowed. Open the Notifications drawer to put that right.',
+  'not-allowed': 'Notifications are not allowed. Go to Notifications to put that right.',
   unsupported: 'A browser cannot send reminders. Try this on a phone.',
   failed: 'That did not work.',
 };

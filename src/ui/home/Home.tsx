@@ -1,333 +1,370 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedRef, useReducedMotion } from 'react-native-reanimated';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import Animated, {
+  useAnimatedReaction,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useReducedMotion,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Collection } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
-import { useArchivedCollections, useCollections } from '@/state/useList';
 import { font } from '@/theme/fonts';
-import { useLive } from '@/ui/a11y/Live';
 import { PLAIN } from '@/ui/a11y/textScale';
 
-import { DISMISS_ON_DRAG } from '../keyboard';
-import { DeskPaper } from '../launcher/DeskPaper';
+import { BucketLoad } from '../brand/BucketLoad';
+import { Paper } from '../launcher/Paper';
 import { useLayout } from '../layout';
-import { OnThisDay, useMemoryToday } from '../memories/OnThisDay';
+import { LIST_SORTS } from '../listSorts';
 import { useLarger } from '../shell/larger';
-import { NewListPencil } from '../shell/NewListPencil';
+import { listPath } from '../shell/openOnList';
 import { useContentWidth } from '../shell/room';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
-import { DeskCard } from '../wrapped/entry/DeskCard';
-import { ArchiveDrawer } from './ArchiveDrawer';
-import { DeskObjects } from './DeskObjects';
-import { useDesk } from './deskStore';
-import { DueStrip } from './DueStrip';
-import { EmptyDesk } from './EmptyDesk';
-import { RewardsSlot } from './RewardsSlot';
-import { passes, searchLists, type DeskFilter } from './search';
-import { SearchHits } from './SearchHits';
+import { useAside } from './aside';
+import { BucketPane } from './BucketPane';
+import { ErrandsPane } from './ErrandsPane';
+import { Found } from './Found';
+import { showTab, togglePinned, useHome, type HomeTab } from './homeStore';
+import { HomeTabs, tabScale, TABS } from './HomeTabs';
+import { ListMenu, type MenuChoice } from './ListMenu';
+import type { OpenMenu, Spot } from './menu';
+import { NewButton } from './NewButton';
 import { SearchLine } from './SearchLine';
-import { bigOnes, lastTicked } from './sizes';
-import { Spine } from './Spine';
+import { searchLists } from './search';
+import { placeAlong } from './sections';
+import { Slip, slipKey, type SlipWords } from './Slip';
+import { tabOf, useSorts } from './sorts';
+import { forgetSort } from './startList';
+import { tilesFor } from './tiles';
 
-const ArrangeBoard = lazy(() => import('./ArrangeBoard'));
+const Arranging = lazy(() => import('./Arranging'));
 
-/** Past this many lists, looking for one by eye takes too long. */
-const SEARCH_FROM = 11;
-const UNDO_MS = 6000;
-/** A list added this recently is seen being put down on the desk. */
-const JUST_MS = 10_000;
+/** From this much room both sorts are on the page at once, side by side. */
+const BOTH_FROM = 880;
+const WIDEST = 1240;
+/** How soon after the first tab is drawn the other is drawn beside it. */
+const OTHER_MS = 160;
 
-/** The Lists tab: everything you are keeping, as objects on a desk. */
+/** The Lists tab: your bucket lists and your errands, a tab each. */
 export function Home() {
+  const listsIn = useStore((state) => state.hydrated);
+  const homeIn = useHome((state) => state.hydrated);
+  return (
+    <View style={styles.page}>
+      <StatusBar style="dark" />
+      <Paper />
+      {/* Which tab, what is pinned and every list are known before any of it is drawn. */}
+      {listsIn && homeIn ? <Lists /> : <BucketLoad label="Fetching your lists" quiet size={112} style={{ flex: 1 }} />}
+    </View>
+  );
+}
+
+function Lists() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const reduced = useReducedMotion();
   const { size, gutter } = useLayout();
-  const regular = size === 'regular';
   const room = useContentWidth();
-  const { k, lines } = useLarger();
-  // 600 to 767 points is the phone's arrangement with wider margins.
-  const width = Math.min(room - gutter * 2, regular ? 1120 : 520);
+  const { k, big } = useLarger();
+  const sorts = useSorts();
+  const { all, said } = sorts;
+  const both = room >= BOTH_FROM;
+  const width = Math.min(room - gutter * 2, WIDEST);
   const margin = (room - width) / 2;
+  const foot = insets.bottom + space.xxl;
 
-  const listsIn = useStore((state) => state.hydrated);
-  const deskIn = useDesk((state) => state.hydrated);
-  const today = useMemoryToday();
-  // Everything that takes up room is known before any of it is drawn.
-  const ready = listsIn && deskIn && today.settled;
-  const collections = useCollections();
-  const anyPutAway = useArchivedCollections().length > 0;
-  const pinned = useDesk((state) => state.pinned);
-  const scroller = useAnimatedRef<Animated.ScrollView>();
-
-  const [arranging, setArranging] = useState(false);
   const [text, setText] = useState('');
-  const [filter, setFilter] = useState<DeskFilter>('all');
-  const searchable = collections.length >= SEARCH_FROM;
-  const searching = searchable && (text.trim() !== '' || filter !== 'all');
-
-  const { usedAt, arrived } = useLatest(ready);
-  const big = useMemo(
-    () => bigOnes(collections.map(({ id }) => id), usedAt, pinned, width > 860 ? 7 : regular ? 6 : 4),
-    [collections, usedAt, pinned, width, regular],
+  const wanted = text.trim();
+  const found = useMemo(() => (wanted ? searchLists(wanted, all, useStore.getState().trackers) : null), [wanted, all]);
+  const sortOf = useCallback(
+    (id: string) => {
+      const list = useStore.getState().lists[id];
+      return list ? tabOf(list, said) : 'lookBack';
+    },
+    [said],
   );
 
-  const found = useMemo(() => {
-    if (!searching) return { lists: collections, hits: [], more: 0 };
-    const { trackers, meta } = useStore.getState();
-    const within = collections.filter((list) =>
-      passes(filter, list, trackers[list.id], meta[list.id]?.visibility),
-    );
-    return searchLists(text, within, trackers);
-  }, [searching, collections, filter, text]);
+  // ---- the two tabs, side by side on one strip ----
 
-  const startArranging = useCallback(() => {
-    haptic.thud();
-    setArranging(true);
+  const pager = useAnimatedRef<Animated.ScrollView>();
+  const reduced = useReducedMotion();
+  const [start] = useState(() => TABS.indexOf(useHome.getState().tab));
+  const progress = useSharedValue(start);
+  /** While the strip runs to a tab that was pressed, where it is on the way says nothing. */
+  const going = useSharedValue(-1);
+  const [lifted, setLifted] = useState<Record<HomeTab, boolean>>({ lookBack: false, errands: false });
+  const lift = useMemo(() => {
+    const of = (tab: HomeTab) => (up: boolean) => setLifted((was) => (was[tab] === up ? was : { ...was, [tab]: up }));
+    return { lookBack: of('lookBack'), errands: of('errands') };
   }, []);
 
-  const [justPutAway, setJustPutAway] = useState<Collection | null>(null);
-  const putAway = useCallback((collection: Collection) => {
-    haptic.thud();
-    useStore.getState().archiveList(collection.id);
-    setJustPutAway(collection);
-  }, []);
-  useEffect(() => {
-    if (!justPutAway) return;
-    const timer = setTimeout(() => setJustPutAway(null), UNDO_MS);
-    return () => clearTimeout(timer);
-  }, [justPutAway]);
-
-  const empty = collections.length === 0;
-  const isArranging = arranging && !empty;
-  const undo = useLive(justPutAway && `${justPutAway.title} is in the drawer`);
-
-  return (
-    <View style={styles.desk}>
-      <StatusBar style="dark" />
-      <DeskPaper />
-      <Animated.ScrollView
-        ref={scroller}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={DISMISS_ON_DRAG}
-        contentContainerStyle={{
-          paddingTop: insets.top + (regular ? space.xl : space.sm),
-          paddingBottom: insets.bottom + space.xxl,
-          paddingHorizontal: margin,
-        }}>
-        <View style={[styles.head, regular && styles.headRegular, k > 1 && styles.wraps]}>
-          <Text
-            style={[styles.title, regular && styles.titleRegular]}
-            accessibilityRole="header"
-            maxFontSizeMultiplier={PLAIN}>
-            {isArranging ? 'Tidying up' : 'Bucket List'}
-          </Text>
-          {isArranging ? (
-            <TextButton
-              label="Done"
-              accessibilityLabel="Done arranging"
-              onPress={() => setArranging(false)}
-              style={styles.done}
-            />
-          ) : regular || empty ? null : (
-            <NewListPencil wide={room >= 350} onPress={() => router.push('/new')} />
-          )}
-        </View>
-
-        {ready ? (
-          <Animated.View entering={reduced ? undefined : FadeIn.duration(180)}>
-            {empty ? (
-              <EmptyDesk width={width} allPutAway={anyPutAway} />
-            ) : isArranging ? (
-              <Suspense fallback={<OnEdge collections={collections} width={width} />}>
-                <ArrangeBoard collections={collections} width={width} scrollRef={scroller} onPutAway={putAway} />
-              </Suspense>
-            ) : (
-              <>
-                {searching ? null : (
-                  <>
-                    <DeskCard width={width} />
-                    <RewardsSlot width={width} />
-                    <DueStrip width={width} bleed={margin} />
-                    <OnThisDay today={today} width={width} />
-                  </>
-                )}
-                <View style={[styles.section, k > 1 && styles.wraps]}>
-                  <Text style={styles.sectionTitle} accessibilityRole="header">
-                    {searching ? foundWords(found.lists.length, found.hits.length) : 'Your lists'}
-                  </Text>
-                  <TextButton label="Arrange" accessibilityLabel="Arrange your lists" onPress={startArranging} />
-                </View>
-                {searchable ? (
-                  <SearchLine
-                    text={text}
-                    filter={filter}
-                    onText={setText}
-                    onFilter={setFilter}
-                    wide={width >= 640}
-                  />
-                ) : null}
-                {found.lists.length > 0 ? (
-                  <DeskObjects
-                    collections={found.lists}
-                    big={big}
-                    pinned={pinned}
-                    arrived={arrived}
-                    width={width}
-                    blank={!searching}
-                    onHold={startArranging}
-                  />
-                ) : found.hits.length === 0 ? (
-                  <Nothing
-                    text={text.trim()}
-                    filter={filter}
-                    onClear={() => {
-                      setText('');
-                      setFilter('all');
-                    }}
-                  />
-                ) : null}
-                <SearchHits hits={found.hits} more={found.more} />
-              </>
-            )}
-            {searching && !isArranging ? null : (
-              <ArchiveDrawer
-                width={width}
-                onOpened={() => scroller.current?.scrollToEnd({ animated: !reduced })}
-              />
-            )}
-          </Animated.View>
-        ) : null}
-      </Animated.ScrollView>
-
-      {justPutAway ? (
-        <Animated.View
-          key={justPutAway.id}
-          entering={reduced ? undefined : FadeInDown.duration(200)}
-          exiting={reduced ? undefined : FadeOut.duration(150)}
-          {...undo}
-          style={[styles.undo, { bottom: insets.bottom + space.md }]}>
-          <Text style={styles.undoText} numberOfLines={lines(2)}>
-            {justPutAway.title} is in the drawer
-          </Text>
-          <TextButton
-            label="Undo"
-            accessibilityLabel={`Take ${justPutAway.title} back out`}
-            onPress={() => {
-              useStore.getState().unarchiveList(justPutAway.id);
-              setJustPutAway(null);
-            }}
-          />
-        </Animated.View>
-      ) : null}
-    </View>
+  const go = useCallback(
+    (tab: HomeTab, animated = true) => {
+      showTab(tab);
+      setText('');
+      const to = TABS.indexOf(tab);
+      if (Math.abs(progress.get() - to) < 0.01) return;
+      going.set(to);
+      pager.current?.scrollTo({ x: to * room, animated: animated && !reduced });
+    },
+    [pager, progress, going, room, reduced],
   );
-}
-
-/** The pile, before the code that lets it be dragged has arrived. */
-function OnEdge({ collections, width }: { collections: Collection[]; width: number }) {
-  return (
-    <View style={styles.onEdge}>
-      {collections.slice(0, 10).map((collection) => (
-        <Spine key={collection.id} collection={collection} width={Math.min(width, 520) - 132} />
-      ))}
-    </View>
+  const landed = useCallback((at: number) => showTab(TABS[at]), []);
+  const onScroll = useAnimatedScrollHandler(
+    {
+      onScroll: ({ contentOffset: { x } }) => {
+        const at = room > 0 ? x / room : 0;
+        progress.set(at);
+        if (going.get() >= 0 && Math.abs(at - going.get()) < 0.01) going.set(-1);
+      },
+      onBeginDrag: () => {
+        going.set(-1);
+      },
+    },
+    [room],
   );
-}
-
-function foundWords(lists: number, hits: number): string {
-  if (lists === 0) return hits === 0 ? 'Nothing found' : 'Found';
-  return lists === 1 ? 'One list' : `${lists} lists`;
-}
-
-const NOTHING: Record<Exclude<DeskFilter, 'all'>, string> = {
-  going: 'Nothing is on the go just now.',
-  fresh: 'Every list has been started. Well done.',
-  finished: 'No list is finished yet. They get there.',
-  shared: 'None of your lists is shared. You can change that in a list’s settings.',
-};
-
-function Nothing({ text, filter, onClear }: { text: string; filter: DeskFilter; onClear: () => void }) {
-  return (
-    <View style={styles.nothing}>
-      <Text style={styles.nothingText}>
-        {text || filter === 'all'
-          ? `“${text}” is not on any of ${filter === 'all' ? 'your' : 'these'} lists.`
-          : NOTHING[filter]}
-      </Text>
-      <TextButton label="Show every list" onPress={onClear} />
-    </View>
+  useAnimatedReaction(
+    () => (going.get() >= 0 ? -1 : progress.get() < 0.5 ? 0 : 1),
+    (at, was) => {
+      if (at >= 0 && was !== null && was !== at) scheduleOnRN(landed, at);
+    },
+    [landed],
   );
-}
+  // On the open tab before it is painted, and again when the window changes shape.
+  useLayoutEffect(() => {
+    if (!both) pager.current?.scrollTo({ x: TABS.indexOf(useHome.getState().tab) * room, animated: false });
+  }, [pager, room, both]);
 
-/**
- * When each list was last used (opened, or something on it ticked), and which
- * have only just been added. Looked at when the desk comes into view and not in
- * between, so nothing changes size under your finger.
- */
-function useLatest(ready: boolean) {
-  const [latest, setLatest] = useState<{ usedAt: Record<string, number>; arrived: string[] }>(NEVER);
+  // ---- lists that have come since the page was last looked at ----
+
+  const known = useRef<Set<string> | null>(null);
+  const [arrived, setArrived] = useState<readonly string[]>(NONE);
   useFocusEffect(
     useCallback(() => {
-      if (!ready) return;
-      const { opened } = useDesk.getState();
-      const { trackers, meta, order } = useStore.getState();
-      const usedAt: Record<string, number> = {};
-      const arrived: string[] = [];
-      for (const id of order) {
-        const added = Date.parse(meta[id]?.addedAt ?? '') || 0;
-        usedAt[id] = Math.max(opened[id] ?? 0, added, lastTicked(trackers[id]));
-        if (Date.now() - added < JUST_MS) arrived.push(id);
+      forgetSort();
+      const { order, lists } = useStore.getState();
+      const before = known.current;
+      const fresh = before ? order.filter((id) => !before.has(id)) : [];
+      setArrived((was) => (fresh.length || was.length ? fresh : was));
+      if (fresh.length) {
+        const { trackers } = useStore.getState();
+        const tab = tabOf(lists[fresh[0]], { [fresh[0]]: trackers[fresh[0]]?.lookBack });
+        if (tab !== useHome.getState().tab) go(tab, false);
       }
-      setLatest({ usedAt, arrived });
-    }, [ready]),
+      return () => {
+        known.current = new Set(useStore.getState().order);
+      };
+    }, [go]),
   );
-  return latest;
+
+  // ---- what can be done with a list ----
+
+  const [arranging, setArranging] = useState<{ chosen: string | null } | null>(null);
+  const [menu, setMenu] = useState<{ collection: Collection; at?: Spot } | null>(null);
+  const [slip, setSlip] = useState<SlipWords | null>(null);
+  const openMenu = useCallback<OpenMenu>((collection, at) => {
+    haptic.thud();
+    setMenu({ collection, at });
+  }, []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const slipGone = useCallback((key: number) => setSlip((was) => (was?.key === key ? null : was)), []);
+  const arrange = useCallback(() => setArranging({ chosen: null }), []);
+  const isArranging = arranging !== null && all.length > 0;
+
+  useEffect(() => {
+    if (!isArranging && !wanted) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setArranging(null);
+      setText('');
+      return true;
+    });
+    return () => back.remove();
+  }, [isArranging, wanted]);
+
+  const choices: MenuChoice[] = [];
+  if (menu) {
+    const { id, title } = menu.collection;
+    const tab = sortOf(id);
+    const isPinned = useHome.getState().pinned.includes(id);
+    if (isArranging) {
+      for (const [by, icon, label] of [[-1, 'up', 'Move up'], [1, 'down', 'Move down']] as const) {
+        const ids = placeAlong(tab, sorts[tab], useHome.getState().pinned, id, by);
+        if (ids) choices.push({ icon, label, onPress: () => useStore.getState().reorderLists(ids) });
+      }
+    } else {
+      choices.push({ icon: 'move', label: 'Move', onPress: () => {
+        setText('');
+        setArranging({ chosen: id });
+      } });
+    }
+    choices.push(
+      { icon: 'pin', label: isPinned ? 'Unpin' : 'Pin to the top', onPress: () => togglePinned(id) },
+      { icon: 'archive', label: 'Archive', onPress: () => {
+        useStore.getState().archiveList(id);
+        setSlip({ key: slipKey(), title, line: 'Archived, with nothing lost', undo: () => useStore.getState().unarchiveList(id) });
+      } },
+      { icon: 'settings', label: 'Settings', onPress: () => router.push(`${listPath(id)}/settings`) },
+    );
+  }
+
+  // ---- how much room each part has ----
+
+  const tab = useHome((state) => state.tab);
+  const [other, setOther] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => startTransition(() => setOther(true)), OTHER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  const errandsWidth = Math.min(400, Math.max(320, width * 0.36));
+  const bucketWidth = both ? width - errandsWidth - PANE_EDGE * 2 : width;
+  const { across, tile, beside } = useMemo(() => tilesFor(bucketWidth, k), [bucketWidth, k]);
+  const small = width < 340;
+  // In very large text the button goes down beside the search, and the names of the tabs have the line to themselves.
+  const newWidth = big ? 0 : (small ? 44 : 84) + 10;
+  const scale = Math.min(k, tabScale(width - newWidth));
+  const covered = found !== null || isArranging;
+  const shut = useAside(covered);
+  const edge = both ? PANE_EDGE : margin;
+
+  const panes: Record<HomeTab, ReactNode> = {
+    lookBack: (
+      <BucketPane
+        lists={sorts.lookBack} archived={sorts.archived.lookBack} width={bucketWidth} margin={edge} foot={foot} arrived={arrived}
+        across={across} tile={tile} beside={beside} onMenu={openMenu} onArrange={arrange} onLifted={lift.lookBack}
+      />
+    ),
+    errands: (
+      <ErrandsPane
+        lists={sorts.errands} archived={sorts.archived.errands} width={both ? errandsWidth : width} margin={edge} foot={foot} arrived={arrived}
+        onMenu={openMenu} onArrange={arrange} onLifted={lift.errands} onSlip={setSlip}
+      />
+    ),
+  };
+  const up = !covered && (both ? lifted.lookBack || lifted.errands : lifted[tab]);
+  const search = <SearchLine text={text} onText={setText} />;
+
+  return (
+    <>
+      <View style={[styles.top, { paddingTop: insets.top + (size === 'regular' ? space.xl : space.sm), paddingHorizontal: margin }, up && styles.lifted]}>
+        {isArranging ? (
+          <View style={styles.line}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>Arrange lists</Text>
+            <TextButton label="Done" accessibilityLabel="Done arranging" onPress={() => setArranging(null)} style={styles.done} />
+          </View>
+        ) : both ? (
+          <View style={styles.sides}>
+            <View style={[styles.line, styles.side, { width: bucketWidth }]}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>{LIST_SORTS.lookBack.many}</Text>
+              <View style={styles.search}>{search}</View>
+              <NewButton tab="lookBack" scale={Math.min(k, 1.35)} />
+            </View>
+            <View style={[styles.line, styles.side, { width: errandsWidth }]}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>{LIST_SORTS.errands.many}</Text>
+              <NewButton tab="errands" scale={Math.min(k, 1.35)} />
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={styles.line}>
+              <HomeTabs progress={progress} scale={scale} onGo={go} />
+              {big ? null : <NewButton tab={tab} small={small} scale={k} />}
+            </View>
+            {big ? (
+              <View style={styles.line}>
+                <View style={styles.search}>{search}</View>
+                <NewButton tab={tab} small={small} scale={Math.min(k, 1.5)} />
+              </View>
+            ) : search}
+          </>
+        )}
+      </View>
+
+      <View style={styles.body}>
+        <View {...shut} pointerEvents={covered ? 'none' : 'auto'} style={styles.body}>
+          {both ? (
+            <View style={[styles.panes, styles.body, { marginLeft: margin - PANE_EDGE }]}>
+              <View style={{ width: bucketWidth + PANE_EDGE * 2 }}>{panes.lookBack}</View>
+              <View style={{ width: errandsWidth + PANE_EDGE * 2 }}>{panes.errands}</View>
+            </View>
+          ) : (
+            <Animated.ScrollView
+              ref={pager}
+              horizontal
+              pagingEnabled
+              directionalLockEnabled
+              bounces={false}
+              overScrollMode="never"
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
+              contentOffset={{ x: start * room, y: 0 }}
+              onScroll={onScroll}
+              style={styles.body}>
+              {TABS.map((one) => (
+                <Page key={one} on={one === tab} width={room}>
+                  {other || one === tab ? panes[one] : null}
+                </Page>
+              ))}
+            </Animated.ScrollView>
+          )}
+        </View>
+        {found ? (
+          <View style={styles.over}>
+            <Paper />
+            <Found
+              text={wanted} found={found} tabOf={sortOf} {...tilesFor(width, k)} room={{ width, margin }} foot={foot}
+              onMenu={openMenu} onClear={() => setText('')}
+            />
+          </View>
+        ) : null}
+        {isArranging ? (
+          <View style={styles.over}>
+            <Paper />
+            <Suspense fallback={null}>
+              <Arranging
+                tabs={(both ? TABS : [tab]).map((one) => ({ tab: one, title: both ? LIST_SORTS[one].many : null, lists: sorts[one] })).filter(({ lists }) => lists.length > 0)}
+                width={width} margin={margin} foot={foot} chosen={arranging.chosen} onMenu={openMenu}
+              />
+            </Suspense>
+          </View>
+        ) : null}
+      </View>
+
+      {slip ? <Slip key={slip.key} words={slip} bottom={insets.bottom + 14} onGone={slipGone} /> : null}
+      {menu ? <ListMenu collection={menu.collection} at={menu.at} choices={choices} onClose={closeMenu} /> : null}
+    </>
+  );
 }
-const NEVER = { usedAt: {}, arrived: [] };
+
+/** One tab's page of the strip. The one out of sight is not there for a screen reader or the keyboard. */
+function Page({ on, width, children }: { on: boolean; width: number; children: ReactNode }) {
+  const aside = useAside(!on);
+  return <View {...aside} role="tabpanel" style={[styles.pane, { width }]}>{children}</View>;
+}
+
+const NONE: readonly string[] = [];
+/** Kept free round each side of a wide page, for shadows to fall in. */
+const PANE_EDGE = 20;
 
 const styles = StyleSheet.create({
-  desk: { flex: 1, backgroundColor: colors.paper },
-  head: {
-    minHeight: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: space.md,
-  },
-  // For larger text: what stands at the end of the line goes under it.
-  wraps: { flexWrap: 'wrap', columnGap: space.md },
-  headRegular: { minHeight: 52, marginBottom: space.lg },
-  title: { flexShrink: 1, fontFamily: font.inter.bold, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink },
-  titleRegular: { fontSize: 38, lineHeight: 46, letterSpacing: -1.6 },
+  page: { flex: 1, backgroundColor: colors.paper },
+  top: { zIndex: 5, paddingBottom: 5 },
+  lifted: { boxShadow: '0px 1px 0px #CFCABD, 0px 6px 12px -6px rgba(50,40,20,0.22)' },
+  line: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', columnGap: 10 },
+  sides: { flexDirection: 'row', columnGap: PANE_EDGE * 2 },
+  // Each pane has the room between them inside it, for what leans out.
+  panes: { flexDirection: 'row' },
+  side: { columnGap: space.lg },
+  search: { flex: 1, minWidth: 0, maxWidth: 360 },
+  title: { flexShrink: 1, fontFamily: font.inter.bold, fontSize: 25, lineHeight: 32, letterSpacing: -1, color: colors.ink },
   done: { alignSelf: 'center', paddingHorizontal: space.sm },
-  onEdge: { gap: 10, paddingTop: 60 },
-  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionTitle: { fontFamily: font.inter.bold, fontSize: 17, lineHeight: 23, letterSpacing: -0.3, color: colors.ink },
-  nothing: { paddingVertical: space.xl, gap: space.xs },
-  nothingText: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 23, color: colors.ink },
-  undo: {
-    position: 'absolute',
-    alignSelf: 'center',
-    maxWidth: 420,
-    marginHorizontal: space.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.lg,
-    paddingHorizontal: space.lg,
-    paddingVertical: 4,
-    backgroundColor: colors.card,
-    borderRadius: 3,
-    borderLeftWidth: 5,
-    borderLeftColor: colors.highlighter,
-    boxShadow: '2px 8px 20px rgba(40,30,10,0.32)',
-  },
-  undoText: { flexShrink: 1, fontFamily: font.inter.medium, fontSize: 15, lineHeight: 20, color: colors.ink },
+  body: { flex: 1, minHeight: 0 },
+  pane: { height: '100%' },
+  over: { ...StyleSheet.absoluteFill, backgroundColor: colors.paper },
 });

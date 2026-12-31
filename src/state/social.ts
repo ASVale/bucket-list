@@ -33,7 +33,10 @@ import type {
   GroupMember,
   GroupProgress,
   GroupSummary,
+  GroupTicked,
+  Linkable,
   ListSharing,
+  NewGroupList,
   Page,
   PersonCard,
   PersonProfile,
@@ -346,6 +349,7 @@ export interface CommentsResource extends PagedResource<ShownComment> {
   report(id: string, reason: ReportReason, details?: string): Promise<Result<null>>;
 }
 
+const COUNTS = 'comments/counts/';
 let sending = 0;
 
 export function useComments(target: CommentTarget | null): CommentsResource {
@@ -361,6 +365,7 @@ export function useComments(target: CommentTarget | null): CommentsResource {
     change((items) => items.filter((item) => item.id !== id));
     const result = await act();
     if (key && !result.ok) socialCache.invalidate(key);
+    if (result.ok) socialCache.invalidate(COUNTS);
     return result;
   };
 
@@ -389,12 +394,25 @@ export function useComments(target: CommentTarget | null): CommentsResource {
         if (!result.ok || others.some((item) => item.id === result.value.id)) return others;
         return [result.value, ...others];
       });
+      if (result.ok) socialCache.invalidate(COUNTS);
       return result;
     },
     remove: (id) => takeAway(id, () => getBackend().comments.remove(id)),
     report: (id, reason, details) =>
       takeAway(id, () => getBackend().comments.report(id, reason, details)),
   };
+}
+
+/**
+ * How many comments there are on each thing on a group's list, for the page that
+ * shows them all: asked for once, not once for each. Null for any other list.
+ */
+export function useCommentCounts(groupId: string | null, listId: CollectionId): Resource<Record<ItemId, number>> {
+  return useResource(
+    groupId ? `${COUNTS}${groupId}/${listId}` : null,
+    () => getBackend().comments.counts(groupId!, listId),
+    (counts) => Object.keys(counts).length === 0,
+  );
 }
 
 // --- Groups and sharing -----------------------------------------------------------------------------
@@ -419,10 +437,43 @@ export const groupActions = {
   leave: (groupId: string) => andReload(getBackend().groups.leave(groupId), 'groups/', 'sharing/', 'feed/'),
   removeMember: (groupId: string, userId: UserId) =>
     andReload(getBackend().groups.removeMember(groupId, userId), 'groups/'),
-  /** Use this rather than the list store's `setVisibility`: it checks and tells the group. */
+  /**
+   * Who sees one of the person's own lists. Use this rather than the list store's
+   * `setVisibility`: it checks. With a group it is `groupListActions.add`.
+   */
   setVisibility: (listId: CollectionId, visibility: ListSharing['visibility'], groupId?: string) =>
     andReload(getBackend().sharing.setVisibility(listId, visibility, groupId), 'sharing/', 'groups/', 'comments/'),
 };
+
+/** Lists come and go, and with them what is counted, shared and said. */
+const changeLists = <T>(action: Promise<Result<T>>) =>
+  andReload(action, 'groups/', 'sharing/', 'comments/', 'community/', 'feed/');
+
+/**
+ * A group's lists: what each does, and what it refuses, is with `GroupListsArea` in
+ * `src/services/backend/types.ts`. Everything else about one (its things, ticks, notes)
+ * is done as on any list, with the list store. A tick there says if it ticked the
+ * person's own list too: `const also = tick(listId, itemId)`, and `untick(also.listId,
+ * also.itemId)` takes that one back for good.
+ */
+export const groupListActions = {
+  add: (groupId: string, listId: CollectionId) => changeLists(getBackend().groupLists.add(groupId, listId)),
+  addReadyMade: (groupId: string, communityId: string, formId?: FormId) =>
+    changeLists(getBackend().groupLists.addReadyMade(groupId, communityId, formId)),
+  create: (groupId: string, list: NewGroupList) => changeLists(getBackend().groupLists.create(groupId, list)),
+  /** For everybody: ask first. `canTakeOut` in the group's summary says who may. */
+  takeOut: (groupId: string, listId: CollectionId) => changeLists(getBackend().groupLists.takeOut(groupId, listId)),
+  keepCopy: (groupId: string, listId: CollectionId) => changeLists(getBackend().groupLists.keepCopy(groupId, listId)),
+  link: (groupId: string, listId: CollectionId, personalId: CollectionId | null) =>
+    changeLists(getBackend().groupLists.link(groupId, listId, personalId)),
+};
+
+/** The person's own lists that a group's could be linked to. */
+export function useLinkable(groupId: string | undefined, listId: CollectionId): Resource<Linkable[]> {
+  return useResource(groupId ? `groups/${groupId}/linkable/${listId}` : null, () =>
+    getBackend().groupLists.linkable(groupId!, listId),
+  );
+}
 
 export function useSharing(listId: CollectionId | undefined): Resource<ListSharing> {
   return useResource(listId ? `sharing/list/${listId}` : null, () => getBackend().sharing.get(listId!));
@@ -430,7 +481,7 @@ export function useSharing(listId: CollectionId | undefined): Resource<ListShari
 
 export interface GroupProgressResource extends Resource<GroupProgress> {
   /** Tick or un-tick for everyone, shown at once. */
-  setTick(itemId: ItemId, done: boolean): Promise<Result<GroupProgress>>;
+  setTick(itemId: ItemId, done: boolean): Promise<Result<GroupTicked>>;
 }
 
 /**
@@ -452,8 +503,10 @@ export function useGroupProgress(groupId: string | null, listId: CollectionId): 
         return { ...progress, ticks: done ? { ...others, [itemId]: before ?? mine } : others };
       });
       const result = await getBackend().sharing.setGroupTick(groupId, listId, itemId, done);
-      if (result.ok) socialCache.mutate<GroupProgress>(key, () => result.value);
-      else undo();
+      if (result.ok) {
+        const { alsoTicked: _said, ...progress } = result.value;
+        socialCache.mutate<GroupProgress>(key, () => progress);
+      } else undo();
       socialCache.invalidate('groups/list');
       return result;
     },

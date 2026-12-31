@@ -3,6 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { flags } from '@/config/flags';
 import {
   byGroup,
   byTag,
@@ -123,7 +124,7 @@ function Stats({ list }: { list: ListState }) {
 
   if (!checklist) {
     const days = new Set(dated.map(({ on }) => on)).size;
-    const { target } = tracker;
+    const target = flags.dueDates ? tracker.target : undefined;
     left.push(
       progress ? (
         <Section

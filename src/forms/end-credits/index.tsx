@@ -12,11 +12,11 @@ import { ChromeButton } from '../shared/ChromeButton';
 import { Grain } from '../shared/Grain';
 import { useFormTab } from '../shared/tabs';
 import { Auditorium } from './Auditorium';
-import { castLines, comingLines } from './bill';
+import { castLines, comingLines, GAP } from './bill';
 import type { CreditActions } from './Credit';
 import { EndRoll } from './EndRoll';
 import { BillFoot, CastFoot } from './Foot';
-import { layoutCredits, STRIP, type Box } from './layout';
+import { layoutCredits, type Box } from './layout';
 import { C } from './palette';
 import { Roll } from './Roll';
 import { Sting, StingButton } from './Sting';
@@ -52,14 +52,14 @@ export default function EndCredits(props: ListFormProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- every line is handed these: not a new set for each tick
   const words = useMemo(() => wordingFor(collection), [title, sharedWith, noun, been, due]);
   const { width, height, column, fontScale } = room;
-  const layout = useMemo(() => layoutCredits({ width, height, column }, { top, bottom }, fontScale, long, tabs.tab === 'done'), [width, height, column, top, bottom, fontScale, long, tabs.tab]);
+  const layout = useMemo(() => layoutCredits({ width, height, column }, { top, bottom }, fontScale, long), [width, height, column, top, bottom, fontScale, long]);
   const { screen, header, card, roll, dock, beside } = layout;
 
-  const cardW = card?.w ?? roll.w - 36 - (long ? STRIP - 10 : 0);
+  const cardW = card?.w ?? layout.frame.w;
   const cardH = card?.h ?? fitCard(next, cardW, layout, words).height;
   const lines = useMemo(
     () => (tabs.tab === 'todo'
-      ? comingLines(shortlist, rest, next, layout, words, { card: beside ? null : cardH + 6, apart: hasShortlist({ kind }) })
+      ? comingLines(shortlist, rest, next, layout, words, { card: beside ? null : cardH + GAP, apart: hasShortlist({ kind }) })
       : castLines(done, layout, words)),
     [tabs.tab, shortlist, rest, next, done, layout, words, beside, cardH, kind],
   );
@@ -142,7 +142,7 @@ export default function EndCredits(props: ListFormProps) {
             strip={long}
             start={left[tab]}
             onLeave={(at) => setLeft((was) => ({ ...was, [tab]: at }))}
-            card={<View style={styles.inRoll}>{titleCard}</View>}
+            card={<View style={{ marginLeft: layout.frame.x }}>{titleCard}</View>}
             foot={tab === 'todo'
               ? <BillFoot items={todo} layout={layout} words={words} onAdd={actions.flip} />
               : <CastFoot items={done} layout={layout} words={words} title={title} />}
@@ -193,5 +193,4 @@ const styles = StyleSheet.create({
   titleWide: { fontSize: 19, lineHeight: 25 },
   presents: { fontFamily: face.aside, fontSize: 13.5, lineHeight: 17, color: C.dim },
   placed: { position: 'absolute' },
-  inRoll: { marginLeft: 18 },
 });

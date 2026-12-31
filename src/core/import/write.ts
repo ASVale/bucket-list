@@ -1,4 +1,6 @@
 /** A list as a spreadsheet, with headings that `plan.ts` knows on the way back in. */
+import { flags } from '@/config/flags';
+
 import { dateIn } from '../schedule/calendar';
 import type { ItemView } from '../types';
 
@@ -36,7 +38,7 @@ const COLUMNS: readonly Column[] = [
     text: ({ visits = [] }) =>
       visits.map(({ at, note }) => [dateIn(new Date(at)), note].filter(Boolean).join(': ')).join('\n'),
   },
-  { label: labelled('due'), text: ({ dueOn, dueAt }) => [dueOn, dueAt].filter(Boolean).join(' ') },
+  ...(flags.dueDates ? [{ label: labelled('due'), text: ({ dueOn, dueAt }: ItemView) => [dueOn, dueAt].filter(Boolean).join(' ') }] : []),
   { label: labelled('section'), ifAny: true, text: ({ group }) => group ?? '' },
   { label: labelled('detail'), ifAny: true, text: ({ subtitle }) => subtitle ?? '' },
   { label: labelled('tags'), ifAny: true, text: ({ tags }) => (tags ?? []).join(', ') },

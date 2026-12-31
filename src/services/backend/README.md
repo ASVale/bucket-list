@@ -60,7 +60,8 @@ How the areas map to the functions in `supabase/migrations/0006_functions.sql` a
 | `profiles` | `update_profile`, `username_available`, `get_profile_cards`, `search_people` |
 | `friends` | `send_friend_request`, `accept_friend_request`, `block_user`, `my_blocked_people`, `friend_suggestions` |
 | `groups` | `create_group`, `invite_to_group`, `accept_group_invite`, `leave_group`, `remove_group_member`, `my_groups` |
-| `sharing` | Tables read under row-level security; `share_list_with_group` |
+| `sharing` | Tables read under row-level security. `groupProgress`: the group's `entries`, `group_done_themselves`, and `group_list_links` for `personalId` |
+| `groupLists` | `share_list_with_group`, `add_ready_made_to_group`, `create_list` with `p_group`, `keep_personal_copy`, `link_group_list`; `takeOut` deletes the group's `trackers` row. `comments.counts` is `group_list_comments` |
 | `community` | `browse_community` (always with `p_sort => 'new'`), `save_community_list`, `publish_list`, `unpublish_list`. Never pass on `save_count`, except as `takenCount` on the caller's own lists |
 | `subscribe` | Broadcast with authorisation; see "Live updates" in `supabase/README.md` |
 
@@ -97,6 +98,16 @@ Nothing in `supabase/` has been changed for the first three.
 - Lists belong to the device, not the account. Two people signing in on one device see the same lists.
 - On the web the session, with the email address, sits in the browser's `localStorage`. Signing in needs `https` or `localhost`: over plain `http` the browser refuses to hash.
 - The word filter ships with an empty list.
+
+### A group's lists and a person's own
+
+They are two lists, linked. The rules are in `src/core/social/groupLists.ts` (pure, with the reasons), the device follows them in the list store, and `0015_group_lists.sql` has the same ones for the server.
+
+- A tick on the group's ticks every member's linked list, once. Taken off there it stays off. A tick on a person's own never ticks the group's: the group sees who has done it themselves and when (`GroupProgress.doneThemselves`), and nothing else of it.
+- On the device the person's own lists and their groups' lists are all in the list store (`meta.visibility === 'group'` with `groupId`, `originId` and `personalId`), so every screen works on both. `world.syncGroup` keeps a group's list there in step with the group.
+- `Entry.viaGroup` is `entries.via_group`. `Entry.passedOn` (this tick is counted on the other list) stays on the device and has no column.
+- A rating of something on a group's list goes in `group_ratings`, never on `entries`, which the whole group reads. The database clears one sent there.
+- Whether somebody else's tick counts for a member depends on `looksBack` for their list, which only the app knows.
 
 ### Later visits and the shortlist
 

@@ -42,6 +42,7 @@ import {
   type SocialCounts,
   type Unlock,
 } from '@/core/rewards';
+import { isGroupList, personalOf, type Sharing } from '@/core/social/groupLists';
 import type { Collection, CollectionId, Tracker } from '@/core/types';
 
 export const REWARDS_STORAGE_KEY = 'bucket-list/rewards';
@@ -253,7 +254,7 @@ export interface ListsState {
   hydrated: boolean;
   lists: Record<CollectionId, Collection>;
   trackers: Record<CollectionId, Tracker>;
-  meta: Record<CollectionId, { origin: 'sample' | 'own' | 'community'; archived: boolean }>;
+  meta: Record<CollectionId, { origin: 'sample' | 'own' | 'community'; archived: boolean } & Sharing>;
 }
 
 export interface ListsSource {
@@ -270,6 +271,10 @@ let paused = false;
 let settingUp = false;
 
 const listsNow = () => source?.getState() ?? noLists;
+
+/** Every list, with a group's known as one that is shared, which is how `evaluate` tells what was done with somebody. */
+const collectionsOf = ({ lists, meta }: ListsState): Collection[] =>
+  Object.values(lists).map((list) => (isGroupList(meta[list.id]) && !list.sharedWith ? { ...list, sharedWith: 'a group' } : list));
 
 /**
  * Start noticing what happens on the lists. Call once, at start-up, with
@@ -324,9 +329,9 @@ function begin() {
  */
 function recount() {
   const { log, titleId, avatarId, kept } = useRewardsStore.getState();
-  const { lists, trackers } = listsNow();
+  const { trackers } = listsNow();
   const { unlocks, titles, avatars } = evaluate({
-    collections: Object.values(lists), trackers: myTrackers(trackers), log, now: new Date(), timeZone,
+    collections: collectionsOf(listsNow()), trackers: myTrackers(trackers), log, now: new Date(), timeZone,
   });
   const earned = new Set(unlocks.map(({ id }) => id));
   useRewardsStore.setState({
@@ -357,6 +362,8 @@ function onListsChanged() {
 
   const at = new Date();
   const events: RewardEvent[] = [];
+  /** Changed hands between a group's list and the person's own: done already, and counted already. */
+  const moved = new Set<string>();
   for (const [id, tracker] of Object.entries(now.trackers)) {
     const collection = now.lists[id];
     if (!collection || tracker === before.trackers[id]) continue;
@@ -364,12 +371,40 @@ function onListsChanged() {
     if (!before.lists[id]) {
       const origin = now.meta[id]?.origin;
       const type = origin === 'own' ? 'created-list' : 'saved-community-list';
-      if (origin !== 'sample' && !settingUp) events.push({ type, at: at.getTime(), collectionId: id });
+      // One that a group put here, or a copy of a group's, is not a list they went and made.
+      const given = isGroupList(now.meta[id]) || now.meta[id]?.originId !== undefined;
+      if (origin !== 'sample' && !given && !settingUp) events.push({ type, at: at.getTime(), collectionId: id });
     } else {
-      events.push(...rewardsFromTrackerChange(was && myTracker(was), myTracker(tracker), collection, at));
+      const made = rewardsFromTrackerChange(was && myTracker(was), myTracker(tracker), collection, at);
+      // A date saved before they were switched off is not seen, so nothing is said of meeting it.
+      events.push(...made.filter(({ type }) => flags.dueDates || (type !== 'met-due-date' && type !== 'set-due-date')));
+      if (isGroupList(now.meta[id])) {
+        for (const [itemId, entry] of Object.entries(tracker.entries)) {
+          const old = was?.entries[itemId];
+          if (entry !== old && entry.status === 'done' && old?.status === 'done' && entry.passedOn !== old.passedOn) moved.add(itemId);
+        }
+      }
     }
   }
-  append(events);
+  append(oncePerThing(events, now, moved));
+}
+
+/** What is done or written on a group's list is on the person's own too, if the two are linked: it happened once. */
+function oncePerThing(events: RewardEvent[], state: ListsState, moved: ReadonlySet<string>): RewardEvent[] {
+  const about = (event: RewardEvent) => ('itemId' in event && 'collectionId' in event ? event : null);
+  const kept = events.filter((event) => {
+    const one = about(event);
+    if (!one) return true;
+    if ((one.type === 'ticked' || one.type === 'unticked') && moved.has(one.itemId)) return false;
+    const own = personalOf(state, one.collectionId!);
+    return !own || !events.some((other) => {
+      const same = about(other);
+      return same?.type === one.type && same.itemId === one.itemId && same.collectionId === own;
+    });
+  });
+  // Nothing was finished by a tick that only changed hands.
+  return moved.size === 0 ? kept : kept.filter((event) => event.type !== 'completed-list' ||
+    kept.some((other) => other.type === 'ticked' && other.collectionId === event.collectionId));
 }
 
 /**
@@ -419,6 +454,7 @@ function ensureQuests() {
   const week = thisWeek();
   const possible = (quest: Quest) =>
     quest.week === week &&
+    (flags.dueDates || quest.kind !== 'set-date') &&
     (!quest.collectionId ||
       (lists[quest.collectionId] !== undefined && !meta[quest.collectionId]?.archived));
   const done = new Set(
@@ -429,7 +465,8 @@ function ensureQuests() {
   const standing = quests.filter((quest) => possible(quest) || (quest.week === week && done.has(quest.id)));
   if (standing.length === 3) return;
 
-  const collections = Object.values(lists).filter(({ id }) => !meta[id]?.archived);
+  // A quest on a list that is linked is set on the person's own, where it is counted.
+  const collections = Object.values(lists).filter(({ id }) => !meta[id]?.archived && !personalOf(seen!, id));
   const made = weeklyQuests({ collections, trackers, own: myTrackers(trackers), now: new Date(), timeZone, seed });
   // Keep the ones that still stand; replace only those that cannot be done.
   const spare = [
@@ -450,9 +487,8 @@ function ensureQuests() {
 
 function compute(): RewardsState {
   const { log, social, kept } = useRewardsStore.getState();
-  const { lists, trackers } = listsNow();
-  const collections = Object.values(lists);
-  return evaluate({ collections, trackers: myTrackers(trackers), log, social, kept, now: new Date(), timeZone });
+  const { trackers } = listsNow();
+  return evaluate({ collections: collectionsOf(listsNow()), trackers: myTrackers(trackers), log, social, kept, now: new Date(), timeZone });
 }
 
 const nothing = evaluate({ collections: [], trackers: {}, now: new Date(0), timeZone });

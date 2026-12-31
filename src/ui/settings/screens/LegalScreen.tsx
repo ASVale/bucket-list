@@ -8,7 +8,7 @@ import { PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../../sketch/buttons';
 import { colors, minTouch, space } from '../../tokens';
-import { DrawerPage, usePane, useScroller } from '../DrawerPage';
+import { SettingsPage, usePane, useScroller } from '../SettingsPage';
 import { EraseDevice } from '../EraseDevice';
 import { countBlanks, dateOf, runsOf, stamped, type LegalBlock, type LegalPage } from '../legal/types';
 import { Card, scrapText } from '../pieces';
@@ -16,9 +16,9 @@ import { Card, scrapText } from '../pieces';
 /** The terms or the privacy policy: a typed document with its gaps showing. */
 export function LegalScreen({ page, version, parent }: { page: LegalPage; version: string; parent: string }) {
   return (
-    <DrawerPage title={page.title.replace('Bucket List ', '').replace(/^./, (first) => first.toUpperCase())} parent={parent}>
+    <SettingsPage title={page.title.replace('Bucket List ', '').replace(/^./, (first) => first.toUpperCase())} parent={parent}>
       <Document page={stamped(page, version)} version={version} />
-    </DrawerPage>
+    </SettingsPage>
   );
 }
 

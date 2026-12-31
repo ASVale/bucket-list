@@ -13,7 +13,7 @@ import { stopReminders } from '../otherStores';
 import { MINA, PRIYA, RACHEL } from '../people';
 import { onErase } from '../personalData';
 import { STATE_KEY } from '../ports';
-import { PUB_WALK_GROUP, RACHEL_GROUP } from '../world';
+import { PUB_WALK_GROUP, RACHEL_GROUP, WALK_PUBS } from '../world';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -51,8 +51,10 @@ it('hides every part of a list by someone blocked, comments included (S3)', asyn
 
 it('does not publish a list kept with a group (S4)', async () => {
   expect(await refused(publish('films'))).toEqual({ kind: 'not-allowed', reason: 'group-list' });
-  await good(t.backend.sharing.setVisibility('films', 'private'));
-  await good(publish('films'));
+  expect(await refused(t.backend.sharing.setVisibility('films', 'public'))).toEqual({ kind: 'not-allowed', reason: 'group-list' });
+  // Their own copy of it is theirs to publish.
+  const { listId } = await good(t.backend.groupLists.keepCopy(RACHEL_GROUP, 'films'));
+  await good(publish(listId));
 });
 
 it.each(['\u3164', '\u2800\u00ad', '\u200d\u200c', '\ufe0f', '\u0301'])('refuses the invisible name %j (S5)', async (name) => {
@@ -398,7 +400,7 @@ it('puts friends and group members in order of name, never of progress', async (
   const having = names(await good(t.backend.sharing.friendsWithList('pubs')));
   expect(having).toEqual(sorted(having));
   await good(t.backend.groups.accept(PUB_WALK_GROUP));
-  const { tally } = await good(t.backend.sharing.groupProgress(PUB_WALK_GROUP, 'pubs'));
+  const { tally } = await good(t.backend.sharing.groupProgress(PUB_WALK_GROUP, WALK_PUBS));
   expect(names(tally)).toEqual(sorted(names(tally)));
   expect(tally).toHaveLength(3);
 });

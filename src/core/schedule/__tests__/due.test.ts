@@ -2,6 +2,11 @@ import { createTracker, setNote, tick, toViews, untick } from '../../tracker';
 import type { Collection } from '../../types';
 import { clearDue, clearTarget, nextDueChange, setDue, setTarget, upcoming } from '../due';
 
+// Dates are off as the app ships; this is how they work when they are on.
+jest.mock('@/config/flags', () => ({
+  flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true },
+}));
+
 const LONDON = 'Europe/London';
 const now = new Date('2026-12-28T12:00:00Z');
 

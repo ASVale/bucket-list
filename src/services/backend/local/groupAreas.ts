@@ -1,5 +1,5 @@
 /** Groups, and sharing lists with friends and groups. */
-import { allItems, CAPS, isListVisibility, overlap, publicDetails, validateGroupName } from '@/core';
+import { allItems, isListVisibility, overlap, publicDetails, validateGroupName } from '@/core';
 
 import {
   MAX_GROUP_MEMBERS,
@@ -7,11 +7,13 @@ import {
   type GroupProgress,
   type GroupsArea,
   type GroupSummary,
+  type GroupTicked,
   type ListSharing,
   type SharingArea,
 } from '../types';
 import { onInvited } from './behaviour';
 import { invalid, need, notAllowed, notFound, type Engine } from './engine';
+import { canTakeOut, type createGroupLists } from './groupLists';
 import { checkPublic, checkSize } from './publicText';
 import { ownValue, type Account, type StoredGroup } from './state';
 import { byName, cardOf, type World } from './world';
@@ -30,6 +32,9 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
           title: collection?.title ?? '',
           doneCount: Object.keys(list.ticks).length,
           itemCount: collection?.items.length ?? 0,
+          personalId: world.linkedTo(list.listId)?.collection.id ?? null,
+          addedBy: isMember(group, list.addedBy) ? world.card(me, list.addedBy) : null,
+          canTakeOut: canTakeOut(me, group, list),
         };
       }),
     );
@@ -64,14 +69,6 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
     const group = world.group(me, groupId);
     if (group.ownerId !== me.id) throw notAllowed('owner-only');
     return group;
-  }
-
-  /** My copies of the group's lists become private again, with their progress. */
-  function unlinkLists(groupId: string): void {
-    const { lists } = engine.options;
-    for (const own of lists.all()) {
-      if (own.groupId === groupId) lists.setVisibility(own.collection.id, 'private', null);
-    }
   }
 
   return {
@@ -129,11 +126,12 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
     leave: (groupId) =>
       engine.run(async () => {
         const me = await engine.member();
-        const known = me.groups.some(
-          (one) => one.id === groupId && (isMember(one, me.id) || one.invites.some((i) => i.userId === me.id)),
-        );
-        if (!known) throw notFound();
-        unlinkLists(groupId);
+        const group = me.groups.find((one) => one.id === groupId);
+        if (!group || (!isMember(group, me.id) && !group.invites.some((one) => one.userId === me.id))) throw notFound();
+        // What the group has done by now is on my own lists before its lists go.
+        if (isMember(group, me.id)) world.syncGroup(me, group);
+        const { lists } = engine.options;
+        for (const own of lists.all()) if (own.groupId === groupId) lists.letGo(own.collection.id, true);
         // Whoever has been there longest would now own it; from here it is gone.
         me.groups = me.groups.filter((one) => one.id !== groupId);
         engine.touch();
@@ -168,7 +166,7 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
   };
 }
 
-export function createSharing(engine: Engine, world: World): SharingArea {
+export function createSharing(engine: Engine, world: World, addToGroup: ReturnType<typeof createGroupLists>['add']): SharingArea {
   const { lists } = engine.options;
 
   function sharingOf(me: Account, listId: string): ListSharing {
@@ -176,8 +174,10 @@ export function createSharing(engine: Engine, world: World): SharingArea {
     if (!own) throw notFound();
     // A group from another account on this device, or one I have left.
     const inGroup = me.groups.some((group) => group.id === own.groupId && isMember(group, me.id));
-    if (own.visibility === 'group' && !inGroup) return { listId, visibility: 'private', groupId: null };
-    return { listId, visibility: own.visibility, groupId: own.groupId };
+    if (own.visibility === 'group' && !inGroup) return { listId, visibility: 'private', groupId: null, inGroups: [] };
+    const inGroups = me.groups.flatMap((group) => group.lists.flatMap((list) =>
+      isMember(group, me.id) && world.linkedTo(list.listId)?.collection.id === listId ? [{ groupId: group.id, listId: list.listId }] : []));
+    return { listId, visibility: own.visibility, groupId: own.groupId, inGroups };
   }
 
   async function progress(me: Account, group: StoredGroup, listId: string): Promise<GroupProgress> {
@@ -200,6 +200,8 @@ export function createSharing(engine: Engine, world: World): SharingArea {
           return person ? [{ person, count: ticks.filter((tick) => tick.by === userId).length }] : [];
         })
         .sort((a, b) => byName(a.person, b.person)),
+      doneThemselves: await world.doneThemselves(me, group, shared, items),
+      personalId: world.linkedTo(listId)?.collection.id ?? null,
     };
   }
 
@@ -212,28 +214,18 @@ export function createSharing(engine: Engine, world: World): SharingArea {
         const me = await (visibility === 'private' ? engine.anyone() : engine.member());
         const before = sharingOf(me, listId);
         if ((visibility === 'group') !== (groupId !== undefined)) throw invalid('groupId', 'group-needed');
-        const group = groupId === undefined ? null : world.group(me, groupId);
+        if (groupId !== undefined) {
+          addToGroup(me, groupId, listId);
+          return sharingOf(me, listId);
+        }
+        if (before.visibility === 'group') throw notAllowed('group-list');
         const own = lists.get(listId);
         // One that is shared already may be over by now, and must not be stuck where it is.
         if (own && visibility !== 'private' && before.visibility === 'private') checkSize(own);
         if (own && visibility === 'public') {
           checkPublic(own.collection, allItems(own.collection, own.tracker), engine.options.filterRules);
         }
-        if (group && !group.lists.some((one) => one.listId === listId)) {
-          // Counted for whoever put them there, so that who runs a group makes no difference.
-          const mine = me.groups.flatMap((one) => one.lists)
-            .filter((one) => one.addedBy === me.id && one.listId !== listId);
-          if (mine.length >= CAPS.group_lists_each) throw notAllowed('too-many-lists');
-        }
-
-        if (before.groupId && before.groupId !== groupId) {
-          // What I brought to the old group leaves with me; what others brought stays.
-          const old = me.groups.find((one) => one.id === before.groupId);
-          if (old) old.lists = old.lists.filter((one) => one.listId !== listId || one.addedBy !== me.id);
-        }
-        lists.setVisibility(listId, visibility, groupId ?? null);
-        if (group) world.addToGroup(me, group, listId);
-        for (const one of me.groups) if (isMember(one, me.id)) world.syncGroup(me, one);
+        lists.setVisibility(listId, visibility, null);
         engine.touch();
         return sharingOf(me, listId);
       }),
@@ -252,24 +244,24 @@ export function createSharing(engine: Engine, world: World): SharingArea {
         const shared = world.groupList(group, listId);
         const collection = await world.resolve(listId, shared);
         if (!collection?.items.some((item) => item.id === itemId)) throw notFound();
-        // An example's tick gives way to a real one, which comes back in step below.
-        const own = lists.get(listId);
-        const linked = own?.visibility === 'group' && own.groupId === groupId;
-        if (done && linked && !ownValue(shared.ticks, itemId)) lists.setDone(listId, itemId, null);
-        if (!done) delete shared.ticks[itemId];
-        else if (!ownValue(shared.ticks, itemId)) shared.ticks[itemId] = { by: me.id, at: engine.iso() };
-        engine.touch();
-        return progress(me, group, listId);
+        let alsoTicked: GroupTicked['alsoTicked'] = null;
+        if (done !== (ownValue(shared.ticks, itemId) !== undefined)) {
+          // An example's tick gives way to a real one. The group hears of it when the two are brought into step.
+          if (done) lists.setDone(listId, itemId, null);
+          alsoTicked = lists.setDone(listId, itemId, done ? engine.iso() : null);
+        }
+        return { ...(await progress(me, group, listId)), alsoTicked };
       }),
 
     friendProgress: (friendId, listId) =>
       engine.run(async () => {
         const me = await engine.member();
-        const { person, list } = world.visibleList(me, friendId, listId);
-        const collection = await world.original(listId);
+        const theirs = world.originOf(listId);
+        const { person, list } = world.visibleList(me, friendId, theirs);
+        const collection = await world.original(theirs);
         if (!collection) throw notFound();
         const entries = world.progress(person.id, list, collection.items);
-        const own = lists.get(listId);
+        const own = world.copyOf(theirs);
         return {
           person: cardOf(person),
           list: { ...(await world.summary(list)), title: collection.title },
@@ -281,16 +273,17 @@ export function createSharing(engine: Engine, world: World): SharingArea {
         };
       }),
 
-    friendsWithList: (listId) => engine.run(async () => friendsWithList(world, await engine.anyone(), listId)),
+    friendsWithList: (listId) => engine.run(async () => friendsWithList(world, await engine.anyone(), world.originOf(listId))),
 
     friendsWhoHaveDone: (listId, itemId) =>
       engine.run(async () => {
         const me = await engine.anyone();
+        const theirs = world.originOf(listId);
         const friends = world.friendsOf(me).flatMap((person) => {
-          const list = world.visibleLists(me, person).find((one) => one.listId === listId);
+          const list = world.visibleLists(me, person).find((one) => one.listId === theirs);
           return list ? [{ person, list }] : [];
         });
-        const collection = friends.length > 0 ? await world.original(listId) : null;
+        const collection = friends.length > 0 ? await world.original(theirs) : null;
         if (!collection) return [];
         return friends
           .flatMap(({ person, list }) => {

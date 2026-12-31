@@ -39,7 +39,7 @@ describe('entryOf', () => {
     expect(entry.line).toBe(`${entry.done} things done. Anything you tick before the year is out goes in too.`);
     expect(entry.deskLine).toBe(`${entry.done} things, and counting.`);
     expect(entry.ahead).toBeUndefined();
-    expect(entry.putAway).toBe('Put this away until next December. It stays on the Me tab.');
+    expect(entry.putAway).toBe('Hide this until next December. It stays on the Me tab.');
     expect(entry.spoken).toBe(`The lap of honour. 2026 so far. ${entry.line} Open it`);
   });
 
@@ -49,7 +49,7 @@ describe('entryOf', () => {
     expect(entry.line).toBe(`${entry.done} things done. The year is over, so this is how it stays.`);
     expect(entry.deskLine).toBe(`${entry.done} things, all settled.`);
     expect(entry.ahead).toBeUndefined();
-    expect(entry.putAway).toBe('Put this away until December. It stays on the Me tab.');
+    expect(entry.putAway).toBe('Hide this until December. It stays on the Me tab.');
   });
 
   it('keeps last year from February to November, off the desk, with a quiet line for the year being lived', () => {

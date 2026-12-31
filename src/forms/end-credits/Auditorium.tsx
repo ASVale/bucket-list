@@ -2,8 +2,8 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import { seedOf } from './Drawn';
 import type { Box } from './layout';
+import { seedOf } from './looks';
 import { C } from './palette';
 
 const n = (value: number) => value.toFixed(1);

@@ -21,7 +21,7 @@ import { Sketch } from '../sketch/Sketch';
 import { colors, space, type as size } from '../tokens';
 import { BackButton, Done, Heading, Pencilled, ProblemLine, ProblemSlip, Stuck, SugarPaper, useAct } from './bits';
 import { useMe } from './Chain';
-import { GroupListRow } from './GroupListRow';
+import { Tile } from './group/pieces';
 import { page } from './look';
 import { ListRow, RowText, RowTitle } from './Mini';
 import { comparePath } from './paths';
@@ -118,7 +118,7 @@ function Person({ person, onPerson, onGroup, onTop }: { person: PersonProfile; o
 
       {blocked ? null : person.access === 'card' ? (
         <Stuck style={styles.block}>
-          <Text style={styles.sealTitle}>{standing === 'friend' ? 'Kept in a drawer' : 'The rest is for friends'}</Text>
+          <Text style={styles.sealTitle}>{standing === 'friend' ? 'Kept private' : 'The rest is for friends'}</Text>
           <Text style={styles.sealText}>
             {standing === 'friend'
               ? `${name} keeps most of this page private.`
@@ -251,7 +251,9 @@ function TogetherIn({ group, personId, name, onGroup }: { group: GroupSummary; p
     <View style={styles.block}>
       <Heading>{data.length === 2 ? `What you and ${name} keep together` : `Kept together in ${group.name}`}</Heading>
       <View style={styles.sheet}>
-        {group.lists.map((list) => <GroupListRow key={list.listId} groupId={group.id} list={list} />)}
+        <View style={styles.tiles}>
+          {group.lists.map((list) => <Tile key={list.listId} listId={list.listId} title={list.title} width={136} height={103} hint="Opens the list" onPress={() => openOnList(list.listId)} />)}
+        </View>
         <TextButton label="Open the group" accessibilityLabel={`Open ${group.name}`} onPress={() => onGroup(group.id)} />
       </View>
     </View>
@@ -287,10 +289,9 @@ function Others({ lists, person, name }: { lists: SharedListSummary[]; person: P
       <Heading note={count(lists.length, 'list')}>{`${name}’s own lists`}</Heading>
       <View style={styles.sheet}>
         {shown.map((list, index) => {
-          const line = `${list.doneCount} of ${list.itemCount} ${list.wording.done}`;
           return (
             <View key={list.listId} style={index === shown.length - 1 ? null : styles.ruled}>
-              <ListRow {...list} done={list.doneCount} total={list.itemCount} label={`${list.title}, ${line}`} hint="Shows what they have done" onPress={() => router.push(comparePath(person.id, list.listId))}>
+              <ListRow {...list} done={list.doneCount} total={list.itemCount} label={list.title} hint="Shows what they have done" onPress={() => router.push(comparePath(person.id, list.listId))}>
                 <RowTitle>{list.title}</RowTitle>
                 <RowText>{list.inCommon ? 'You made yours your own.' : 'You don’t keep this one.'}</RowText>
               </ListRow>
@@ -356,6 +357,7 @@ const styles = StyleSheet.create({
   quiet: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, justifyContent: 'center' },
   block: { marginTop: space.xl },
   sheet: { backgroundColor: colors.card, borderRadius: 2, paddingHorizontal: space.md, paddingVertical: space.xs, boxShadow: `2px 5px 10px ${page.shadow}` },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, paddingVertical: space.md },
   ruled: { borderBottomWidth: 1, borderBottomColor: colors.rule },
   bio: { fontFamily: font.inter.medium, fontSize: 17, lineHeight: 24, color: colors.ink, marginBottom: space.sm },
   fact: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 22, color: page.pencil },

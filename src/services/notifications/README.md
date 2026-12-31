@@ -2,6 +2,8 @@
 
 Local notifications only: no server, no push token, no third party.
 
+**Good news only** (owner, 31 Dec 2026). The one thing planned is "Your Wrapped is ready", on 1 December, for a year with something ticked in it. Everything below about due dates applies only while `flags.dueDates` is on; it is off.
+
 | Piece | Where |
 |---|---|
 | What to remind about, when, and the words | `planReminders` in `src/core/schedule/reminders.ts` (pure, tested) |
@@ -27,6 +29,7 @@ function Reminders() {
   useEffect(() => {
     if (!tapped || !ready) return;
     clear();
+    if ('to' in tapped) return router.push('/wrapped');
     if (!getCollection(tapped.collectionId)) return; // deleted since
     router.push(`/list/${tapped.collectionId}`);
     if (tapped.itemId) router.push(`/list/${tapped.collectionId}/item/${tapped.itemId}`);

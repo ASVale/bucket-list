@@ -16,6 +16,7 @@ import { useLarger } from '../shell/larger';
 import { useContentWidth } from '../shell/room';
 import { useCloseSheet } from '../sheets/Sheet';
 import { BackButton } from '../together/BackBar';
+import { colors } from '../tokens';
 import { album, dayWords } from './album';
 import { Leaf } from './Leaf';
 import { MonthPages, Quiet } from './MonthPages';
@@ -112,7 +113,7 @@ export function MemoriesPage() {
   return (
     <View
       style={[
-        styles.desk,
+        styles.page,
         regular && { paddingTop: insets.top + 28, paddingBottom: insets.bottom + 28, alignItems: 'center' },
       ]}>
       <StatusBar style={regular ? 'dark' : 'light'} />
@@ -170,7 +171,7 @@ function Unfilled() {
         The album is empty
       </Text>
       <Text style={styles.noneText} maxFontSizeMultiplier={PLAIN}>
-        What you tick off is kept with its date. A year from now it turns up here, and on your desk, with whatever you wrote about it.
+        What you tick off is kept with its date. A year from now it turns up here, and with your lists, with whatever you wrote about it.
       </Text>
     </View>
   );
@@ -186,9 +187,9 @@ function useToday(): CalendarDate {
 }
 
 const styles = StyleSheet.create({
-  desk: { flex: 1, backgroundColor: '#CDBFA3' },
+  page: { flex: 1, backgroundColor: colors.paper },
   fill: { flex: 1 },
-  leaf: { flex: 1, borderRadius: 3, overflow: 'hidden', boxShadow: '2px 10px 24px rgba(40,28,10,0.4)' },
+  leaf: { flex: 1, borderRadius: 3, overflow: 'hidden', boxShadow: '1px 5px 16px rgba(40,34,20,0.24)' },
   spread: { flex: 1, flexDirection: 'row' },
   gutter: {
     position: 'absolute',

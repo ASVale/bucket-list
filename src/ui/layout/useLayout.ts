@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 
 /**
@@ -38,7 +38,12 @@ export function layoutFor(width: number, height: number): Layout {
   return { size, width, height, landscape: width > height, columns, gutter, measure: 560 };
 }
 
+/** How much of the window's width something beside this screen takes: the side rail, on a page opened from a tab. */
+export const Aside = createContext(0);
+
+/** The arrangement goes by the window; `width` is what this screen has of it. */
 export function useLayout(): Layout {
   const { width, height } = useWindowDimensions();
-  return useMemo(() => layoutFor(width, height), [width, height]);
+  const aside = useContext(Aside);
+  return useMemo(() => ({ ...layoutFor(width, height), width: width - aside }), [width, height, aside]);
 }

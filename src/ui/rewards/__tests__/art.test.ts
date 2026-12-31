@@ -6,6 +6,11 @@ import { MOTIFS } from '../art/motifs';
 import { SUBJECT_MOTIFS } from '../art/subjects';
 import { FAMILIES } from '../words';
 
+// Every badge there is, those that wait for due dates included.
+jest.mock('@/config/flags', () => ({
+  flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true },
+}));
+
 it('has a drawing for everything in the catalogue', () => {
   const badges = { ...MOTIFS, ...SUBJECT_MOTIFS };
   expect(BADGES.filter(({ id }) => !badges[id]).map(({ id }) => id)).toEqual([]);
@@ -13,7 +18,7 @@ it('has a drawing for everything in the catalogue', () => {
   expect(LEVEL_ART).toHaveLength(LEVELS.length);
 });
 
-it('has a drawer for every family', () => {
+it('has a heading for every family', () => {
   const families = new Set(BADGES.map(({ family }) => family));
   expect(new Set(FAMILIES.map(({ id }) => id))).toEqual(families);
 });

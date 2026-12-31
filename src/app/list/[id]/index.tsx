@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { topicOf } from '@/core/rewards/topics';
 import { hasRecipe, leftLastTime, type Due, type ItemId } from '@/core';
 import type { ChecklistExtras, ListFormActions, ListFormProps, PlaceExtras, PlainListProps } from '@/forms/contract';
@@ -28,16 +29,30 @@ import { useListViews } from '@/ui/listviews/useListViews';
 import { useReminderOffer } from '@/ui/sheets/reminderOffer';
 import { fetchListSheets } from '@/ui/shell/ahead';
 import { useTellFrontUp } from '@/ui/shell/stage';
+import { GroupList } from '@/ui/social/group/GroupList';
+import { InFull, useTellTicked } from '@/ui/social/group/InFull';
+import { useGroupView } from '@/ui/social/group/view';
 
 /** How long a form's "done" state is left on show before the rating sheet rises. */
 const RATE_DELAY_MS = 550;
+
+/** A list of one's own as it is; a group's as the group's page of it, or in its full design if that was chosen. */
+export default function ListScreen() {
+  const { id, write } = useLocalSearchParams<{ id: string; write?: string }>();
+  const meta = useListMeta(id);
+  const groupId = meta?.visibility === 'group' ? meta.groupId : undefined;
+  const view = useGroupView(groupId !== undefined, id);
+  if (!groupId) return <OpenList />;
+  if (view === 'shared') return <GroupList key={id} listId={id} groupId={groupId} writing={write === '1'} />;
+  return <InFull listId={id} groupId={groupId}><OpenList /></InFull>;
+}
 
 /**
  * The host of every list. It owns the data and the rules; the form on the
  * front and the plain list on the back only present them (see
  * src/forms/contract.ts).
  */
-export default function ListScreen() {
+function OpenList() {
   /**
    * `side=back` opens the list on its plain side (the views' "List" tab), and
    * `write=1` with it puts the cursor in, for a list that was just made.
@@ -75,6 +90,7 @@ export default function ListScreen() {
   /** What the randomiser last put forward, so that taking it can be told from "do next". */
   const offered = useRef<ItemId | null>(null);
 
+  const tellTicked = useTellTicked();
   const items = useRef(list?.items);
   useEffect(() => {
     items.current = list?.items;
@@ -100,7 +116,7 @@ export default function ListScreen() {
     return {
       tick: (itemId: ItemId) => {
         tookPick(itemId);
-        store().tick(id, itemId);
+        tellTicked(store().tick(id, itemId));
         moment('ticked');
         haptic.ticked();
         say(itemId, 'done');
@@ -113,6 +129,7 @@ export default function ListScreen() {
       },
       untick: (itemId: ItemId) => {
         store().untick(id, itemId);
+        tellTicked(null);
         haptic.warned();
         say(itemId, 'todo');
       },
@@ -152,7 +169,7 @@ export default function ListScreen() {
         else router.replace('/');
       },
     };
-  }, [id, router, pick, canChooseTogether]);
+  }, [id, router, pick, canChooseTogether, tellTicked]);
 
   const onReorder = useCallback((order: ItemId[]) => useStore.getState().reorder(id, order), [id]);
   const onAddItem = useCallback(
@@ -193,7 +210,7 @@ export default function ListScreen() {
   useTellFrontUp(flipped || !form.Component ? null : actions.flip);
   const views = useListViews(id, 'list', list ? hasMap({ id, items: list.items }) : false);
   const dates = useMemo<PlainListProps['dates']>(
-    () => ({
+    () => (flags.dueDates ? {
       set: (itemId: ItemId, due: Due | null) => {
         if (!due) {
           useStore.getState().clearDue(id, itemId);
@@ -203,7 +220,7 @@ export default function ListScreen() {
         void useReminderOffer.getState().dateSet('list');
       },
       pickDay: (itemId: ItemId) => router.push(`/list/${id}/item/${itemId}?due=1`),
-    }),
+    } : undefined),
     [id, router],
   );
   const rounds = useMemo<PlainListProps['rounds']>(() => {
@@ -215,7 +232,7 @@ export default function ListScreen() {
       notTicked: leftLastTime(tracker, collection).map((item) => item.title),
       notTickedIds: tracker.rounds?.left,
       carriedOver: carriedOver(tracker, collection),
-      loses: [
+      loses: !flags.dueDates ? [] : [
         ...(list.done.some(({ id: itemId }) => tracker.entries[itemId]?.due) ? ['due dates' as const] : []),
         ...(tracker.target && list.todo.length === 0 ? ['finish date' as const] : []),
       ],

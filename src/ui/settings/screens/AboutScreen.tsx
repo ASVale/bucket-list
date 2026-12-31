@@ -6,14 +6,14 @@ import { font } from '@/theme/fonts';
 
 import { colors, space } from '../../tokens';
 import { appVersion } from '../about/version';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Blank, Card, Fact, Job, scrapText } from '../pieces';
 
 export function AboutScreen() {
   const router = useRouter();
   const go = (path: string) => router.push(path as Href);
   return (
-    <DrawerPage
+    <SettingsPage
       title="About"
       left={
         <>

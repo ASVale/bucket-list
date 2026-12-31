@@ -7,8 +7,9 @@ import type { ItemView } from '@/core';
 
 import { haptic } from '../shared/haptics';
 import type { Box } from './layout';
-import { face, fitName, leading } from './type';
+import { lookOf } from './looks';
 import { C } from './palette';
+import { face, fitName, lettering } from './type';
 
 const MS = 2350;
 /** When the pen is put down, and when the name reaches the cast, as parts of the whole. */
@@ -34,8 +35,9 @@ export function EndRoll({ item, from, to, screen, scale, onLanded }: {
   const t = useSharedValue(0);
   const landed = useRef(false);
   const width = Math.min(screen.w - 48, 520);
-  const name = fitName(item.title, width, Math.round(46 * scale), 18, 4, 0.05);
-  const nameH = name.lines * leading(name.size);
+  const look = lookOf(item);
+  const name = fitName(item.title, width, 52 * scale, 18, 4, look.face);
+  const nameH = name.lines * name.lead;
   const [cx, cy] = [screen.x + screen.w / 2, screen.y + screen.h * 0.42];
   const scriptSize = Math.min(104, width * 0.26);
   const scriptW = scriptSize * 2.7;
@@ -98,7 +100,7 @@ export function EndRoll({ item, from, to, screen, scale, onLanded }: {
     <Pressable accessibilityRole="button" accessibilityLabel={`The End. ${item.title}`} onPress={() => run(reduced ? 80 : 340)} style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.dark, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }, dark]} />
       <Animated.View style={[styles.name, { left: cx - width / 2, top: cy - nameH / 2, width, height: nameH }, travelling]}>
-        <Text allowFontScaling={false} numberOfLines={name.cut} style={[styles.nameText, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
+        <Text allowFontScaling={false} numberOfLines={name.cut} style={[lettering(name), styles.nameText, { color: look.glow }]}>{name.text}</Text>
       </Animated.View>
       <Animated.View style={[styles.script, { left: cx - scriptW * 0.53, top: cy + nameH / 2 + 8, width: scriptW, height: scriptSize * 1.5 }, script]}>
         <Animated.View style={[styles.window, { width: scriptW * 1.4, left: -scriptW * 0.2 }, writing]}>
@@ -116,7 +118,7 @@ export function EndRoll({ item, from, to, screen, scale, onLanded }: {
 const styles = StyleSheet.create({
   dark: { position: 'absolute', backgroundColor: '#050403' },
   name: { position: 'absolute', justifyContent: 'center' },
-  nameText: { fontFamily: face.name, color: C.lamp, textAlign: 'center', textShadowColor: 'rgba(255,244,214,0.4)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
+  nameText: { textAlign: 'center', paddingLeft: 6, marginLeft: -6, textShadowColor: 'rgba(255,244,214,0.4)', textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } },
   script: { position: 'absolute' },
   window: { position: 'absolute', top: 0, bottom: 0, overflow: 'hidden' },
   sheet: { height: '100%', alignItems: 'center' },

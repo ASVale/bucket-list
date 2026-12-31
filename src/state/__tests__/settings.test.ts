@@ -18,7 +18,6 @@ beforeEach(() => s().reset());
 
 it('starts with everything off', () => {
   expect(s().reminders.enabled).toBe(false);
-  expect(s().reminders.weeklyStreak).toBe(false);
 });
 
 it('changes one choice at a time and refuses times that are not times', () => {

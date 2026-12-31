@@ -28,8 +28,10 @@ async function meanwhile(change: (me: Account) => void) {
   t.storage.data.set(STATE_KEY, JSON.stringify(state));
   return t.reopen();
 }
-const listWith = (id: string, items: Item[], more: object = {}) =>
+const listWith = (id: string, items: Item[], more: object = {}) => {
+  t.lists.own.delete(id);
   t.lists.add({ id, title: 'Mine', kind: 'set', formId: 'plain', ranked: false, wording: { done: 'done', todo: 'to do', noun: 'job' }, items, ...more });
+};
 const publishing = { description: 'Mine', interests: ['films'] };
 
 test('1: a friend’s progress is what is done, when and how it was, and nothing more', async () => {
@@ -127,8 +129,6 @@ describe('3: how much one account can put in', () => {
     await good(t.backend.sharing.setVisibility('ours', 'friends'));
     const own = t.lists.get('ours')!;
     t.lists.own.set('ours', { ...own, collection: { ...own.collection, items: many(CAPS.items_on_a_list + 1) } });
-    const group = await good(t.backend.groups.create('Walkers'));
-    await good(t.backend.sharing.setVisibility('ours', 'group', group.id));
     await good(t.backend.sharing.setVisibility('ours', 'private'));
     expect(await refused(t.backend.sharing.setVisibility('ours', 'friends'))).toEqual(tooLong);
   });
@@ -160,8 +160,12 @@ describe('3: how much one account can put in', () => {
     for (const { id } of [group, other]) {
       expect(await refused(t.backend.sharing.setVisibility('more', 'group', id))).toEqual({ kind: 'not-allowed', reason: 'too-many-lists' });
     }
-    // Moving one from group to group makes no more of them.
-    await good(t.backend.sharing.setVisibility('g0', 'group', other.id));
+    // Nor is there another way in, and one taken out makes room.
+    expect(await refused(t.backend.groupLists.addReadyMade(other.id, 'demo-list-picnic'))).toMatchObject({ reason: 'too-many-lists' });
+    const [first] = (await good(t.backend.groups.mine())).find(({ id }) => id === group.id)!.lists;
+    await good(t.backend.groupLists.takeOut(group.id, first!.listId));
+    t.clock.now += 61 * MINUTE;
+    await good(t.backend.sharing.setVisibility('more', 'group', other.id));
   });
 
   test('whoever takes a group over is not charged for the lists others put there', async () => {
@@ -180,9 +184,11 @@ describe('3: how much one account can put in', () => {
     listWith('ours', many(1));
     const own = t.lists.get('ours')!;
     t.lists.own.set('ours', { ...own, tracker: setNote(own.tracker, 'i0', 'ONLY FOR ME') });
-    await good(t.backend.sharing.setVisibility('ours', 'group', group.id));
+    const { listId } = await good(t.backend.groupLists.add(group.id, 'ours'));
+    // It is on the group's list on this device, for me.
+    expect(t.lists.get(listId)!.tracker.entries.i0!.note).toBe('ONLY FOR ME');
     // What the group holds has ticks and names, and no place for a note or a visit.
-    expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, 'ours')))).not.toContain('ONLY FOR ME');
+    expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, listId)))).not.toContain('ONLY FOR ME');
     expect(t.storage.data.get(STATE_KEY)).not.toContain('ONLY FOR ME');
   });
 });

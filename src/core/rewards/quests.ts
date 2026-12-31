@@ -4,6 +4,8 @@
  * that need a plane or a season ticket are never set as a week's task, though
  * planning them (giving one a date) can be.
  */
+import { flags } from '@/config/flags';
+
 import { shortlistOf } from '../shortlist';
 import { allItems } from '../tracker';
 import type { Collection, CollectionId, Item, Tracker } from '../types';
@@ -96,7 +98,7 @@ function candidatesFor({ collections, trackers, own = trackers }: QuestInput): C
     if (collection.kind === 'queue' || collection.kind === 'record') {
       onList.add.push({ goal: 2, collectionId });
     }
-    if (undated > 0) onList.date.push({ goal: 1, collectionId });
+    if (flags.dueDates && undated > 0) onList.date.push({ goal: 1, collectionId });
     // A journey is done in its order, so there is nothing to leave to luck.
     if (left.length >= 2 && collection.kind !== 'journey') onList.pick.push({ goal: 1, collectionId });
     if (left.length === 0 || BIG_UNDERTAKINGS.includes(topicOf(collection))) continue;

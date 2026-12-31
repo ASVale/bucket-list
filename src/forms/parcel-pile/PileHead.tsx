@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 
@@ -21,10 +22,10 @@ import type { PileWords } from './wording';
 /** Within a fortnight, it is written in red. */
 const SOON = 14;
 
-/** "birthday, 9 March": or only the day. */
+/** "birthday, 9 March", or only the day; then how far off, which is not counted down while due dates are off. */
 export function wantedWords({ soonest }: Person): [string, string] | null {
   if (!soonest) return null;
-  return [[soonest.occasion, dayOf(soonest)].filter(Boolean).join(', '), howLong(soonest.days)];
+  return [[soonest.occasion, dayOf(soonest)].filter(Boolean).join(', '), flags.dueDates ? howLong(soonest.days) : ''];
 }
 
 /** Whose pile it is: their roll of paper on top of it, and a tag tied to that. */
@@ -41,7 +42,7 @@ export const PileHead = memo(function PileHead({ person, width, words }: { perso
     <View
       accessible
       accessibilityRole="header"
-      accessibilityLabel={[words.home || id ? words.forWhom(name) : name, when?.join(', '), counts].filter(Boolean).join('. ')}
+      accessibilityLabel={[words.home || id ? words.forWhom(name) : name, when?.filter(Boolean).join(', '), counts].filter(Boolean).join('. ')}
       style={{ height: headH }}>
       <View pointerEvents="none" style={{ position: 'absolute', left: 6, top: headH - 38 }}>
         <SheetImage sheet={rollSheet(paper, width - 14, 38, tagW)} />
@@ -53,7 +54,7 @@ export const PileHead = memo(function PileHead({ person, width, words }: { perso
           {when ? (
             <>
               <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={styles.line}>{when[0]}</Text>
-              <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={[styles.line, person.soonest!.days <= SOON && { color: C.red }]}>{when[1]}</Text>
+              {when[1] ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={[styles.line, person.soonest!.days <= SOON && { color: C.red }]}>{when[1]}</Text> : null}
             </>
           ) : null}
           <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={[styles.line, styles.count]}>{counts}</Text>

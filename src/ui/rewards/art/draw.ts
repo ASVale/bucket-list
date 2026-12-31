@@ -1,6 +1,6 @@
 /**
  * How every award is drawn: flat layers on a small grid, printed from one
- * drawer of inks. A layer names an ink, never a colour, so the same drawing can
+ * set of inks. A layer names an ink, never a colour, so the same drawing can
  * come out printed, blind-embossed (not earned yet) or in foil.
  */
 

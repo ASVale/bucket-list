@@ -11,7 +11,7 @@ import { onJoined } from './behaviour';
 import type { Engine } from './engine';
 import { FIRST_FRIENDS } from './people';
 import type { Account } from './state';
-import { listsWithRachel, RACHEL_GROUP, type World } from './world';
+import { listsWithRachel, PUB_WALK_GROUP, RACHEL_GROUP, RACHEL_PUBS, WALK_PUBS, type World } from './world';
 
 /**
  * What nobody had to do anything for. It is here to be looked at, so none of it
@@ -20,7 +20,9 @@ import { listsWithRachel, RACHEL_GROUP, type World } from './world';
 export const DEMO_COMPANY = {
   friendIds: new Set<string>(FIRST_FRIENDS),
   /** Lists already in a group, by group. */
-  groupLists: new Map<string, ReadonlySet<string>>([[RACHEL_GROUP, new Set(listsWithRachel)]]),
+  groupLists: new Map<string, ReadonlySet<string>>([
+    [RACHEL_GROUP, new Set([...listsWithRachel, RACHEL_PUBS])], [PUB_WALK_GROUP, new Set([WALK_PUBS])],
+  ]),
 } as const;
 
 /** Once per account, when sign-up is finished. Does nothing before or after. */

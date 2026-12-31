@@ -14,7 +14,7 @@ import {
 
 export const FAMILIES: readonly { id: BadgeFamily; name: string; line: string }[] = [
   { id: 'doing', name: 'Getting on with it', line: 'For ticking things off, whatever they are.' },
-  { id: 'finishing', name: 'Seeing it through', line: 'For last pages, whole sections and empty tills.' },
+  { id: 'finishing', name: 'Seeing it through', line: 'For finishing lists, and whole sections of them.' },
   { id: 'variety', name: 'A bit of everything', line: 'For spreading yourself nicely thin.' },
   { id: 'opinions', name: 'Having a view', line: 'For saying how it was, and writing it down.' },
   { id: 'chance', name: 'Leaving it to luck', line: 'For letting the randomiser decide.' },

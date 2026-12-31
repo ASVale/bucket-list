@@ -1,5 +1,7 @@
 import type { NativeStackNavigationOptions } from 'expo-router';
 
+import type { TabName } from './badges';
+
 export type Presentation = 'page' | 'sheet' | 'modal' | 'full' | 'list';
 
 /** Small jobs done over the top of what you were doing. */
@@ -18,8 +20,11 @@ const MODALS = ['new', 'import', 'letterboxd', 'premium'];
  */
 const FULL = ['picture/[itemId]', 'picture/[itemId]/view', 'wrapped', 'group/[id]/wrapped', 'me/sample'];
 
-/** "me/avatar/index" and "me/avatar" are the same place. */
-const tidy = (name: string) => name.replace(/\/index$/, '');
+/**
+ * "me/avatar/index" and "me/avatar" are the same place, and so is what is inside
+ * a list, whether it is named from there or from the root.
+ */
+const tidy = (name: string) => name.replace(/\/index$/, '').replace(/^list\/\[id\]\//, '');
 
 export function presentationOf(name: string): Presentation {
   const route = tidy(name);
@@ -27,6 +32,22 @@ export function presentationOf(name: string): Presentation {
   if (MODALS.includes(route)) return 'modal';
   if (FULL.includes(route)) return 'full';
   return route === 'list/[id]' ? 'list' : 'page';
+}
+
+/** Places without the tab bar (on a wide window, the side rail). The one rule for it. */
+export function hasBar(name: string): boolean {
+  return presentationOf(name) !== 'full' && !['(onboarding)', 'dev'].includes(name.split('/')[0]);
+}
+
+const OWNERS: Record<string, TabName> = {
+  friends: 'friends', group: 'friends', user: 'friends',
+  community: 'discover',
+  me: 'me', settings: 'me', memories: 'me', premium: 'me', wrapped: 'me',
+};
+
+/** The tab a page belongs to when it was opened by its address, and not from a tab. */
+export function ownerOf(name: string): TabName {
+  return OWNERS[name.split('/')[0]] ?? 'index';
 }
 
 /** How far up a sheet can rest, as fractions of the screen. */
@@ -45,7 +66,7 @@ const DETENTS: Record<string, number[]> = {
  */
 export function screenOptionsFor(
   name: string,
-  { os, regular }: { os: string; regular: boolean },
+  { os }: { os: string },
 ): NativeStackNavigationOptions {
   switch (presentationOf(name)) {
     case 'sheet':
@@ -58,7 +79,9 @@ export function screenOptionsFor(
             sheetCornerRadius: 28,
           };
     case 'modal':
-      return { presentation: regular ? 'fullScreenModal' : 'modal', animation: 'slide_from_bottom' };
+      // An ordinary screen that comes up from the foot: the system lays a real
+      // modal over everything, the tab bar included.
+      return { animation: 'slide_from_bottom' };
     case 'full':
       return { presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false };
     case 'list':

@@ -2,49 +2,40 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
-import { PAINTED } from '@/ui/a11y/textScale';
 
-import { roughBox } from '../../sketch/paths';
-import { Sketch } from '../../sketch/Sketch';
 import { colors } from '../../tokens';
 import { cardLook } from '../cardLook';
 import { Doodle } from '../Doodle';
-import { useLettering } from '../art/Words';
-import { BLANK, progressLine, setName, shortProgress } from '../format';
+import { artUnit, useLettering } from '../art/Words';
+import { setName } from '../format';
 import type { MiniatureProps } from '../types';
 
-const LINE = 24;
 /** Where the writing starts on each cut of paper. */
-const TOP = { card: 11, pad: 22, sticky: 13, tag: 26 } as const;
+const TOP = { card: 9, pad: 20, sticky: 13, tag: 23 } as const;
 
 /**
  * Any list without a dressed form: an index card, a page off a pad, a sticky
- * note or a parcel tag, with a doodle of what it is about. Held down, it lies
+ * note or a parcel tag, with a drawing of what it is about. Held down, it lies
  * flat under the finger.
  */
-export function IndexCardMiniature(props: MiniatureProps) {
+export function IndexCardMiniature({ collection, ours, width, height, press }: MiniatureProps) {
   const k = useLettering();
-  const { collection, stats, next, todo, compact, width, height, press } = props;
-  const { cut, stock, doodle, tilt } = cardLook(collection);
-  const angle = compact ? tilt : tilt * 0.75;
-  const pad = compact ? 9 : 14;
-  const top = compact && cut === 'tag' ? 20 : TOP[cut];
-  const doodleSize = compact ? 22 : 34;
-  const textW = width - pad * 2 - (compact ? 0 : doodleSize + 4);
-  const name = setName(collection.title, {
-    width: textW, ratio: 0.55, leading: 1.15, min: compact ? 11.5 : 13, max: (compact ? 16 : 21) * k, lines: 3, height: height - top - 38 * k,
-  });
+  const u = artUnit(width, height);
+  const { cut, stock, doodle, tilt } = cardLook(collection, ours);
+  const pad = 13 * u;
+  const top = cut === 'pad' || cut === 'tag' ? TOP[cut] : TOP[cut] * u;
+  const textW = width - pad * 2;
+  const name = setName(collection.title, { width: textW, height: height * 0.54, ratio: 0.545, leading: 1.08, min: 11.5, max: 28 * u * k, lines: 3 });
+  const under = top + name.lines * name.size * 1.08 + 6 * u;
+  const left = height - under;
+  const drawing = Math.max(18 * u, Math.min(56 * u, left - 10 * u));
+  const line = 17 * u;
+  const ruled = cut === 'card' || cut === 'pad' ? Math.max(0, Math.floor((left - 5) / line)) : 0;
 
   const paper = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${angle * (1 - press.get())}deg` }, { translateY: press.get() * 3 }],
+    transform: [{ rotate: `${tilt * (1 - press.get())}deg` }, { translateY: press.get() * 3 }],
   }));
-
-  // As many of the next few as there are lines for.
-  const room = height - top - name.lines * name.size * 1.15 - 34 * k;
-  const lines = Math.max(0, Math.min(3, Math.floor(room / (LINE * k))));
-  const items = (todo ?? (next ? [next] : [])).slice(0, lines);
 
   return (
     <Animated.View
@@ -58,56 +49,14 @@ export function IndexCardMiniature(props: MiniatureProps) {
       {cut === 'tag' ? <TagShape width={width} height={height} stock={stock} /> : null}
       {cut === 'pad' ? <Wire width={width} /> : null}
       {cut === 'sticky' ? <View style={styles.gum} /> : null}
-
-      <Text allowFontScaling={false}
-        style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.15, width: textW }]}
-        numberOfLines={3}>
+      {Array.from({ length: ruled }, (_, at) => <View key={at} style={[styles.rule, at === 0 && cut === 'card' && styles.red, { top: under + at * line }]} />)}
+      <Text allowFontScaling={false} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.08, width: textW }]} numberOfLines={3}>
         {name.text}
       </Text>
-      {cut === 'card' ? <View style={[styles.red, { marginHorizontal: -pad }]} /> : null}
-      <Text maxFontSizeMultiplier={PAINTED} style={[styles.progress, compact && styles.smallProgress]} numberOfLines={1}>
-        {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
-      </Text>
-
-      {compact
-        ? null
-        : Array.from({ length: lines }, (_, index) => (
-            <Line key={index} item={items[index]} first={index === 0} ruled={cut !== 'sticky' && cut !== 'tag'} />
-          ))}
-
-      <View
-        style={
-          compact
-            ? { position: 'absolute', right: 6, bottom: 5 }
-            : { position: 'absolute', right: 11, top: top - 1 }
-        }>
-        <Doodle name={doodle} size={doodleSize} color={cut === 'tag' ? '#7A5A2C' : colors.pencil} />
+      <View style={{ position: 'absolute', right: 11 * u, bottom: 7 * u }}>
+        <Doodle name={doodle} size={drawing} color={cut === 'tag' ? '#7A5A2C' : colors.pencil} />
       </View>
     </Animated.View>
-  );
-}
-
-/** One of the next few: a pencilled box and its name, the first highlighted. */
-function Line({ item, first, ruled }: { item?: ItemView; first: boolean; ruled: boolean }) {
-  const k = useLettering();
-  return (
-    <View style={[styles.line, { height: LINE * k }, ruled && styles.ruled]}>
-      {item ? (
-        <>
-          <Svg width={13} height={13} style={styles.box}>
-            <Path d={roughBox(13, 13, item.id.length)} stroke={colors.pencil} strokeWidth={1} fill="none" />
-          </Svg>
-          <View style={styles.words}>
-            {first ? <Sketch mark="swipe" color={colors.highlighter} seed={2} style={styles.swipe} /> : null}
-            <Text maxFontSizeMultiplier={PAINTED} style={styles.item} numberOfLines={1}>
-              {item.title}
-            </Text>
-          </View>
-        </>
-      ) : (
-        <Text maxFontSizeMultiplier={PAINTED} style={styles.item}>{BLANK}</Text>
-      )}
-    </View>
   );
 }
 
@@ -161,13 +110,6 @@ const styles = StyleSheet.create({
   wire: { position: 'absolute', left: 0, top: 0, overflow: 'visible' },
   shape: { position: 'absolute', left: 0, top: 0, overflow: 'visible' },
   title: { fontFamily: font.inter.bold, letterSpacing: -0.4, color: colors.ink },
-  red: { height: 1.5, backgroundColor: colors.margin, marginTop: 6 },
-  progress: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 24, color: '#5E594F' },
-  smallProgress: { fontSize: 11, lineHeight: 20 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ruled: { borderTopWidth: 1, borderTopColor: 'rgba(90,80,60,0.16)' },
-  box: { flexShrink: 0 },
-  words: { flexShrink: 1, paddingHorizontal: 3 },
-  swipe: { top: 1, bottom: 1 },
-  item: { fontFamily: font.inter.medium, fontSize: 13.5, lineHeight: 19, color: colors.ink },
+  rule: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: 'rgba(90,110,150,0.2)' },
+  red: { height: 1.5, backgroundColor: colors.margin },
 });

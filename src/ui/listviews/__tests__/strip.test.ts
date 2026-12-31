@@ -3,6 +3,9 @@ import { paceFor, timelineOf, toViews, createTracker, setDue, type Collection, t
 import { paceWords } from '../timeline/paceWords';
 import { foldWords, stripOf, type Strip } from '../timeline/strip';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 const now = new Date(2026, 11, 28, 10);
 const today = '2026-12-28';
 const list = (count: number): Collection => ({

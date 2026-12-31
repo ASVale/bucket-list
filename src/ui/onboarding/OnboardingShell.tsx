@@ -12,7 +12,7 @@ import { useLayout } from '../layout';
 import { InkButton } from '../sketch/buttons';
 import { colors, space, type } from '../tokens';
 import { BackMark } from './BackMark';
-import { DeskPane } from './DeskPane';
+import { ListsPane } from './ListsPane';
 import { detour, resetFlow, type Page } from './flow';
 import { KeeperCard } from './KeeperCard';
 import { pageWidth } from './StepPage';
@@ -22,7 +22,7 @@ import { LiveText } from '../a11y/Live';
 let leaving: ReturnType<typeof setTimeout> | undefined;
 
 /**
- * The desk that sign-up happens on. The card being filled in lies on it the
+ * The paper that sign-up happens on. The card being filled in lies on it the
  * whole way through; the questions are pages laid beside it (wide) or under it
  * (phone).
  */
@@ -82,7 +82,7 @@ export function OnboardingShell() {
     <View style={[styles.desk, wide && styles.beside]}>
       <DeskPaper />
       {welcome ? null : wide ? (
-        <DeskPane key="desk" page={page} width={width - pageWidth(layout)} />
+        <ListsPane key="lists" page={page} width={width - pageWidth(layout)} />
       ) : (
         <View
           key="strip"

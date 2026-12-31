@@ -48,7 +48,7 @@ function Reel({ size, wound, press }: { size: number; wound: number; press?: Sha
 }
 
 /** A video tape lying flat: its written label, and how much of it is on the right-hand reel. */
-export function CassetteFace({ width, height, accent, wound, press, children, length = 'E-180' }: {
+export function CassetteFace({ width, height, accent, wound, press, children, length = 'E-180', ruled = true }: {
   width: number;
   height: number;
   accent: string;
@@ -57,6 +57,8 @@ export function CassetteFace({ width, height, accent, wound, press, children, le
   press?: SharedValue<number>;
   children: ReactNode;
   length?: string;
+  /** The line across the foot of the label, for something to be written under. */
+  ruled?: boolean;
 }) {
   const id = useArtId('tape');
   const labelH = height * 0.57;
@@ -97,7 +99,7 @@ export function CassetteFace({ width, height, accent, wound, press, children, le
         <Svg width={width - inset * 2} height={labelH} style={styles.art}>
           <Rect width={width - inset * 2} height={Math.max(4, labelH * 0.09)} fill={accent} />
           <Rect y={Math.max(4, labelH * 0.09) + 1.6} width={width - inset * 2} height={1.1} fill={accent} />
-          {labelH > 52 ? <Path d={`M8 ${r(labelH * 0.79)}H${r(width - inset * 2 - 8)}`} stroke="#B9AE92" strokeWidth={0.7} /> : null}
+          {ruled && labelH > 52 ? <Path d={`M8 ${r(labelH * 0.79)}H${r(width - inset * 2 - 8)}`} stroke="#B9AE92" strokeWidth={0.7} /> : null}
         </Svg>
         {children}
         <Words face={font.archivo.bold} size={Math.max(6.5, labelH * 0.105)} colour={C.printed} style={styles.length}>{length}</Words>

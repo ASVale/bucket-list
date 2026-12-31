@@ -63,10 +63,11 @@ export function questionsLeft(count: number, asked: number): string {
 export function specimenLines(facts: Record<string, string | number> | undefined): [string, string][] {
   const lines: [string, string][] = [];
   if (!facts) return lines;
-  const { number, year, minutes, tempC } = facts;
+  const { number, year, minutes, tempC, pickedBy } = facts;
   if (number !== undefined && number !== '') lines.push(['Number', String(number)]);
   if (year !== undefined && year !== '') lines.push(['Year', String(year)]);
   if (typeof minutes === 'number' && minutes > 0) lines.push(['Time', duration(minutes)]);
   if (typeof tempC === 'number') lines.push(['Temperature', `${tempC} °C`]);
+  if (typeof pickedBy === 'string' && pickedBy) lines.push(['Picked by', pickedBy]);
   return lines;
 }

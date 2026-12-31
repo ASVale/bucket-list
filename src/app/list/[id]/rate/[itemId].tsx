@@ -46,7 +46,7 @@ export default function RateSheet() {
   if (!found) {
     return (
       <MissingCard
-        eyebrow="Nothing filed here"
+        eyebrow="Nothing here"
         title="This card is blank"
         text="There is nothing on this list by that name. It may have been taken off."
         onClose={close}

@@ -35,7 +35,7 @@ export function EditItems({ listId }: { listId: string }) {
   if (list) return <Page list={list} onLeave={leave} />;
   return hydrated ? (
     <MissingCard
-      eyebrow="Nothing filed here"
+      eyebrow="Nothing here"
       title="This page is blank"
       text="There is no list by that name on this device. It may have been deleted."
       onClose={leave}

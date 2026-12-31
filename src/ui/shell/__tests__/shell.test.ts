@@ -86,7 +86,7 @@ describe('screens', () => {
     expect(presentationOf('me/trophies/[id]')).toBe('page');
   });
   it('uses the system sheet on a device and a see-through screen in a browser', () => {
-    expect(screenOptionsFor('friends/add', { os: 'ios', regular: true }).presentation).toBe('formSheet');
-    expect(screenOptionsFor('friends/add', { os: 'web', regular: true }).presentation).toBe('transparentModal');
+    expect(screenOptionsFor('friends/add', { os: 'ios' }).presentation).toBe('formSheet');
+    expect(screenOptionsFor('friends/add', { os: 'web' }).presentation).toBe('transparentModal');
   });
 });

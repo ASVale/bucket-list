@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { planReminders, type PlannedReminder } from '@/core';
+import { deviceZone } from '@/core/rewards/calendar';
+import { yearsWithTicks } from '@/core/wrapped/period';
+import { myTrackers } from '@/state/rewards';
 import { useSettings } from '@/state/settings';
 import { useStore } from '@/state/store';
 import { useCollections } from '@/state/useList';
@@ -17,6 +20,7 @@ function planNow(): PlannedReminder[] {
     collections: order.filter((id) => !meta[id]?.archived).map((id) => lists[id]),
     trackers,
     settings: useSettings.getState().reminders,
+    yearsWithTicks: yearsWithTicks(Object.values(lists), myTrackers(trackers), deviceZone),
     now: new Date(),
   });
 }
@@ -89,6 +93,7 @@ export function useReminderSync(): void {
 export function useReminderPlan(preview = false): PlannedReminder[] {
   const collections = useCollections();
   const trackers = useStore((state) => state.trackers);
+  const lists = useStore((state) => state.lists);
   const settings = useSettings((state) => state.reminders);
   const [now] = useState(() => new Date());
   return useMemo(
@@ -97,8 +102,9 @@ export function useReminderPlan(preview = false): PlannedReminder[] {
         collections,
         trackers,
         settings: preview ? { ...settings, enabled: true } : settings,
+        yearsWithTicks: yearsWithTicks(Object.values(lists), myTrackers(trackers), deviceZone),
         now,
       }),
-    [collections, trackers, settings, now, preview],
+    [collections, lists, trackers, settings, now, preview],
   );
 }

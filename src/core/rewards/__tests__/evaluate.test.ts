@@ -7,6 +7,9 @@ import { AVATARS, TITLES } from '../catalogue';
 import { diff, evaluate, pending, toAnnounce, unlockId } from '../evaluate';
 import type { RewardEvent, RewardsState } from '../types';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 const noun = (word: string) => ({ wording: { done: 'done', todo: 'to do', noun: word } });
 const awardIn = (state: RewardsState, id: string) => state.awards.find((award) => award.id === id)!;
 const empty = evaluateLists([]);

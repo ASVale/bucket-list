@@ -75,7 +75,7 @@ export const GroupSlot = memo(
       <Cover
         place={place}
         label={period.year === undefined ? 'A year' : String(period.year)}
-        line={bare ? 'nothing on the shelf, yet' : 'everything ticked off, taking a bow'}
+        line={bare ? 'nothing here, yet' : 'everything ticked off, taking a bow'}
         name={group.name}
         tag={bare ? 'room for the first' : keptBy(members.length)}
         spoken={card.spoken}

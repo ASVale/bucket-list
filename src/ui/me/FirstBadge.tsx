@@ -11,7 +11,6 @@ import { Badge } from '../rewards/art';
 import { InkButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, space } from '../tokens';
-import { sage } from './look';
 
 export const FIRST_BADGE = 'wet-ink';
 
@@ -19,7 +18,7 @@ export const FIRST_BADGE = 'wet-ink';
 export const isBeginner = ({ counts }: { counts: { ticks: number; badges: number } }) =>
   counts.ticks === 0 && counts.badges === 0;
 
-/** For somebody who has not ticked anything: the page of the album where the first stamp goes. */
+/** For somebody who has not ticked anything: the first badge, and what earns it. */
 export function FirstBadge() {
   const router = useRouter();
   const examples = useStore((state) => Object.keys(state.lists).some((id) => examplesOn(state.trackers[id]) > 0));
@@ -31,9 +30,9 @@ export function FirstBadge() {
           <Badge id={FIRST_BADGE} tier={1} size={92} state="blind" />
         </View>
         <View style={styles.words}>
-          <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>Place no. 1, kept for</Text>
+          <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>The first one to earn</Text>
           <Text style={styles.name}>{badgeById(FIRST_BADGE)?.name}</Text>
-          <Text style={styles.how}>Tick off anything at all, on any list, and it’s stuck in here for good.</Text>
+          <Text style={styles.how}>Tick off anything at all, on any list, and it’s yours for good.</Text>
         </View>
       </View>
       <InkButton label="Pick something to tick" onPress={() => router.navigate('/')} />
@@ -47,7 +46,7 @@ export function FirstBadge() {
 }
 
 const styles = StyleSheet.create({
-  page: { backgroundColor: colors.card, borderRadius: 3, padding: space.lg, gap: space.lg, boxShadow: `1px 4px 9px ${sage.shadow}`, transform: [{ rotate: '-0.4deg' }] },
+  page: { backgroundColor: colors.card, borderRadius: 10, padding: space.lg, gap: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   place: { padding: 12, transform: [{ rotate: '-2deg' }] },
   words: { flex: 1, minWidth: 0 },

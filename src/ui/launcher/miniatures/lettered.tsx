@@ -10,7 +10,7 @@ import type { MiniatureProps } from '../types';
 /**
  * An object that waits for the typefaces it is lettered in, holding its place,
  * so that nothing is ever seen in the wrong lettering. Only the lists that are
- * on the desk load anything.
+ * on the page load anything.
  */
 export function lettered(formId: FormId, Miniature: ComponentType<MiniatureProps>) {
   function Lettered(props: MiniatureProps) {

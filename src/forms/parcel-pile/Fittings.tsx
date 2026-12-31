@@ -132,7 +132,7 @@ export function People({ people, only, words, wrapped, onOnly, down, pad }: Peop
                   <Written text={fitHand(name, { width: down ? 118 : 160, lines: 1, max: (down ? 23 : 21) * grown, min: 16 })} colour={C.chalk} seed={name} />
                   {down ? null : <Text maxFontSizeMultiplier={PAINTED} style={styles.many}>{left}</Text>}
                 </View>
-                {down ? <Text numberOfLines={grown > 1 ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.when, grown > 1 && { maxWidth: 122 }]}>{when && left && !wrapped ? `${say(left)}, ${when[1]}` : say(left)}</Text> : null}
+                {down ? <Text numberOfLines={grown > 1 ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.when, grown > 1 && { maxWidth: 122 }]}>{when?.[1] && left && !wrapped ? `${say(left)}, ${when[1]}` : say(left)}</Text> : null}
                 {on ? <Ring /> : null}
               </View>
             </Pressable>

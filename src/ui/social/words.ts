@@ -117,6 +117,9 @@ const REFUSED: Partial<Record<NotAllowedReason, string>> = {
   'your-own': 'That one is yours.',
   yourself: 'That is you.',
   'asked-recently': 'You asked them not long ago. Leave it a while before asking again.',
+  'group-list': 'That is a group’s list, so it stays with that group.',
+  'not-yours-to-take-out': 'Only whoever put it here, or whoever runs the group, can take it out.',
+  'nothing-in-common': 'Those two lists have nothing the same on them.',
   'too-many-lists': 'There is no room for another list. Take away one you have finished with first.',
 };
 
@@ -202,14 +205,3 @@ const WORDS_FOR: Record<FormId, Wording> = {
   plain: { done: 'done', todo: 'to do', noun: 'thing' },
 };
 export const wordsFor = (formId: FormId): Wording => WORDS_FOR[formId] ?? WORDS_FOR.plain;
-
-/** "Rachel ticked 7, you ticked 5": friendly, in no order of merit. */
-export function tallyLine(tally: readonly { id: string; name: string; count: number }[], myId: string): string {
-  const said = tally
-    .filter((one) => one.count > 0)
-    .sort((a, b) => Number(a.id === myId) - Number(b.id === myId) || (a.name < b.name ? -1 : 1))
-    .map((one) => `${one.id === myId ? 'you' : firstName(one.name)} ticked ${one.count}`);
-  if (said.length === 0) return 'Nothing ticked yet. Who’s first?';
-  const line = said.length > 3 ? `${said.slice(0, 3).join(', ')} and others too` : said.join(', ');
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}

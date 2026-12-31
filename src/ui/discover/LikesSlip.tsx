@@ -10,7 +10,7 @@ import { InkButton, PencilButton } from '../sketch/buttons';
 import { ProblemLine, Stuck, useAct } from '../social/bits';
 import { colors, space } from '../tokens';
 
-/** Say what you like, without leaving the shop. */
+/** Say what you like, without leaving Discover. */
 export function LikesSlip({ mine, onClose }: { mine: readonly string[]; onClose: () => void }) {
   const [chosen, setChosen] = useState<readonly string[]>(mine);
   const { busy, problem, run } = useAct();
@@ -19,9 +19,9 @@ export function LikesSlip({ mine, onClose }: { mine: readonly string[]; onClose:
     if (result?.ok) onClose();
   };
   return (
-    <Stuck style={{ marginBottom: space.xl }}>
+    <Stuck style={{ marginTop: space.lg }}>
       <Text style={styles.title} accessibilityRole="header">What do you like?</Text>
-      <Text style={styles.text}>This decides what is put out for you, and which drawers are at the top.</Text>
+      <Text style={styles.text}>This decides which lists we suggest, and which topics come first.</Text>
       <View style={styles.chips}>
         {INTERESTS.map(({ id, name }) => (
           <Chip
@@ -33,7 +33,7 @@ export function LikesSlip({ mine, onClose }: { mine: readonly string[]; onClose:
       <ProblemLine error={problem} />
       <View style={styles.row}>
         <PencilButton label="Never mind" onPress={onClose} style={{ flexGrow: 1 }} />
-        <InkButton label={busy ? 'Putting them out…' : 'That’s me'} onPress={() => void save()} style={{ flexGrow: 1 }} />
+        <InkButton label={busy ? 'Saving…' : 'Save'} onPress={() => void save()} style={{ flexGrow: 1 }} />
       </View>
     </Stuck>
   );

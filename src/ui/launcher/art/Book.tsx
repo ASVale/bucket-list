@@ -20,7 +20,7 @@ export interface Cloth {
 }
 
 /** A book's own cloth, from its list where the list says. */
-export function clothOf(item: ItemView): Cloth {
+export function clothOf(item: Pick<ItemView, 'id' | 'facts'>): Cloth {
   const seed = hash(item.id);
   const cloth = hexOr(textFact(item, 'spine') ?? textFact(item, 'colour'), CLOTHS[seed % CLOTHS.length]);
   const pale = light(cloth) > 0.32;
@@ -77,25 +77,6 @@ export function SpineArt({ width, height, look, ribs = false }: { width: number;
         <Path d={`M1.2 ${r(height * 0.16)}Q2.6 ${r(height * 0.5)} 1.2 ${r(height * 0.84)}M${width - 1.2} ${r(height * 0.16)}Q${width - 2.6} ${r(height * 0.5)} ${width - 1.2} ${r(height * 0.84)}`} stroke="#EADFC2" strokeOpacity={0.75} strokeWidth={1.1} fill="none" strokeDasharray="1.4 1" />
       </Svg>
     </>
-  );
-}
-
-/** One of the books in a pile. */
-export function BookSpine({ item, width, height, ribbon = false }: { item: ItemView; width: number; height: number; ribbon?: boolean }) {
-  const look = clothOf(item);
-  const title = textFact(item, 'short') ?? item.title;
-  const face = look.seed % 2 ? font.dmSerif.regular : font.jost.bold;
-  const narrow = width < 115;
-  const start = narrow ? 14 : 16;
-  const side = narrow && ribbon ? 18 : look.seed % 4 === 1 ? Math.max(26, width * 0.17) : look.seed % 4 === 2 ? height * 0.6 + 14 : ribbon ? (width < 130 ? 27 : 34) : 16;
-  const room = width - start - side;
-  const size = Math.max(narrow ? 8 : 9, Math.min(height * 0.56, room / (Math.max(3, title.length) * 0.53)));
-  return (
-    <View style={{ width, height, justifyContent: 'center' }}>
-      <SpineArt width={width} height={height} look={look} />
-      {/* As large as the spine takes already. */}
-      <Words set face={face} size={size} colour={look.ink} style={{ marginLeft: start, width: room + 2 }}>{title}</Words>
-    </View>
   );
 }
 

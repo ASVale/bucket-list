@@ -103,7 +103,8 @@ export function UpcomingPlan() {
             )}
           </View>
           {reminders.map(({ id, fireAt, title, body, data }) => {
-            const list = lists[data.collectionId];
+            const about = 'to' in data ? null : data;
+            const list = about ? lists[about.collectionId] : undefined;
             return (
               <View key={id} style={[styles.reminder, large && styles.stack]}>
                 <Text maxFontSizeMultiplier={MAX_SCALE} style={styles.time}>
@@ -113,11 +114,12 @@ export function UpcomingPlan() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${clock(fireAt)}. ${title}. ${body}`}
-                    accessibilityHint={data.itemId ? 'Opens it' : 'Opens the list'}
+                    accessibilityHint={about && !about.itemId ? 'Opens the list' : 'Opens it'}
                     onPress={() => {
                       haptic.tap();
-                      if (data.itemId) router.push(`/list/${data.collectionId}/item/${data.itemId}`);
-                      else router.push(`/list/${data.collectionId}`);
+                      if (!about) router.push('/wrapped');
+                      else if (about.itemId) router.push(`/list/${about.collectionId}/item/${about.itemId}`);
+                      else router.push(`/list/${about.collectionId}`);
                     }}
                     style={({ pressed }) => [styles.press, { opacity: pressed ? 0.55 : 1 }]}>
                     <Text maxFontSizeMultiplier={MAX_SCALE} style={styles.title}>
@@ -176,7 +178,7 @@ export function UpcomingPlan() {
                   : `${examples.length} example lists are kept quiet until you give something on one a date.`}
               </Text>
               <TextButton
-                label={showExamples ? 'Put them away' : examples.length === 1 ? 'See which' : 'See them'}
+                label={showExamples ? 'Hide them' : examples.length === 1 ? 'See which' : 'See them'}
                 onPress={() => setShowExamples(!showExamples)}
               />
             </View>

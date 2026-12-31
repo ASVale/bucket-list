@@ -1,4 +1,4 @@
-/** Things only the developer drawer does. */
+/** Things only the developer page does. */
 import type { PlannedReminder } from '@/core';
 import { requestPermission, sync, type SyncResult } from '@/services/notifications';
 import { refreshRewards, useRewardsStore } from '@/state/rewards';

@@ -11,7 +11,7 @@ export interface DemoComment {
   daysAgo: number;
 }
 
-/** On single things. Keys as made by `targetKey`. "group-rachel" is Rachel's and the user's. */
+/** On single things. Keys as made by `commentTargetKey`, with the list that a group's was made from. "group-rachel" is Rachel's and the user's. */
 const written: Record<string, Line[]> = {
   'item:group:group-rachel:films:past-lives': [
     ['rachel_m', 12, 'I keep thinking about the ending. Can we watch it again in the spring?'],
@@ -25,6 +25,9 @@ const written: Record<string, Line[]> = {
   ],
   'item:group:group-rachel:films:aftersun': [
     ['rachel_m', 9, 'Mina says bring tissues.'],
+  ],
+  'item:group:group-rachel:pubs:the-spaniards-inn': [
+    ['rachel_m', 7, 'Saving this one for a proper cold day. Fire, stew, no phones.'],
   ],
   'item:group:group-pub-walk:pubs:the-mayflower': [
     ['joss_and_dog', 6, 'Start here, finish at The Angel? It is barely ten minutes.'],

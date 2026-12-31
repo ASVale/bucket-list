@@ -167,23 +167,23 @@ export const BADGES: readonly Badge[] = [
   // ── Variety ──────────────────────────────────────────────────────────────
   open({
     id: 'many-drawers',
-    name: 'Many Drawers',
+    name: 'Many Hats',
     family: 'variety',
     shape: 'enamel-pin',
     how: 'Tick something off {n} different lists.',
     measure: { total: 'lists-started' },
     tiers: tiers([3, 'common'], [6, 'uncommon'], [12, 'scarce']),
-    art: 'An apothecary chest with several drawers ajar, something different poking out of each.',
+    art: 'A bobble hat on a straw boater on a bowler, with a feather and a flower added as it goes.',
   }),
   open({
     id: 'jack-of-all-shelves',
-    name: 'Jack of All Shelves',
+    name: 'Jack of All Lists',
     family: 'variety',
     shape: 'enamel-pin',
     how: 'Do things in {n} different subjects, such as films, pubs and swims.',
     measure: { total: 'topics' },
     tiers: tiers([3, 'common'], [5, 'uncommon'], [8, 'scarce']),
-    art: 'A crooked bookshelf holding a ticket, a beer mat, a vial of water and a football.',
+    art: 'A clipboard with a ticket, a beer mat, a vial of water and a football down its margin.',
   }),
   open({
     id: 'all-sorts',

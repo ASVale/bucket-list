@@ -23,8 +23,8 @@ export interface CommentsProps {
   target: CommentTarget;
   /** Said where nobody has written yet. */
   first: string;
-  /** In the empty field. */
-  label: string;
+  /** In the empty field. Missing: whatever it is on has its own place to write (`SayBox`). */
+  label?: string;
 }
 
 /**
@@ -114,7 +114,7 @@ export function Comments({ target, first, label }: CommentsProps) {
         {said ? <Done>{said}</Done> : null}
         <ProblemLine error={problem} />
         {thread.status === 'ready' && thread.error ? <ProblemLine error={thread.error} /> : null}
-        {thread.status === 'error' || thread.status === 'loading' ? null : (
+        {label === undefined || thread.status === 'error' || thread.status === 'loading' ? null : (
           <Composer
             label={label}
             onSend={(body) => {

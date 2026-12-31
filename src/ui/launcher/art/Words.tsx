@@ -43,3 +43,6 @@ export const useLettering = (): number => grown(useWindowDimensions().fontScale,
 
 /** A name for a gradient or a pattern that no other drawing has: in a browser they are shared by the whole page. */
 export const useArtId = (kind: string): string => `${kind}${useId().replace(/\W/g, '')}`;
+
+/** How large an object is drawn, against a tile of the home page on a phone: its borders and marks are sized by it. */
+export const artUnit = (width: number, height: number): number => Math.max(0.6, Math.min(1.7, Math.min(width / 170, height / 128)));

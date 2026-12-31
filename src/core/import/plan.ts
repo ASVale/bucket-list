@@ -2,7 +2,7 @@
 import { foldForSearch } from '../social/text';
 
 import { isBlank, isDateCell, textOf, type Cell, type Sheet, type SheetRow } from './sheet';
-import { IGNORE, targetById, TARGETS, type Target } from './targets';
+import { IGNORE, OFFERED, targetById, TARGETS, type Target } from './targets';
 import { readDate, scaleOf, type Scale } from './values';
 
 export interface ColumnPlan {
@@ -136,7 +136,7 @@ export function guessColumns(sheet: Sheet, headings: number | null): ColumnPlan[
     chosen.set(best.column, 'title');
   }
   return columns.map(({ heading, cells }, column) => ({
-    target: chosen.get(column) ?? IGNORE,
+    target: OFFERED.find(({ id }) => id === chosen.get(column))?.id ?? IGNORE,
     scale: scaleOf(heading, cells),
     monthFirst: false,
   }));

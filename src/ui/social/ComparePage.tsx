@@ -18,13 +18,14 @@ import { useLayout } from '../layout';
 import { AccountPrompt } from '../onboarding/AccountPrompt';
 import { HOME, pathTo } from '../onboarding/flow';
 import { InkButton, TextButton } from '../sketch/buttons';
+import { listPath } from '../shell/openOnList';
 import { colors, space } from '../tokens';
 import { BackButton, Pencilled, PencilTick, ProblemLine, ProblemSlip, Stuck, SugarPaper, useAct, useBack } from './bits';
 import { useMe } from './Chain';
 import { useCanMeet } from './Guest';
 import { LedgerLine, LedgerTitle, useColumn } from './ledger';
 import { page } from './look';
-import { ledgerPath, personPath } from './paths';
+import { personPath } from './paths';
 import { Venn, type Region } from './Venn';
 import { count, firstName } from './words';
 import { Lined } from '../Lined';
@@ -107,7 +108,7 @@ function InAGroup({ personId, listId }: { personId: string; listId: string }) {
 function GoToGroup({ group, personId, listId, last }: { group: GroupSummary; personId: string; listId: string; last: boolean }) {
   const { data } = useGroupMembers(group.id);
   if (!data) return last ? <Pencilled label="Looking in your groups" rows={3} /> : null;
-  if (data.some((one) => one.person.id === personId)) return <Redirect href={ledgerPath(group.id, listId)} />;
+  if (data.some((one) => one.person.id === personId)) return <Redirect href={listPath(listId)} />;
   return last ? <ProblemSlip error={{ kind: 'not-found' }} /> : null;
 }
 

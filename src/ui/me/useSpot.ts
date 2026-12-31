@@ -24,6 +24,6 @@ export function useSpot(now?: Date): Spot | null {
     if (read && calendar && !given) giveCalendar();
   }, [read, calendar, given]);
   if (!read && !calendar) return null;
-  // The same months as the desk, and as there: not for a year with nothing in it.
+  // In December and January, and not for a year with nothing in it.
   return { ...mainSpot({ calendar, wrapped: !entry.sample, prompt: entry.desk }), entry, calendar };
 }

@@ -47,13 +47,13 @@ export const AWARDS: readonly Award[] = [
   },
   {
     id: 'shelf-of-honour',
-    name: 'Shelf of Honour',
+    name: 'Roll of Honour',
     how: 'Finish five lists of twenty or more.',
     citation: 'For five long lists, none abandoned.',
     measure: { total: 'lists-of-20-finished' },
     goal: 5,
     rarity: 'rare',
-    art: 'Five matching bound volumes between two brass bookends.',
+    art: 'A long scroll with five lines on it, every one ticked.',
   },
   {
     id: 'the-golden-pencil',

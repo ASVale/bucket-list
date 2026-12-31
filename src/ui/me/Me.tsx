@@ -17,10 +17,11 @@ import { count, inWords, rhythmLine } from '../rewards/words';
 import { useContentWidth } from '../shell/room';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
+import { OnThisDay, useMemoryToday } from '../memories/OnThisDay';
 import { MeCardView } from '../wrapped/entry/MeCard';
 import { ExampleHistory } from './ExampleHistory';
 import { FirstBadge, isBeginner } from './FirstBadge';
-import { KeptIn } from './KeptIn';
+import { YourLevel } from './YourLevel';
 import { Part, sage, SagePaper } from './look';
 import { MembershipCard } from './MembershipCard';
 import { Newest } from './Newest';
@@ -30,7 +31,7 @@ import { Receipt } from './Receipt';
 import { useSpot } from './useSpot';
 import { YourCalendar } from './YourCalendar';
 
-/** The Me tab: your card, how you are getting on, and what is in the cabinet. */
+/** The Me tab: your card, how you are getting on, and your badges. */
 export function Me() {
   const insets = useSafeAreaInsets();
   const { size, gutter } = useLayout();
@@ -41,6 +42,7 @@ export function Me() {
   const badges = useRewards((state) => state.counts.badges);
   const beginner = useRewards(isBeginner);
   const spot = useSpot();
+  const today = useMemoryToday();
   const go = (to: string) => () => router.push(to as Href);
 
   // Two columns as soon as each can hold a card; the rail has been taken off.
@@ -54,7 +56,7 @@ export function Me() {
   const invitation = guest ? (
     <AccountPrompt reason="Everything on this page is yours already. An account adds a username, friends to compare with and a profile to put it on." />
   ) : null;
-  const kept = <Part title="What it’s all kept in"><KeptIn width={left} /></Part>;
+  const kept = <Part title="Your level"><YourLevel width={left} /></Part>;
   // The calendar has the run of weeks said under it, so the row of boxes is only for before there is one.
   const rhythm = !spot || spot.calendar ? null : <Part title="Week by week"><Weeks width={left} /></Part>;
   const calendar = spot?.calendar ? <YourCalendar width={right} /> : null;
@@ -62,11 +64,13 @@ export function Me() {
     <>
       <View>
         <MeCardView entry={spot.entry} />
-        {spot.calendar ? null : <Text style={styles.soon}>Your calendar goes up here after {inWords(FULL_FROM).toLowerCase()} things, or a month, whichever comes first.</Text>}
+        {spot.calendar ? null : <Text style={styles.soon}>Your calendar appears here after {inWords(FULL_FROM).toLowerCase()} things, or a month, whichever comes first.</Text>}
       </View>
       {spot.below ? calendar : null}
     </>
   ));
+  // A line of its own under the calendar, on the days there is one.
+  const memory = today.memory ? <OnThisDay today={today} width={right} /> : null;
   const next = beginner ? (
     <Part title="Your first badge"><FirstBadge /></Part>
   ) : (
@@ -74,8 +78,8 @@ export function Me() {
   );
   const newest = (
     <Part
-      title={beginner ? 'Then these' : 'Newest in the cabinet'}
-      more={{ label: `All ${badges} of ${BADGES.length}`, spoken: `Open the trophy cabinet. ${badges} of ${BADGES.length} badges`, onPress: go('/me/trophies') }}>
+      title={beginner ? 'Then these' : 'Newest badges'}
+      more={{ label: `All ${badges} of ${BADGES.length}`, spoken: `See every badge. ${badges} of ${BADGES.length} badges`, onPress: go('/me/trophies') }}>
       <Newest width={right} />
     </Part>
   );
@@ -97,18 +101,18 @@ export function Me() {
     <View style={styles.fill}>
       <StatusBar style="dark" />
       <SagePaper />
-      {hydrated ? (
+      {hydrated && today.settled ? (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xxxl, alignItems: 'center' }}>
           {two ? (
             <View style={[styles.columns, { width, gap }]}>
               <View style={[styles.column, { width: left }]}><ExampleHistory />{card}{invitation}{rhythm}{kept}{receipt}{links}</View>
-              <View style={[styles.column, { width: right }]}>{beginner ? next : null}{main}{beginner ? null : next}{newest}{quests}</View>
+              <View style={[styles.column, { width: right }]}>{beginner ? next : null}{main}{memory}{beginner ? null : next}{newest}{quests}</View>
             </View>
           ) : (
             <View style={[styles.column, { width }]}>
-              <ExampleHistory />{card}{beginner ? next : null}{invitation}{main}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{receipt}{links}
+              <ExampleHistory />{card}{beginner ? next : null}{invitation}{main}{memory}{rhythm}{beginner ? null : next}{newest}{quests}{kept}{receipt}{links}
             </View>
           )}
         </ScrollView>

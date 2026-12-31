@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Collection } from '@/core';
-import { useList } from '@/state/useList';
 import { font } from '@/theme/fonts';
 import { useObjectFonts } from '@/theme/loading';
 import { PLAIN } from '@/ui/a11y/textScale';
 
 import { cardLook } from '../launcher/cardLook';
 import { Doodle } from '../launcher/Doodle';
-import { fitWords, progressLine, shortProgress } from '../launcher/format';
+import { fitWords } from '../launcher/format';
+import { useOurs } from '../launcher/useOurs';
 import { useLarger } from '../shell/larger';
 import { spineLook } from './spineLook';
 
@@ -19,7 +19,7 @@ export const spineHeight = (tile: boolean, k: number) => Math.round(tile ? 74 + 
 
 /**
  * A list seen edge-on: a strip of what it is made of with its name along it.
- * Used where there is no room for the whole object: arranging, the drawer, and
+ * Used where there is no room for the whole object: arranging, the archived lists, and
  * the rail beside an open list on iPad. Dressing only; whatever holds it adds
  * the press and the spoken label.
  */
@@ -34,17 +34,16 @@ export function Spine({
   collection: Collection;
   width: number;
   height?: number;
-  /** Narrow: the name over two lines and the count beneath. */
+  /** Narrow: the name over two lines. */
   tile?: boolean;
   /** Exactly that tall, whatever the text size. Otherwise it is taller for larger text. */
   fixed?: boolean;
   /** Something at the front end, over the band (a grip). */
   start?: ReactNode;
 }) {
-  const stats = useList(collection.id)?.stats ?? null;
   const lettered = useObjectFonts(collection.formId);
-  const look = spineLook(collection);
-  const { k, big, lines } = useLarger();
+  const look = spineLook(collection, useOurs(collection.id));
+  const { k, lines } = useLarger();
   const band = tile ? 7 : 34;
   const room = width - band - (tile ? 14 : 24);
   const size = k > 1
@@ -73,9 +72,6 @@ export function Spine({
           maxFontSizeMultiplier={PLAIN}>
           {collection.title}
         </Text>
-        <Text style={[styles.count, { color: look.ink }]} numberOfLines={fixed ? 1 : lines(1)} maxFontSizeMultiplier={PLAIN}>
-          {tile || (fixed && big) ? shortProgress(stats) : progressLine(stats, collection.wording)}
-        </Text>
       </View>
     </View>
   );
@@ -86,5 +82,4 @@ const styles = StyleSheet.create({
   band: { alignItems: 'center', justifyContent: 'center', borderRightWidth: 1.5 },
   words: { flex: 1, justifyContent: 'center' },
   airy: { paddingVertical: 6 },
-  count: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 16, opacity: 0.82 },
 });

@@ -1,6 +1,6 @@
 import { createTracker, tick } from '../../tracker';
 import type { Collection, Tracker } from '../../types';
-import { addDays, dateIn, instantOf, timeIn, weekdayOf } from '../calendar';
+import { addDays, dateIn, timeIn, weekdayOf } from '../calendar';
 import { setDue, setTarget } from '../due';
 import {
   DEFAULT_REMINDER_SETTINGS,
@@ -12,6 +12,9 @@ import {
   type ReminderSettings,
 } from '../reminders';
 import { countOf, pluralOf, shorten, spokenTime } from '../words';
+
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
 
 const LONDON = 'Europe/London';
 /** Monday lunchtime. */
@@ -37,7 +40,6 @@ const only = (...kinds: (keyof ReminderSettings)[]): Partial<ReminderSettings> =
   morningOf: false,
   overdue: false,
   paceCheckIns: false,
-  weeklyStreak: false,
   ...Object.fromEntries(kinds.map((kind) => [kind, true])),
 });
 function plan(
@@ -186,37 +188,37 @@ describe('pace check-ins', () => {
   });
 });
 
-describe('weekly streak reminder', () => {
-  const week = only('weeklyStreak');
-  const t = createTracker(films);
+describe('Wrapped is ready', () => {
+  const year = (years: number[], at = now, settings: Partial<ReminderSettings> = {}) =>
+    planReminders({
+      collections: [films], trackers: { Films: createTracker(films) }, yearsWithTicks: years,
+      settings: { ...DEFAULT_REMINDER_SETTINGS, enabled: true, ...settings }, now: at, tz: LONDON,
+    });
+  const spring = new Date('2027-04-02T12:00:00Z');
 
-  it('is only for those who asked for it', () => {
-    expect(plan([[films, t]])).toEqual([]);
+  it('is said once, on the morning it opens, and leads to it', () => {
+    const [reminder, ...others] = year([2026, 2027], spring);
+    expect(others).toEqual([]);
+    expect(lines([reminder])).toEqual(['2027-12-01 10:00 Everything you got up to in 2027, told a card at a time']);
+    expect(reminder).toMatchObject({ id: 'wrapped:2027', title: 'Your Wrapped is ready', data: { to: 'wrapped' } });
   });
 
-  it('comes on Sunday evening when nothing has been ticked that week', () => {
-    const [reminder] = plan([[films, t]], week);
-    expect(lines([reminder])).toEqual(['2027-01-03 18:30 Film 0 is next on Films if you fancy it']);
-    expect(reminder).toMatchObject({ id: 'week:2027-01-03', data: { collectionId: 'Films', itemId: 'Films0' } });
+  it('is not said of a year with nothing in it, once it has opened, or with notifications off', () => {
+    expect(year([2026], spring)).toEqual([]);
+    expect(year([2027], new Date('2027-12-01T10:00:00Z'))).toEqual([]);
+    expect(year([2027], spring, { enabled: false })).toEqual([]);
   });
 
-  it('skips a week with a tick in it, judged by the local week', () => {
-    const lastSunday = tick(t, 'Films3', new Date('2026-12-27T23:59:00Z'));
-    expect(plan([[films, lastSunday]], week)[0].id).toBe('week:2027-01-03');
-    const monday = tick(t, 'Films3', new Date('2026-12-28T00:00:00Z'));
-    expect(plan([[films, monday]], week)[0].id).toBe('week:2027-01-10');
-  });
-
-  it('moves on once this Sunday evening has passed', () => {
-    const late = instantOf('2027-01-03', '19:00', LONDON);
-    expect(plan([[films, t]], week, late)[0].id).toBe('week:2027-01-10');
+  it('waits for quiet hours to end', () => {
+    const quietHours = { on: true, from: '22:00', to: '11:30' };
+    expect(lines(year([2027], spring, { quietHours }))[0]).toMatch(/^2027-12-01 11:30 /);
   });
 });
 
 it('writes every line without emoji, exclamation or blame', () => {
   const full = setTarget(setDue(createTracker(films), 'Films0', '2027-01-01'), '2027-03-07', now, LONDON);
-  const reminders = plan([[films, full]], { weeklyStreak: true });
-  expect(reminders).toHaveLength(5);
+  const reminders = plan([[films, full]]);
+  expect(reminders).toHaveLength(4);
   for (const { title, body } of reminders) {
     expect(`${title} ${body}`).not.toMatch(/[!\u{1F300}-\u{1FAFF}]|overdue|missed|failed|late\b/u);
     expect(body.length).toBeLessThan(110);
@@ -225,9 +227,9 @@ it('writes every line without emoji, exclamation or blame', () => {
 
 it('names nothing when details are hidden, and is the same plan otherwise', () => {
   const full = setTarget(setDue(createTracker(films), 'Films0', '2027-01-01'), '2027-03-07', now, LONDON);
-  const shown = plan([[films, full]], { weeklyStreak: true });
-  const hidden = plan([[films, full]], { weeklyStreak: true, hideDetails: true });
-  expect(hidden).toHaveLength(5);
+  const shown = plan([[films, full]]);
+  const hidden = plan([[films, full]], { hideDetails: true });
+  expect(hidden).toHaveLength(4);
   expect(hidden).toEqual(
     shown.map((reminder) => ({
       ...reminder,

@@ -1,19 +1,23 @@
+import { flags } from '@/config/flags';
+
 import type { Award, AvatarUnlock, Badge, Measure, Title, UnlockRule } from '../types';
 
 import { AVATARS } from './avatars';
 import { AWARDS } from './awards';
-import { BADGES } from './badges';
+import { BADGES as EVERY_BADGE } from './badges';
 import { TITLES } from './titles';
 
 export { AVATARS, DEFAULT_AVATAR } from './avatars';
 export { AWARDS } from './awards';
-export { BADGES } from './badges';
 export { DEFAULT_TITLE, TITLES } from './titles';
 
 const byId = <T extends { id: string }>(list: readonly T[]) =>
   new Map(list.map((entry) => [entry.id, entry]));
 
-const badges = byId(BADGES);
+/** The badges there are to earn. Those for being on time wait while due dates are off. */
+export const BADGES: readonly Badge[] = flags.dueDates ? EVERY_BADGE : EVERY_BADGE.filter(({ family }) => family !== 'dates');
+
+const badges = byId(EVERY_BADGE);
 const awards = byId(AWARDS);
 const titles = byId(TITLES);
 const avatars = byId(AVATARS);

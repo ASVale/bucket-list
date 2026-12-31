@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { lazy, Suspense, useCallback } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { withEngine } from '@/forms/shared/engine';
@@ -11,6 +11,7 @@ import { hasMap } from '@/maps/kind';
 import { useList, type ListState } from '@/state/useList';
 import { useStore } from '@/state/store';
 import { isLight, progressLine } from '@/ui/launcher/format';
+import { useLayout } from '@/ui/layout';
 import { ViewTabs } from '@/ui/listviews/ViewTabs';
 import { useListViews } from '@/ui/listviews/useListViews';
 import { Opening } from '@/ui/shell/Opening';
@@ -45,7 +46,7 @@ export default function ListMapScreen() {
 function Mapped({ list, back }: { list: ListState; back(): void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useLayout();
   const { collection, items } = list;
   const mappable = hasMap(collection);
   const views = useListViews(collection.id, 'map', true);

@@ -18,7 +18,7 @@ export function Tabs({ tabs, box, scale, landing, target }: { tabs: FormTabs; bo
     at.set(withTiming(to, { duration: reduced ? 0 : 340, easing: Easing.inOut(Easing.cubic) }));
   }, [at, to, reduced]);
   const half = box.w / 2;
-  const room = (count: number) => (scale > 1 ? Math.max(half - 58, half - 16 - widthOf(String(count), 'aside', 16.5 * scale)) : half - 58);
+  const room = (count: number) => (scale > 1 ? Math.max(half - 58, half - 16 - widthOf(String(count), 'italic', 16.5 * scale)) : half - 58);
   const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * half }] }));
   const lit = useAnimatedStyle(() => ({ transform: [{ scale: 1 + landing.get() * 0.12 }] }));
   return (

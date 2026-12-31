@@ -53,7 +53,7 @@ function CouldNotStart() {
       contentContainerStyle={[styles.failed, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }]}>
       <LiveView style={styles.words}>
         <Text style={styles.title} accessibilityRole="header">
-          The desk is locked
+          Bucket List couldn’t open
         </Text>
         <Text style={styles.text}>
           Bucket List could not read who is signed in on this device. Your lists are safe. It usually works
@@ -62,7 +62,7 @@ function CouldNotStart() {
       </LiveView>
       <InkButton label="Try again" onPress={() => void useSession.getState().start()} style={styles.button} />
       <EraseDevice
-        title="If it stays locked"
+        title="If it still won’t open"
         why="You can clear everything off this device and begin again. It needs no account."
         onShown={() => scroll.current?.scrollToEnd({ animated: true })}
         // The guard itself moves on as soon as nobody is signed in.

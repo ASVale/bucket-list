@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { lazy, Suspense } from 'react';
 import { StyleSheet, Text, useWindowDimensions } from 'react-native';
 
@@ -20,12 +21,15 @@ function runLine(streak: Parameters<typeof rhythmLine>[0]): string {
   return streak.current > 1 ? `Something ticked off ${line[0]!.toLowerCase()}${line.slice(1)}` : line;
 }
 
-/** The calendar on Me: these three weeks of it, with the run of weeks said underneath. */
+/** The calendar on Me: these three weeks of it, with the run of weeks said underneath, and the way to everything in pictures. */
 export function YourCalendar({ width, now }: { width: number; now?: Date }) {
+  const router = useRouter();
   const streak = useRewards((state) => state.streak);
   const k = grown(useWindowDimensions().fontScale, PAINTED);
   return (
-    <Part title="What you’ve done">
+    <Part
+      title="What you’ve done"
+      more={{ label: 'Memories', spoken: 'Look back through your memories', onPress: () => router.push('/memories') }}>
       <Suspense fallback={<BucketLoad label="Opening your calendar" quiet height={weeksHeight(k)} />}><Weeks width={width} k={k} now={now} /></Suspense>
       <Text style={styles.line}>{runLine(streak)}</Text>
     </Part>

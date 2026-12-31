@@ -11,7 +11,9 @@ import {
   RECIPE_LIMITS,
   validateListTitle,
   type Collection,
+  type FormId,
   type Item,
+  type ListKind,
   type OneList,
   type TextFilterRules,
   type Wording,
@@ -19,6 +21,17 @@ import {
 
 import type { Field } from '../types';
 import { invalid, need } from './engine';
+
+/** The types make sure that none is missing. */
+const FORMS: Record<FormId, true> = {
+  'cinema-tickets': true, 'chalkboard-menu': true, 'departure-board': true, 'sticker-album': true, 'beer-mats': true,
+  'water-vials': true, 'fridge-pad': true, 'date-due-slip': true, 'shadow-board': true, plain: true,
+  'tape-shelf': true, 'end-credits': true, 'the-hob': true, 'world-map': true, 'scarf-rail': true, 'fell-skyline': true,
+  'water-map': true, 'bedside-books': true, 'table-map': true, 'contour-map': true, 'parcel-pile': true,
+};
+const KINDS: Record<ListKind, true> = { set: true, queue: true, record: true, journey: true, checklist: true };
+export const isForm = (id: string): id is FormId => Object.hasOwn(FORMS, id);
+export const isKind = (kind: string): kind is ListKind => Object.hasOwn(KINDS, kind);
 
 /** Refuse a list that the shared database would not take: see `CAPS`. */
 export function checkSize(list: OneList): void {

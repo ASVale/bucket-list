@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,6 +8,7 @@ import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
+import { Over } from '../shell/Over';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space, type } from '../tokens';
 
@@ -28,18 +29,16 @@ export function Panel({ title, closeLabel = 'Done', onClose, children }: PanelPr
   const reduced = useReducedMotion();
   const card = size !== 'compact';
   return (
-    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.room, card && styles.roomCard]}>
+    <Over label={title} onClose={onClose}>
+      <View style={[styles.room, { paddingTop: insets.top + 28 }, card && styles.roomCard]}>
         <Animated.View entering={reduced ? undefined : FadeIn.duration(180)} style={styles.shade}>
           <Pressable style={styles.fill} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
         </Animated.View>
         <Animated.View
           entering={reduced ? undefined : SlideInDown.duration(280)}
-          onAccessibilityEscape={onClose}
           style={[
             styles.sheet,
-            card ? styles.card : { paddingBottom: insets.bottom },
-            { maxHeight: card ? height * 0.84 : height - insets.top - 28 },
+            card ? [styles.card, { maxHeight: height * 0.84 }] : { paddingBottom: insets.bottom },
           ]}>
           <View style={styles.head}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>
@@ -60,7 +59,7 @@ export function Panel({ title, closeLabel = 'Done', onClose, children }: PanelPr
           {children}
         </Animated.View>
       </View>
-    </Modal>
+    </Over>
   );
 }
 
@@ -70,6 +69,7 @@ const styles = StyleSheet.create({
   roomCard: { justifyContent: 'center', alignItems: 'center' },
   shade: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(43,36,22,0.42)' },
   sheet: {
+    flexShrink: 1,
     backgroundColor: colors.card,
     borderTopLeftRadius: 10,
     borderTopRightRadius: 10,

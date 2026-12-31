@@ -5,6 +5,9 @@ import { setDue, setTarget } from '../due';
 import { leftLastTime, listOrder, startAgain, untickInPlace } from '../rounds';
 import { timelineOf } from '../timeline';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 const LONDON = 'Europe/London';
 const shopping: Collection = {
   id: 's',

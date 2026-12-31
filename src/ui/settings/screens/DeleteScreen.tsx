@@ -15,7 +15,7 @@ import { LineField } from '../../onboarding/LineField';
 import { InkButton, PencilButton, TextButton } from '../../sketch/buttons';
 import { colors, space } from '../../tokens';
 import { deleteAccount } from '../data/erase';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { EraseDevice } from '../EraseDevice';
 import { Card, Outcome, scrapText } from '../pieces';
 import { problemOf } from '../problem';
@@ -26,7 +26,7 @@ export function DeleteScreen() {
   const username = useSession((state) => state.profile?.username ?? null);
   const guest = useSession((state) => state.status === 'guest');
   return (
-    <DrawerPage
+    <SettingsPage
       title={guest ? 'Erase everything' : 'Delete account'}
       parent="/settings/privacy"
       left={<Goes guest={guest} />}

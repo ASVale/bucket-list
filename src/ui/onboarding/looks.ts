@@ -1,4 +1,4 @@
-/** Lists as objects to lay on the desk: the examples, and community lists. */
+/** Lists as objects to show beside the page: the examples, and community lists. */
 import { sampleCollections } from '@/data/sample';
 import type { Collection, FormId } from '@/core';
 import type { CommunityListSummary } from '@/services/backend';

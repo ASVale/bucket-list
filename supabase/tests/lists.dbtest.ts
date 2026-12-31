@@ -332,17 +332,14 @@ describe('groups', () => {
     await refused(w.fern.run('select accept_group_invite($1)', [w.group]), 'group_full');
   });
 
-  test('sharing my list with a group carries ticks as mine, and never notes', async () => {
+  test('sharing my list with a group starts it with nothing ticked, and never takes notes', async () => {
     const shared = await w.olive.value('select share_list_with_group($1, $2)', [w.lists.private, w.group]);
-    expect(await w.gemma.rows('select item_id, done_by, sentiment, due_on from entries where tracker_id = $1', [shared])).toEqual([
-      { item_id: 'one', done_by: w.olive.id, sentiment: null, due_on: null },
-    ]);
+    expect(await w.gemma.rows('select 1 from items i join trackers t on t.collection_id = i.collection_id where t.id = $1', [shared])).toHaveLength(3);
+    expect(await db.admin.rows('select 1 from entries where tracker_id = $1', [shared])).toEqual([]);
     expect(await db.admin.rows('select 1 from entry_notes where tracker_id = $1', [shared])).toEqual([]);
     expect(await canRead(w.gemma, w.lists.private)).toEqual(NOTHING);
-    // Again: combined, not duplicated.
-    await w.olive.run(`update entries set status = 'done' where tracker_id = $1 and item_id = 'two'`, [w.lists.private]);
+    // Again: the same one, not another. The rest is in group-lists.dbtest.ts.
     expect(await w.olive.value('select share_list_with_group($1, $2)', [w.lists.private, w.group])).toBe(shared);
-    expect(await w.gemma.rows(`select 1 from entries where tracker_id = $1 and status = 'done'`, [shared])).toHaveLength(2);
   });
 
   test("nobody can share somebody else's list, or share into somebody else's group", async () => {

@@ -4,25 +4,28 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
-import { PAINTED } from '@/ui/a11y/textScale';
 
-import { useLettering } from '../art/Words';
-import { BLANK, HAND_ROOM, progressLine, setName, shortProgress, shortTitle, textFact } from '../format';
+import { artUnit, useLettering } from '../art/Words';
+import { setName, textFact } from '../format';
 import type { MiniatureProps } from '../types';
 
 const CREAM = '#F6E9C9';
+const RED = '#A3162A';
+const GREEN = '#0B4F3C';
 
 /** Pubs: a round beer mat with a glass ring on it. Held down, it spins under the finger. */
-export function BeerMatMiniature({ collection, stats, next, latest, compact, width, height, press }: MiniatureProps) {
+export function BeerMatMiniature({ collection, latest, ours, width, height, press }: MiniatureProps) {
   const k = useLettering();
   const size = Math.min(width, height);
   const r = size / 2;
-  // Where the mat is round the first and last lines have less room than the middle.
-  const tight = { ratio: 0.48, leading: 1.05, min: compact ? 10.5 : 14, max: (compact ? 20 : 25) * k };
-  const two = setName(collection.title, { ...tight, width: size * 0.68, height: size * 0.36, lines: 2 });
-  const name = two.text !== collection.title
-    ? setName(collection.title, { ...tight, width: size * 0.66, height: size * 0.42, lines: 3 }) : two;
-  const colour = textFact(latest, 'colour') ?? '#A3162A';
+  const u = artUnit(size * 1.33, size);
+  // Where the mat is round the first and last of several lines have less room than the middle.
+  const tight = { ratio: 0.5, leading: 1, min: 10.5, max: 34 * u * k, fewer: 0.88 };
+  const two = setName(collection.title, { ...tight, width: size * 0.7, height: size * 0.5, lines: 2 });
+  const more = setName(collection.title, { ...tight, width: size * 0.68, height: size * 0.56, lines: 4 });
+  const name = two.text === collection.title && (two.size >= more.size * 0.85 || more.text !== collection.title) ? two : more;
+  const last = textFact(latest, 'colour') ?? RED;
+  const colour = ours ? (last === GREEN ? RED : GREEN) : last;
   const mat = useAnimatedStyle(() => ({
     transform: [{ rotate: `${-6 + press.get() * 16}deg` }, { scale: 1 - press.get() * 0.02 }],
   }));
@@ -31,9 +34,7 @@ export function BeerMatMiniature({ collection, stats, next, latest, compact, wid
       <Animated.View
         style={[styles.mat, { width: size, height: size, borderRadius: r, backgroundColor: colour }, mat]}>
         <View style={[styles.clip, { borderRadius: r }]}>
-          {compact ? null : (
-            <Grain opacity={0.3} frequency={0.7} blendMode="srcOver" style={styles.board} />
-          )}
+          {size < 150 ? null : <Grain opacity={0.3} frequency={0.7} blendMode="srcOver" style={styles.board} />}
           <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
             {/* The ring a wet glass left, not quite closed. */}
             <Path
@@ -50,22 +51,9 @@ export function BeerMatMiniature({ collection, stats, next, latest, compact, wid
           <Circle cx={r} cy={r} r={r - 5.5} fill="none" stroke={CREAM} strokeWidth={2} />
           <Circle cx={r} cy={r} r={r - 9.5} fill="none" stroke={CREAM} strokeWidth={0.8} />
         </Svg>
-        <Text allowFontScaling={false}
-          style={[
-            styles.title,
-            { fontSize: name.size, lineHeight: name.size * 1.05, maxWidth: size * 0.76, letterSpacing: name.lines > 1 ? 0.2 : 0.6 },
-          ]}
-          numberOfLines={3}>
+        <Text allowFontScaling={false} style={[styles.title, { fontSize: name.size, lineHeight: name.size, maxWidth: size * 0.8 }]} numberOfLines={4}>
           {name.text}
         </Text>
-        <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
-          {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
-        </Text>
-        {compact ? null : (
-          <Text maxFontSizeMultiplier={PAINTED} style={[styles.next, { maxWidth: size * 0.72 }]} numberOfLines={2}>
-            {next ? `next: ${shortTitle(next)}` : BLANK}
-          </Text>
-        )}
       </Animated.View>
     </View>
   );
@@ -81,21 +69,10 @@ const styles = StyleSheet.create({
   board: { opacity: 0.3 },
   title: {
     fontFamily: font.barlow.bold,
-    letterSpacing: 0.8,
+    letterSpacing: 0.3,
     textTransform: 'uppercase',
     color: CREAM,
     textAlign: 'center',
     includeFontPadding: false,
-  },
-  progress: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 15, color: CREAM },
-  next: {
-    fontFamily: font.caveat.bold,
-    fontSize: 19,
-    lineHeight: 19,
-    paddingHorizontal: HAND_ROOM,
-    color: '#FFE9A8',
-    textAlign: 'center',
-    marginTop: 5,
-    transform: [{ rotate: '-3deg' }],
   },
 });

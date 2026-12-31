@@ -2,12 +2,16 @@ import type { ItemView } from '@/core';
 
 import { dayMonth } from '../shared/dates';
 import type { CreditsLayout } from './layout';
-import { evenText, fitName, leading, linesIn, setAside, type Fitted } from './type';
-import { lengthOf, type Band, type Wording } from './wording';
+import { lookOf, type Look } from './looks';
+import { evenText, fitName, linesIn, type Fitted } from './type';
+import type { Band, Wording } from './wording';
 
-/** Tracking of a name, in ems. */
-export const TRACK = 0.045;
-const PAD = 11;
+/** The black between one card and the next. */
+export const GAP = 6;
+/** At the right of a card: where it is ticked, or its score. */
+export const CUE = 52;
+/** Beside that on a list with a shortlist: on the bill, or off it. */
+export const BILLED = 50;
 /** A still from the evening, in the proportions of the picture house. */
 export const STILL = { w: 166, h: 90 };
 
@@ -19,8 +23,8 @@ export type RollLine = { key: string; height: number } & (
   | { kind: 'card' }
   | { kind: 'end' }
   | { kind: 'head'; title: string; aside: string; first: boolean }
-  | { kind: 'coming'; item: ItemView; no: number; name: Fitted; aside: string; asideSize: number; asideLines: number; role: string; standing: 'mine' | 'shortlisted' | 'rest' }
-  | { kind: 'cast'; item: ItemView; name: Fitted; times: string; note: string; noteLines: number }
+  | { kind: 'coming'; item: ItemView; look: Look; name: Fitted; due: string; standing: 'mine' | 'shortlisted' | 'rest' }
+  | { kind: 'cast'; item: ItemView; look: Look; name: Fitted; note: string; noteLines: number }
   | { kind: 'note'; title: string; text: string }
   | { kind: 'foot' }
 );
@@ -28,13 +32,17 @@ export type RollLine = { key: string; height: number } & (
 export const asideLeading = (size: number) => Math.round(size * 1.32);
 const headHeight = (layout: CreditsLayout, first: boolean) => Math.round((first ? 18 : 38) + 52 * layout.scale);
 
-function dueText(item: ItemView): string {
+/** The one thing said under a name still to come, and only when a day was set. */
+export function dueText(item: ItemView): string {
   if (!item.dueOn) return '';
   return item.due === 'overdue' ? `was due ${dayMonth(item.dueOn)}` : `by ${dayMonth(item.dueOn)}`;
 }
 
-function nameOf(title: string, layout: CreditsLayout): Fitted {
-  return fitName(title, layout.cols.right, Math.round(layout.type.name), 11, 6, TRACK);
+/** Room for a name on a card of the roll. */
+const nameRoom = ({ frame }: CreditsLayout, billed: boolean) => frame.w - frame.inset - CUE - (billed ? BILLED : 0);
+
+function nameOf(item: ItemView, look: Look, layout: CreditsLayout, billed = false): Fitted {
+  return fitName(item.title, nameRoom(layout, billed), layout.type.name, 14 * layout.scale, 6, look.face);
 }
 
 export interface BillOptions {
@@ -50,16 +58,16 @@ export function comingLines(shortlist: readonly ItemView[], rest: readonly ItemV
   const lines: RollLine[] = options.card ? [{ kind: 'card', key: 'card', height: options.card }] : [];
   const head = (key: string, [title, aside]: readonly [string, string], first: boolean) =>
     void lines.push({ kind: 'head', key, title, aside, first, height: headHeight(layout, first) });
-  const add = (item: ItemView, no: number, standing: 'mine' | 'shortlisted' | 'rest') => {
-    const name = nameOf(item.title, layout);
-    const set = setAside([...words.aside(item), dueText(item)], layout.cols.right, layout.type.aside);
-    const aside = set.text;
-    const asideLines = Math.min(3, set.lines);
-    const tall = PAD * 2 + name.lines * leading(name.size) + asideLines * asideLeading(layout.type.aside) + (asideLines ? 3 : 0);
+  // No card has the colour of the one above it, tonight's included.
+  let above = top ? lookOf(top) : undefined;
+  const add = (item: ItemView, standing: 'mine' | 'shortlisted' | 'rest') => {
+    const look = lookOf(item, above, standing !== 'rest');
+    above = look;
+    const name = nameOf(item, look, layout, standing !== 'mine');
+    const due = dueText(item);
     lines.push({
-      // Two buttons one above the other stand at the left of a shortlisted one.
-      kind: 'coming', key: item.id, item, no, name, aside, asideSize: set.size, asideLines, role: lengthOf(item), standing,
-      height: Math.max(tall, standing === 'shortlisted' ? 96 : 60),
+      kind: 'coming', key: item.id, item, look, name, due, standing,
+      height: Math.max(layout.frame.h, name.lines * name.lead + 24 + (due ? asideLeading(layout.type.aside) : 0)) + GAP,
     });
   };
   const queue = shortlist.filter((item) => item.id !== top?.id);
@@ -70,11 +78,11 @@ export function comingLines(shortlist: readonly ItemView[], rest: readonly ItemV
     const no = at + (topIsMine ? 2 : 1);
     if (at === 0) head('coming', words.coming, !options.card);
     else if (long && (no - 1) % REEL === 0) head(`reel-${no}`, words.reel((no - 1) / REEL + 1, no, Math.min(no + REEL - 1, shortlist.length)), false);
-    add(item, no, options.apart ? 'shortlisted' : 'mine');
+    add(item, options.apart ? 'shortlisted' : 'mine');
   });
   if (others.length) {
     head('rest', words.rest, !options.card && !queue.length);
-    others.forEach((item, at) => add(item, shortlist.length + at + 1, 'rest'));
+    others.forEach((item) => add(item, 'rest'));
   }
   if (top && !queue.length && !others.length) lines.push({ kind: 'note', key: 'only', title: '', text: words.onlyOne, height: 74 });
   // With nothing to come, the card at the top says all there is to say.
@@ -91,7 +99,7 @@ export function castLines(done: readonly ItemView[], layout: CreditsLayout, word
     return [{ kind: 'note', key: 'nobody', title, text, height: 190 * layout.scale }];
   }
   const lines: RollLine[] = [{ kind: 'end', key: 'the-end', height: Math.round((layout.wide ? 118 : 92) * layout.scale) }];
-  const noteWidth = noteRoom(layout);
+  let above: Look | undefined;
   for (const band of BANDS) {
     const cast = done.filter((item) => (item.sentiment ?? 'none') === band)
       .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || (b.doneAt ?? '').localeCompare(a.doneAt ?? ''));
@@ -100,15 +108,17 @@ export function castLines(done: readonly ItemView[], layout: CreditsLayout, word
     const first = lines.length === 1;
     lines.push({ kind: 'head', key: band, title, aside, first, height: headHeight(layout, first) });
     for (const item of cast) {
-      const name = nameOf(item.title, layout);
-      const been = 1 + (item.visits?.length ?? 0);
-      const times = been > 1 ? words.times(been) : '';
-      const note = item.note?.trim() ? `“${item.note.trim().replace(/\s+/g, ' ')}”` : '';
-      const noteLines = note ? Math.min(4, linesIn(note, 'aside', layout.type.aside + 1, noteWidth)) : 0;
+      const look = lookOf(item, above);
+      above = look;
+      const name = nameOf(item, look, layout);
+      const said = item.note?.trim() ? `“${item.note.trim().replace(/\s+/g, ' ')}”` : '';
+      const [size, room] = [layout.type.aside + 1, noteRoom(layout, Boolean(item.picture))];
+      const noteLines = said ? Math.min(4, linesIn(said, 'italic', size, room)) : 0;
+      const under = Math.max(noteLines * asideLeading(size), item.picture ? STILL.h : 0);
+      const tall = name.lines * name.lead;
       lines.push({
-        kind: 'cast', key: item.id, item, name, times, note: evenText(note, noteWidth, layout.type.aside + 1), noteLines,
-        height: Math.max(46, 20 + name.lines * leading(name.size) + (times ? asideLeading(layout.type.aside) : 0))
-          + (noteLines ? noteLines * asideLeading(layout.type.aside + 1) + 6 : 0) + (item.picture ? STILL.h + 14 : 0),
+        kind: 'cast', key: item.id, item, look, name, note: evenText(said, room, size), noteLines,
+        height: (under ? 13 + tall + 9 + under + 15 : Math.max(layout.frame.h, tall + 24)) + GAP,
       });
     }
   }
@@ -116,8 +126,8 @@ export function castLines(done: readonly ItemView[], layout: CreditsLayout, word
   return lines;
 }
 
-/** A quotation is set across both columns, to the middle of the screen. */
-export const noteRoom = ({ roll, wide, cols }: CreditsLayout) => Math.min(roll.w - cols.pad * 2 - (wide ? 80 : 56), 420);
+/** A quotation goes under the name, or beside the still if there is one. */
+export const noteRoom = ({ frame }: CreditsLayout, still: boolean) => Math.min(frame.w - frame.inset * 2 - (still ? STILL.w + 14 : 0), 440);
 
 export function offsetsOf(lines: readonly RollLine[], lead: number): number[] {
   let at = lead;

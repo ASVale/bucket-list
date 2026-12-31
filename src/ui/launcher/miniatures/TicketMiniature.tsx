@@ -3,16 +3,15 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
-import { PAINTED } from '@/ui/a11y/textScale';
 
-import { useLettering } from '../art/Words';
-import { BLANK, progressLine, setName, shortProgress } from '../format';
+import { artUnit, useLettering } from '../art/Words';
+import { setName } from '../format';
 import type { MiniatureProps } from '../types';
 
 const CREAM = '#F6E9C9';
 const STUB = '#F2B950';
+const SECOND = '#9AD1D4';
 const PRINT = '#2A1A10';
-const FADED = '#765A33';
 const NOTCH = 8;
 
 /** The body of the ticket: rounded on the left, half-moon bites on the right. */
@@ -29,21 +28,17 @@ function stubPath(w: number, h: number): string {
   return `M0 ${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 ${NOTCH} 0H${w}V${NOTCH}${edge}V${h}H${NOTCH}A${NOTCH} ${NOTCH} 0 0 0 0 ${h - NOTCH}Z`;
 }
 
-/** What the stub says: how many are left, or that the show is over. */
-const stubText = (left: number, todo: string) =>
-  left === 0 ? 'The end' : todo ? `${left} ${todo}` : `${left} left`;
+/** The bars printed down the stub, thick and thin: [where, how thick] on a height of 100. */
+const BARS = [[0, 5], [8, 2], [13, 8], [24, 3], [30, 2], [35, 6], [45, 9], [57, 2], [62, 4], [69, 8], [80, 2], [85, 3], [91, 9]] as const;
 
 /** Films: a cinema ticket. Held down, the stub starts to tear away. */
-export function TicketMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+export function TicketMiniature({ collection, ours, width, height, press }: MiniatureProps) {
   const k = useLettering();
-  const stubW = Math.round(width * (compact ? 0.17 : 0.2));
+  const u = artUnit(width, height);
+  const stubW = Math.round(width * 0.19);
   const bodyW = width - stubW;
-  const textW = bodyW - 30;
-  const lines = compact && height > 84 && textW < 110 ? 3 : 2;
-  const name = setName(collection.title, {
-    width: textW, height: height - (compact ? 32 : 66) * k, ratio: 0.48, leading: 1.04, min: compact ? 14 : 18, max: (compact ? 27 : 40) * k, lines,
-  });
-  const line = progressLine(stats, collection.wording);
+  const lines = width / height > 1.8 ? 2 : 4;
+  const name = setName(collection.title, { width: bodyW - 28, height: height - 34 * u, ratio: 0.48, leading: 1, min: 13, max: 46 * u * k, lines, fewer: 0.88 });
   const body = bodyPath(bodyW, height);
   const stub = stubPath(stubW, height);
 
@@ -71,35 +66,16 @@ export function TicketMiniature({ collection, stats, next, compact, width, heigh
         />
       </Svg>
       <View style={[styles.body, { width: bodyW, height }]}>
-        {compact ? null : (
-          <Text maxFontSizeMultiplier={PAINTED} style={styles.small} numberOfLines={1}>
-            {collection.sharedWith ? 'Admit two' : 'Admit one'}
-          </Text>
-        )}
-        <Text allowFontScaling={false}
-          style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.04, marginBottom: compact ? 1 : -1 }]}
-          numberOfLines={lines}>
+        <Text allowFontScaling={false} style={[styles.title, { fontSize: name.size, lineHeight: name.size }]} numberOfLines={lines}>
           {name.text}
         </Text>
-        <Text maxFontSizeMultiplier={PAINTED} style={styles.small} numberOfLines={1}>
-          {line.length * 7.1 * k > textW ? shortProgress(stats) : line}
-        </Text>
-        {compact ? null : (
-          <Text maxFontSizeMultiplier={PAINTED} style={styles.next} numberOfLines={1}>
-            {next ? `Next: ${next.title}` : BLANK}
-          </Text>
-        )}
       </View>
       <Animated.View style={[styles.stub, { width: stubW, height, left: bodyW }, stubStyle]}>
         <Svg width={stubW + 8} height={height + 14} style={styles.art}>
           <Path d={stub} fill="#3C2814" opacity={0.16} transform="translate(1.5 4)" />
-          <Path d={stub} fill={STUB} />
+          <Path d={stub} fill={ours ? SECOND : STUB} />
+          <Path d={BARS.map(([at, thick]) => `M${stubW * 0.28} ${height * 0.2 + at * height * 0.006}H${stubW * 0.7}v${thick * height * 0.006}H${stubW * 0.28}Z`).join('')} fill={PRINT} />
         </Svg>
-        <View style={[styles.stubText, { width: height }]}>
-          <Text maxFontSizeMultiplier={PAINTED} style={styles.stubBig} numberOfLines={1}>
-            {stats ? stubText(stats.todo, compact ? '' : collection.wording.todo) : BLANK}
-          </Text>
-        </View>
       </Animated.View>
     </View>
   );
@@ -107,29 +83,18 @@ export function TicketMiniature({ collection, stats, next, compact, width, heigh
 
 const styles = StyleSheet.create({
   art: { position: 'absolute', left: 0, top: 0, overflow: 'visible' },
-  body: { justifyContent: 'center', paddingLeft: 16, paddingRight: 14 },
-  small: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 16, color: FADED },
+  body: { justifyContent: 'center', paddingLeft: 15, paddingRight: 11 },
   title: {
     fontFamily: font.barlow.bold,
     color: PRINT,
     textTransform: 'uppercase',
     includeFontPadding: false,
-    marginVertical: -1,
   },
-  next: { fontFamily: font.barlow.bold, fontSize: 16, lineHeight: 20, color: PRINT, marginTop: 2 },
   stub: {
     position: 'absolute',
     top: 0,
     alignItems: 'center',
     justifyContent: 'center',
     transformOrigin: 'left bottom',
-  },
-  stubText: { alignItems: 'center', transform: [{ rotate: '90deg' }] },
-  stubBig: {
-    fontFamily: font.barlow.bold,
-    fontSize: 17,
-    letterSpacing: 0.8,
-    color: PRINT,
-    textTransform: 'uppercase',
   },
 });

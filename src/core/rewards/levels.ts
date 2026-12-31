@@ -1,7 +1,7 @@
 /**
  * The ladder. A level is not a rank held by the person but the thing their
  * collection is kept in: a blank page that becomes a notebook, a biscuit tin, a
- * cabinet, a museum. Draw the object, not the number.
+ * gallery wall, a museum. Draw the object, not the number.
  */
 import type { Level, LevelProgress } from './types';
 
@@ -15,7 +15,7 @@ const ladder: [name: string, line: string][] = [
   ['Dog-eared notebook', 'It opens at the good bits by itself.'],
   ['Elastic band round it', 'It no longer closes unaided.'],
   ['Overstuffed notebook', 'Twice as thick as when you bought it.'],
-  ['Second volume', 'Volume one is on the shelf.'],
+  ['Second volume', 'Volume one is full.'],
   ['Shoebox', 'The shoes can live elsewhere.'],
   ['Biscuit tin', 'No biscuits. Better than biscuits.'],
   ['Labelled biscuit tin', 'Now nobody will be disappointed.'],
@@ -23,10 +23,10 @@ const ladder: [name: string, line: string][] = [
   ['Concertina file', 'A pocket for everything.'],
   ['Row of box files', 'Marbled spines, all facing the same way.'],
   ['Card index', 'You can find anything in eight seconds.'],
-  ['Writing bureau', 'With a drawer that sticks.'],
-  ['Map drawer', 'Wide, shallow and nearly full.'],
-  ['Glass-fronted cabinet', 'Visitors have started to look.'],
-  ['Cabinet of curiosities', 'And some of them are very curious.'],
+  ['Leather satchel', 'The strap has been mended twice.'],
+  ['Travelling trunk', 'Covered in labels from places you have been.'],
+  ['Gallery wall', 'Visitors have started to look.'],
+  ['Case of curiosities', 'And some of them are very curious.'],
   ['Box room', 'There used to be a spare bed in here.'],
   ['The whole spare room', 'Guests are offered the sofa.'],
   ['Attic archive', 'Mind your head.'],

@@ -3,7 +3,6 @@ import {
   allItems,
   canSeeActivity,
   canSeeComment,
-  CAPS,
   foldForSearch,
   INTERESTS,
   paginate,
@@ -13,7 +12,6 @@ import {
   validateListTitle,
   validatePlainId,
   type Collection,
-  type FormId,
   type Page,
   type PageRequest,
 } from '@/core';
@@ -36,7 +34,7 @@ import { demoCommentAuthor, demoCommentsOn } from './demoComments';
 import { invalid, need, notAllowed, notFound, type Engine } from './engine';
 import { friendsWithList } from './groupAreas';
 import { fraction } from './hash';
-import { checkSize, publicItem, publicWording } from './publicText';
+import { checkSize, isForm, publicItem, publicWording } from './publicText';
 import type { Account, StoredComment } from './state';
 import type { World } from './world';
 
@@ -58,8 +56,11 @@ function page<T>(
 
 export function createComments(engine: Engine, world: World) {
   /** Everything said on a target, whoever may see it. */
-  function on(me: Account, key: string): StoredComment[] {
-    const demo = demoCommentsOn(key).map(({ id, authorId, body, daysAgo }) => ({
+  function on(me: Account, target: CommentTarget): StoredComment[] {
+    const key = commentTargetKey(target, me.id);
+    // The demo people know a group's list by the one it was made from.
+    const demoKey = 'groupId' in target ? commentTargetKey({ ...target, listId: world.originOf(target.listId) }, me.id) : key;
+    const demo = demoCommentsOn(demoKey).map(({ id, authorId, body, daysAgo }) => ({
       id,
       authorId,
       body,
@@ -75,8 +76,8 @@ export function createComments(engine: Engine, world: World) {
     authorId === me.id ||
     (target?.on === 'community-list' && me.published.some((list) => list.id === target.listId));
 
-  function visible(me: Account, key: string): Comment[] {
-    return on(me, key).flatMap((comment) => {
+  function visible(me: Account, target: CommentTarget): Comment[] {
+    return on(me, target).flatMap((comment) => {
       const author = world.card(me, comment.authorId);
       const shown =
         author &&
@@ -122,7 +123,7 @@ export function createComments(engine: Engine, world: World) {
       engine.run(async () => {
         const { me } = await open(target);
         return page(
-          visible(me, commentTargetKey(target, me.id)),
+          visible(me, target),
           (comment) => ({ value: Date.parse(comment.createdAt), id: comment.id }),
           request,
         );
@@ -158,6 +159,18 @@ export function createComments(engine: Engine, world: World) {
         return null;
       }),
 
+    counts: (groupId, listId) =>
+      engine.run(async () => {
+        const me = await engine.member();
+        const group = world.group(me, groupId);
+        world.syncGroup(me, group);
+        const collection = await world.resolve(listId, world.groupList(group, listId));
+        return Object.fromEntries((collection?.items ?? []).flatMap(({ id: itemId }) => {
+          const count = visible(me, { on: 'item', groupId, listId, itemId }).length;
+          return count > 0 ? [[itemId, count]] : [];
+        }));
+      }),
+
     report: (id, reason, details) => moderation.report({ type: 'comment', id }, reason, details),
   });
 
@@ -171,14 +184,6 @@ export function createComments(engine: Engine, world: World) {
 }
 
 // --- Community lists ----------------------------------------------------------------
-
-/** The type makes sure that none is missing. */
-const FORMS: Record<FormId, true> = {
-  'cinema-tickets': true, 'chalkboard-menu': true, 'departure-board': true, 'sticker-album': true, 'beer-mats': true,
-  'water-vials': true, 'fridge-pad': true, 'date-due-slip': true, 'shadow-board': true, plain: true,
-  'tape-shelf': true, 'end-credits': true, 'the-hob': true, 'world-map': true, 'scarf-rail': true, 'fell-skyline': true,
-  'water-map': true, 'bedside-books': true, 'table-map': true, 'contour-map': true, 'parcel-pile': true,
-};
 
 export function createCommunity(engine: Engine, world: World): CommunityArea {
   const { lists } = engine.options;
@@ -196,7 +201,7 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
       author: entry.authorId === undefined ? null : world.card(me, entry.authorId),
       source: source ?? null,
       publishedAt: new Date(publishedAt(entry)).toISOString(),
-      savedByYou: lists.get(entry.id) !== null,
+      savedByYou: world.personalCopy(entry.id) !== null,
     };
   }
 
@@ -234,8 +239,7 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
 
   /** One more list of my own, or one more published: together they have a most. */
   function limitLists(me: Account): void {
-    const mine = lists.all().filter((own) => own.visibility !== 'group').length;
-    if (mine + me.published.length >= CAPS.lists_each) throw notAllowed('too-many-lists');
+    if (!world.hasRoomForList(me)) throw notAllowed('too-many-lists');
   }
 
   const interestNames = new Map(INTERESTS.map(({ id, name }) => [id, name]));
@@ -280,22 +284,23 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
 
     saveCopy: (id, formId) =>
       engine.run(async () => {
-        if (formId !== undefined && !Object.hasOwn(FORMS, formId)) throw invalid('formId', 'malformed');
+        if (formId !== undefined && !isForm(formId)) throw invalid('formId', 'malformed');
         const me = await engine.anyone();
         const summary = find(me, id);
         const mine = me.published.find((list) => list.id === id);
         if (mine) return { listId: mine.listId, added: false };
-        const added = lists.get(id) === null;
-        if (added) {
+        let listId = world.personalCopy(id)?.collection.id;
+        const added = listId === undefined;
+        if (listId === undefined) {
           const collection = await world.original(id);
           if (!collection) throw notFound();
           limitLists(me);
           const { sharedWith: _private, ...shared } = collection;
-          lists.add({ ...shared, title: summary.title, formId: formId ?? shared.formId });
+          listId = lists.add({ ...shared, title: summary.title, formId: formId ?? shared.formId });
         }
         me.saved[id] ??= engine.iso();
         engine.touch();
-        return { listId: id, added };
+        return { listId, added };
       }),
 
     publish: (listId, input) =>
@@ -438,20 +443,15 @@ export function createActivity(engine: Engine, world: World): ActivityArea {
   function myActivity(me: Account): Activity[] {
     const person = world.myCard(me);
     const feed: Activity[] = [];
-    // Only what I did: not the examples, nor what somebody else ticked.
-    for (const { collection, mine: tracker, groupId } of engine.options.lists.all()) {
+    // Only what I did, once: not the examples, nor what is counted on another of my lists.
+    for (const { collection, mine: tracker } of engine.options.lists.all()) {
       const list = { id: collection.id, title: collection.title, wording: collection.wording };
-      const shared = me.groups
-        .find((group) => group.id === groupId)
-        ?.lists.find((one) => one.listId === collection.id);
       const items = allItems(collection, tracker);
       const dates: string[] = [];
       for (const item of items) {
         const entry = tracker.entries[item.id];
         if (entry?.status !== 'done' || !entry.doneAt) continue;
         dates.push(entry.doneAt);
-        const by = shared?.ticks[item.id]?.by;
-        if (by !== undefined && by !== me.id) continue;
         feed.push({
           id: `${me.id}:${collection.id}:${item.id}`,
           person, at: entry.doneAt, kind: 'ticked', list, item: { id: item.id, title: item.title },

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { noteOpened } from '@/ui/home/deskStore';
-import { useLayout } from '@/ui/layout';
+import { ScreenRoom } from '@/ui/shell/Bar';
 import { ListStage } from '@/ui/shell/ListStage';
 import { presentationOf, screenOptionsFor } from '@/ui/shell/screens';
 import { SheetFrame } from '@/ui/shell/SheetFrame';
@@ -18,7 +18,6 @@ export const unstable_settings = { anchor: 'index' };
  */
 export default function ListLayout() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const regular = useLayout().size === 'regular';
   useEffect(() => {
     if (id) noteOpened(id);
   }, [id]);
@@ -27,23 +26,25 @@ export default function ListLayout() {
       screenOptions={({ route }) => ({
         headerShown: false,
         ...(presentationOf(route.name) === 'sheet' && { contentStyle: { backgroundColor: 'transparent' } }),
-        ...screenOptionsFor(route.name, { os: Platform.OS, regular }),
+        ...screenOptionsFor(route.name, { os: Platform.OS }),
       })}
-      screenLayout={({ route, navigation, children }) =>
-        route.name === 'index' ? (
-          <ListStage id={id}>
-            {(route.params as { id?: string } | undefined)?.id ? (
-              children
-            ) : (
-              <TellId id={id} tell={(params) => navigation.setParams(params)} />
-            )}
-          </ListStage>
-        ) : presentationOf(route.name) === 'sheet' ? (
-          <SheetFrame>{children}</SheetFrame>
-        ) : (
-          children
-        )
-      }
+      screenLayout={({ route, navigation, children }) => (
+        <ScreenRoom name={`list/[id]/${route.name}`}>
+          {route.name === 'index' ? (
+            <ListStage id={id}>
+              {(route.params as { id?: string } | undefined)?.id ? (
+                children
+              ) : (
+                <TellId id={id} tell={(params) => navigation.setParams(params)} />
+              )}
+            </ListStage>
+          ) : presentationOf(route.name) === 'sheet' ? (
+            <SheetFrame>{children}</SheetFrame>
+          ) : (
+            children
+          )}
+        </ScreenRoom>
+      )}
     />
   );
 }

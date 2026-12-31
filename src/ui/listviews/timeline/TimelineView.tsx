@@ -5,7 +5,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -14,6 +13,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { flags } from '@/config/flags';
 import { dateIn, datedDone, timelineOf } from '@/core';
 import { hasMap } from '@/maps';
 import { Paper } from '@/forms/plain/Paper';
@@ -60,7 +60,7 @@ function Blank({ listId }: { listId: string }) {
     <View style={styles.blank}>
       <Text maxFontSizeMultiplier={PLAIN} style={styles.blankTitle}>Nothing to measure</Text>
       <Text maxFontSizeMultiplier={PLAIN} style={styles.blankText}>
-        This tape shows when things are due and when they were done. Write something on the list first.
+        This tape shows {flags.dueDates ? 'when things are due and ' : ''}when things were done. Write something on the list first.
       </Text>
       <InkButton label="Go to the list" onPress={() => router.dismissTo(`/list/${listId}?side=back`)} />
     </View>
@@ -71,10 +71,11 @@ function Timeline({ list }: { list: ListState }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const { size, gutter } = useLayout();
-  const { width: windowWidth } = useWindowDimensions();
+  const { size, gutter, width: room } = useLayout();
   const { scale, large } = useWordSize();
   const wide = size === 'regular';
+  // Beside the tape on a wide screen: its dates to come, so nothing while those are off.
+  const aside = wide && (flags.dueDates || large);
   const { collection, tracker, items, todo } = list;
   const today = dateIn(new Date());
   const [openYears, setOpenYears] = useState<ReadonlySet<string>>(new Set());
@@ -82,7 +83,7 @@ function Timeline({ list }: { list: ListState }) {
 
   const mapped = useMemo(() => hasMap({ id: collection.id, items }), [collection.id, items]);
   // About how many letters of a note fit on a line beside the tape.
-  const column = Math.min((wide ? windowWidth - 350 : windowWidth) - 2 * (wide ? gutter : Math.min(gutter, 20)), 640);
+  const column = Math.min((aside ? room - 350 : room) - 2 * (wide ? gutter : Math.min(gutter, 20)), 640);
   const noteChars = Math.max(14, Math.floor((column - (large ? 94 : 118)) / (7.1 * scale)));
   const strip = useMemo(
     () => stripOf({ timeline: timelineOf(tracker, collection), items, today, openYears, scale, noteChars, yearMaps: mapped, column: large ? column : undefined }),
@@ -155,8 +156,8 @@ function Timeline({ list }: { list: ListState }) {
   const head = (
     <View style={wide ? styles.sideInner : styles.head}>
       {large ? <ExampleNote tracker={tracker} onPage /> : null}
-      <PaceCard list={list} lastDone={lastDone} onEdit={() => setPanel('target')} />
-      {undated > 0 ? (
+      {flags.dueDates ? <PaceCard list={list} lastDone={lastDone} onEdit={() => setPanel('target')} /> : null}
+      {flags.dueDates && undated > 0 ? (
         <UndatedPile count={undated} noun={collection.wording.noun} onPress={() => setPanel('stamp')} />
       ) : null}
     </View>
@@ -164,7 +165,7 @@ function Timeline({ list }: { list: ListState }) {
 
   return (
     <View style={styles.body}>
-      {wide ? (
+      {aside ? (
         <ScrollView style={styles.side} contentContainerStyle={{ padding: gutter, paddingTop: space.lg }}>
           {head}
         </ScrollView>

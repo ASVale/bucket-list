@@ -1,3 +1,5 @@
+import { flags } from '@/config/flags';
+
 import { allItems } from '../tracker';
 import type { CalendarDate, ClockTime, Collection, ItemId, Tracker } from '../types';
 import { dateIn } from './calendar';
@@ -45,11 +47,11 @@ export function timelineOf(tracker: Tracker, collection: Collection, tz?: string
         const doneAt = instant.toISOString();
         add({ kind: 'done', on: dateIn(instant, tz), itemId, title, doneAt }, doneAt);
       }
-    } else if (entry?.due) {
+    } else if (flags.dueDates && entry?.due) {
       add({ kind: 'due', ...entry.due, itemId, title }, entry.due.at);
     }
   }
-  if (tracker.target) add({ kind: 'target', on: tracker.target.finishBy });
+  if (flags.dueDates && tracker.target) add({ kind: 'target', on: tracker.target.finishBy });
   events.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 
   const months: TimelineMonth[] = [];

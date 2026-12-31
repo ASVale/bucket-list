@@ -3,6 +3,7 @@
  * read one file. Nothing is on sale and the prices are proposals: do not write
  * anything here that says otherwise.
  */
+import { flags } from '@/config/flags';
 import { planById, pounds, priceLine, type Capability, type PlanId } from '@/core/entitlements';
 
 export const MEMBERSHIP = 'The Full Set';
@@ -86,7 +87,7 @@ export const ALWAYS_FREE: { title: string; line: string }[] = [
 ];
 
 export const ALSO_FREE =
-  'Also free: one extra style for each topic, maps you colour in, your totals, a full summary of your year, a reminder for each due date, and a copy of all your data whenever you want it.';
+  'Also free: one extra style for each topic, maps you colour in, your totals, a full summary of your year, and a copy of all your data whenever you want it.';
 
 /** Side by side. `free: null` means the row is only in the set. */
 export const COMPARISON: { feature: string; free: string | null; member: string }[] = [
@@ -96,7 +97,7 @@ export const COMPARISON: { feature: string; free: string | null; member: string 
   { feature: 'Year', free: 'Summary to share', member: 'Year book, past years, print file' },
   { feature: 'Statistics', free: 'Totals and progress', member: 'All-time trends, side by side' },
   { feature: 'Maps', free: 'Regions and pins', member: 'More map styles, poster file' },
-  { feature: 'Reminders', free: 'One per due date', member: 'Several, repeating, any time' },
+  ...(flags.dueDates ? [{ feature: 'Reminders', free: 'One per due date', member: 'Several, repeating, any time' }] : []),
   { feature: 'Group size', free: 'Up to 12', member: 'Up to 50' },
   { feature: 'Taking a copy', free: 'All your data', member: 'And a designed PDF' },
   { feature: 'Icons, papers, pens', free: 'A few', member: 'All of them' },
@@ -153,7 +154,7 @@ export const UPSELL: Record<Capability, { title: string; line: string } | null> 
     line: 'Your list as a designed PDF. A plain copy of all your data is free.',
   },
   'desk.all': {
-    title: 'The rest of the stationery',
+    title: 'All the icons and papers',
     line: 'Every app icon, paper and pen. A few are free.',
   },
 };

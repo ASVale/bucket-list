@@ -4,7 +4,7 @@ import { itemCommentTarget } from '../../targets';
 import type { CommentTarget } from '../../types';
 import { communityIndex } from '../community';
 import { MINA, OLA, PRIYA, RACHEL, TOMASZ } from '../people';
-import { RACHEL_GROUP, OTHER_GROUP, PUB_WALK_GROUP } from '../world';
+import { RACHEL_GROUP, OTHER_GROUP, PUB_WALK_GROUP, RACHEL_PUBS, WALK_PUBS } from '../world';
 import { good, join, MINUTE, refused, SECOND, setUp, type Setup } from '../../testing';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -32,7 +32,7 @@ describe('the films list shared with Rachel', () => {
     expect(tally.map((one) => [one.person.username, one.count]).sort()).toEqual([['alex_t', 0], ['rachel_m', 12]]);
     expect(ticks['past-lives']!.by!.id).toBe(RACHEL);
     expect(await good(t.backend.sharing.get('films'))).toEqual({
-      listId: 'films', visibility: 'group', groupId: RACHEL_GROUP,
+      listId: 'films', visibility: 'group', groupId: RACHEL_GROUP, inGroups: [],
     });
   });
 
@@ -62,34 +62,21 @@ describe('the films list shared with Rachel', () => {
     expect(ticks.casablanca).toMatchObject({ by: { id: me }, at: '2026-12-28T20:00:00.000Z' });
   });
 
-  it('does not say I ticked an example elsewhere, but does once I have', async () => {
-    await good(t.backend.sharing.setVisibility('films', 'private'));
-    const mine = await good(t.backend.groups.create('Film club'));
-    await good(t.backend.sharing.setVisibility('films', 'group', mine.id));
-    const there = () => good(t.backend.sharing.groupProgress(mine.id, 'films'));
-    expect((await there()).ticks).toEqual({});
-    expect(isDone('films', 'jaws')).toBe(true);
-    const { ticks } = await good(t.backend.sharing.setGroupTick(mine.id, 'films', 'jaws', true));
-    expect(Object.keys(ticks)).toEqual(['jaws']);
-    expect(ticks.jaws!.by!.id).toBe(me);
-    expect(t.lists.get('films')!.mine.entries.jaws).toMatchObject({ status: 'done' });
-  });
-
   it('refuses an item that is not on the list', async () => {
     expect(await refused(setTick('nope', true))).toEqual({ kind: 'not-found' });
   });
 
-  it('goes private on its own copy only', async () => {
-    await good(t.backend.sharing.setVisibility('films', 'private'));
-    t.lists.setDone('films', 'jaws', null);
-    expect((await good(progress())).ticks).toHaveProperty('jaws');
-    expect(isDone('films', 'jaws')).toBe(false);
+  it('stays the group’s: it cannot be made private or anybody else’s', async () => {
+    const refusal = { kind: 'not-allowed', reason: 'group-list' };
+    expect(await refused(t.backend.sharing.setVisibility('films', 'private'))).toEqual(refusal);
+    const club = await good(t.backend.groups.create('Film club'));
+    expect(await refused(t.backend.sharing.setVisibility('films', 'group', club.id))).toEqual(refusal);
   });
 });
 
-it('shares every list that says it is shared with Rachel, and nothing else', async () => {
+it('shares every list that says it is shared with Rachel, and the pubs beside my own', async () => {
   for (const { collection, visibility } of t.lists.all()) {
-    expect(visibility).toBe(collection.sharedWith === 'Rachel' ? 'group' : 'private');
+    expect(visibility).toBe(collection.sharedWith === 'Rachel' || collection.id === RACHEL_PUBS ? 'group' : 'private');
   }
 });
 
@@ -99,11 +86,11 @@ describe('groups', () => {
     const invitation = (await good(groups.mine())).find((group) => group.id === PUB_WALK_GROUP)!;
     expect(invitation).toMatchObject({ myRole: 'invited', invitedBy: { id: PRIYA }, lists: [], memberCount: 2 });
     expect(await refused(groups.members(PUB_WALK_GROUP))).toEqual({ kind: 'not-found' });
-    expect(await refused(sharing.groupProgress(PUB_WALK_GROUP, 'pubs'))).toEqual({ kind: 'not-found' });
+    expect(await refused(sharing.groupProgress(PUB_WALK_GROUP, WALK_PUBS))).toEqual({ kind: 'not-found' });
     const joined = await good(groups.accept(PUB_WALK_GROUP));
     expect(joined).toMatchObject({ myRole: 'member', memberCount: 3 });
-    expect(joined.lists[0]).toMatchObject({ listId: 'pubs', itemCount: 40 });
-    expect((await good(sharing.groupProgress(PUB_WALK_GROUP, 'pubs'))).tally).toHaveLength(3);
+    expect(joined.lists[0]).toMatchObject({ listId: WALK_PUBS, itemCount: 40, personalId: 'pubs', canTakeOut: false });
+    expect((await good(sharing.groupProgress(PUB_WALK_GROUP, WALK_PUBS))).tally).toHaveLength(3);
   });
 
   it('can be turned down', async () => {
@@ -138,54 +125,52 @@ describe('groups', () => {
     t.clock.now += MINUTE;
     expect((await good(groups.members(group.id))).map((member) => member.role)).toEqual(['owner', 'member']);
 
-    // Not the ones that came done with the example.
+    // Whatever is done on mine, the group starts with nothing.
     t.lists.setDone('diy', t.lists.get('diy')!.tracker.queue[0]!, '2026-12-28T12:00:00.000Z');
     await good(sharing.setVisibility('diy', 'group', group.id));
     const summary = (await good(groups.mine())).find((one) => one.id === group.id)!;
-    expect(summary.lists).toMatchObject([{ listId: 'diy', itemCount: t.lists.get('diy')!.collection.items.length }]);
-    expect(summary.lists[0]!.doneCount).toBe(1);
+    expect(summary.lists).toMatchObject([{ personalId: 'diy', doneCount: 0, itemCount: t.lists.get('diy')!.collection.items.length, canTakeOut: true }]);
 
     expect(await good(groups.rename(group.id, 'Afters'))).toMatchObject({ name: 'Afters' });
     expect(await good(groups.removeMember(group.id, PRIYA))).toHaveLength(1);
     await good(groups.leave(group.id));
-    expect(await good(sharing.get('diy'))).toMatchObject({ visibility: 'private', groupId: null });
+    expect(await good(sharing.get('diy'))).toEqual({ listId: 'diy', visibility: 'private', groupId: null, inGroups: [] });
+    expect(t.lists.get(summary.lists[0]!.listId)).toBeNull();
   });
 
-  it('see what a member changed on an example list, and see it changed back', async () => {
-    const own = t.lists.get('diy')!;
-    const [first, second, ...rest] = own.collection.items;
+  it('see what a member changed on their list, and see it changed back', async () => {
+    const { items } = t.lists.get('diy')!.collection;
+    const [first, second, ...rest] = items;
     const group = await good(t.backend.groups.create('Fixers'));
-    await good(t.backend.sharing.setVisibility('diy', 'group', group.id));
-    /** As a member without a copy of their own reads it. */
+    const { listId } = await good(t.backend.groupLists.add(group.id, 'diy'));
+    /** As somebody who has just joined, with nothing on their device yet, reads it. */
     const theirs = async () => {
-      await good(t.backend.sharing.groupProgress(group.id, 'diy'));
-      const mine = t.lists.get('diy')!;
-      t.lists.own.delete('diy');
-      const { list } = await good(t.backend.sharing.groupProgress(group.id, 'diy'));
-      t.lists.own.set('diy', mine);
-      return list.items;
+      await good(t.backend.sharing.groupProgress(group.id, listId));
+      t.lists.own.delete(listId);
+      return (await good(t.backend.sharing.groupProgress(group.id, listId))).list.items;
     };
-    const change = (items: typeof own.collection.items) => {
-      const now = t.lists.get('diy')!;
-      t.lists.own.set('diy', { ...now, collection: { ...now.collection, items } });
+    const change = (next: typeof items) => {
+      const now = t.lists.get(listId)!;
+      t.lists.own.set(listId, { ...now, collection: { ...now.collection, items: next } });
     };
-    expect(await theirs()).toEqual(own.collection.items);
+    expect(await theirs()).toEqual(items);
     // One reworded, one taken off.
     change([{ ...first!, title: 'Reworded by me' }, ...rest]);
     expect((await theirs()).map((item) => item.title)).toEqual(['Reworded by me', ...rest.map((item) => item.title)]);
     change([first!, second!, ...rest]);
-    expect(await theirs()).toEqual(own.collection.items);
+    expect(await theirs()).toEqual(items);
   });
 
-  it('keep items that members typed in', async () => {
-    const own = t.lists.get('diy')!;
-    t.lists.own.set('diy', { ...own, tracker: addItem(own.tracker, { id: 'mine', title: 'Toast' }) });
+  it('keep items that members typed in, which do not go on mine', async () => {
     const group = await good(t.backend.groups.create('Fixers'));
-    await good(t.backend.sharing.setVisibility('diy', 'group', group.id));
-    await good(t.backend.sharing.groupProgress(group.id, 'diy'));
-    t.lists.own.delete('diy');
-    const { list } = await good(t.backend.sharing.groupProgress(group.id, 'diy'));
+    const { listId } = await good(t.backend.groupLists.add(group.id, 'diy'));
+    const own = t.lists.get(listId)!;
+    t.lists.own.set(listId, { ...own, tracker: addItem(own.tracker, { id: 'ours', title: 'Toast' }) });
+    await good(t.backend.sharing.groupProgress(group.id, listId));
+    t.lists.own.delete(listId);
+    const { list } = await good(t.backend.sharing.groupProgress(group.id, listId));
     expect(list.items.map((item) => item.title)).toContain('Toast');
+    expect(t.lists.get('diy')!.tracker.customItems).toEqual([]);
   });
 
   it('check the visibility and the group go together', async () => {
@@ -372,7 +357,7 @@ describe('comments', () => {
   it("cannot be read or left on a list that is not shared with me", async () => {
     const hidden: CommentTarget[] = [
       { on: 'item', listId: 'films', itemId: 'alien', owner: 'demo-esme-h' },
-      { on: 'item', listId: 'pubs', itemId: 'the-dove', groupId: PUB_WALK_GROUP },
+      { on: 'item', listId: WALK_PUBS, itemId: 'the-dove', groupId: PUB_WALK_GROUP },
       { on: 'item', listId: 'films', itemId: 'nope', groupId: RACHEL_GROUP },
     ];
     for (const target of hidden) {

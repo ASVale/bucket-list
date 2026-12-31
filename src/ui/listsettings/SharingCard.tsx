@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Visibility } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import type { BackendError } from '@/services/backend/types';
-import { groupActions, useGroups } from '@/state/social';
+import { groupActions, useGroups, useSharing } from '@/state/social';
 import type { ListMeta } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
@@ -14,18 +14,20 @@ import { LiveView } from '../a11y/Live';
 import { Sketch } from '../sketch/Sketch';
 import { useWordSize } from '../sketch/useWordSize';
 import { TextButton } from '../sketch/buttons';
+import { LinkCard, LinkedGroups } from '../social/group/LinkCard';
 import { colors, minTouch, space } from '../tokens';
 import { Scrap, scrapText } from './scraps';
-import { SHARING, sharingProblem } from './words';
+import { ONLY_ME_LINKED, SHARING, sharingProblem } from './words';
 import { BucketLine, BucketMark } from '../brand/BucketLoad';
 
-/** The lending card: who may take this list off the shelf and look at it. */
+/** Who can see this list, and what a group it is linked to sees of it. */
 export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }) {
   const router = useRouter();
   const [choosingGroup, setChoosingGroup] = useState(false);
   const [busy, setBusy] = useState<Visibility | null>(null);
   const [error, setError] = useState<BackendError | null>(null);
   const shown = busy ?? (choosingGroup ? 'group' : meta.visibility);
+  const inGroups = useSharing(listId).data?.inGroups.map((one) => one.groupId) ?? [];
 
   const share = async (visibility: Visibility, groupId?: string) => {
     setBusy(visibility);
@@ -41,11 +43,25 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
     }
   };
 
+  if (meta.visibility === 'group') {
+    return (
+      <Scrap title="Who can see it">
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>
+          This is a group’s list. Everyone in the group can see it, change it and tick things, and each tick says who made it. Your notes, ratings and pictures are never shown to them.
+        </Text>
+        <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={[scrapText.strong, styles.after]}>Your own list</Text>
+        {meta.groupId ? <LinkCard groupId={meta.groupId} listId={listId} /> : null}
+        <TextButton label="Open the group" onPress={() => router.push(`/group/${meta.groupId}` as never)} />
+      </Scrap>
+    );
+  }
   return (
     <Scrap title="Who can see it">
       <View style={styles.topRule} />
       <View accessibilityRole="radiogroup" accessibilityLabel="Who can see this list">
-        {SHARING.map(({ visibility, title, who }) => {
+        {SHARING.map(({ visibility, title, who: usual }) => {
+          // Not nobody at all, when a group has one linked to it.
+          const who = visibility === 'private' && inGroups.length ? ONLY_ME_LINKED : usual;
           const on = shown === visibility;
           return (
             <View key={visibility} style={styles.row}>
@@ -82,12 +98,13 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
                 </View>
               </Pressable>
               {visibility === 'group' && shown === 'group' ? (
-                <GroupChoice current={meta.groupId} busy={busy !== null} onChoose={(id) => void share('group', id)} />
+                <GroupChoice current={inGroups} busy={busy !== null} onChoose={(id) => void share('group', id)} />
               ) : null}
             </View>
           );
         })}
       </View>
+      <LinkedGroups listId={listId} />
       {error ? (
         <LiveView style={styles.after}>
           <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>{sharingProblem(error)}</Text>
@@ -113,7 +130,8 @@ function GroupChoice({
   busy,
   onChoose,
 }: {
-  current: string | undefined;
+  /** Those that have one like it already. */
+  current: readonly string[];
   busy: boolean;
   onChoose: (groupId: string) => void;
 }) {
@@ -149,16 +167,16 @@ function GroupChoice({
         <Pressable
           key={group.id}
           accessibilityRole="radio"
-          aria-checked={current === group.id}
+          aria-checked={current.includes(group.id)}
           aria-disabled={busy}
           accessibilityLabel={`${group.name}, ${group.memberCount} people`}
           disabled={busy}
           onPress={() => {
             haptic.step();
-            if (group.id !== current) onChoose(group.id);
+            if (!current.includes(group.id)) onChoose(group.id);
           }}
           style={styles.group}>
-          {current === group.id ? (
+          {current.includes(group.id) ? (
             <Sketch mark="box" color={colors.ink} strokeWidth={1.6} seed={group.name.length} />
           ) : null}
           <Text maxFontSizeMultiplier={PLAIN} style={styles.groupName} numberOfLines={large ? undefined : 1}>

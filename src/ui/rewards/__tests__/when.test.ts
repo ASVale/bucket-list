@@ -8,7 +8,7 @@ it('holds a ceremony back wherever something could be lost or is being filled in
   ]) expect([path, isBusy(path)]).toEqual([path, true]);
 });
 
-it('lets one play on the lists, the tabs and the cabinet', () => {
+it('lets one play on the lists, the tabs and the badges', () => {
   for (const path of ['(tabs)', '(tabs)/friends', '(tabs)/me', 'list/[id]', 'list/[id]/stats', 'me/trophies', 'me/trophies/[id]', 'me/quests']) {
     expect([path, isBusy(path)]).toEqual([path, false]);
   }

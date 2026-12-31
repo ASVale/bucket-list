@@ -1,7 +1,12 @@
 /**
  * Whose doing is it? The example lists arrive with ticks, ratings and notes so
- * that they look alive, and in a group somebody else may tick a thing off. None
+ * that they look alive, and in a group somebody else may see to an errand, or have
+ * done a thing before the person joined. None
  * of that is the person's own, so nothing they are credited with counts it.
+ *
+ * A thing done with a group may be on two of the person's lists: the group's and their
+ * own. It is counted on their own, so on the group's list it carries `passedOn` and is
+ * left out here too (`social/groupLists.ts`).
  *
  * The rule: such an entry carries `from`. Any change the person makes to it (a
  * rating, a note, a picture, a date, un-ticking) makes the whole entry theirs, for good.
@@ -56,10 +61,15 @@ export function claim(before: Tracker, after: Tracker, itemId?: ItemId): Tracker
   let entries: Tracker['entries'] | null = null;
   for (const [id, entry] of Object.entries(after.entries)) {
     const old = before.entries[id];
+    if (entry.viaGroup && old?.viaGroup && entry.doneAt !== old.doneAt) {
+      const { viaGroup: _ours, ...theirs } = entry;
+      entries ??= { ...after.entries };
+      entries[id] = theirs;
+    }
     if (!entry.from || entry === old || !old?.from) continue;
     if (id !== itemId && same(entry, old)) continue;
-    const { from: _notTheirs, ...theirs } = entry;
     entries ??= { ...after.entries };
+    const { from: _notTheirs, ...theirs } = entries[id];
     entries[id] = theirs;
   }
   return entries ? { ...after, entries } : after;
@@ -88,7 +98,7 @@ export function ownProgress(tracker: Tracker, withExamples = false): Tracker {
   return once(caches[withExamples ? 'withExamples' : 'own'], tracker, () => {
     const all = Object.entries(tracker.entries);
     const own = all.filter(
-      ([, entry]) => !isDone(entry) || !entry.from || (withExamples && entry.from === 'example'),
+      ([, entry]) => !isDone(entry) || (!entry.passedOn && (!entry.from || (withExamples && entry.from === 'example'))),
     );
     return own.length === all.length ? tracker : { ...tracker, entries: Object.fromEntries(own) };
   });

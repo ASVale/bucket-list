@@ -7,6 +7,9 @@ import { useStore } from '@/state/store';
 
 import type * as Service from '..';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
@@ -152,6 +155,12 @@ describe('useTappedReminder', () => {
     expect(result.current[0]).toBeNull();
     await act(async () => mockDevice.tap!(response({ collectionId: 'pubs' })));
     expect(result.current[0]).toEqual({ collectionId: 'pubs' });
+  });
+
+  it('knows the one about Wrapped', async () => {
+    const { result } = await renderHook(() => service.useTappedReminder());
+    await act(async () => mockDevice.tap!(response({ to: 'wrapped', at: 'x' })));
+    expect(result.current[0]).toEqual({ to: 'wrapped' });
   });
 
   it('ignores a notification it does not understand', async () => {

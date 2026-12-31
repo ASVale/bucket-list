@@ -4,6 +4,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type Scro
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { flags } from '@/config/flags';
 import { countOf } from '@/core';
 import { topicOf } from '@/core/rewards/topics';
 import { upperFirst } from '@/core/schedule/words';
@@ -101,14 +102,14 @@ function Cover({ list, onPickStyle }: { list: ListState; onPickStyle: () => void
       <ItemsStrip listId={id} count={upperFirst(countOf(stats.total, wording.noun))} noun={wording.noun} films={films} />
       {films ? <KeepUpCard listId={id} /> : null}
       {/* Fills the shorter page of the spread. */}
-      {spread ? <ReminderTag listId={id} /> : null}
+      {flags.dueDates && spread ? <ReminderTag listId={id} /> : null}
     </>
   );
   const right = (
     <>
       <SharingCard listId={id} meta={meta} />
-      <FinishByNote listId={id} finishBy={tracker.target?.finishBy} pace={pace} wording={wording} />
-      {spread ? null : <ReminderTag listId={id} />}
+      {flags.dueDates ? <FinishByNote listId={id} finishBy={tracker.target?.finishBy} pace={pace} wording={wording} /> : null}
+      {flags.dueDates && !spread ? <ReminderTag listId={id} /> : null}
       <LookBackCard collection={collection} tracker={tracker} />
       <Housekeeping list={list} meta={meta} onAsk={() => scroller.current?.scrollToEnd({ animated: true })} />
     </>
@@ -131,7 +132,7 @@ function Cover({ list, onPickStyle }: { list: ListState; onPickStyle: () => void
             <View style={styles.page}>{right}</View>
           </View>
         ) : (
-          <View style={styles.page}>
+          <View style={styles.stack}>
             {left}
             {right}
           </View>
@@ -144,5 +145,7 @@ function Cover({ list, onPickStyle }: { list: ListState; onPickStyle: () => void
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   spread: { flexDirection: 'row', gap: 44 },
+  // As tall as what is on it, or the room left at the foot is lost.
+  stack: { gap: 30 },
   page: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 30 },
 });

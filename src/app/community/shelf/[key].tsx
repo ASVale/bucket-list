@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { ShelfPage } from '@/ui/discover/ShelfPage';
+import { SectionPage } from '@/ui/discover/SectionPage';
 
-export default function ShelfScreen() {
+export default function SectionScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
-  return <ShelfPage key={key} shelf={key} />;
+  return <SectionPage key={key} section={key} />;
 }

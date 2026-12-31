@@ -5,8 +5,8 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { BritainSheet, Contours, MapBorder } from '../art/Ground';
-import { useLettering, Words } from '../art/Words';
-import { progressLine, setName, shortProgress, shortTitle } from '../format';
+import { artUnit, useLettering, Words } from '../art/Words';
+import { setName } from '../format';
 import type { MiniatureProps } from '../types';
 
 /** The printed panel a survey sheet has its title in. */
@@ -22,44 +22,36 @@ function Cartouche({ width, height }: { width: number; height: number }) {
 
 /**
  * National parks: a survey sheet of Britain with the hills coloured in where
- * they have been walked. Small, it is one hill close to. Held down, the pencil
- * that did the colouring rolls.
+ * they have been walked. Where that would be too small to see, it is one hill
+ * close to. Held down, the pencil that did the colouring rolls.
  */
-export function ContourMiniature({ collection, stats, next, todo = [], done = [], compact, width, height, press }: MiniatureProps) {
+export function ContourMiniature({ collection, todo = [], done = [], width, height, press }: MiniatureProps) {
   const k = useLettering();
+  const u = artUnit(width, height);
   const roll = useAnimatedStyle(() => ({ transform: [{ rotate: `${-58 + press.get() * 9}deg` }, { translateX: press.get() * 3 }] }));
-  const plateW = compact ? width - 18 : Math.round(width * 0.46);
-  const name = setName(collection.title, {
-    width: plateW - (compact ? 14 : 16), height: (compact ? (width < 100 ? 38 : 32) : 62) * k, ratio: 0.55, leading: 1.04, min: compact ? 11 : 12, max: (compact ? 16 : 19) * k, lines: compact && width >= 100 ? 2 : 3,
-  });
-  const plateH = Math.round(name.lines * name.size * 1.04 + (compact ? 22 : 27) * k);
-  const sea = compact ? '#EFE6CC' : '#DDE8E1';
+  const close = height < 150 || width > height * 1.2;
+  const plateW = close ? width - 18 : Math.round(width * 0.56);
+  const name = setName(collection.title, { width: plateW - 16, height: height * 0.46, ratio: 0.54, leading: 1, min: 11, max: (close ? 30 : 24) * u * k, lines: close ? 2 : 4 });
+  const plateH = Math.round(name.lines * name.size + 14 * u);
   return (
     <View style={{ width, height, transform: [{ rotate: '1.1deg' }] }}>
-      <View style={[styles.sheet, { width, height, backgroundColor: sea }]}>
-        {compact ? (
+      <View style={[styles.sheet, { width, height, backgroundColor: close ? '#EFE6CC' : '#DDE8E1' }]}>
+        {close ? (
           <View style={{ position: 'absolute', left: width * -0.32, top: height * -0.12 }}>
-            <Contours size={width * 1.62} washed={done.length > 0} turn={64} line={0.7} />
+            <Contours size={width * 1.62} washed turn={64} line={0.7} />
           </View>
         ) : (
           <View style={{ position: 'absolute', left: -2, top: 9 }}>
-            <BritainSheet width={width * 0.74} height={height - 18} done={done} todo={todo} next={next} />
+            <BritainSheet width={width * 0.74} height={height - 18} done={done} todo={todo} />
           </View>
         )}
       </View>
-      <MapBorder width={width} height={height} inset={compact ? 3 : 4} />
-      <View style={[styles.plate, compact ? { left: 9, top: 9 } : { right: 11, top: 12 }, { width: plateW, height: plateH }]}>
+      <MapBorder width={width} height={height} inset={close ? 3 : 4} />
+      <View style={[styles.plate, close ? { left: 9, top: 9 * u } : { right: 9, top: 10 }, { width: plateW, height: plateH }]}>
         <Cartouche width={plateW} height={plateH} />
-        <Words face={font.fell.smallCaps} size={name.size} set colour="#3A2E1D" leading={1.04} lines={3} align="center">{name.text}</Words>
-        <Words face={font.mono.medium} size={compact ? 9.5 : 10} colour="#A3301F" leading={1.35} align="center">{compact || plateW < 92 ? shortProgress(stats) : progressLine(stats, collection.wording).replace(collection.wording.done, '').trim()}</Words>
+        <Words face={font.fell.smallCaps} size={name.size} set colour="#3A2E1D" leading={1} lines={4} align="center">{name.text}</Words>
       </View>
-      {compact || !next ? null : (
-        <View style={[styles.next, { width: width * 0.36 }]}>
-          <Words face={font.fell.smallCaps} size={11.5} colour="#BE3427" align="right">next</Words>
-          <Words face={font.fell.smallCaps} size={13.5} colour="#3A2E1D" lines={2} leading={1.02} align="right">{shortTitle(next)}</Words>
-        </View>
-      )}
-      {compact ? (
+      {close ? (
         <Animated.View style={[styles.pencil, roll]}>
           <Svg width={58} height={14} viewBox="0 0 58 14">
             <Path d="M3 9L46 9L57 12L46 14L3 14Z" fill="#2A1D10" opacity={0.25} />
@@ -79,6 +71,5 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', overflow: 'hidden', boxShadow: '3px 8px 13px rgba(50,40,20,0.32), 0px 1px 2px rgba(50,40,20,0.3)' },
   art: { position: 'absolute', left: 0, top: 0 },
   plate: { position: 'absolute', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  next: { position: 'absolute', right: 13, bottom: 13 },
-  pencil: { position: 'absolute', right: -10, bottom: 18 },
+  pencil: { position: 'absolute', right: -10, bottom: 14 },
 });

@@ -1,1 +1,1 @@
-export { BREAKPOINTS, layoutFor, useLayout, type Layout, type LayoutSize } from './useLayout';
+export { Aside, BREAKPOINTS, layoutFor, useLayout, type Layout, type LayoutSize } from './useLayout';

@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { hasShortlist, type Collection, type ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
@@ -128,7 +129,7 @@ function Label({ item, words, today, how: { width, height } }: FrontProps) {
       ]
     : [
         [typeof occasion === 'string' && words.home ? `${occasion}` : '', item.subtitle].filter(Boolean).join(', '),
-        wanted ? `wanted by ${dayOf(wanted)}, ${howLong(wanted.days)}` : '',
+        wanted ? (flags.dueDates ? `wanted by ${dayOf(wanted)}, ${howLong(wanted.days)}` : dayOf(wanted)) : '',
         priceOf(item) ? `about ${priceOf(item)}` : '',
       ];
   const lines = facts.filter(Boolean);

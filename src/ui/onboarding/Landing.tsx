@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 /**
- * Something put down on the desk: it comes in from above, a little larger and
+ * Something put down on the page: it comes in from above, a little larger and
  * turned, lands with a small overshoot and stays. Happens once, when it is
  * first shown.
  */

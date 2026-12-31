@@ -39,7 +39,7 @@ const PAGE_OF: Record<OnboardingStep, Page> = {
   starter: 'starter',
 };
 
-/** A list as it lies on the desk beside the card (wide screens only). */
+/** A list shown beside the card (wide screens only). */
 export interface DeskThing {
   id: string;
   look: ObjectLook;
@@ -57,7 +57,7 @@ interface Flow {
   username: string | null;
   avatarId: string | null;
   interests: string[] | null;
-  /** Null: the page has nothing to say about the desk. */
+  /** Null: the page has no lists of its own to show. */
   desk: DeskThing[] | null;
 }
 

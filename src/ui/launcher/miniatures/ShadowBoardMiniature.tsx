@@ -4,10 +4,9 @@ import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
-import { PAINTED } from '@/ui/a11y/textScale';
 
-import { useLettering } from '../art/Words';
-import { BLANK, fitWords, HAND_ROOM, progressLine, setName, shortProgress, shortTitle } from '../format';
+import { artUnit, useArtId, useLettering } from '../art/Words';
+import { setName } from '../format';
 import type { MiniatureProps } from '../types';
 
 const SHADOW = '#2B1D14';
@@ -25,15 +24,14 @@ const DRIVER = {
 };
 
 /** Jobs: a square of pegboard with tools on it. Held down, the hammer swings on its hook. */
-export function ShadowBoardMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+export function ShadowBoardMiniature({ collection, ours, width, height, press }: MiniatureProps) {
   const k = useLettering();
-  const name = setName(collection.title, {
-    width: width - 30, ratio: 0.72, leading: 1.08, min: compact ? 8.5 : 10, max: (compact ? 13 : 16) * k, lines: 3, height: (compact ? 34 : 38) * k,
-  });
-  const signH = Math.max(compact ? 44 : 50, name.lines * name.size * 1.08 + 21 * k);
-  const tapeH = compact ? 0 : 36 * k;
-  const room = height - signH - tapeH - 22;
-  const toolH = Math.min(76, room);
+  const u = artUnit(width, height);
+  const holes = useArtId('pegs');
+  const name = setName(collection.title, { width: width - 32, height: height * 0.42, ratio: 0.72, leading: 1.04, min: 8.5, max: 25 * u * k, lines: 3 });
+  const signH = Math.max(height * 0.34, name.lines * name.size * 1.04 + 13 * u);
+  const room = height - signH - 21;
+  const toolH = Math.min(80, room);
   const toolW = (toolH * 2) / 3;
   const top = signH + 11 + (room - toolH) / 2;
   const gap = (width - 22 - toolW * 3) / 2;
@@ -46,22 +44,19 @@ export function ShadowBoardMiniature({ collection, stats, next, compact, width, 
       <View style={styles.clip}>
         <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
           <Defs>
-            <Pattern id="mini-pegboard" patternUnits="userSpaceOnUse" width={13} height={13}>
+            <Pattern id={holes} patternUnits="userSpaceOnUse" width={13} height={13}>
               <Circle cx={6.5} cy={7.1} r={1.8} fill="#E6C48F" />
               <Circle cx={6.5} cy={6.5} r={1.7} fill="#4A3118" />
             </Pattern>
           </Defs>
-          <Rect width={width} height={height} fill="url(#mini-pegboard)" />
+          <Rect width={width} height={height} fill={`url(#${holes})`} />
         </Svg>
-        {compact ? null : <Grain opacity={0.25} frequency={0.8} blendMode="srcOver" style={styles.grain} />}
+        {height < 150 ? null : <Grain opacity={0.25} frequency={0.8} blendMode="srcOver" style={styles.grain} />}
       </View>
 
-      <View style={[styles.sign, { height: signH }]}>
-        <Text allowFontScaling={false} numberOfLines={3} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.08 }]}>
+      <View style={[styles.sign, { height: signH }, ours && styles.second]}>
+        <Text allowFontScaling={false} numberOfLines={3} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.04 }]}>
           {name.text}
-        </Text>
-        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.progress}>
-          {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
         </Text>
       </View>
 
@@ -95,14 +90,6 @@ export function ShadowBoardMiniature({ collection, stats, next, compact, width, 
           <Path d="M17.5 7.5L17 27M23 7.5L23.4 27" stroke="#F09A8E" strokeWidth={1.2} />
         </Svg>
       </View>
-
-      {compact ? null : (
-        <View style={[styles.tape, { height: tapeH - 6 }]}>
-          <Text allowFontScaling={false} numberOfLines={1} style={[styles.next, { fontSize: fitWords(next ? shortTitle(next) : '', width - 44, 0.4, k > 1 ? 9 : 13, 16 * k, 1) }]}>
-            {next ? shortTitle(next) : BLANK}
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -127,6 +114,7 @@ const styles = StyleSheet.create({
     borderColor: '#0E3024',
     boxShadow: 'inset 0px 0px 0px 1px rgba(242,231,204,0.4), 0px 2px 3px rgba(30,16,4,0.45)',
   },
+  second: { backgroundColor: '#2C6E9E', borderColor: '#1A4567' },
   title: {
     fontFamily: font.stencil.bold,
     letterSpacing: 0.6,
@@ -135,18 +123,5 @@ const styles = StyleSheet.create({
     color: LINE,
     includeFontPadding: false,
   },
-  progress: { fontFamily: font.mono.medium, fontSize: 10.5, lineHeight: 14, color: '#F2C66B' },
   hung: { transformOrigin: '50% 20%' },
-  tape: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    bottom: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EFE3BE',
-    boxShadow: '0px 1px 2px rgba(40,22,4,0.4)',
-    transform: [{ rotate: '-1.2deg' }],
-  },
-  next: { fontFamily: font.grace.regular, color: '#2A1F18', paddingHorizontal: HAND_ROOM },
 });

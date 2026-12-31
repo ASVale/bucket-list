@@ -29,7 +29,7 @@ export function TrophyPage() {
         <View style={{ width }}>
           <BackButton onPress={back} />
           <View style={styles.gap} />
-          {hydrated ? <TrophyDetail key={id} id={id} width={width} onLevel={(n) => router.setParams({ id: levelKey(n) })} /> : null}
+          {hydrated ? <TrophyDetail key={id} id={id} onLevel={(n) => router.setParams({ id: levelKey(n) })} /> : null}
         </View>
       </ScrollView>
     </View>

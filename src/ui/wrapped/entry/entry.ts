@@ -163,7 +163,7 @@ export function entryOf({ season, years }: { season: Season; years: readonly num
     ...(n > 0 ? { book: lead } : {}),
     ...(theirs ? {} : { sample: sampleOf(lead, `Nothing in your ${lead} yet. Anything you tick before the year is out goes in.`) }),
     desk: season.prompt && n > 0,
-    putAway: `Put this away until ${season.settled ? '' : 'next '}December. It stays on the Me tab.`,
+    putAway: `Hide this until ${season.settled ? '' : 'next '}December. It stays on the Me tab.`,
     spoken: `The lap of honour. ${heading}. ${line} ${action}`,
   };
 }

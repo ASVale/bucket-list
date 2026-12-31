@@ -38,7 +38,7 @@ export function categoriesOf(data: DataExport): Category[] {
     {
       label: 'Settings and the rest',
       count: Object.keys(data.otherStoredData).length,
-      detail: 'reminders, rewards, your desk, names typed for “Choose together”, as stored',
+      detail: 'reminders, rewards, how your lists are arranged, names typed for “Choose together”, as stored',
     },
   ];
 }

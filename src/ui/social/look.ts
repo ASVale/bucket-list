@@ -1,17 +1,10 @@
-/**
- * The friends pages are leaves of rose sugar paper (the colour of the friends
- * divider card), with everything on them cut out, stuck in or clipped on.
- */
+/** The friends pages are the app's plain paper: the colour on them is the lists' own. */
 export const page = {
-  paper: '#EDDFD5',
-  /** Pencil on sugar paper: darker than on white, so that it still reads. */
-  pencil: '#5E544C',
-  rule: '#D3C0B3',
-  shadow: 'rgba(70,44,28,0.22)',
+  paper: '#F5F3EE',
+  pencil: '#635E55',
+  rule: '#E2DED4',
+  shadow: 'rgba(60,45,15,0.18)',
   tape: 'rgba(255,246,214,0.72)',
-  manila: '#E6CFA0',
-  manilaDark: '#D8BD88',
-  manilaInk: '#6A5227',
 } as const;
 
 /** A small, steady number from an id, so nothing shifts when a screen redraws. */

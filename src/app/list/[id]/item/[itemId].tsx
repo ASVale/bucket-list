@@ -2,10 +2,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import { hasShortlist, takesRecipe, type ItemView } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { canEditItem, getCollection, useStore } from '@/state/store';
-import { useItem, type ListState } from '@/state/useList';
+import { useItem, useListMeta, type ListState } from '@/state/useList';
 import { PictureEntry } from '@/ui/pictures/PictureEntry';
 import { RecipeEntry } from '@/ui/recipes/RecipeEntry';
 import { font } from '@/theme/fonts';
@@ -26,6 +27,8 @@ import { capitalise, goesWith, ordinal, sentimentWords, specimenLines } from '@/
 import { InkButton, PencilButton, TextButton } from '@/ui/sketch/buttons';
 import { useWordSize } from '@/ui/sketch/useWordSize';
 import { ItemComments } from '@/ui/social/comments/ItemComments';
+import { GroupThing } from '@/ui/social/group/GroupThing';
+import { groupsTick, WithGroup } from '@/ui/social/group/WithGroup';
 import { colors, space } from '@/ui/tokens';
 import { BucketScreen } from '@/ui/brand/BucketLoad';
 
@@ -33,6 +36,7 @@ export default function ItemSheet() {
   const { id, itemId, due } = useLocalSearchParams<{ id: string; itemId: string; due?: string }>();
   const hydrated = useStore((state) => state.hydrated);
   const found = useItem(id, itemId);
+  const meta = useListMeta(id);
   const close = useCloseSheet(getCollection(id) ? id : undefined);
   // Blank while the sheet slides away after its item has been removed.
   const [leaving, setLeaving] = useState(false);
@@ -42,7 +46,7 @@ export default function ItemSheet() {
   if (!found) {
     return (
       <MissingCard
-        eyebrow="Nothing filed here"
+        eyebrow="Nothing here"
         title="This card is blank"
         text="There is nothing on this list by that name. It may have been taken off."
         onClose={close}
@@ -50,6 +54,7 @@ export default function ItemSheet() {
     );
   }
   const { list, item } = found;
+  if (meta?.visibility === 'group' && meta.groupId) return <GroupThing list={list} item={item} groupId={meta.groupId} />;
 
   return (
     <Sheet
@@ -61,6 +66,7 @@ export default function ItemSheet() {
       {item.picture ? <PictureEntry collection={list.collection} item={item} /> : null}
       <Specimen item={item} />
       {takesRecipe(list.collection, item) ? <RecipeEntry listId={list.collection.id} item={item} /> : null}
+      <WithGroup list={list} item={item} />
       {item.status === 'done' ? (
         <DoneCard list={list} item={item} />
       ) : (
@@ -73,7 +79,7 @@ export default function ItemSheet() {
       {item.picture ? null : <PictureEntry collection={list.collection} item={item} />}
       {/* Comments: owned by src/ui/social/comments. Draws nothing on a private list. */}
       <ItemComments listId={list.collection.id} itemId={item.id} />
-      {item.status === 'done' ? <UndoEntry list={list} item={item} /> : null}
+      {item.status === 'done' && !groupsTick(list, item) ? <UndoEntry list={list} item={item} /> : null}
       {canEditItem(list.collection.id, item.id) ? (
         <RemoveEntry
           item={item}
@@ -95,7 +101,7 @@ function Specimen({ item }: { item: ItemView }) {
   const lines: [string, string][] = [];
   if (item.group) lines.push(['Section', item.group]);
   lines.push(...specimenLines(item.facts));
-  if (item.tags?.length) lines.push(['Filed under', item.tags.join(', ')]);
+  if (item.tags?.length) lines.push(['Tags', item.tags.join(', ')]);
   if (lines.length === 0) return null;
   return (
     <View style={styles.specimen}>
@@ -164,7 +170,7 @@ function TodoCard({ list, item, dating }: CardProps & { dating: boolean }) {
           ) : null}
         </View>
       </Entry>
-      <DueEntry listId={collection.id} item={item} startOpen={dating} />
+      {flags.dueDates ? <DueEntry listId={collection.id} item={item} startOpen={dating} /> : null}
     </>
   );
 }

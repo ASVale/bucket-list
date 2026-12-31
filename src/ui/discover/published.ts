@@ -4,7 +4,7 @@ import { useCommunity } from '@/state/social';
 
 export const publishHref = (listId: string) => `/community/publish/${encodeURIComponent(listId)}` as Href;
 export const listHref = (id: string) => `/community/${encodeURIComponent(id)}` as Href;
-export const shelfHref = (key: string) => `/community/shelf/${key}` as Href;
+export const sectionHref = (key: string) => `/community/shelf/${key}` as Href;
 
 /** The published version of one of your lists, if there is one. */
 export function usePublished(listId: string) {

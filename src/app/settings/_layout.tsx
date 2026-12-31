@@ -14,7 +14,7 @@ export default function SettingsLayout() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.paper },
-          // Beside the cabinet one drawer is swapped for another, in place.
+          // Beside the menu one page is swapped for another, in place.
           animation: size === 'regular' ? 'none' : 'default',
         }}
       />

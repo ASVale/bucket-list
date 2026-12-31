@@ -32,6 +32,10 @@ const FLAGS: Record<FlagName, { name: string; does: string }> = {
     name: 'Keeping up with Letterboxd',
     does: 'Asks letterboxd.com for a member’s public diary when a films list is opened. Set by EXPO_PUBLIC_LETTERBOXD_FEED=1 when building.',
   },
+  dueDates: {
+    name: 'Due dates',
+    does: 'Dates to do things by, finish-by dates, and the reminders and badges that go with them. Off, they are kept but not seen.',
+  },
 };
 
 const TIERS: { tier: Tier; name: string; line: string }[] = [

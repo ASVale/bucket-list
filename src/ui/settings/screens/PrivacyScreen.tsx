@@ -8,7 +8,7 @@ import { useSession } from '@/state/session';
 
 import { AccountPrompt } from '../../onboarding/AccountPrompt';
 import { space } from '../../tokens';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, Choice, Fact, Job, Outcome, scrapText, Toggle } from '../pieces';
 import { problemOf } from '../problem';
 
@@ -23,7 +23,7 @@ export function PrivacyScreen() {
   const go = (path: string) => router.push(path as Href);
   const guest = useSession((state) => state.status === 'guest');
   return (
-    <DrawerPage
+    <SettingsPage
       title="Privacy and your data"
       left={guest ? <GuestPrivacy /> : <PageChoices />}
       right={
@@ -93,7 +93,7 @@ function Kept({ guest }: { guest: boolean }) {
       </Fact>
       <Fact label="The rest">
         <Text style={[scrapText.body, styles.said]}>
-          Points and badges, reminder choices, your membership, how your desk is laid out, and which memories it has shown you lately.
+          Points and badges, reminder choices, your membership, how your lists are arranged, and which memories it has shown you lately.
         </Text>
       </Fact>
       <Fact label="Where" last>

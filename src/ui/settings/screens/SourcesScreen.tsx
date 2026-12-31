@@ -7,14 +7,14 @@ import { font } from '@/theme/fonts';
 import { TextButton } from '../../sketch/buttons';
 import { colors, space } from '../../tokens';
 import { LIST_SOURCES } from '../about/generated';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, scrapText } from '../pieces';
 
 /** Where the facts in the ready-made lists were found, and when. */
 export function SourcesScreen() {
   const sites = [...new Map(LIST_SOURCES.map((list) => [list.url, list])).values()];
   return (
-    <DrawerPage
+    <SettingsPage
       title="Where the lists come from"
       parent="/settings/about"
       left={

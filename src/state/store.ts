@@ -12,6 +12,7 @@ import { persist } from 'zustand/middleware';
 import {
   addItem as addItemTo,
   addVisit as addVisitTo,
+  allPassedOn,
   applyRating,
   asExample,
   CAPS,
@@ -26,16 +27,25 @@ import {
   doNext,
   editCustomItem,
   editVisit as editVisitIn,
+  follow,
   hasLink,
   hasLinkInSmallPrint,
   hasShortlist,
+  isGroupList,
+  letGo,
+  link,
   listOrder,
   markUntouched,
   normaliseParagraphs,
   overfullItem,
   overfullList,
+  originOf,
+  personalCopy,
+  personalCopyOf,
+  personalOf,
   positionOf,
   reconcile,
+  release,
   removeCustomItem,
   removeVisit as removeVisitFrom,
   reorder as reorderQueue,
@@ -47,14 +57,16 @@ import {
   setTarget as setTargetIn,
   shortlist as shortlistIn,
   startAgain as startAgainIn,
-  tick as tickIn,
   tickedByAnother,
-  untick as untickIn,
-  untickInPlace,
+  tickOn,
+  untickOn,
   unshortlist as unshortlistIn,
+  withoutList,
   withoutPictures,
   withShortlist,
   withShortlistDates,
+  type AlsoTicked,
+  type Arrived,
   type CalendarDate,
   type Collection,
   type CollectionId,
@@ -121,8 +133,12 @@ export interface ListMeta {
   /** Where it came from: shipped with the app, made here, or saved from the community. */
   origin: 'sample' | 'own' | 'community';
   visibility: Visibility;
-  /** Set exactly when `visibility` is "group". */
+  /** Set exactly when `visibility` is "group": the list is then that group's, and not one person's. */
   groupId?: string;
+  /** The list it was made from, when that is another: how a group's list and a person's own are known to be of the same things. */
+  originId?: CollectionId;
+  /** On a group's list, the person's own list it is linked to. Null once they have chosen to keep the two apart. See `core/social/groupLists.ts`. */
+  personalId?: CollectionId | null;
   archived: boolean;
   /**
    * A ready-made set (The 92, every Tube station): its items stay as they came,
@@ -163,9 +179,13 @@ interface StoreState extends Lists {
   hydrated: boolean;
 
   // --- Items ---------------------------------------------------------------
-  /** `byAnother`: somebody else in a group did it, so it is not the person's own. */
-  tick(collectionId: CollectionId, itemId: ItemId, at?: Date, byAnother?: boolean): void;
-  untick(collectionId: CollectionId, itemId: ItemId): void;
+  /**
+   * On a group's list this ticks the person's own list too, if the two are linked, and
+   * says so: take it off there with `untick(also.listId, also.itemId)`, and it stays
+   * off. `how` is for ticks that were not pressed here.
+   */
+  tick(collectionId: CollectionId, itemId: ItemId, at?: Date, how?: Arrived): AlsoTicked | null;
+  untick(collectionId: CollectionId, itemId: ItemId, how?: Arrived): void;
   setDoneAt(collectionId: CollectionId, itemId: ItemId, at: Date): void;
   setNote(collectionId: CollectionId, itemId: ItemId, note: string): void;
   /**
@@ -265,7 +285,11 @@ interface StoreState extends Lists {
   setListDetails(collectionId: CollectionId, change: ListDetails): void;
   /** Whether what is done on it is on the person's calendar and in their Wrapped: see `looksBack`. */
   setLookBack(collectionId: CollectionId, on: boolean): void;
-  /** "group" needs a `groupId`; without one nothing changes. */
+  /**
+   * "group" needs a `groupId`; without one nothing changes. It turns the list itself into
+   * the group's, which is only for lists shared before 31 December 2026 and the examples:
+   * to put one of the person's lists in a group use `groupListActions.add`, which makes the group its own.
+   */
   setVisibility(collectionId: CollectionId, visibility: Visibility, groupId?: string): void;
   /**
    * Put a community list on this device; returns its id. Adding one that is
@@ -278,6 +302,21 @@ interface StoreState extends Lists {
    * It no longer counts as the set, and there is no way back. Confirm first.
    */
   makeOwn(collectionId: CollectionId): void;
+  /** Put a group's list on this device, linked to one of the person's own or to none. Does nothing if it is here. */
+  addGroupList(collection: Collection, of: { groupId: string; originId: CollectionId; personalId?: CollectionId }): void;
+  /** Link a group's list to one of the person's own, or null to keep the two apart from now on. What is ticked on either stays. */
+  linkList(groupListId: CollectionId, personalId: CollectionId | null): void;
+  /**
+   * The person's own copy of a group's list, linked to it, with everything ticked that
+   * is ticked there. `original` is the ready-made list it was made from, if it was: the
+   * copy is then that list. Null if there are too many lists or no room.
+   */
+  keepOwnCopy(groupListId: CollectionId, original?: Collection): CollectionId | null;
+  /**
+   * A group's list goes from here: see `letGo` in `core/social/groupLists.ts`. For the
+   * backend to call, which tells the group. Returns the person's own list that has it all, if any.
+   */
+  letGoOf(groupListId: CollectionId, always: boolean): CollectionId | null;
   /** A private copy with the same items and no progress; returns its id. */
   duplicateList(collectionId: CollectionId): CollectionId | null;
   archiveList(collectionId: CollectionId): void;
@@ -409,11 +448,6 @@ function cleanCollection(list: Collection): Collection {
     }),
   };
 }
-
-const without = <T>(record: Record<string, T>, key: string): Record<string, T> => {
-  const { [key]: _removed, ...rest } = record;
-  return rest;
-};
 
 // --- Saving and loading --------------------------------------------------------
 
@@ -612,6 +646,8 @@ function fromSaved(saved: Partial<Saved>): Lists {
     const known = own(state.meta, id);
     if (!known) continue;
     const next = { ...known, ...meta };
+    // Null says that they chose to keep the two apart, so it stays. A link to nothing goes.
+    if (next.personalId !== null && own(state.lists, next.personalId) === undefined) delete next.personalId;
     // Saved before sets were marked: a list from the community is judged as it is.
     state.meta[id] = { ...next, fixed: next.fixed ?? comesFixed(next.origin, state.lists[id]) };
   }
@@ -669,6 +705,7 @@ export const useStore = create<StoreState>()(
         itemId?: ItemId,
         /** For whatever puts writing on the list: what to call it if there is too much. */
         what?: string,
+        how?: Arrived,
       ): boolean => {
         const { trackers, lists } = get();
         const tracker = own(trackers, collectionId);
@@ -678,8 +715,15 @@ export const useStore = create<StoreState>()(
         if (changed === tracker) return true;
         const next = withShortlistDates(collection, tracker, changed, new Date());
         if (what && !mayBecome(collectionId, what, { collection, tracker: next }, { collection, tracker })) return false;
-        set({ trackers: { ...trackers, [collectionId]: next } });
+        setTracker(collection, next, how);
         return true;
+      };
+
+      /** One list has changed. A group's list and the person's own of the same things are kept as they should be. */
+      const setTracker = (list: Collection, next: Tracker, how?: Arrived) => {
+        const { trackers, lists, meta } = get();
+        const shelf = { lists: { ...lists, [list.id]: list }, trackers: { ...trackers, [list.id]: next }, meta };
+        set({ lists: lists[list.id] === list ? lists : shelf.lists, trackers: follow(shelf, list.id, trackers[list.id], new Date(), how) });
       };
 
       const updateList = (collectionId: CollectionId, change: Partial<Collection>) => {
@@ -697,7 +741,7 @@ export const useStore = create<StoreState>()(
       };
 
       /** New lists go to the front of the home screen, where they were made. */
-      const insert = (list: Collection, tracker: Tracker, origin: ListMeta['origin']) => {
+      const insert = (list: Collection, tracker: Tracker, origin: ListMeta['origin'], sharing: Partial<ListMeta> = {}) => {
         const { lists, trackers, meta, order } = get();
         const addedAt = new Date().toISOString();
         set({
@@ -705,7 +749,7 @@ export const useStore = create<StoreState>()(
           trackers: { ...trackers, [list.id]: tracker },
           meta: {
             ...meta,
-            [list.id]: { origin, visibility: 'private', archived: false, fixed: comesFixed(origin, list), addedAt },
+            [list.id]: { origin, visibility: 'private', archived: false, fixed: comesFixed(origin, list), addedAt, ...sharing },
           },
           order: [list.id, ...order.filter((id) => id !== list.id)],
         });
@@ -734,20 +778,18 @@ export const useStore = create<StoreState>()(
         ...freshLists(),
         hydrated: false,
 
-        tick: (collectionId, itemId, at = new Date(), byAnother = false) =>
+        tick: (collectionId, itemId, at = new Date(), how) => {
+          const listId = personalOf(get(), collectionId);
+          const isTicked = () => listId !== null && own(get().trackers[listId].entries, itemId)?.status === 'done';
+          const before = isTicked();
           update(collectionId, (tracker, collection) => {
-            const ticked = tickIn(tracker, itemId, at);
-            const next = byAnother && ticked !== tracker ? tickedByAnother(ticked, itemId) : ticked;
-            return next !== tracker && collection.kind === 'checklist'
-              ? { ...next, order: listOrder(collection, tracker) }
-              : next;
-          }),
-        untick: (collectionId, itemId) =>
-          update(collectionId, (tracker, collection) =>
-            collection.kind === 'checklist'
-              ? untickInPlace(tracker, collection, itemId)
-              : untickIn(tracker, itemId),
-          ),
+            const ticked = tickOn(collection, tracker, itemId, at);
+            return how?.notMine && ticked !== tracker ? tickedByAnother(ticked, itemId) : ticked;
+          }, undefined, undefined, how);
+          return listId !== null && !before && isTicked() ? { listId, title: get().lists[listId].title, itemId } : null;
+        },
+        untick: (collectionId, itemId, how) =>
+          update(collectionId, (tracker, collection) => untickOn(collection, tracker, itemId), undefined, undefined, how),
         setDoneAt: (collectionId, itemId, at) =>
           update(collectionId, (tracker) => setDoneAtIn(tracker, itemId, at)),
         setNote: (collectionId, itemId, note) =>
@@ -834,19 +876,13 @@ export const useStore = create<StoreState>()(
           if (!mayAdd('What Letterboxd gave you')) return [];
           const merged = mergeFilms(collection, tracker, films, { makeId: () => makeId('custom'), whole });
           if (!mayBecome(collectionId, 'What Letterboxd gave you', merged, { collection, tracker })) return [];
-          set({
-            lists: { ...lists, [collectionId]: merged.collection },
-            trackers: { ...trackers, [collectionId]: withShortlistDates(collection, tracker, merged.tracker, new Date()) },
-          });
+          setTracker(merged.collection, withShortlistDates(collection, tracker, merged.tracker, new Date()));
           return merged.fates;
         },
         putBack: (collection, tracker) => {
           const { lists, trackers } = get();
           if (!own(lists, collection.id) || !own(trackers, collection.id)) return;
-          set({
-            lists: { ...lists, [collection.id]: collection },
-            trackers: { ...trackers, [collection.id]: tracker },
-          });
+          setTracker(collection, tracker);
         },
         removeItem: (collectionId, itemId) => {
           if (!canEditItem(collectionId, itemId)) return;
@@ -944,14 +980,9 @@ export const useStore = create<StoreState>()(
           if (cleaned) updateList(collectionId, { title: cleaned });
         },
         deleteList: (collectionId) => {
-          const { lists, trackers, meta, order } = get();
-          if (!own(lists, collectionId)) return;
-          set({
-            lists: without(lists, collectionId),
-            trackers: without(trackers, collectionId),
-            meta: without(meta, collectionId),
-            order: order.filter((id) => id !== collectionId),
-          });
+          if (!own(get().lists, collectionId)) return;
+          const { lists, trackers, meta } = withoutList(get(), collectionId);
+          set({ lists, trackers, meta, order: get().order.filter((id) => id !== collectionId) });
         },
         setForm: (collectionId, formId) => updateList(collectionId, { formId }),
         setListDetails: (collectionId, { kind, ranked, wording }) => {
@@ -997,20 +1028,62 @@ export const useStore = create<StoreState>()(
           update(collectionId, (tracker) => (tracker.lookBack === on ? tracker : { ...tracker, lookBack: on })),
         setVisibility: (collectionId, visibility, groupId) => {
           if (visibility === 'group' && !groupId) return;
-          updateMeta(collectionId, {
-            visibility,
-            groupId: visibility === 'group' ? groupId : undefined,
-          });
+          if (isGroupList(own(get().meta, collectionId)) && visibility !== 'group') {
+            const { trackers, meta } = release(get(), collectionId);
+            set({ trackers, meta });
+          }
+          updateMeta(collectionId, visibility === 'group'
+            ? { visibility, groupId, originId: originOf(get().meta, collectionId) }
+            : { visibility });
+        },
+        addGroupList: (collection, { groupId, originId, personalId }) => {
+          if (own(get().lists, collection.id)) return;
+          const list = cleanCollection(collection);
+          insert(list, createTracker(list), 'own', { visibility: 'group', groupId, originId });
+          if (personalId) get().linkList(list.id, personalId);
+        },
+        linkList: (groupListId, personalId) => {
+          if (!isGroupList(own(get().meta, groupListId))) return;
+          const { trackers, meta } = link(get(), groupListId, personalId, new Date());
+          set({ trackers, meta });
+        },
+        keepOwnCopy: (groupListId, original) => {
+          const group = own(get().lists, groupListId);
+          const progress = own(get().trackers, groupListId);
+          if (!group || !progress || !isGroupList(own(get().meta, groupListId))) return null;
+          const what = `Your own “${group.title}”`;
+          if (!mayMake(what) || !mayAdd(what)) return null;
+          const readyMade = original && !own(get().lists, original.id) ? cleanCollection(original) : undefined;
+          const { list, tracker } = personalCopy(group, progress, readyMade?.id ?? makeId('list'), readyMade);
+          const origin = !readyMade ? 'own' : samplesById.has(list.id) ? 'sample' : 'community';
+          insert(list, withShortlist(list, tracker), origin, readyMade ? {} : { originId: originOf(get().meta, groupListId) });
+          updateMeta(groupListId, { personalId: list.id });
+          set({ trackers: { ...get().trackers, [groupListId]: allPassedOn(progress) } });
+          return list.id;
+        },
+        letGoOf: (groupListId, always) => {
+          if (!isGroupList(own(get().meta, groupListId))) return null;
+          const { shelf, keptAs } = letGo(get(), groupListId, new Date(), always);
+          const { lists, trackers, meta } = shelf;
+          set({ lists, trackers, meta, order: get().order.filter((id) => own(lists, id)) });
+          return keptAs;
         },
         addList: (collection, seed) => {
-          if (own(get().lists, collection.id)) {
-            updateMeta(collection.id, { archived: false });
-          } else {
-            const origin = samplesById.has(collection.id) ? 'sample' : 'community';
-            const list = cleanCollection(collection);
-            const tracker = createTracker(list, seed);
-            insert(list, origin === 'sample' ? asExample(tracker) : tracker, origin);
+          const known = personalCopyOf(get(), collection.id);
+          if (known) {
+            updateMeta(known, { archived: false });
+            return known;
           }
+          const list = cleanCollection(collection);
+          if (own(get().lists, collection.id)) {
+            // One of their groups' lists has the id. This is another, of the same things.
+            const id = makeId('list');
+            insert({ ...list, id }, createTracker({ ...list, id }, seed), 'community', { originId: collection.id });
+            return id;
+          }
+          const origin = samplesById.has(collection.id) ? 'sample' : 'community';
+          const tracker = createTracker(list, seed);
+          insert(list, origin === 'sample' ? asExample(tracker) : tracker, origin);
           return collection.id;
         },
         makeOwn: (collectionId) => {
@@ -1050,9 +1123,9 @@ export const useStore = create<StoreState>()(
         resetSample: () => {
           const { trackers, lists, meta, order } = get();
           const fresh = freshLists();
-          // One the person made their own is not a sample any more.
+          // One the person made their own is not a sample any more, nor is one that is a group's.
           for (const id of fresh.order) {
-            if (own(meta, id)?.origin !== 'own') continue;
+            if (own(meta, id)?.origin !== 'own' && !isGroupList(own(meta, id))) continue;
             delete fresh.trackers[id];
             delete fresh.lists[id];
             delete fresh.meta[id];
@@ -1095,12 +1168,14 @@ export function getCollection(id: CollectionId): Collection | undefined {
 /**
  * Whether an item can be renamed, given details or removed: everything on a
  * list the person keeps, examples included, and whatever they added to a
- * ready-made set. The set's own items stay as they are until `makeOwn`.
+ * ready-made set. The set's own items stay as they are until `makeOwn`. On a group's
+ * list every member can change everything.
  */
 export function canEditItem(collectionId: CollectionId, itemId: ItemId): boolean {
   const { lists, trackers, meta } = useStore.getState();
   const list = own(lists, collectionId);
   if (!list) return false;
   if (own(trackers, collectionId)?.customItems.some((item) => item.id === itemId)) return true;
-  return !own(meta, collectionId)?.fixed && list.items.some((item) => item.id === itemId);
+  const known = own(meta, collectionId);
+  return (!known?.fixed || isGroupList(known)) && list.items.some((item) => item.id === itemId);
 }

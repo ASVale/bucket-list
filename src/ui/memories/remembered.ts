@@ -1,5 +1,5 @@
 /**
- * Which memories have been on the desk lately, and whether today's was put
+ * Which memories have been shown lately, and whether today's was put
  * away. On this device only, read and written straight from storage: with no
  * copy in memory, erasing the app's data cannot be undone by one saving itself.
  */

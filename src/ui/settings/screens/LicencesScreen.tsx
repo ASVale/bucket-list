@@ -7,13 +7,13 @@ import { font } from '@/theme/fonts';
 import { TextButton } from '../../sketch/buttons';
 import { colors, minTouch, space } from '../../tokens';
 import { LICENCES, PACKAGES } from '../about/generated';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, scrapText } from '../pieces';
 
 /** Everything the app is built from, with each author's own notice. */
 export function LicencesScreen() {
   return (
-    <DrawerPage
+    <SettingsPage
       title="Open-source software"
       parent="/settings/about"
       left={

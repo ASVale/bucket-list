@@ -100,7 +100,8 @@ setSocial({ friends: 4, groupLists: 1, comments: 12, savedByOthers: 3 });
 
 Only what the person did themselves. `src/core/mine.ts` has the rule.
 
-- What came with an example list carries `from: 'example'`, and what somebody else ticked in a group `from: 'shared'`. Neither counts towards anything: points, badges, titles, streaks, quests, the year, memories, the profile or friends' news. The list's own pages still show it, labelled as an example.
+- A tick on a group's list means everybody did it, so on a list to look back on it counts for each member, whoever pressed. On one of errands it counts only for whoever ticked. A thing on a group's list and on the person's own is counted once, on their own: the group's entry has `passedOn` and `ownProgress` leaves it out (`src/core/social/groupLists.ts`).
+- What came with an example list carries `from: 'example'`, and what somebody else ticked in a group and does not count for the person `from: 'shared'`. Neither counts towards anything: points, badges, titles, streaks, quests, the year, memories, the profile or friends' news. The list's own pages still show it, labelled as an example.
 - **Any change the person makes to such an entry makes the whole of it theirs, for good**: un-ticking and ticking again, a rating (even the same one), a different note, a different date. It then counts on the date it shows. Saving a note without changing it does not.
 - Read lists through `myTrackers` or `useMyTrackers` (`src/state/rewards.ts`) for anything that credits the person with something. The evaluator itself takes whatever it is given.
 - The friends and shared lists the demo gives every new account do not count (`demoCompanyOf`), nor do lists put on the desk during sign-up (`setSettingUp`).

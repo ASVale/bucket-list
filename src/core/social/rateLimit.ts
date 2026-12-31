@@ -28,6 +28,8 @@ export const RATE_LIMITS = {
     { max: 60, windowMs: HOUR },
   ],
   groupInvite: [{ max: 30, windowMs: DAY }],
+  /** Lists put in groups, made there, or copied from there. */
+  createList: [{ max: 100, windowMs: HOUR }],
   report: [{ max: 20, windowMs: DAY }],
   publish: [{ max: 10, windowMs: DAY }],
   peopleSearch: [{ max: 60, windowMs: MINUTE }],

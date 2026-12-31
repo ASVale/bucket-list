@@ -17,7 +17,7 @@ import { ConfirmSlip } from '../../sheets/ConfirmSlip';
 import { PencilButton, TextButton } from '../../sketch/buttons';
 import { colors, space } from '../../tokens';
 import { signOut } from '../data/erase';
-import { DrawerPage, useScroller } from '../DrawerPage';
+import { SettingsPage, useScroller } from '../SettingsPage';
 import { Card, Choice, Fact, Job, Outcome, scrapText } from '../pieces';
 import { problemOf } from '../problem';
 
@@ -25,7 +25,7 @@ import { problemOf } from '../problem';
 export function AccountScreen() {
   const guest = useSession((state) => state.status === 'guest');
   return guest ? (
-    <DrawerPage
+    <SettingsPage
       title="Account"
       left={<AccountPrompt reason="You are using the app without an account." />}
       right={
@@ -36,7 +36,7 @@ export function AccountScreen() {
       }
     />
   ) : (
-    <DrawerPage
+    <SettingsPage
       title="Account"
       left={
         <>

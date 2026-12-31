@@ -1,7 +1,7 @@
 import type { Collection } from '@/core';
 
 /**
- * How a list without a dressed form looks on the desk. They are all stationery,
+ * How a list without a dressed form looks on the home page. They are all stationery,
  * but not all the same piece of it: a shopping list is a page off a pad, a gift
  * list is a parcel tag. Each keeps its look for good, because it is worked out
  * from the list itself.
@@ -71,15 +71,18 @@ function hash(text: string): number {
   return value;
 }
 
-export function cardLook(collection: Pick<Collection, 'id' | 'title' | 'kind' | 'wording'>): CardLook {
+export function cardLook(collection: Pick<Collection, 'id' | 'title' | 'kind' | 'wording'>, ours = false): CardLook {
   const seed = hash(collection.id);
   const words = `${collection.title} ${collection.wording.noun}`.toLowerCase().match(/[a-z]+/g) ?? [];
   const topic = TOPICS.find((one) => words.some((word) => one.words.split(' ').includes(word)));
   const cut: Cut =
     collection.kind === 'checklist' ? 'pad' : (topic?.cut ?? (seed % 3 === 0 ? 'sticky' : 'card'));
-  const stock =
+  const own =
     topic?.stock ??
     (cut === 'pad' ? WHITE : cut === 'sticky' ? STICKY[seed % STICKY.length] : STOCKS[seed % STOCKS.length]);
+  // A group's copy is on the next colour along, so that it can be told from your own of the same name.
+  const shades: readonly string[] = cut === 'sticky' ? STICKY : STOCKS;
+  const stock = ours ? shades[(shades.indexOf(own) + 1) % shades.length] : own;
   const tilt = ((seed >>> 3) % 7) * 0.6 - 1.8;
   return { cut, stock, doodle: topic?.doodle ?? 'tick', tilt };
 }

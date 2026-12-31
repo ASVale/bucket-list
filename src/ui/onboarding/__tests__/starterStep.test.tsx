@@ -38,7 +38,7 @@ let mockFails = false;
 jest.mock('@/state/social', () => ({
   useCommunity: () => ({ status: 'ready', items: mockItems, error: null, refresh: jest.fn() }),
   communityActions: {
-    // As the real one: the list is on the desk by the time the answer comes.
+    // As the real one: they have the list by the time the answer comes.
     saveCopy: (id: string) =>
       new Promise((done) =>
         mockSaves.push(() => {
@@ -51,7 +51,7 @@ jest.mock('@/state/social', () => ({
   },
 }));
 
-/** Every suggestion as it stands: its place, its name, and whether it is ticked or on the desk already. */
+/** Every suggestion as it stands: its place, its name, and whether it is ticked or theirs already. */
 const page = () =>
   screen.getAllByRole('checkbox').map(({ props }) => [
     props.accessibilityLabel,
@@ -70,7 +70,7 @@ it('keeps the suggestions and their ticks as they are while the chosen lists are
   await render(<StarterStep />);
   const before = page();
   expect(before.filter(([, ticked]) => ticked)).toHaveLength(3);
-  await fireEvent.press(screen.getByText('Add 3 lists to my desk'));
+  await fireEvent.press(screen.getByText('Add 3 lists'));
   for (let i = 0; i < 3; i++) {
     expect(page()).toEqual(before);
     await act(async () => mockSaves[i]());
@@ -82,18 +82,18 @@ it('keeps the suggestions and their ticks as they are while the chosen lists are
 it('ignores a press on a suggestion while they are being added', async () => {
   await render(<StarterStep />);
   const before = page();
-  await fireEvent.press(screen.getByText('Add 3 lists to my desk'));
+  await fireEvent.press(screen.getByText('Add 3 lists'));
   await fireEvent.press(screen.getAllByRole('checkbox')[4]);
   expect(page()).toEqual(before);
 });
 
 it('shows what is left to add when some did not make it', async () => {
   await render(<StarterStep />);
-  await fireEvent.press(screen.getByText('Add 3 lists to my desk'));
+  await fireEvent.press(screen.getByText('Add 3 lists'));
   await act(async () => mockSaves[0]());
   mockFails = true;
   await act(async () => mockSaves[1]());
   await act(async () => mockSaves[2]());
-  expect(screen.getByText('Add 2 lists to my desk')).toBeTruthy();
+  expect(screen.getByText('Add 2 lists')).toBeTruthy();
   expect(page().filter(([, ticked, here]) => ticked && !here)).toHaveLength(2);
 });

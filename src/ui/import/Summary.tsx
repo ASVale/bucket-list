@@ -79,7 +79,7 @@ export function Earned({ brought }: { brought: Brought }) {
   const points = after.points - before.points;
   const nothing = !rose && unlocks.length === 0 && points === 0;
   return (
-    <Scrap title={nothing ? 'In the cabinet' : 'What it brought'} tilt={-0.4} style={styles.brought}>
+    <Scrap title={nothing ? 'Badges' : 'What it brought'} tilt={-0.4} style={styles.brought}>
       {nothing ? (
         <Text style={scrapText.body}>Nothing new yet. Tick one off and that will change.</Text>
       ) : (

@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-/** The drawers, top to bottom. */
+/** The parts of settings, top to bottom. */
 export type SectionId = 'account' | 'notifications' | 'privacy' | 'lists' | 'membership' | 'about' | 'developer';
 
 export const LABELS: Record<SectionId, string> = {
@@ -16,7 +16,7 @@ export const LABELS: Record<SectionId, string> = {
 /** Test switches and the demo inbox: never in a release build, whatever its backend. */
 export const showDeveloper = __DEV__;
 
-/** Pages filed inside a drawer rather than being one. */
+/** Pages inside a part rather than on the menu. */
 const FILED: Record<string, SectionId> = {
   export: 'privacy',
   pictures: 'privacy',
@@ -27,7 +27,7 @@ const FILED: Record<string, SectionId> = {
   sources: 'about',
 };
 
-/** Which drawer a settings page is in, from the last part of its address. */
+/** Which part a settings page is in, from the last part of its address. */
 export function sectionOf(page: string | undefined): SectionId {
   if (page && page in LABELS) return page as SectionId;
   return FILED[page ?? ''] ?? 'account';

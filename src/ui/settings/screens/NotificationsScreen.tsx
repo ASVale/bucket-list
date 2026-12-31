@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { flags } from '@/config/flags';
 import type { ReminderSettings } from '@/core';
 import { HIDDEN_DUE, HIDDEN_NOTE, MORNING } from '@/core/schedule/reminders';
 import { spokenTime } from '@/core/schedule/words';
@@ -11,9 +12,9 @@ import { LiveView } from '@/ui/a11y/Live';
 import { UpcomingPlan } from '../../listviews/UpcomingPlan';
 import { PencilButton, TextButton } from '../../sketch/buttons';
 import { space } from '../../tokens';
-import { DrawerPage } from '../DrawerPage';
+import { SettingsPage } from '../SettingsPage';
 import { Card, scrapText, Toggle } from '../pieces';
-import { DeskBell } from '../reminders/DeskBell';
+import { ReminderBell } from '../reminders/ReminderBell';
 import { QuietHours } from '../reminders/QuietHours';
 import { useReminderSwitch } from '../reminders/useReminderSwitch';
 
@@ -29,30 +30,26 @@ const DUE: { kind: Kind; label: string; line: string }[] = [
   },
   { kind: 'overdue', label: 'If the day goes by', line: 'Once, the next morning. Not again after that.' },
 ];
-const RHYTHM: typeof DUE = [
+const PACE: typeof DUE = [
   {
     kind: 'paceCheckIns',
     label: 'Falling behind a finish date',
     line: 'On a Saturday morning, for lists you want finished by a date. Never more than one a week.',
   },
-  {
-    kind: 'weeklyStreak',
-    label: 'A quiet week',
-    line: 'On Sunday evening, only if you have ticked nothing since Monday.',
-  },
 ];
 
 export function NotificationsScreen() {
   const reminders = useSettings((state) => state.reminders);
+  if (!flags.dueDates) return <SettingsPage title="Notifications" left={<Master />} right={<GoodNews />} />;
   return (
-    <DrawerPage
+    <SettingsPage
       title="Notifications"
       left={
         <>
           <Master />
           <LockScreen hidden={reminders.hideDetails} />
           <Card title="What about">
-            {[...DUE, ...RHYTHM].map(({ kind, label, line }) => (
+            {[...DUE, ...PACE].map(({ kind, label, line }) => (
               <Toggle
                 key={kind}
                 label={label}
@@ -79,6 +76,18 @@ export function NotificationsScreen() {
   );
 }
 
+/** All that is ever sent while due dates are off. */
+function GoodNews() {
+  return (
+    <Card title="What you will hear">
+      <Text style={scrapText.strong}>Your Wrapped is ready</Text>
+      <Text style={scrapText.body}>
+        Once a year, on 1 December, if you have ticked anything off that year. No reminders, and nothing about what is left to do. A kitchen timer you set yourself still rings.
+      </Text>
+    </Card>
+  );
+}
+
 /** Offered before reminders are switched on as well as after. */
 function LockScreen({ hidden }: { hidden: boolean }) {
   return (
@@ -102,13 +111,13 @@ function Master() {
   const blocked = permission === 'denied' && (enabled || refused);
   return (
     <Card>
-      <DeskBell on={enabled} busy={busy} onPress={() => (enabled ? turnOff() : void turnOn())} />
+      <ReminderBell on={enabled} busy={busy} onPress={() => (enabled ? turnOff() : void turnOn())} />
       <LiveView arrives={false} style={styles.under}>
         {permission === 'unsupported' ? (
           <Text style={scrapText.body}>
             {enabled
-              ? 'A browser cannot send these. Your choice is kept, and what would arrive on a phone is written under “What is planned”.'
-              : 'A browser cannot send these: they arrive on the phone app. You can still set them up here and see what would come.'}
+              ? `A browser cannot send these. Your choice is kept${flags.dueDates ? ', and what would arrive on a phone is written under “What is planned”' : ''}.`
+              : `A browser cannot send these: they arrive on the phone app.${flags.dueDates ? ' You can still set them up here and see what would come.' : ''}`}
           </Text>
         ) : blocked ? (
           <>
@@ -131,8 +140,8 @@ function Master() {
         ) : (
           <Text style={scrapText.body}>
             {enabled
-              ? 'They are made on this phone and sent nowhere. What they say can show on your lock screen: see below.'
-              : 'Your phone will ask you to allow them. Reminders name the list and what is due, and can show on your lock screen. You can hide the details below.'}
+              ? `They are made on this phone and sent nowhere.${flags.dueDates ? ' What they say can show on your lock screen: see below.' : ''}`
+              : `Your phone will ask you to allow them.${flags.dueDates ? ' Reminders name the list and what is due, and can show on your lock screen. You can hide the details below.' : ''}`}
           </Text>
         )}
       </LiveView>

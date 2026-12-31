@@ -11,6 +11,9 @@ import { admit, sendBack } from '../admit';
 import { bandOf, readDate, readDegrees, readDone, readLink, readOrder, readRating, scaleOf } from '../values';
 import { csvCell } from '../write';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 const NOW = new Date('2026-12-29T12:00:00Z');
 const OPTIONS: BuildOptions = { now: NOW, doneWord: 'watched', existing: [], limits: { title: 120, note: 2000 } };
 

@@ -24,22 +24,21 @@ import { PencilField } from '../sketch/PencilField';
 import { BackButton, Done, Pencilled, ProblemLine, ProblemSlip, Stuck, useAct, useBack } from '../social/bits';
 import { useCanMeet } from '../social/Guest';
 import { colors, space, type as size } from '../tokens';
-import { shop } from './look';
+import { Covers } from './Covers';
+import { Paper } from './Parts';
 import { listHref, usePublished } from './published';
 import { checkBeforePublishing, MAX_TOPICS, type PublishProblems } from './publishCheck';
-import { Shelves } from './Shelf';
-import { Wall } from './Wall';
 import { countLine } from './words';
 import { Lined } from '../Lined';
 
-/** Putting one of your lists out for anyone to take, changing it, or taking it down. */
+/** Publishing one of your lists for anyone to copy, changing it, or taking it down. */
 export function PublishPage({ listId }: { listId: string }) {
   const insets = useSafeAreaInsets();
   const { gutter } = useLayout();
   const back = useBack(`/list/${listId}` as Href);
   return (
     <View style={styles.fill}>
-      <Wall />
+      <Paper />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -74,9 +73,9 @@ function Which({ listId, onBack }: { listId: string; onBack: () => void }) {
   if (!can) {
     return (
       <View style={{ marginTop: space.xl }}>
-        <Text style={styles.title} accessibilityRole="header">Put it on the shelf</Text>
-        <Text style={styles.lead}>Lists for anyone to take have a name on them, so this needs an account.</Text>
-        {half ? <InkButton label="Finish my account" onPress={() => router.push(pathTo('username'))} /> : <AccountPrompt reason="Make an account to put your lists out." />}
+        <Text style={styles.title} accessibilityRole="header">Publish this list</Text>
+        <Text style={styles.lead}>Published lists have your name on them, so this needs an account.</Text>
+        {half ? <InkButton label="Finish my account" onPress={() => router.push(pathTo('username'))} /> : <AccountPrompt reason="Make an account to publish your lists." />}
       </View>
     );
   }
@@ -86,7 +85,7 @@ function Which({ listId, onBack }: { listId: string; onBack: () => void }) {
     return (
       <Note
         title="This one belongs to a group"
-        text="Other people may have added things to it, and those aren’t yours to put out. Make a private copy of it with only what you want on it, and publish that.">
+        text="Other people may have added things to it, and those aren’t yours to publish. Make a private copy of it with only what you want on it, and publish that.">
         <PencilButton label="Back" onPress={onBack} />
         {published ? <TakeDown published={published} onGone={() => {}} /> : null}
       </Note>
@@ -94,15 +93,15 @@ function Which({ listId, onBack }: { listId: string; onBack: () => void }) {
   }
   if (list.items.length === 0) {
     return (
-      <Note title="Nothing to put out yet" text="Add something to the list first. Then it can go on the shelf.">
+      <Note title="Nothing to publish yet" text="Add something to the list first. Then you can publish it.">
         <InkButton label="Open the list" onPress={() => router.push(`/list/${listId}` as Href)} />
       </Note>
     );
   }
-  return <Consignment list={list} published={published} />;
+  return <Details list={list} published={published} />;
 }
 
-const Waiting = () => <View style={{ marginTop: space.xl }}><Pencilled label="Getting the paperwork" rows={3} height={110} /></View>;
+const Waiting = () => <View style={{ marginTop: space.xl }}><Pencilled label="Fetching your list" rows={3} height={110} /></View>;
 
 function Note({ title, text, children }: { title: string; text: string; children?: ReactNode }) {
   return (
@@ -114,8 +113,8 @@ function Note({ title, text, children }: { title: string; text: string; children
   );
 }
 
-/** The slip that is filled in when something is left with the shop. */
-function Consignment({ list, published }: { list: ListState; published: CommunityListSummary | null }) {
+/** What is filled in to publish it. */
+function Details({ list, published }: { list: ListState; published: CommunityListSummary | null }) {
   const router = useRouter();
   const { collection } = list;
   const profile = useSession((state) => state.profile);
@@ -145,8 +144,8 @@ function Consignment({ list, published }: { list: ListState; published: Communit
     const result = await run(() => communityActions.publish(collection.id, { title, description, interests: [...interests] }));
     if (!result?.ok) return;
     haptic.slam();
-    if (flags.demoBackend) setSaid(published ? 'Updated.' : 'It’s on the shelf.');
-    else setSaid(published ? 'Updated. Anyone who opens it now sees this version.' : 'It’s on the shelf. Anyone using Bucket List can find it.');
+    if (flags.demoBackend) setSaid(published ? 'Updated.' : 'Published.');
+    else setSaid(published ? 'Updated. Anyone who opens it now sees this version.' : 'Published. Anyone using Bucket List can find it.');
   };
 
   const shown: CommunityListSummary = {
@@ -160,19 +159,18 @@ function Consignment({ list, published }: { list: ListState; published: Communit
 
   return (
     <>
-      <Text style={[styles.title, { marginTop: space.md }]} accessibilityRole="header">{published ? 'On the shelf now' : 'Put it on the shelf'}</Text>
+      <Text style={[styles.title, { marginTop: space.md }]} accessibilityRole="header">{published ? 'Published' : 'Publish this list'}</Text>
       <Text style={styles.lead}>{published ? 'Change it here, or take it down. Copies people have already taken stay with them.' : 'Anyone using Bucket List will be able to find this list and take a copy.'}</Text>
-      {flags.demoBackend ? <Text style={styles.demo}>This is a preview with no server behind it yet, so nobody else can see what you put out.</Text> : null}
-      <View style={styles.preview} accessibilityLabel="How it will look on the shelf">
-        <Shelves name="draft" lists={[shown]} width={width} onOpen={() => (published ? router.push(listHref(published.id)) : undefined)} noteFor={() => `by ${shown.author!.displayName}`} />
+      {flags.demoBackend ? <Text style={styles.demo}>This is a preview with no server behind it yet, so nobody else can see what you publish.</Text> : null}
+      <View style={styles.preview} accessibilityLabel="How it will look in Discover">
+        <Covers name="draft" lists={[shown]} width={width} onOpen={() => (published ? router.push(listHref(published.id)) : undefined)} noteFor={() => `by ${shown.author!.displayName}`} />
       </View>
 
       <View style={styles.form}>
-        <View style={styles.holes} aria-hidden>{[0, 1, 2].map((hole) => <View key={hole} style={styles.hole} />)}</View>
-        <Field label="Name on the tag" value={title} most={LIMITS.listTitle} onChange={(next) => { setTitle(next); touched(); }} problem={problems?.title} />
+        <Field label="Name" value={title} most={LIMITS.listTitle} onChange={(next) => { setTitle(next); touched(); }} problem={problems?.title} />
         <Field label="What is it?" value={description} most={LIMITS.communityDescription} multiline onChange={(next) => { setDescription(next); touched(); }} problem={problems?.description} />
-        <Text style={styles.label}>Which drawer?</Text>
-        <Text style={styles.small}>Up to three topics.</Text>
+        <Text style={styles.label}>Which topic?</Text>
+        <Text style={styles.small}>Choose up to three.</Text>
         <View style={styles.chips}>
           {INTERESTS.map(({ id, name }) => (
             <Chip
@@ -192,7 +190,7 @@ function Consignment({ list, published }: { list: ListState; published: Communit
         {problems && problems.items.length > 5 ? <Wrong text={`And ${problems.items.length - 5} more like that.`} /> : null}
 
         <View style={styles.signature}>
-          <Text style={styles.small}>Signed</Text>
+          <Text style={styles.small}>Published by</Text>
           <Text style={styles.signed}>{shown.author!.displayName} · @{shown.author!.username}</Text>
           <Text style={styles.text}>Your name, username and picture are shown on it, even if your profile is private.</Text>
         </View>
@@ -201,9 +199,9 @@ function Consignment({ list, published }: { list: ListState; published: Communit
         <PublishProblem error={problem} />
         <Wrong text={problems ? 'Not yet: something further up needs another look.' : undefined} />
         <View style={styles.actions}>
-          <InkButton label={busy ? 'Putting it out…' : published ? 'Update it' : 'Put it on the shelf'} onPress={() => void send()} />
-          {published ? <PencilButton label="See it in the shop" onPress={() => router.push(listHref(published.id))} /> : null}
-          {published ? <TakeDown published={published} onGone={() => setSaid('Taken down. The list is still on your desk.')} /> : null}
+          <InkButton label={busy ? 'Publishing…' : published ? 'Update it' : 'Publish it'} onPress={() => void send()} />
+          {published ? <PencilButton label="See it in Discover" onPress={() => router.push(listHref(published.id))} /> : null}
+          {published ? <TakeDown published={published} onGone={() => setSaid('Taken down. It’s still in your own lists.')} /> : null}
         </View>
       </View>
     </>
@@ -215,7 +213,7 @@ function PublishProblem({ error }: { error: BackendError | null }) {
   if (error?.kind !== 'invalid') return <ProblemLine error={error} />;
   const { title, description, interests, wording } = error.fields;
   const what = title ? 'The name' : description ? 'The description' : interests ? 'One of the topics' : wording ? 'One of the list’s own words' : 'Something on the list';
-  return <Wrong text={`${what} can’t go out as it is. Have another look.`} />;
+  return <Wrong text={`${what} can’t be published as it is. Have another look.`} />;
 }
 
 /** Exactly what is copied out, and what stays behind. */
@@ -224,11 +222,11 @@ function GoesOut({ items, count, done }: { items: readonly Item[]; count: string
   const [shown, setShown] = useState(60);
   return (
     <View style={styles.split}>
-      <Text style={styles.label}>What goes out</Text>
+      <Text style={styles.label}>What other people get</Text>
       <Text style={styles.text}>
-        The names of all {count}, ticked or not and including any you added, without saying which. Also whatever is printed on each one (its second line, section, tags, facts and place on the map), the list’s style and its own words, such as “{done}”.{items.some((item) => item.details) ? ' Recipes go out too: what goes in, how it is made, how many it serves and how long it takes, but not where you got it.' : ''}
+        The names of all {count}, ticked or not and including any you added, without saying which. Also whatever is written on each one (its second line, section, tags, facts and place on the map), the list’s style and its own words, such as “{done}”.{items.some((item) => item.details) ? ' Recipes are included: what goes in, how it is made, how many it serves and how long it takes, but not where you got it.' : ''}
       </Text>
-      <TextButton label={reading ? 'Fold it away' : 'Read through it all'} onPress={() => setReading(!reading)} />
+      <TextButton label={reading ? 'Hide it' : 'Read through it all'} onPress={() => setReading(!reading)} />
       {reading ? (
         <View style={styles.reading}>
           {items.slice(0, shown).map((item) => (
@@ -240,7 +238,7 @@ function GoesOut({ items, count, done }: { items: readonly Item[]; count: string
         </View>
       ) : null}
       <Text style={styles.label}>What stays with you</Text>
-      <Text style={styles.text}>Your ticks and their dates, ratings, notes and due dates. Things you add later stay with you too, until you update it here.</Text>
+      <Text style={styles.text}>Your ticks and their dates, ratings and notes. Things you add later stay with you too, until you update it here.</Text>
     </View>
   );
 }
@@ -261,7 +259,7 @@ function TakeDown({ published, onGone }: { published: CommunityListSummary; onGo
         <ConfirmSlip
           question="Take it down?"
           consequence="Nobody new will find it, and its visitors’ book goes with it. Copies people have already taken stay with them. Your own list isn’t touched."
-          confirmLabel={busy ? 'Taking it down…' : 'Take it down'} cancelLabel="Leave it out"
+          confirmLabel={busy ? 'Taking it down…' : 'Take it down'} cancelLabel="Leave it up"
           onCancel={() => setAsking(false)} onConfirm={() => void go()}
         />
       ) : <TextButton label="Take it down" destructive onPress={() => setAsking(true)} />}
@@ -295,13 +293,11 @@ const styles = StyleSheet.create({
   fill: { flex: 1, overflow: 'hidden' },
   column: { width: '100%', maxWidth: 560, alignSelf: 'center' },
   title: { fontFamily: font.inter.bold, fontSize: size.title, lineHeight: 34, letterSpacing: -0.8, color: colors.ink },
-  lead: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 23, color: shop.onWall, marginTop: 2, marginBottom: space.lg },
-  demo: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 21, color: shop.onWall, marginTop: -space.sm, marginBottom: space.lg },
+  lead: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 23, color: colors.pencil, marginTop: 2, marginBottom: space.lg },
+  demo: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 21, color: colors.pencil, marginTop: -space.sm, marginBottom: space.lg },
   noteTitle: { fontFamily: font.inter.semibold, fontSize: 19, lineHeight: 25, color: colors.ink },
-  preview: { marginBottom: -space.sm },
-  form: { backgroundColor: colors.card, borderRadius: 3, padding: 20, paddingTop: 34, boxShadow: '2px 7px 16px rgba(40,62,72,0.3)' },
-  holes: { position: 'absolute', top: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-around' },
-  hole: { width: 11, height: 11, borderRadius: 6, backgroundColor: shop.groove },
+  preview: { marginBottom: space.xl },
+  form: { backgroundColor: colors.card, borderRadius: 10, padding: 20, boxShadow: '1px 4px 12px rgba(60,50,30,0.14)' },
   label: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   small: { fontFamily: font.inter.regular, fontSize: 13.5, lineHeight: 19, color: colors.pencil },
   text: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 21, color: colors.pencil },

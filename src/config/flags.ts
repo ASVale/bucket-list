@@ -46,6 +46,16 @@ export const flags = {
    * there is a switch as well, in Settings, then Developer.
    */
   letterboxdFeed: process.env.EXPO_PUBLIC_LETTERBOXD_FEED === '1',
+  /**
+   * Due dates and finish-by dates. OFF by decision of the owner (31 Dec 2026):
+   * "Remove due dates from all lists for now… I don't want it nagging me. It's a
+   * fun list app of things generally people want to do."
+   * While this is false no list shows, asks for, sorts by, rewards or reminds
+   * about a date to do something by. Dates saved before are kept as they were,
+   * unseen, and come back if it is turned on. The day a thing was done is not a
+   * due date and is not touched by this.
+   */
+  dueDates: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagName = keyof typeof flags;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import type { CommunityListSummary } from '@/services/backend/types';
@@ -7,8 +7,8 @@ import { useCommunity, type CommunityFilter, type PagedResource } from '@/state/
 import { font } from '@/theme/fonts';
 
 import { Sketch } from '../sketch/Sketch';
+import { BucketLine } from '../brand/BucketLoad';
 import { colors, minTouch, space } from '../tokens';
-import { shop } from './look';
 
 export interface Pages {
   lists: PagedResource<CommunityListSummary>;
@@ -43,7 +43,7 @@ export function usePages(filter: Omit<CommunityFilter, 'sort'>, perPage: number)
   };
 }
 
-/** "Before  1 2 3  Next" */
+/** "Previous  1 2 3  Next" */
 export function Pager({ pages, onTurn }: { pages: Pages; onTurn?: () => void }) {
   const { page, count, hasNext, lists } = pages;
   if (count === 1 && !hasNext) return null;
@@ -56,11 +56,11 @@ export function Pager({ pages, onTurn }: { pages: Pages; onTurn?: () => void }) 
   const numbers = Array.from({ length: Math.min(5, count) }, (_, index) => from + index);
   return (
     <View style={styles.pager} accessibilityLabel="Pages">
-      {page > 0 ? <Turn label="Before" spoken="Page before" onPress={() => void turn(page - 1)} /> : null}
+      {page > 0 ? <Turn label="Previous" spoken="Page before" onPress={() => void turn(page - 1)} /> : null}
       {numbers.map((index) => (
         <Turn key={index} label={String(index + 1)} spoken={`Page ${index + 1}`} on={index === page} onPress={() => void turn(index)} />
       ))}
-      {lists.loadingMore ? <ActivityIndicator color={shop.onWall} accessibilityLabel="Fetching the next page" style={styles.turn} />
+      {lists.loadingMore ? <BucketLine label="Fetching the next page" />
         : hasNext ? <Turn label="Next" spoken="Next page" onPress={() => void turn(page + 1)} /> : null}
     </View>
   );

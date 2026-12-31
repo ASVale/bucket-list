@@ -198,7 +198,7 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
               </View>
             ) : (
               <View style={styles.buttons}>
-                <InkButton style={styles.button} label={unlock.kind === 'level' ? 'Carry on' : 'Into the cabinet'} onPress={() => leave()} />
+                <InkButton style={styles.button} label={unlock.kind === 'level' ? 'Carry on' : 'Done'} onPress={() => leave()} />
                 <PencilButton
                   style={styles.button}
                   label="Look closer"
@@ -213,8 +213,8 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
           </Animated.View>
           <Below clock={clock} leaving={leaving} on={over}>
             {more > 0 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${more} more to see. Put them all away`} onPress={() => leave(true)} style={({ pressed }) => [styles.rest, { opacity: pressed ? 0.6 : 1 }]}>
-                <Text style={styles.restText} maxFontSizeMultiplier={PLAIN}>{more} more to see. <Text style={styles.restLink}>Put them all away</Text></Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${more} more to see. Skip the rest`} onPress={() => leave(true)} style={({ pressed }) => [styles.rest, { opacity: pressed ? 0.6 : 1 }]}>
+                <Text style={styles.restText} maxFontSizeMultiplier={PLAIN}>{more} more to see. <Text style={styles.restLink}>Skip the rest</Text></Text>
               </Pressable>
             ) : null}
           </Below>

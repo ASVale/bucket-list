@@ -25,7 +25,7 @@ import { Lined } from '../Lined';
 import { LiveView } from '../a11y/Live';
 
 /**
- * Where each thing comes to rest, as shares of the desk: its left edge, top
+ * Where each thing comes to rest, as shares of the paper: its left edge, top
  * edge and width, then its angle. Later ones lie on top.
  */
 type Place = readonly [left: number, top: number, width: number, tilt: number];
@@ -81,7 +81,7 @@ export function WelcomeStep() {
     else setProblem(generalProblem(result.error));
   };
 
-  // A short desk has room for three of them at a size to be read.
+  // A short page has room for three of them at a size to be read.
   const tight = !big && deskHeight < deskWidth * 1.1;
   const placeOf = (one: Lying): Place => (big ? one.broad : tight ? (one.tight ?? NOWHERE) : one.tall);
 
@@ -140,7 +140,7 @@ export function WelcomeStep() {
   );
 }
 
-/** One of the things on the desk. It can be poked. */
+/** One of the lists on show. It can be poked. */
 function Lie({
   thing,
   says,

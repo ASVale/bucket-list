@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import {
-  cellsOf, columnLetter, dateClues, headingOf, IGNORE, readDate, readRating, rowsBelow, TARGETS, targetById, textOf,
+  cellsOf, columnLetter, dateClues, headingOf, IGNORE, readDate, readRating, rowsBelow, OFFERED, targetById, textOf,
   type Cell, type ColumnPlan, type Plan, type Scale, type Sheet,
 } from '@/core/import';
 import { haptic } from '@/forms/shared/haptics';
@@ -113,7 +113,7 @@ function Column({ sheet, plan, column, index, open }: {
       {open ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.choices}>
           <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={`What is column ${letter}?`}>
-            {[...TARGETS.map(({ id }) => id), IGNORE].map((id) => (
+            {[...OFFERED.map(({ id }) => id), IGNORE].map((id) => (
               <Chip key={id} label={id === IGNORE ? 'Leave it out' : labelOf(id)} on={target === id} onPress={() => setTarget(index, id)} />
             ))}
           </View>

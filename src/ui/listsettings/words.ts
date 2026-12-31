@@ -29,7 +29,7 @@ export const SHARING: readonly { visibility: Visibility; title: string; who: str
   {
     visibility: 'group',
     title: 'A group',
-    who: 'Everyone in one group sees all that and can tick things too. Each tick says who made it.',
+    who: 'The group gets a list of its own like this one, with nothing ticked. What is ticked there is ticked here too. They see what you have done yourself, and when.',
   },
   {
     visibility: 'public',
@@ -37,6 +37,9 @@ export const SHARING: readonly { visibility: Visibility; title: string; who: str
     who: 'Anybody using the app can see what is on it, what you have ticked and when, and how you rated it.',
   },
 ];
+
+/** Beside "Only me" when a group has a list linked to it. */
+export const ONLY_ME_LINKED = 'Nobody else can open it. A group with a list linked to it sees what you have ticked, as it says below.';
 
 /** What reminders this list will bring, given the choices made for the whole app. */
 export function reminderSentence(settings: ReminderSettings, muted: boolean): string {
@@ -84,6 +87,8 @@ export function sharingProblem(error: BackendError): string {
       return 'That group is no longer there.';
     case 'not-allowed':
       if (error.reason === 'finish-sign-up') return 'Finish making your account first: it only needs a username.';
+      if (error.reason === 'nothing-in-common') return 'The two lists have nothing on them in common, so they can’t be linked.';
+      if (error.reason === 'not-yours-to-take-out') return 'Only whoever put it there, or whoever runs the group, can take it out.';
       return error.reason === 'too-many-lists'
         ? 'You have put as many lists into groups as one person can. Take one out first.'
         : 'You cannot share it there.';

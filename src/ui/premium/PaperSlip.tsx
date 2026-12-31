@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font } from '@/theme/fonts';
 
 import { useLayout } from '../layout';
+import { Over } from '../shell/Over';
 import { colors, space } from '../tokens';
 
 export interface PaperSlipProps {
@@ -23,12 +24,15 @@ export interface PaperSlipProps {
  */
 export function PaperSlip({ visible, onClose, title, picture, children }: PaperSlipProps) {
   const insets = useSafeAreaInsets();
-  const { size, height } = useLayout();
+  const { size } = useLayout();
   const reduced = useReducedMotion();
   const low = size === 'compact';
+  if (!visible) return null;
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.over, { justifyContent: low ? 'flex-end' : 'center', paddingBottom: low ? insets.bottom + 12 : 0 }]}>
+    <Over label={title} onClose={onClose}>
+      <Animated.View
+        entering={reduced ? undefined : FadeIn.duration(180)}
+        style={[styles.over, { justifyContent: low ? 'flex-end' : 'center', paddingTop: insets.top + 40, paddingBottom: low ? insets.bottom + 12 : 40 }]}>
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
@@ -37,9 +41,7 @@ export function PaperSlip({ visible, onClose, title, picture, children }: PaperS
         />
         <Animated.View
           entering={reduced ? undefined : FadeInDown.duration(220)}
-          accessibilityViewIsModal
-          onAccessibilityEscape={onClose}
-          style={[styles.slip, { maxHeight: height - insets.top - 40 }]}>
+          style={styles.slip}>
           <ScrollView bounces={false} contentContainerStyle={styles.inner}>
             {picture ? <View style={styles.picture}>{picture}</View> : null}
             <Text style={styles.title} accessibilityRole="header">
@@ -48,8 +50,8 @@ export function PaperSlip({ visible, onClose, title, picture, children }: PaperS
             {children}
           </ScrollView>
         </Animated.View>
-      </View>
-    </Modal>
+      </Animated.View>
+    </Over>
   );
 }
 
@@ -60,6 +62,7 @@ export function SlipText({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   over: { flex: 1, backgroundColor: 'rgba(38,32,20,0.5)', alignItems: 'center', paddingHorizontal: 12 },
   slip: {
+    flexShrink: 1,
     width: '100%',
     maxWidth: 440,
     backgroundColor: colors.card,

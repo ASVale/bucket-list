@@ -49,14 +49,13 @@ export function ListStage({ id, children }: { id: string; children: ReactNode })
 
   // Kept the same from one tick to the next, so that the rail is left alone.
   const onChoose = useCallback((next: string) => router.replace(listPath(next)), [router]);
-  const onDesk = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), [router]);
-  const onNew = useCallback(() => router.push('/new'), [router]);
+  const onHome = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/')), [router]);
 
   if (hydrated && !collection) {
     return (
       <DeskNotice
         mark="question"
-        title="Nothing filed here"
+        title="Nothing here"
         text="There is no list by that name on this device. It may have been deleted, or the link may be an old one."
         action="Back to my lists"
         onPress={() => router.dismissTo('/')}
@@ -83,8 +82,7 @@ export function ListStage({ id, children }: { id: string; children: ReactNode })
         current={id}
         wide={wide}
         onChoose={onChoose}
-        onDesk={onDesk}
-        onNew={onNew}
+        onHome={onHome}
       />
       <View style={styles.pane}>
         {fills ? null : <Ground formId={info.id} dark={dark} />}

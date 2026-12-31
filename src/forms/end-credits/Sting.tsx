@@ -11,17 +11,20 @@ import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
 import { haptic } from '../shared/haptics';
+import { dueText } from './bill';
+import { CutCard } from './CutCard';
 import { CueMark, Die, Plate, SwelledRule } from './Drawn';
 import type { Box, CreditsLayout } from './layout';
+import { lookOf } from './looks';
 import { C } from './palette';
-import { face, fitLine, fitName, leading, setAside } from './type';
+import { face, fitName, lettering } from './type';
 import { PlateButton, PlateWords } from './TitleCard';
 import type { Wording } from './wording';
 
 /** The last names run out; black; then somebody is still there. */
 const [RUN, BLACK] = [900, 620];
 
-/** The button at the foot of the screen: the one thing up there in full projector light. */
+/** The button at the foot of the screen: dark, so that the films are the brightest things on it. */
 export function StingButton({ box, words, scale, onPress }: { box: Box; words: Wording; scale: number; onPress(): void }) {
   return (
     <View style={[styles.dock, { left: box.x, top: box.y, width: box.w, height: box.h }]}>
@@ -34,9 +37,9 @@ export function StingButton({ box, words, scale, onPress }: { box: Box; words: W
           onPress();
         }}
         style={({ pressed }) => [styles.plate, styles.whole, { opacity: pressed ? 0.8 : 1 }]}>
-        <Plate width={box.w} height={box.h} look="lit" />
-        <View><Die size={25} /></View>
-        <PlateWords label={words.sting} width={box.w - 78} size={16.5} scale={scale} color={C.ink} />
+        <Plate width={box.w} height={box.h} look="dark" />
+        <View><Die size={24} color={C.gold} paper={C.plate} /></View>
+        <PlateWords label={words.sting} width={box.w - 78} size={16} scale={scale} color={C.gold} />
       </Pressable>
     </View>
   );
@@ -101,7 +104,11 @@ export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd,
       <View style={[styles.screen, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }]}>
         {!shown && !reduced ? (
           <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.runners, running]}>
-            {runners.map((one) => <Text key={one.id} numberOfLines={1} allowFontScaling={false} style={[styles.runner, { fontSize: fitLine(one.title, screen.w - 44, 24 * layout.scale, 0.06) }]}>{one.title}</Text>)}
+            {runners.map((one) => {
+              const { face: set, glow } = lookOf(one);
+              const name = fitName(one.title, screen.w - 48, 28 * layout.scale, 13, 1, set);
+              return <View key={one.id} style={styles.runner}><Text numberOfLines={1} allowFontScaling={false} style={[lettering(name), styles.nameText, { color: glow }]}>{name.text}</Text></View>;
+            })}
           </Animated.View>
         ) : null}
         <Animated.View pointerEvents="none" style={[styles.cue, marking]}><CueMark seed={0.37} size={34} filled /></Animated.View>
@@ -130,16 +137,18 @@ function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, on
 
   const [nothing, coat] = words.noSting;
   const title = item?.title ?? nothing;
+  const look = item && lookOf(item);
   const small = screen.h < 600;
-  const set = (at: number) => fitName(title, width, Math.round((layout.wide ? 62 : small ? 34 : 46) * at), 18, 4, 0.05);
+  const set = (at: number) => fitName(title, width - 44, (layout.wide ? 68 : small ? 40 : 54) * at, 18, 4, look?.face ?? 'stone');
   const large = set(scale);
   // On a small phone a long name keeps its usual size, so that the ways out below it stay on the screen.
   const name = small && large.lines > 2 ? set(1) : large;
-  const aside = item ? setAside(words.cardAside(item), width, 17 * scale).text : coat;
+  const nameH = name.lines * name.lead + (look ? 58 : 0);
+  const aside = item ? dueText(item) : coat;
   const button = Math.min(width, 340);
   const takeH = Math.round(54 * scale);
   return (
-    <LiveView says={`${words.scene}. ${title}. ${aside}`} style={styles.scene}>
+    <LiveView says={[words.scene, title, aside].filter(Boolean).join('. ')} style={styles.scene}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, appearing]}><Glow width={screen.w} height={screen.h} /></Animated.View>
       <Animated.View style={[styles.reveal, appearing]}>
         {item?.picture && !small ? <Frame item={item} width={Math.min(width, 260)} /> : null}
@@ -147,14 +156,15 @@ function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, on
         <Pressable
           disabled={!item}
           accessibilityRole={item ? 'button' : undefined}
-          accessibilityLabel={item ? `${item.title}, ${aside}` : undefined}
+          accessibilityLabel={item ? [item.title, ...words.about(item), aside].filter(Boolean).join(', ') : undefined}
           accessibilityHint={item ? 'Opens its card' : undefined}
           onPress={() => item && onOpen(item)}
-          style={styles.name}>
-          <Text numberOfLines={name.cut} allowFontScaling={false} style={[styles.nameText, { width, fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
+          style={[styles.name, { width, height: nameH }]}>
+          {look ? <CutCard look={look} width={width} height={nameH} /> : null}
+          <Text numberOfLines={name.cut} allowFontScaling={false} style={[lettering(name), styles.nameText, { color: look?.ink ?? C.lamp }]}>{name.text}</Text>
         </Pressable>
         <SwelledRule width={180} />
-        <Text allowFontScaling={false} style={[styles.aside, { fontSize: 17 * scale, lineHeight: 23 * scale, maxWidth: width }]}>{aside}</Text>
+        {aside ? <Text allowFontScaling={false} style={[styles.aside, { fontSize: 17 * scale, lineHeight: 23 * scale, maxWidth: width }]}>{aside}</Text> : null}
       </Animated.View>
       <Animated.View style={[styles.buttons, { width: button, marginTop: small ? 20 : 38 }, after]}>
         {item ? (
@@ -207,7 +217,6 @@ function Glow({ width, height }: { width: number; height: number }) {
   );
 }
 
-const light = { width: 0, height: 0 };
 const styles = StyleSheet.create({
   dock: { position: 'absolute' },
   whole: { flex: 1 },
@@ -216,14 +225,14 @@ const styles = StyleSheet.create({
   room: { position: 'absolute', left: 0, top: 0 },
   screen: { position: 'absolute', backgroundColor: '#050403', overflow: 'hidden', justifyContent: 'center' },
   runners: { position: 'absolute', left: 20, right: 20, top: 0 },
-  runner: { height: 62, fontFamily: face.name, letterSpacing: 1.2, color: C.lamp, textAlign: 'center' },
+  runner: { height: 62, justifyContent: 'center' },
   cue: { position: 'absolute', right: 26, top: 64 },
   unseen: { position: 'absolute', opacity: 0 },
   scene: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   reveal: { alignItems: 'center' },
   label: { fontFamily: face.role, color: C.gold, letterSpacing: 2.8 },
-  name: { minHeight: 44, justifyContent: 'center', marginTop: 10, marginBottom: 12 },
-  nameText: { paddingVertical: 22, marginVertical: -22, fontFamily: face.name, color: C.lamp, textAlign: 'center', textShadowColor: 'rgba(255,244,214,0.5)', textShadowRadius: 20, textShadowOffset: light },
+  name: { minHeight: 44, justifyContent: 'center', marginTop: 16, marginBottom: 18 },
+  nameText: { textAlign: 'center', paddingLeft: 6, marginLeft: -6 },
   aside: { fontFamily: face.aside, color: C.soft, textAlign: 'center', marginTop: 10 },
   buttons: { gap: 12 },
   quiet: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: 22 },

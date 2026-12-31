@@ -7,11 +7,11 @@ export const countLine = (count: number, wording: Wording) =>
   count === 1 ? `1 ${wording.noun}` : `${count} ${pluralOf(wording.noun)}`;
 
 export const makerLine = (list: Pick<CommunityListSummary, 'official' | 'author'>) =>
-  list.official ? 'Bucket List’s own' : list.author ? `by ${list.author.displayName}` : 'by someone';
+  list.official ? 'one of Bucket List’s own' : list.author ? `by ${list.author.displayName}` : 'by someone';
 
-/** What a list on a shelf is, spoken. */
-export function spokenList(list: CommunityListSummary, onDesk: boolean, note?: string): string {
-  return [list.title, countLine(list.itemCount, list.wording), makerLine(list), note, onDesk ? 'already on your desk' : null]
+/** What a list is, spoken. */
+export function spokenList(list: CommunityListSummary, have: boolean, note?: string): string {
+  return [list.title, countLine(list.itemCount, list.wording), makerLine(list), note, have ? 'already in your lists' : null]
     .filter(Boolean)
     .join(', ');
 }
@@ -36,7 +36,7 @@ export function mixed(lists: readonly CommunityListSummary[], count: number): Co
   return out.slice(0, count);
 }
 
-/** The ones not on the desk yet first; otherwise as they were. */
+/** The ones they do not have yet first; otherwise as they were. */
 export function freshFirst(lists: readonly CommunityListSummary[]): CommunityListSummary[] {
   return [...lists.filter((list) => !list.savedByYou), ...lists.filter((list) => list.savedByYou)];
 }

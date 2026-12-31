@@ -5,7 +5,7 @@ import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion,
 
 import { PAINTED } from '@/ui/a11y/textScale';
 
-import { marksOf, offsetsOf, type RollLine } from './bill';
+import { GAP, marksOf, offsetsOf, type RollLine } from './bill';
 import { Cast, Coming, Heading, Notice, type CreditActions } from './Credit';
 import type { CreditsLayout } from './layout';
 import { C, clear } from './palette';
@@ -53,6 +53,9 @@ export function Roll({ lines, by, layout, words, on, gone, strip, start: from, o
     y.set(event.contentOffset.y);
     running.set(withSequence(withTiming(1, { duration: 50 }), withTiming(0, { duration: 260 })));
   });
+
+  // The first card is not in shadow until something has gone up past it.
+  const over = useAnimatedStyle(() => ({ opacity: Math.min(1, y.get() / 26) }));
 
   const left = useRef(onLeave);
   useEffect(() => {
@@ -104,7 +107,7 @@ export function Roll({ lines, by, layout, words, on, gone, strip, start: from, o
         onLayout={() => start > 0 && list.current?.scrollToOffset({ offset: start, animated: false })}
         contentContainerStyle={styles.content}
         // Only what the first screen shows: the rest follows once the list is up.
-        initialNumToRender={Math.ceil(roll.h / (layout.wide ? 100 : 92))}
+        initialNumToRender={Math.ceil(roll.h / (layout.frame.h + GAP))}
         maxToRenderPerBatch={6}
         windowSize={7}
         showsVerticalScrollIndicator={false}
@@ -113,7 +116,7 @@ export function Roll({ lines, by, layout, words, on, gone, strip, start: from, o
         scrollEventThrottle={16}
       />
       {reduced ? null : <Damage y={y} running={running} width={roll.w} height={roll.h} />}
-      <View pointerEvents="none" style={styles.above}><LinearGradient colors={[C.screen, clear]} style={StyleSheet.absoluteFill} /></View>
+      <Animated.View pointerEvents="none" style={[styles.above, over]}><LinearGradient colors={[C.screen, clear]} style={StyleSheet.absoluteFill} /></Animated.View>
       <View pointerEvents="none" style={styles.below}><LinearGradient colors={[clear, C.screen]} style={StyleSheet.absoluteFill} /></View>
       {marks.length > 1 ? (
         <View pointerEvents="box-none" style={[styles.strip, { height: roll.h }]}>
@@ -156,7 +159,7 @@ const styles = StyleSheet.create({
   end: { alignItems: 'center', justifyContent: 'flex-end' },
   script: { fontFamily: face.script, color: C.lamp, paddingHorizontal: 18, textShadowColor: 'rgba(255,244,214,0.4)', textShadowRadius: 12, textShadowOffset: { width: 0, height: 0 } },
   above: { position: 'absolute', left: 0, right: 0, top: 0, height: 26 },
-  below: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 54 },
+  below: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40 },
   strip: { position: 'absolute', right: 0, top: 0, justifyContent: 'center' },
   caption: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 92, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 12 },
   captionText: { fontFamily: face.aside, fontSize: 17, color: C.lit, paddingHorizontal: 14 },

@@ -1,7 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, ReduceMotion } from 'react-native-reanimated';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown, ReduceMotion, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FormId } from '@/core';
@@ -14,6 +14,7 @@ import { font } from '@/theme/fonts';
 
 import { Avatar } from '../avatars/Avatar';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
+import { Over } from '../shell/Over';
 import { InkButton, TextButton } from '../sketch/buttons';
 import { BackButton, Pencilled, ProblemLine, ProblemSlip, Stuck, useAct } from '../social/bits';
 import { reportThing } from '../social/comments/words';
@@ -27,28 +28,27 @@ import { MiniObject } from '../styles/MiniObject';
 import { lookOfDraft, type ListLook } from '../styles/previewData';
 import { StylePicker } from '../styles/StylePicker';
 import { colors, minTouch, space, type as size } from '../tokens';
-import { shop } from './look';
-import { shelfLook } from './objects';
-import { shelfHref } from './published';
-import { Board } from './Shelf';
+import { colourOf } from './look';
+import { listLook } from './objects';
+import { Paper } from './Parts';
+import { sectionHref } from './published';
 import { TakeHome } from './TakeHome';
-import { Wall } from './Wall';
 import { countLine } from './words';
 
-/** One list, taken down for a closer look. */
+/** One list, close to: what is on it, who made it, and adding it to yours. */
 export function ListPage({ id, width, onBack, backLabel }: {
   id: string; width: number; onBack: () => void; backLabel: string;
 }) {
   const insets = useSafeAreaInsets();
   const { data, status, error, refresh } = useCommunityList(id);
-  /** Kept while its report is finished, as it leaves the shop at once. */
+  /** Kept while its report is finished, as it leaves Discover at once. */
   const [reported, setReported] = useState<CommunityListDetail | null>(null);
   const list = reported ?? data;
   const spread = width >= 760;
   const pad = width >= 600 ? 32 : width < 360 ? 16 : 20;
   return (
     <View style={styles.fill}>
-      {list ? null : <Wall />}
+      {list ? null : <Paper />}
       <ScrollView
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
@@ -66,7 +66,7 @@ export function ListPage({ id, width, onBack, backLabel }: {
               <View style={{ height: space.xl }} />
               {status === 'error' && error ? (
                 error.kind === 'not-found' ? <NotHere /> : <ProblemSlip error={error} onAgain={() => void refresh()} />
-              ) : <Pencilled label="Taking it down from the shelf" rows={3} height={120} />}
+              ) : <Pencilled label="Fetching the list" rows={3} height={120} />}
             </View>
           </View>
         )}
@@ -80,9 +80,9 @@ function NotHere() {
   const router = useRouter();
   return (
     <Stuck>
-      <Text style={styles.title} accessibilityRole="header">An empty space on the shelf</Text>
-      <Text style={styles.text}>This list has been taken down, or it isn’t one you can see.</Text>
-      <InkButton label="See what’s new instead" onPress={() => router.replace(shelfHref('new'))} style={{ marginTop: space.lg }} />
+      <Text style={styles.title} accessibilityRole="header">This list isn’t here</Text>
+      <Text style={styles.text}>It has been taken down, or it isn’t one you can see.</Text>
+      <InkButton label="See what’s new instead" onPress={() => router.replace(sectionHref('new'))} style={{ marginTop: space.lg }} />
     </Stuck>
   );
 }
@@ -98,7 +98,7 @@ function Opened({ list, width, pad, spread, top, back, leaving, onReported, onBa
     () => lookOfDraft({ title: list.title, kind: list.kind, ranked: collection.ranked, wording: list.wording, items: collection.items }, formId),
     [list.title, list.kind, list.wording, collection, formId],
   );
-  const stand = useMemo(() => shelfLook(list, formId), [list, formId]);
+  const stand = useMemo(() => listLook(list, formId), [list, formId]);
   const inner = Math.min(width - pad * 2, spread ? 1000 : 560);
   const left = spread ? Math.round((inner - 40) * 0.5) : inner;
   const right = spread ? inner - left - 40 : inner;
@@ -108,8 +108,8 @@ function Opened({ list, width, pad, spread, top, back, leaving, onReported, onBa
       <Text style={styles.title} accessibilityRole="header">{list.title}</Text>
       <Text style={styles.count}>{countLine(list.itemCount, list.wording)}</Text>
       {list.description ? <Text style={styles.description}>{list.description}</Text> : null}
+      {leaving ? null : <View style={styles.take}><TakeHome list={list} formId={formId} onStyle={() => setChoosing(true)} /></View>}
       <Maker list={list} />
-      {leaving ? null : <TakeHome list={list} formId={formId} onStyle={() => setChoosing(true)} />}
     </View>
   );
   const rest = (
@@ -122,14 +122,13 @@ function Opened({ list, width, pad, spread, top, back, leaving, onReported, onBa
   );
   return (
     <>
-      <View style={{ paddingTop: top + space.md, paddingHorizontal: pad }}>
-        <Wall />
+      <View style={{ paddingTop: top + space.md, paddingHorizontal: pad, backgroundColor: colourOf(list) }}>
+        <View pointerEvents="none" style={[styles.above, { backgroundColor: colourOf(list) }]} />
         <View style={{ width: inner, alignSelf: 'center' }}>{back}</View>
         <View style={styles.stage}>
           <Animated.View entering={FadeInDown.duration(260).reduceMotion(ReduceMotion.System)} style={styles.object}>
             <MiniObject look={stand} formId={formId} roomWidth={Math.min(width - pad * 2, 380)} roomHeight={196} maxScale={1.25} />
           </Animated.View>
-          <View style={{ height: 20 }}><Board top={0} /></View>
         </View>
       </View>
       <View style={[styles.paper, { paddingHorizontal: pad }]}>
@@ -141,19 +140,21 @@ function Opened({ list, width, pad, spread, top, back, leaving, onReported, onBa
           <View style={{ width: right }}>{rest}</View>
         </View>
       </View>
-      <Modal visible={choosing} animationType="slide" onRequestClose={() => setChoosing(false)}>
-        {choosing ? (
-          <StylePicker
-            look={look} current={formId}
-            suggested={{ formId: list.formId, reason: 'as it comes' }}
-            onUse={(next) => {
-              setFormId(next);
-              setChoosing(false);
-            }}
-            onClose={() => setChoosing(false)}
-          />
-        ) : null}
-      </Modal>
+      {choosing ? (
+        <Over label="Change the style" onClose={() => setChoosing(false)}>
+          <Animated.View entering={SlideInDown.duration(280).reduceMotion(ReduceMotion.System)} style={styles.picker}>
+            <StylePicker
+              look={look} current={formId}
+              suggested={{ formId: list.formId, reason: 'as it comes' }}
+              onUse={(next) => {
+                setFormId(next);
+                setChoosing(false);
+              }}
+              onClose={() => setChoosing(false)}
+            />
+          </Animated.View>
+        </Over>
+      ) : null}
     </>
   );
 }
@@ -166,7 +167,7 @@ function Maker({ list }: { list: CommunityListDetail }) {
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Put on the shelf by ${author.displayName}, ${ago(list.publishedAt, new Date())}`}
+        accessibilityLabel={`Published by ${author.displayName}, ${ago(list.publishedAt, new Date())}`}
         accessibilityHint="Opens their page"
         onPress={() => {
           haptic.tap();
@@ -176,7 +177,7 @@ function Maker({ list }: { list: CommunityListDetail }) {
         <Avatar id={author.avatarId} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={styles.makerName}>{author.displayName}</Text>
-          <Text style={styles.small}>@{author.username} · put this out {ago(list.publishedAt, new Date())}</Text>
+          <Text style={styles.small}>@{author.username} · published {ago(list.publishedAt, new Date())}</Text>
         </View>
       </Pressable>
     );
@@ -207,7 +208,7 @@ function Preview({ look, formId, width }: { look: ListLook; formId: FormId; widt
   }, []);
   return (
     <View style={styles.block}>
-      <Text style={styles.heading} accessibilityRole="header">On your desk it opens like this</Text>
+      <Text style={styles.heading} accessibilityRole="header">How it looks when you open it</Text>
       <View style={styles.preview}>
         {ready ? <LiveForm look={look} formId={formId} maxWidth={Math.min(width, 300)} maxHeight={500} /> : null}
       </View>
@@ -317,11 +318,14 @@ function Trouble({ list, leaving, onReported, onBack }: {
 }
 
 const styles = StyleSheet.create({
+  picker: { flex: 1, backgroundColor: colors.paper },
   fill: { flex: 1, backgroundColor: colors.card, overflow: 'hidden' },
   narrow: { width: '100%', maxWidth: 560, alignSelf: 'center' },
-  stage: { alignItems: 'stretch', marginTop: space.sm, marginBottom: space.lg },
-  object: { alignItems: 'center', marginBottom: -3, zIndex: 1 },
-  paper: { flexGrow: 1, backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: shop.groove },
+  above: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: 800 },
+  stage: { marginTop: space.sm, marginBottom: space.xl },
+  object: { alignItems: 'center' },
+  take: { marginTop: space.lg },
+  paper: { flexGrow: 1, backgroundColor: colors.card },
   spread: { flexDirection: 'row', gap: 40, alignItems: 'flex-start' },
   block: { marginTop: space.xl },
   title: { fontFamily: font.inter.bold, fontSize: size.title, lineHeight: 33, letterSpacing: -0.8, color: colors.ink },

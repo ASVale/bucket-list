@@ -19,6 +19,9 @@ import {
 import type { Collection, ItemView, Tracker } from '../types';
 import { visitsOf } from '../visits';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 function makeCollection(n: number): Collection {
   return {
     id: 'col',

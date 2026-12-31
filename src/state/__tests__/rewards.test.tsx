@@ -18,6 +18,9 @@ import {
 } from '../rewards';
 import { useStore, type NewList } from '../store';
 
+/** Due dates are off in the app. What is here is what they do when they are on. */
+jest.mock('@/config/flags', () => ({ flags: { ...jest.requireActual('@/config/flags').flags, dueDates: true } }));
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
@@ -148,7 +151,7 @@ describe('starting', () => {
   it('counts nothing somebody else ticked', () => {
     brandNew();
     const { list, todo } = film();
-    lists().tick(list, todo, new Date(), true);
+    lists().tick(list, todo, new Date(), { byAnother: true, notMine: true });
     expect(refreshRewards().counts.ticks).toBe(0);
     expect(types()).toEqual([]);
   });

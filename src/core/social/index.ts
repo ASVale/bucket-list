@@ -5,6 +5,7 @@
 export * from './caps';
 export * from './filter';
 export * from './friendship';
+export * from './groupLists';
 export * from './interests';
 export * from './legal';
 export * from './names';

@@ -403,7 +403,7 @@ export const say: { [K in keyof StatData]: Say<K> } & {
   },
   unlocks({ unlocks }) {
     const line = `${someOf(unlocks.map(({ name }) => name), 3)}.`;
-    return { headline: `${InWords(unlocks.length)} for the cabinet`, line, spoken: `You earned ${countWords(unlocks.length, 'badge or award', 'badges and awards')}: ${line}` };
+    return { headline: `${InWords(unlocks.length)} for the collection`, line, spoken: `You earned ${countWords(unlocks.length, 'badge or award', 'badges and awards')}: ${line}` };
   },
 };
 

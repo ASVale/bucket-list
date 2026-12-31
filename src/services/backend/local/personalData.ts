@@ -118,6 +118,7 @@ function exportList(own: OwnList): ExportedList {
       ...(view.details ? { recipe: withoutKind(view.details) } : {}),
       ...(typedIn.has(view.id) ? { addedByYou: true as const } : {}),
       ...(own.tracker.entries[view.id]?.from === 'example' ? { fromExample: true as const } : {}),
+      ...(own.tracker.entries[view.id]?.viaGroup ? { fromYourGroup: true as const } : {}),
     })),
   };
 }
@@ -217,6 +218,7 @@ export async function exportEverything(engine: Engine, world: World, me: Account
             return {
               title: collection?.title ?? '',
               addedBy: username(list.addedBy),
+              yourOwnList: world.linkedTo(list.listId)?.collection.title ?? null,
               items: collection?.items.map((item) => item.title) ?? [],
               ticks: Object.entries(list.ticks).map(([itemId, tick]) => ({
                 item: titles.get(itemId) ?? itemId,

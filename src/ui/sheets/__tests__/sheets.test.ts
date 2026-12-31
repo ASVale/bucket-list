@@ -68,9 +68,10 @@ describe('wording', () => {
   });
 
   it('prints only known facts', () => {
-    expect(specimenLines({ colour: '#fff', year: 2017, tempC: 0 })).toEqual([
+    expect(specimenLines({ colour: '#fff', year: 2017, tempC: 0, pickedBy: 'Rachel' })).toEqual([
       ['Year', '2017'],
       ['Temperature', '0 °C'],
+      ['Picked by', 'Rachel'],
     ]);
     expect(specimenLines(undefined)).toEqual([]);
   });

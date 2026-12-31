@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { flags } from '@/config/flags';
 import {
   nextDueChange,
   nextUp,
@@ -34,7 +35,7 @@ export interface ListState {
   stats: Stats;
   /** To-do items with a due date, soonest first. */
   dated: ItemView[];
-  /** How the list is going against `tracker.target`; null when it has none. */
+  /** How the list is going against `tracker.target`; null when it has none, or due dates are off. */
   pace: Pace | null;
 }
 
@@ -92,7 +93,7 @@ export function useList(id: CollectionId | undefined): ListState | null {
   const hydrated = useStore((state) => state.hydrated);
   const tracker = useStore((state) => own(state.trackers, id));
   const collection = useStore((state) => own(state.lists, id));
-  const now = useDueClock(useMemo(() => (tracker ? [tracker] : NONE), [tracker]));
+  const now = useDueClock(useMemo(() => (flags.dueDates && tracker ? [tracker] : NONE), [tracker]));
 
   return useMemo(() => {
     if (!hydrated || !collection || !tracker) return null;
@@ -112,7 +113,7 @@ export function useList(id: CollectionId | undefined): ListState | null {
       dated: todo
         .filter((item) => item.dueOn)
         .sort((a, b) => (dueKey(a) < dueKey(b) ? -1 : dueKey(a) > dueKey(b) ? 1 : 0)),
-      pace: tracker.target ? paceFor(tracker, tracker.target, now) : null,
+      pace: flags.dueDates && tracker.target ? paceFor(tracker, tracker.target, now) : null,
     };
   }, [hydrated, collection, tracker, now]);
 }
@@ -171,7 +172,7 @@ export function useUpcoming(): Upcoming {
     useShallow((state) =>
       collections
         .map(({ id }) => state.trackers[id])
-        .filter((tracker) => tracker && nextDueChange(tracker, EPOCH) !== null),
+        .filter((tracker) => flags.dueDates && tracker && nextDueChange(tracker, EPOCH) !== null),
     ),
   );
   const now = useDueClock(dated);

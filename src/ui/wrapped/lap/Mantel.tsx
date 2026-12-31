@@ -88,7 +88,7 @@ function saidFor(handed: Handed, group: boolean): Said {
     case 'saved-instead':
       return { head: 'Saved instead', words: 'This browser cannot send a picture, so it was saved as a file.', more: 'Look for it where this browser keeps what it downloads, and send it from there.', glad: true };
     case 'put-away':
-      return { head: 'Not sent', words: 'Put away again. Nothing was sent.', more: 'It is here whenever you want it.' };
+      return { head: 'Not sent', words: 'Nothing was sent.', more: 'It is here whenever you want it.' };
     case 'refused':
       return {
         head: 'Not saved',
@@ -513,7 +513,7 @@ function Slip({ plan, said, reduced, onPutAway }: { plan: Plan; said: Said | nul
       accessibilityElementsHidden={!said}
       importantForAccessibility={said ? 'auto' : 'no-hide-descendants'}>
       <View style={[styles.slipShade, { top: 13 * u, left: 3 * u, right: -3 * u, bottom: -4 * u }]} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`${shown.words} ${shown.more ?? ''} Put this away.`.trim()} onPress={onPutAway}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${shown.words} ${shown.more ?? ''} Close this.`.trim()} onPress={onPutAway}>
         <Art box={[0, 0, wide, 9]}>
           <Path d={scallops} fill={paper} />
         </Art>
@@ -521,7 +521,7 @@ function Slip({ plan, said, reduced, onPutAway }: { plan: Plan; said: Said | nul
           <Text style={[styles.slipHead, { fontSize: 9.5 * u, letterSpacing: 2.5 * u, marginBottom: 7 * u }]} maxFontSizeMultiplier={1.3}>{shown.head.toUpperCase()}</Text>
           <Text style={[styles.slipWords, { fontSize: 16.5 * u, lineHeight: 22.5 * u }]} maxFontSizeMultiplier={1.3}>{shown.words}</Text>
           {shown.more ? <Text style={[styles.slipMore, { fontSize: 12.5 * u, lineHeight: 18 * u, marginTop: 7 * u }]} maxFontSizeMultiplier={1.3}>{shown.more}</Text> : null}
-          <Text style={[styles.slipFoot, { fontSize: 10 * u, letterSpacing: 0.6 * u, marginTop: 10 * u }]} maxFontSizeMultiplier={1.3}>Tap to put this away.</Text>
+          <Text style={[styles.slipFoot, { fontSize: 10 * u, letterSpacing: 0.6 * u, marginTop: 10 * u }]} maxFontSizeMultiplier={1.3}>Tap to close this.</Text>
         </View>
       </Pressable>
       {shown.settings && Platform.OS !== 'web' ? (

@@ -21,7 +21,7 @@ for (const p of paths) {
   await page.waitForTimeout(3500);
   // Put away any unlock ceremony so the page itself is what gets photographed.
   for (let i = 0; i < 6; i++) {
-    const away = page.getByRole("button", { name: /Put them all away|Into the cabinet/ }).first();
+    const away = page.getByRole("button", { name: /Skip the rest|^Done$/ }).first();
     if (!(await away.count()) || !(await away.isVisible().catch(() => false))) break;
     await away.click().catch(() => {});
     await page.waitForTimeout(1200);

@@ -12,26 +12,26 @@ import { recall, remember } from './remembered';
 
 /** Kept once fetched. Not `lazy`: that would leave a gap where the card goes. */
 let Card: ComponentType<MemoryCardProps> | null = null;
-/** The desk is not kept waiting longer than this for its memory. */
+/** The page is not kept waiting longer than this for its memory. */
 export const PATIENCE_MS = 600;
 /** After a change, once the ticking has settled. */
 const LATER_MS = 700;
 
 export interface MemoryToday {
-  /** Whether there is a card is known, and what draws it is in. Draw the desk now. */
+  /** Whether there is a card is known, and what draws it is in. Draw the page now. */
   settled: boolean;
   memory: Memory | null;
-  /** It turned up while the desk was already out, so it makes room for itself. */
+  /** It turned up while the page was already there, so it makes room for itself. */
   opens: boolean;
   putAway: () => void;
 }
 
 /**
  * Something you ticked off around this day in an earlier year. Looked for before
- * the desk is drawn, so that the card has its place from the first frame and
+ * the page is drawn, so that the card has its place from the first frame and
  * nothing moves down for it. Without a memory that is one read from storage; only
- * with one is there a card to fetch. If that is slow the desk goes ahead, and the
- * card is there the next time the desk is come back to. The example lists are
+ * with one is there a card to fetch. If that is slow the page goes ahead, and the
+ * card is there the next time the page is come back to. The example lists are
  * nobody's memories.
  */
 export function useMemoryToday(): MemoryToday {
@@ -62,7 +62,7 @@ export function useMemoryToday(): MemoryToday {
       const { shown, dismissedOn } = await recall();
       if (!live) return;
       const found = dismissedOn === today ? null : memoryOfTheDay({ trackers: myTrackers(trackers), collections: lists }, today, shown);
-      if (found) Card = (await fetchCard(lists[found.collectionId]?.formId)) ?? Card;
+      if (found) Card = (await fetchCard()) ?? Card;
       const card = Card ? found : null;
       if (!live) return;
       if (first && drawn) {
@@ -117,7 +117,7 @@ export function useMemoryToday(): MemoryToday {
 }
 const NONE = { memory: null, opens: false };
 
-/** Today's memory, laid on the desk. Nothing at all without one. Brings its own bottom margin. */
+/** Today's memory, a small card on Me. Nothing at all without one. */
 export function OnThisDay({ today: { memory, opens, putAway }, width }: { today: MemoryToday; width: number }) {
   if (!memory || !Card) return null;
   return <Card key={memory.key} memory={memory} width={width} opens={opens} onPutAway={putAway} />;

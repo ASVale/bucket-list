@@ -88,6 +88,29 @@ it.each(FIXTURES)('everything saved by version %i is there after the move, and a
   expect(listsNow()).toEqual(moved);
 });
 
+it.each([2, 3, 4, 5])('a list kept with a group in version %i is the group’s from now on, where it is and with all that was on it', async (version) => {
+  const kept = {
+    ...version2,
+    trackers: { ...version2.trackers, films: withPicture },
+    meta: { ...version2.meta, films: { origin: 'sample', visibility: 'group', groupId: 'g1', archived: false } },
+  };
+  await relaunchWith(kept, version);
+  expect(s().meta.films).toMatchObject({ visibility: 'group', groupId: 'g1' });
+  expect(s().meta.films).not.toHaveProperty('personalId');
+  expect(s().order.slice(0, 2)).toEqual(['list-1', 'films']);
+  expect(s().order.filter((id) => s().lists[id]!.title === 'Pictures')).toEqual(['films']);
+  for (const { itemId, status, doneAt, note, pictures } of Object.values(withPicture.entries)) {
+    const { [itemId]: now } = s().trackers.films!.entries;
+    expect(now).toMatchObject({ status, ...(doneAt && { doneAt }), ...(note && { note }), ...(pictures && { pictures }) });
+    expect(now).not.toHaveProperty('passedOn');
+  }
+  expect(Object.values(s().trackers.films!.entries).some(({ note }) => note === 'With Sam')).toBe(true);
+  await flushSaves();
+  const before = listsNow();
+  await relaunch();
+  expect(listsNow()).toEqual(before);
+});
+
 it('rewrites a kilobyte or two for a tick, however many lists there are', async () => {
   await relaunchWith(FIXTURES[3]![1], 4);
   await flushSaves();

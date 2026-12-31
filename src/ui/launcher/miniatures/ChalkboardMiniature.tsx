@@ -4,15 +4,14 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
-import { PAINTED } from '@/ui/a11y/textScale';
 
 import { squiggle } from '../../sketch/paths';
-import { useLettering } from '../art/Words';
-import { BLANK, fitSize, HAND_ROOM, progressLine, setName, shortProgress } from '../format';
+import { artUnit, useLettering } from '../art/Words';
+import { HAND_ROOM, setName } from '../format';
 import type { MiniatureProps } from '../types';
 
 /** Recipes: a small oak-framed chalkboard. Held down, the chalk rolls along its ledge. */
-export function ChalkboardMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+export function ChalkboardMiniature({ collection, ours, width, height, press }: MiniatureProps) {
   const k = useLettering();
   const board = useAnimatedStyle(() => ({
     transform: [{ rotate: '1.4deg' }, { scale: 1 - press.get() * 0.025 }],
@@ -20,63 +19,21 @@ export function ChalkboardMiniature({ collection, stats, next, compact, width, h
   const chalk = useAnimatedStyle(() => ({
     transform: [{ translateX: press.get() * 26 }, { rotate: `${press.get() * 8}deg` }],
   }));
-  const inner = width - (compact ? 28 : 40);
-  const line = inner - HAND_ROOM * 2;
-  if (compact) {
-    const { text, size } = setName(collection.title, { width: line, height: height - 42 * k, ratio: 0.37, leading: 1, min: 13.5, max: 27 * k, lines: 3 });
-    return (
-      <Animated.View style={[{ width, height }, board]}>
-        <View style={[styles.frame, styles.smallFrame]}>
-          <View style={[styles.board, styles.smallBoard]}>
-            <Text allowFontScaling={false}
-              style={[styles.title, styles.smallTitle, { fontSize: size, lineHeight: size }]}
-              numberOfLines={3}>
-              {text}
-            </Text>
-            <Text maxFontSizeMultiplier={PAINTED} style={[styles.progress, styles.smallProgress]} numberOfLines={1}>
-              {shortProgress(stats)}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.ledge} />
-        <Animated.View style={[styles.chalk, styles.smallChalk, chalk]} />
-      </Animated.View>
-    );
-  }
-  const name = setName(collection.title, { width: line, height: height - 120 * k, ratio: 0.38, leading: 0.96, min: 16, max: 34 * k, lines: 3 });
+  const u = artUnit(width, height);
+  const inner = width - 16 * u - 10;
+  const { text, size } = setName(collection.title, { width: inner - HAND_ROOM * 2, height: height - 44 * u, ratio: 0.39, leading: 0.96, min: 14, max: 46 * u * k, lines: 3, fewer: 0.88 });
+  const under = Math.min(inner * 0.8, 120 * u);
   return (
     <Animated.View style={[{ width, height }, board]}>
-      <View style={styles.frame}>
+      <View style={[styles.frame, { padding: 7 * u, paddingBottom: 10 * u }]}>
         <View style={styles.board}>
-          <Text allowFontScaling={false}
-            style={[styles.title, { textAlign: 'center', fontSize: name.size, lineHeight: name.size * (name.lines > 1 ? 0.96 : 1.2) }]}
-            numberOfLines={3}>
-            {name.text}
+          <Text allowFontScaling={false} style={[styles.title, { fontSize: size, lineHeight: size * 0.96 }, ours && styles.yellow]} numberOfLines={3}>
+            {text}
           </Text>
-          <Svg width={inner * 0.7} height={7} style={styles.squiggle}>
-            <Path
-              d={squiggle(inner * 0.7, 7)}
-              fill="none"
-              stroke="#FF9EB5"
-              strokeWidth={2}
-              strokeLinecap="round"
-            />
+          <Svg width={under} height={7} style={styles.squiggle}>
+            <Path d={squiggle(under, 7)} fill="none" stroke={ours ? '#9BE7C4' : '#FF9EB5'} strokeWidth={2} strokeLinecap="round" />
           </Svg>
-          <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
-            {progressLine(stats, collection.wording)}
-          </Text>
-          <View style={[styles.special, !next && styles.noSpecial]}>
-            <Text maxFontSizeMultiplier={PAINTED} style={styles.specialLabel}>{next ? 'up next' : BLANK}</Text>
-            <Text allowFontScaling={false}
-              style={[
-                styles.specialText,
-                { fontSize: fitSize(next?.title ?? '', line * 1.5, 0.42, 16, 20 * k) },
-              ]}
-              numberOfLines={2}>
-              {next ? next.title : BLANK}
-            </Text>
-          </View>
-          <Grain opacity={0.22} frequency={0.5} blendMode="srcOver" style={styles.dust} />
+          {height < 150 ? null : <Grain opacity={0.22} frequency={0.5} blendMode="srcOver" style={styles.dust} />}
         </View>
       </View>
       <View style={styles.ledge} />
@@ -91,8 +48,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#6B4423',
     borderRadius: 5,
-    padding: 8,
-    paddingBottom: 12,
     borderTopWidth: 1.5,
     borderLeftWidth: 1.5,
     borderColor: '#91643A',
@@ -104,45 +59,14 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 9,
+    paddingHorizontal: 5,
     boxShadow: 'inset 0px 2px 12px rgba(0,0,0,0.6)',
     overflow: 'hidden',
   },
   dust: { opacity: 0.35 },
-  smallFrame: { padding: 6, paddingBottom: 9 },
-  smallBoard: { paddingHorizontal: 5 },
-  smallTitle: { textAlign: 'center' },
-  smallProgress: { fontSize: 17, lineHeight: 20, marginTop: 3 },
-  smallChalk: { left: 10, width: 20, height: 5 },
-  title: { fontFamily: font.caveat.bold, color: '#F4F1E8', includeFontPadding: false, paddingHorizontal: HAND_ROOM },
-  squiggle: { marginTop: -2, marginBottom: 2 },
-  progress: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: 23, color: '#BFD3C9', paddingHorizontal: HAND_ROOM },
-  special: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: '#FFE28A',
-    borderRadius: 8,
-    paddingHorizontal: 9 - HAND_ROOM,
-    paddingVertical: 2,
-    marginTop: 5,
-    transform: [{ rotate: '-1.5deg' }],
-  },
-  noSpecial: { borderColor: 'transparent' },
-  specialLabel: {
-    fontFamily: font.caveat.bold,
-    fontSize: 15,
-    lineHeight: 16,
-    paddingHorizontal: HAND_ROOM,
-    color: '#BFD3C9',
-    textAlign: 'center',
-  },
-  specialText: {
-    fontFamily: font.caveat.bold,
-    lineHeight: 19,
-    paddingHorizontal: HAND_ROOM,
-    color: '#FFE28A',
-    textAlign: 'center',
-  },
+  title: { fontFamily: font.caveat.bold, color: '#F4F1E8', textAlign: 'center', includeFontPadding: false, paddingHorizontal: HAND_ROOM },
+  yellow: { color: '#FFE28A' },
+  squiggle: { marginTop: 1 },
   ledge: {
     position: 'absolute',
     left: -3,
@@ -157,8 +81,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 20,
     bottom: 4,
-    width: 30,
-    height: 6,
+    width: 26,
+    height: 5,
     borderRadius: 2.5,
     backgroundColor: '#F4F1E8',
   },
@@ -166,8 +90,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 24,
     bottom: 4,
-    width: 16,
-    height: 6,
+    width: 15,
+    height: 5,
     borderRadius: 2.5,
     backgroundColor: '#FF9EB5',
   },

@@ -10,6 +10,7 @@ import { usePendingUnlocks } from '@/state/rewards';
 import { useSession } from '@/state/session';
 
 import { isBusy, isTyping } from '../rewards/ceremony/when';
+import { hasBar } from '../shell/screens';
 
 const NoticeNote = lazy(() => import('./NoticeNote').then((module) => ({ default: module.NoticeNote })));
 
@@ -50,7 +51,7 @@ function Waiting() {
   if (!out || !clear) return null;
   return (
     <Suspense fallback={null}>
-      <NoticeNote overTabs={path.startsWith('(tabs)')} onAside={() => setAside(true)} />
+      <NoticeNote overTabs={hasBar(path)} onAside={() => setAside(true)} />
     </Suspense>
   );
 }

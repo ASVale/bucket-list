@@ -28,6 +28,7 @@ This starts a real Postgres inside Node (PGlite, no Docker), applies `migrations
 | `0012_security_review.sql` | What the review of 30 December 2026 found: what viewers see of a shared list, caps on size, invitations, friend requests turned down or taken back, checks on public lists |
 | `0013_security_recheck.sql` | A list over its size can be made smaller, and web addresses are found exactly as in the app |
 | `0014_look_back.sql` | Each person's own choice of whether a list is one to look back on, and the export with those in it |
+| `0015_group_lists.sql` | A group's lists and their members' own: which are linked, what a tick on the group's ticks as well, members' own ratings, putting lists in and taking them out, and what people keep when they go |
 
 ## Set up Supabase, step by step
 
@@ -71,7 +72,9 @@ Free projects may be paused after a week of low activity, and their backups cann
 | Private list | The owner | The owner |
 | Friends list | The owner and accepted friends | The owner |
 | Public list | Anyone who has finished signing up. Where a recipe came from: friends only | The owner |
-| Group list | Members | Members tick and edit; only the group's owner deletes it |
+| Group list | Members | Members tick and edit; whoever put it there and the group's owner can take it out |
+| What a member has done on their own list, if it is linked to a group's: which things and when | Members, except across a block | The member, by linking and unlinking |
+| How a member rates what is on a group's list, and which list of theirs it is linked to | The member | The member |
 | What is still to do, due dates, finish-by date, past rounds, order and the shortlist | The owner, or the group's members | The same people |
 | Notes, and later visits with their comments | The writer, nobody else, however the list is shared | The writer |
 | Who ticked an item | Whoever can see the tick | Nobody: the database records it |
@@ -97,7 +100,7 @@ Moderators work through the Supabase dashboard, which has full access: set `hidd
 | Their lists, ticks, notes, later visits, and others' comments on those lists | Deleted | The lists are theirs |
 | Their comments on other people's lists | Deleted, not marked "deleted user" | What people type can identify them |
 | Community lists they published | Deleted | They wrote them. Copies others saved carry no link to them and stay |
-| Ticks on a group's list | Tick stays, name removed | The group's list should still make sense |
+| Ticks on a group's list, and what they ticked on other members' own lists | Tick stays, name removed | The group's list should still make sense |
 | Items added to a group's list, and lists put into a group | They stay, name removed | The same |
 | Groups they own | Passed to the longest-standing member, or deleted if empty | Others should not lose their group |
 | Reports by or about them | The fact stays; all text and names go | Safety records without personal data |

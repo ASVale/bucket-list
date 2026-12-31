@@ -50,6 +50,7 @@ Please do not put private details about your health, beliefs or sex life in anyt
 - **Your bio, interests, level and badges**: only you, until you choose friends or everyone.
 - **Each list**: only you, until you share it with friends, a group or everyone.
 - **When you share a list**, people see what you have ticked, when, and how you rated it. They never see your notes, or what you have planned.
+- **If a group has a list like one of yours**, the two are linked, and people in the group can see which of those things you have done yourself, and when. They never see your notes or ratings. You can stop this in either list's settings.
 - **Your activity**: nobody, unless you turn it on for friends.
 - **When you publish a list**, everyone can see its title, description and items. They cannot see your ticks, dates, ratings or notes.
 - **How many people saved a list you published**: we tell nobody but you, and we never rank lists by it.
@@ -87,13 +88,13 @@ Go to Settings, then Privacy, then Delete account. This removes your profile, li
 
 We cannot delete files you have exported, or copies in your phone's own backups. Those are yours to delete.
 
-### Reminders and storage on your phone
+### Notifications and storage on your phone
 
 The app stores your lists and settings on your phone so that it works. Lists and notes are left out of your phone's own backups. On an iPhone, pictures you have added may be in them.
 
 Some things stay on your phone and are not sent to us: names you type for "Choose together", which memories you were shown lately, and which lists you opened last.
 
-Reminders are made on your phone, only if you allow them, and may show the names of lists and what is due on your lock screen. In Settings you can hide those details, or turn reminders off, at any time.
+Notifications are made on your phone, only if you allow them. You can turn them off in Settings at any time.
 
 ### Your rights
 

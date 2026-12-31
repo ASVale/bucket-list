@@ -10,6 +10,7 @@ import { LOW_ROOM, useSaving } from '@/state/saving';
 import { useStore } from '@/state/store';
 
 import { isBusy, isTyping } from '../rewards/ceremony/when';
+import { hasBar } from '../shell/screens';
 import type { Trouble } from './words';
 
 const SavingNote = lazy(() => import('./SavingNote').then((module) => ({ default: module.SavingNote })));
@@ -53,7 +54,7 @@ export function SavingHost() {
       <Suspense fallback={null}>
         <SavingNote
           trouble={first.trouble}
-          overTabs={path.startsWith('(tabs)')}
+          overTabs={hasBar(path)}
           onAside={() => {
             if (first.trouble.kind === 'refused') useSaving.setState({ refused: null });
             else if (first.trouble.kind === 'over') useSaving.setState({ over: null });
