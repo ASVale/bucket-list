@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { AVATARS } from '@/core/rewards/catalogue/avatars';
 import { haptic } from '@/forms/shared/haptics';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars';
 import { useLayout } from '../layout';
@@ -15,6 +16,7 @@ import { colors, space } from '../tokens';
 import { pathTo, useFlow } from './flow';
 import { pageWidth, Problem, StepPage, usePagePad } from './StepPage';
 import { generalProblem } from './words';
+import { Lined } from '../Lined';
 
 const FREE = AVATARS.filter((avatar) => avatar.rule.by === 'free');
 const EARNED = AVATARS.filter((avatar) => avatar.rule.by !== 'free');
@@ -45,9 +47,11 @@ export function AvatarStep() {
   const [saving, setSaving] = useState(false);
 
   const inner = (layout.size === 'regular' ? pageWidth(layout) : layout.width) - pad * 2;
-  const columns = inner >= 400 ? 4 : inner >= 270 ? 3 : 2;
+  // Fewer to a row when the names under them are bigger.
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const columns = inner / big >= 400 ? 4 : inner / big >= 270 ? 3 : 2;
   const width = Math.floor((inner - GAP * (columns - 1)) / columns);
-  const height = Math.round(width * 1.24);
+  const height = Math.round(width * 1.24 + (big - 1) * 48);
 
   const next = async () => {
     if (saving || !chosen) return;
@@ -109,9 +113,9 @@ export function AvatarStep() {
               <View style={[styles.face, on && { opacity: 0.2 }]}>
                 <Avatar id={avatar.id} size={Math.round(width * 0.72)} />
               </View>
-              <Text style={[styles.name, on && styles.gone]} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+              <Lined style={[styles.name, on && styles.gone]} numberOfLines={2}>
                 {on ? 'yours' : avatar.name}
-              </Text>
+              </Lined>
             </Pressable>
           );
         })}

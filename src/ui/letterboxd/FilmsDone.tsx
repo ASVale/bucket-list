@@ -12,6 +12,7 @@ import { InkButton, TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import type { BroughtFilms } from './bringFilms';
 import { sortFates } from './words';
+import { useLive } from '../a11y/Live';
 
 /** One page for the lot, however many films there were. */
 export function FilmsDone({ brought, title, wording, onOpen, onTakeBack }: {
@@ -32,8 +33,9 @@ export function FilmsDone({ brought, title, wording, onOpen, onTakeBack }: {
     }. That is your own history, so it counts.`,
     fresh.length > 0 && changed.length > 0 && `${things(changed.length, 'film')} already here ${changed.length === 1 ? 'was' : 'were'} brought up to date.`,
   ].filter(Boolean);
+  const live = useLive(fresh.length > 0 ? `${things(fresh.length, 'film')} ${fresh.length === 1 ? 'is' : 'are'} in` : `${things(changed.length, 'film')} brought up to date`);
   return (
-    <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite">
+    <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} {...live}>
       <Text style={styles.title} accessibilityRole="header">
         {fresh.length > 0
           ? `${things(fresh.length, 'film')} ${fresh.length === 1 ? 'is' : 'are'} in`

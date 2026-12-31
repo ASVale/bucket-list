@@ -4,6 +4,9 @@ import Animated, { Easing, FadeIn, interpolate, useAnimatedStyle, useReducedMoti
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
+import { LiveText, LiveView } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { opens, useModal } from '@/ui/a11y/useModal';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
@@ -12,7 +15,7 @@ import { CueMark, Die, Plate, SwelledRule } from './Drawn';
 import type { Box, CreditsLayout } from './layout';
 import { C } from './palette';
 import { face, fitLine, fitName, leading, setAside } from './type';
-import { lettered, PlateButton } from './TitleCard';
+import { PlateButton, PlateWords } from './TitleCard';
 import type { Wording } from './wording';
 
 /** The last names run out; black; then somebody is still there. */
@@ -25,14 +28,15 @@ export function StingButton({ box, words, scale, onPress }: { box: Box; words: W
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={words.stingLabel}
-        onPress={() => {
+        onPress={(event) => {
+          opens(event);
           haptic.tap();
           onPress();
         }}
         style={({ pressed }) => [styles.plate, styles.whole, { opacity: pressed ? 0.8 : 1 }]}>
         <Plate width={box.w} height={box.h} look="lit" />
         <View><Die size={25} /></View>
-        <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.plateText, lettered(fitLine(words.sting, box.w - 78, 16.5 * scale, 0.11))]}>{words.sting}</Text>
+        <PlateWords label={words.sting} width={box.w - 78} size={16.5} scale={scale} color={C.ink} />
       </Pressable>
     </View>
   );
@@ -59,6 +63,7 @@ export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd,
   const roll = useSharedValue(0);
   const cue = useSharedValue(0);
   const { screen } = layout;
+  const modal = useModal(onClose);
   const wait = reduced ? 350 : (round ? 520 : RUN) + BLACK;
 
   useEffect(() => {
@@ -92,18 +97,18 @@ export function Sting({ layout, room, words, items, pick, onTake, onOpen, onAdd,
   };
 
   return (
-    <Animated.View entering={FadeIn.duration(260)} accessibilityViewIsModal aria-modal style={[styles.room, { width: room.w, height: room.h }]}>
+    <Animated.View {...modal} aria-label={words.sting} entering={FadeIn.duration(260)} style={[styles.room, { width: room.w, height: room.h }]}>
       <View style={[styles.screen, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }]}>
         {!shown && !reduced ? (
           <Animated.View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.runners, running]}>
-            {runners.map((one) => <Text key={one.id} numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.runner, { fontSize: fitLine(one.title, screen.w - 44, 24, 0.06) }]}>{one.title}</Text>)}
+            {runners.map((one) => <Text key={one.id} numberOfLines={1} allowFontScaling={false} style={[styles.runner, { fontSize: fitLine(one.title, screen.w - 44, 24 * layout.scale, 0.06) }]}>{one.title}</Text>)}
           </Animated.View>
         ) : null}
         <Animated.View pointerEvents="none" style={[styles.cue, marking]}><CueMark seed={0.37} size={34} filled /></Animated.View>
         {shown ? (
           <Scene key={round} {...{ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, onClose }} onAgain={again} />
         ) : (
-          <Text accessibilityLiveRegion="polite" style={styles.unseen}>{words.sting}</Text>
+          <LiveText style={styles.unseen}>{words.sting}</LiveText>
         )}
       </View>
     </Animated.View>
@@ -126,15 +131,19 @@ function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, on
   const [nothing, coat] = words.noSting;
   const title = item?.title ?? nothing;
   const small = screen.h < 600;
-  const name = fitName(title, width, Math.round((layout.wide ? 62 : small ? 34 : 46) * scale), 18, 4, 0.05);
+  const set = (at: number) => fitName(title, width, Math.round((layout.wide ? 62 : small ? 34 : 46) * at), 18, 4, 0.05);
+  const large = set(scale);
+  // On a small phone a long name keeps its usual size, so that the ways out below it stay on the screen.
+  const name = small && large.lines > 2 ? set(1) : large;
   const aside = item ? setAside(words.cardAside(item), width, 17 * scale).text : coat;
   const button = Math.min(width, 340);
+  const takeH = Math.round(54 * scale);
   return (
-    <View accessibilityLiveRegion="polite" style={styles.scene}>
+    <LiveView says={`${words.scene}. ${title}. ${aside}`} style={styles.scene}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, appearing]}><Glow width={screen.w} height={screen.h} /></Animated.View>
       <Animated.View style={[styles.reveal, appearing]}>
         {item?.picture && !small ? <Frame item={item} width={Math.min(width, 260)} /> : null}
-        <Text maxFontSizeMultiplier={1} style={[styles.label, { fontSize: 12 * scale }]}>{words.scene}</Text>
+        <Text allowFontScaling={false} style={[styles.label, { fontSize: 12 * scale }]}>{words.scene}</Text>
         <Pressable
           disabled={!item}
           accessibilityRole={item ? 'button' : undefined}
@@ -142,17 +151,17 @@ function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, on
           accessibilityHint={item ? 'Opens its card' : undefined}
           onPress={() => item && onOpen(item)}
           style={styles.name}>
-          <Text numberOfLines={name.cut} maxFontSizeMultiplier={1} style={[styles.nameText, { width, fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
+          <Text numberOfLines={name.cut} allowFontScaling={false} style={[styles.nameText, { width, fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
         </Pressable>
         <SwelledRule width={180} />
-        <Text maxFontSizeMultiplier={1} style={[styles.aside, { fontSize: 17 * scale, lineHeight: 23 * scale, maxWidth: width }]}>{aside}</Text>
+        <Text allowFontScaling={false} style={[styles.aside, { fontSize: 17 * scale, lineHeight: 23 * scale, maxWidth: width }]}>{aside}</Text>
       </Animated.View>
       <Animated.View style={[styles.buttons, { width: button, marginTop: small ? 20 : 38 }, after]}>
         {item ? (
           <>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${words.take}: ${item.title}`} onPress={() => onTake(item)} style={({ pressed }) => [styles.plate, { width: button, height: 54, opacity: pressed ? 0.8 : 1 }]}>
-              <Plate width={button} height={54} look="lit" />
-              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.plateText, lettered(fitLine(words.take, button - 40, 15 * scale, 0.11))]}>{words.take}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${words.take}: ${item.title}`} onPress={() => onTake(item)} style={({ pressed }) => [styles.plate, { width: button, height: takeH, opacity: pressed ? 0.8 : 1 }]}>
+              <Plate width={button} height={takeH} look="lit" />
+              <PlateWords label={words.take} width={button - 40} size={15} scale={scale} color={C.ink} />
             </Pressable>
             <PlateButton label="Another scene" says="Another scene: pick again" width={button} scale={scale} onPress={onAgain} />
           </>
@@ -164,14 +173,14 @@ function Scene({ item, layout, words, reduced, onTake, onOpen, onAdd, onVote, on
           <Aside label="Back to the credits" onPress={onClose} />
         </View>
       </Animated.View>
-    </View>
+    </LiveView>
   );
 }
 
 function Aside({ label, says, onPress }: { label: string; says?: string; onPress(): void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={says ?? label} onPress={onPress} style={({ pressed }) => [styles.asideButton, { opacity: pressed ? 0.5 : 1 }]}>
-      <Text maxFontSizeMultiplier={1.1} style={styles.asideLink}>{label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.asideLink}>{label}</Text>
     </Pressable>
   );
 }
@@ -203,7 +212,6 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute' },
   whole: { flex: 1 },
   plate: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 11, paddingHorizontal: 18 },
-  plateText: { fontFamily: face.name, color: C.ink, flexShrink: 1 },
   // Only the screen goes black. The room round it stays, with whoever is in it.
   room: { position: 'absolute', left: 0, top: 0 },
   screen: { position: 'absolute', backgroundColor: '#050403', overflow: 'hidden', justifyContent: 'center' },

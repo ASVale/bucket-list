@@ -27,7 +27,7 @@ export interface Bell {
 
 /** What stands on the ledge: chalks, the eraser unless it is in use, and the bell. */
 export function Ledge({ layout, eraserAway, bell }: { layout: BoardLayout; eraserAway: boolean; bell: Bell | null }) {
-  const { height, width, ledgeH, side, scale } = layout;
+  const { height, width, ledgeH, side, scale, grown } = layout;
   const shelfY = height - ledgeH;
   const gone = useSharedValue(0);
   useEffect(() => {
@@ -35,24 +35,25 @@ export function Ledge({ layout, eraserAway, bell }: { layout: BoardLayout; erase
   }, [eraserAway, gone]);
   const eraser = useAnimatedStyle(() => ({ opacity: 1 - gone.value, transform: [{ translateY: gone.value * -16 }] }));
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 1 }}>
       <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: side + 4, top: shelfY - 9 }, eraser]}>
         <Mark sheet={eraserSheet()} style={{ transform: [{ rotate: '-1.5deg' }] }} />
       </Animated.View>
       <Mark sheet={stubSheet(colour.pink, 21)} x={side + 72} y={shelfY + 11} style={{ transform: [{ rotate: '9deg' }] }} />
       <Mark sheet={stubSheet('#FFFFFF', 27)} x={side + 30} y={shelfY + 14.5} style={{ transform: [{ rotate: '-4deg' }] }} />
       {width >= 360 ? <Mark sheet={stubSheet(colour.yellow, 16)} x={side + 95} y={shelfY + 7} style={{ transform: [{ rotate: '-14deg' }] }} /> : null}
-      {bell ? <ServiceBell bell={bell} right={side + 2} bottom={ledgeH - 17} scale={scale} /> : null}
+      {bell ? <ServiceBell bell={bell} right={side + 2} bottom={ledgeH - 17} scale={scale} grown={grown} /> : null}
     </View>
   );
 }
 
-function ServiceBell({ bell, right, bottom, scale }: { bell: Bell; right: number; bottom: number; scale: number }) {
+function ServiceBell({ bell, right, bottom, scale, grown }: { bell: Bell; right: number; bottom: number; scale: number; grown: number }) {
   const still = useReducedMotion();
   const push = useSharedValue(0);
   const ring = useSharedValue(0);
   const plunger = useAnimatedStyle(() => ({ transform: [{ translateY: push.value * 4 }] }));
   const dome = useAnimatedStyle(() => ({ transform: [{ rotate: `${ring.value}deg` }] }));
+  const signH = Math.round(52 * grown);
   const signW = Math.round(Math.max(ems(bell.sign[0]) * 21, ems(bell.sign[1]) * 17) * scale + 26);
   return (
     <Pressable
@@ -77,9 +78,9 @@ function ServiceBell({ bell, right, bottom, scale }: { bell: Bell; right: number
       }}
       hitSlop={{ top: 6, bottom: 12, right: 8 }}
       style={{ position: 'absolute', right, bottom, flexDirection: 'row', alignItems: 'flex-end' }}>
-      <View style={{ width: signW, height: 52, alignItems: 'center', justifyContent: 'center', marginRight: 2, marginBottom: 2, transform: [{ rotate: '-2deg' }] }}>
-        <Mark sheet={signSheet(signW, 52, 'bell')} x={0} y={0} />
-        <Chalk size={21 * scale} tone={colour.yellow} style={{ marginBottom: -7, marginTop: -2 }}>{bell.sign[0]}</Chalk>
+      <View style={{ width: signW, height: signH, alignItems: 'center', justifyContent: 'center', marginRight: 2, marginBottom: 2, transform: [{ rotate: '-2deg' }] }}>
+        <Mark sheet={signSheet(signW, signH, 'bell')} x={0} y={0} />
+        <Chalk size={21 * scale} tone={colour.yellow} style={{ marginBottom: -7 * grown, marginTop: -2 }}>{bell.sign[0]}</Chalk>
         <Chalk size={17 * scale} weight="semibold" tone={colour.dusty}>{bell.sign[1]}</Chalk>
       </View>
       <Animated.View style={[{ width: BELL.w, height: BELL.h, transformOrigin: 'bottom' }, dome]}>
@@ -93,20 +94,24 @@ function ServiceBell({ bell, right, bottom, scale }: { bell: Bell; right: number
 }
 
 /** Chalked on the lip: which dishes the bell may bring back. */
-export function PoolStrip({ layout, options, chosen, onChoose }: {
-  layout: BoardLayout; options: string[]; chosen: number; onChoose: (index: number) => void;
+export function PoolStrip({ layout, options, shorter, chosen, onChoose }: {
+  layout: BoardLayout; options: string[]; shorter: string[]; chosen: number; onChoose: (index: number) => void;
 }) {
-  const { width, height, ledgeH, shelfH, lipH, scale } = layout;
+  const { width, height, ledgeH, shelfH, lipH, scale, grown } = layout;
   const size = 21 * scale;
-  const widths = options.map((option) => Math.round(ems(option) * size + 38));
+  const stripH = Math.round(38 * grown);
+  const across = (texts: string[]) => texts.map((text) => Math.round(ems(text) * size + 38));
+  const tight = grown > 1 && options.length > 1 && across(options).reduce((sum, each) => sum + each, 16) > width - 12;
+  const written = tight ? shorter : options;
+  const widths = across(written);
   const w = widths.reduce((sum, each) => sum + each, 0) + (options.length > 1 ? 16 : 12);
   const single = options.length === 1;
   return (
     <View
       accessibilityRole={single ? undefined : 'radiogroup'}
       accessibilityLabel={single ? undefined : 'What the bell may pick'}
-      style={{ position: 'absolute', left: (width - w) / 2, top: height - ledgeH + shelfH + (lipH - 38) / 2 + 2, width: w, height: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-      <Mark sheet={signSheet(w, 38, 'strip')} x={0} y={0} />
+      style={{ position: 'absolute', left: (width - w) / 2, top: height - ledgeH + shelfH + (lipH - stripH) / 2 + 2, width: w, height: stripH, zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+      <Mark sheet={signSheet(w, stripH, 'strip')} x={0} y={0} />
       {options.map((option, index) => {
         const on = index === chosen;
         const rule = underlineSheet(widths[index] - 26, false);
@@ -122,10 +127,10 @@ export function PoolStrip({ layout, options, chosen, onChoose }: {
               haptic.tap();
               onChoose(index);
             }}
-            style={{ width: widths[index], height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            style={{ width: widths[index], height: Math.max(44, stripH), flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
             {single ? null : <Mark sheet={on ? ringSheet(11, colour.yellow, 3.6) : ringSheet(11, colour.dusty, 1.5)} />}
             <View>
-              <Chalk size={size} weight={on ? 'bold' : 'semibold'} tone={on && !single ? colour.yellow : colour.dusty}>{option}</Chalk>
+              <Chalk size={size} weight={on ? 'bold' : 'semibold'} tone={on && !single ? colour.yellow : colour.dusty}>{written[index]}</Chalk>
               {on && !single ? <Mark sheet={rule} x={0} y={size * 1.06} style={{ opacity: 0.7 }} /> : null}
             </View>
           </Pressable>

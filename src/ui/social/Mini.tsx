@@ -11,6 +11,7 @@ import { miniatureFor } from '../launcher/miniatures';
 import { colors, space } from '../tokens';
 import { page } from './look';
 import { wordsFor } from './words';
+import { Lined } from '../Lined';
 
 export interface MiniProps {
   listId: string;
@@ -70,7 +71,7 @@ export function ListRow(props: MiniProps) {
 }
 
 export function RowTitle({ children }: { children: string }) {
-  return <Text style={styles.title} numberOfLines={2}>{children}</Text>;
+  return <Lined style={styles.title} numberOfLines={2}>{children}</Lined>;
 }
 export function RowText({ children, strong = false }: { children: string; strong?: boolean }) {
   return <Text style={[styles.text, strong && styles.strong]}>{children}</Text>;

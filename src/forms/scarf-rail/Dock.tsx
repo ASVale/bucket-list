@@ -2,6 +2,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 
 import { SheetImage } from '../shared/SheetImage';
 import { useClubhouse } from './clubhouse';
@@ -12,8 +14,14 @@ import { C } from './palette';
 export function Dock({ onReady, onPick, onFlip, empty }: { onReady(): void; onPick(): void; onFlip(): void; empty: boolean }) {
   const { m, words } = useClubhouse();
   const { h, plate } = m.dock;
-  const w = Math.min(m.width - 28, 420);
+  const w = Math.min(m.width - 28, Math.round(420 * m.grown));
+  // The lettering scales by itself, and the sign has grown with it.
   const label = empty ? 'Turn the page over' : words.pick;
+  const usual = plate / m.grown;
+  const tight = m.grown > 1 && m.width < 350;
+  const aloft = plate * (tight ? 0.48 : 0.6);
+  // Large, no larger than goes between the scarf and the screw.
+  const big = m.grown > 1 ? Math.min(usual * 0.42, (w - 40 - aloft * 1.3 - 13) / (label.length * 0.53 * m.grown)) : usual * 0.42;
   const note = empty ? `Add ${words.home ? 'the first ground' : 'the first one'}` : words.pickNote;
   return (
     <View style={[styles.dock, { height: h }]}>
@@ -22,14 +30,18 @@ export function Dock({ onReady, onPick, onFlip, empty }: { onReady(): void; onPi
         accessibilityRole="button"
         accessibilityLabel={`${label} ${note}`}
         onPressIn={empty ? undefined : onReady}
-        onPress={empty ? onFlip : onPick}
+        onPress={(event) => {
+          if (empty) return onFlip();
+          opens(event);
+          onPick();
+        }}
         style={({ pressed }) => [styles.sign, { width: w, height: plate, transform: [{ translateY: pressed ? 2 : 0 }] }]}>
         <SheetImage sheet={enamelSheet(w, plate - 4, 'pick', { fill: C.green, line: C.cream, screws: true, chips: 4 })} />
-        <View style={styles.words}>
-          <Aloft size={plate * 0.6} />
+        <View style={[styles.words, tight && { gap: 8 }]}>
+          <Aloft size={aloft} />
           <View>
-            <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[styles.big, { fontSize: plate * 0.42, lineHeight: plate * 0.5 }]}>{label}</Text>
-            <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.note}>{note}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.big, { fontSize: big, lineHeight: usual * 0.5 }]}>{label}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.note}>{note}</Text>
           </View>
         </View>
       </Pressable>

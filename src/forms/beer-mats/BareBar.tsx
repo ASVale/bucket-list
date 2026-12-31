@@ -30,7 +30,8 @@ export interface BareBarProps {
 /** Nothing on the bar but one mat: waiting for a name, or with a drained glass on it. */
 export function BareBar({ metrics: m, why, wording, light, onTurnOver, onOther }: BareBarProps) {
   const { noun } = wording;
-  const size = Math.round(Math.min(m.width * 0.56, m.height * 0.3, 280));
+  // The mat with a note on it is as much bigger as the note is; the drained glass has nothing to read.
+  const size = Math.round(Math.min(m.width * 0.56, m.height * 0.3, 280) * (why === 'all-done' ? 1 : m.grown));
   const towel = 58;
   const middle = (m.ledge + m.height - towel) / 2;
   const act = why === 'empty' ? onTurnOver : onOther;
@@ -40,6 +41,7 @@ export function BareBar({ metrics: m, why, wording, light, onTurnOver, onOther }
     'none-done': [wording.noneDone[0], wording.noneDone[1], wording.toTodo, `${wording.noneDone[0]}. ${wording.toTodo}`],
     'all-done': ['', `${wording.finished} every ${noun} ${wording.done}`, wording.toDone, `Every ${noun} ${wording.done}. ${wording.toDone}`],
   }[why];
+  const chalk = Math.max(25, Math.min(25 * m.grown, (m.width - 32) / (chalked.length * 0.4)));
   return (
     <View style={StyleSheet.absoluteFill}>
       <Wood width={m.width} height={m.height} />
@@ -69,8 +71,8 @@ export function BareBar({ metrics: m, why, wording, light, onTurnOver, onOther }
         )}
       </Pressable>
       <View style={[styles.under, { top: middle + size * (why === 'all-done' ? 0.44 : 0.28) + 24 }]}>
-        <Words style={styles.chalk}>{chalked}</Words>
-        <PlateButton label={button} width={Math.min(m.width - 64, 260)} onPress={act} />
+        <Words style={[styles.chalk, { fontSize: chalk }]}>{chalked}</Words>
+        <PlateButton label={button} width={Math.min(m.width - 64, 260 * m.grown)} onPress={act} />
       </View>
       <View pointerEvents="none" style={[styles.towel, { height: towel }]}>
         <Printed sheet={towelSheet(m.width, towel, null)} />
@@ -84,6 +86,6 @@ const styles = StyleSheet.create({
   pencil: { fontFamily: font.caveat.bold, color: C.pencil, textAlign: 'center' },
   rule: { height: 1.4, marginTop: 15, backgroundColor: 'rgba(74,60,38,0.38)' },
   under: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 10 },
-  chalk: { fontFamily: font.caveat.bold, fontSize: 25, color: C.chalk, textAlign: 'center' },
+  chalk: { fontFamily: font.caveat.bold, color: C.chalk, textAlign: 'center' },
   towel: { position: 'absolute', left: 0, right: 0, bottom: 0 },
 });

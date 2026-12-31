@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -11,6 +11,7 @@ import Animated, {
 import type { Entitlements } from '@/core/entitlements';
 import { dayMonthYear, stamp } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
 import { MEMBERSHIP } from './copy';
@@ -33,12 +34,14 @@ export function MemberCard({ entitlements, width }: { entitlements: Entitlements
   }));
 
   const since = dayMonthYear(entitlements.since ?? undefined);
+  // Deeper for larger words, with the stamp clear above the date.
+  const bigger = grown(useWindowDimensions().fontScale, PLAIN) - 1;
   const lead = preview ? 'Preview since' : 'Member since';
   return (
     <View
       accessible
       accessibilityLabel={`${MEMBERSHIP} membership card${entitlements.tier === 'for-two' ? ', admits two' : ''}. ${lead} ${since}.`}
-      style={[styles.card, { width, height: width / 1.55 }]}>
+      style={[styles.card, { width, height: width / 1.55 + bigger * 170 }]}>
       <View style={styles.engraving}>
         <Guilloche size={width * 0.92} color={LINE} opacity={0.3} />
       </View>
@@ -46,18 +49,18 @@ export function MemberCard({ entitlements, width }: { entitlements: Entitlements
       <Text style={[styles.name, { fontSize: width * 0.125, lineHeight: width * 0.135 }]} maxFontSizeMultiplier={1}>
         {MEMBERSHIP}
       </Text>
-      <Text style={styles.admits} maxFontSizeMultiplier={1.1}>
+      <Text style={styles.admits} maxFontSizeMultiplier={PLAIN}>
         {entitlements.tier === 'for-two' ? 'Two people. Every style.' : 'One person. Every style.'}
       </Text>
       <View style={styles.foot}>
-        <Text style={styles.lead} maxFontSizeMultiplier={1.1}>
+        <Text style={styles.lead} maxFontSizeMultiplier={PLAIN}>
           {lead}
         </Text>
-        <Text style={styles.since} maxFontSizeMultiplier={1.1}>
+        <Text style={styles.since} maxFontSizeMultiplier={PLAIN}>
           {since}
         </Text>
       </View>
-      <Animated.View style={[styles.stamp, stamped]}>
+      <Animated.View style={[styles.stamp, { bottom: 24 + bigger * 100 }, stamped]}>
         <Sketch mark="box" color="#FFD9C9" strokeWidth={3} seed={6} />
         <Text style={styles.stampWord} maxFontSizeMultiplier={1}>
           {preview ? 'Preview' : 'Member'}

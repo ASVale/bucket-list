@@ -15,7 +15,7 @@ const MOST_GATES = 22;
 
 /** How tall the heading is, worked out rather than measured. */
 export function headingOf(layout: BoardLayout, title: string, stats: Stats, word: string) {
-  const { inner, scale, short } = layout;
+  const { inner, scale, short, grown } = layout;
   const cap = (short ? 46 : 56) * scale;
   const text = fitLettering(title, inner - 12, [cap, cap * 0.72]);
   const titleH = Math.round(text.lines.length * text.size * 0.94 + 10);
@@ -31,7 +31,7 @@ export function headingOf(layout: BoardLayout, title: string, stats: Stats, word
   const tallyY = flourishY + 21;
   return {
     text, titleH, count, countSize, gates: tallied ? gates : 0, oneRow, perRow, flourishY, tallyY,
-    h: tallyY + tallyH + 34 + (short ? 2 : 10),
+    h: tallyY + tallyH + Math.round(34 * grown) + (short ? 2 : 10),
   };
 }
 
@@ -77,11 +77,10 @@ export function Heading({ layout, collection, stats, doneAtOpening, onCooked }: 
         ))}
       </View>
       <Mark sheet={flourish} x={(inner - flourish.w) / 2} y={at.flourishY} />
-      <Pressable
+      {stats.total > 0 ? <Pressable
         accessibilityRole="button"
         accessibilityLabel={at.count}
         accessibilityHint={`Goes down the board to what has been ${collection.wording.done}`}
-        disabled={stats.total === 0}
         onPress={onCooked}
         style={({ pressed }) => ({
           position: 'absolute', left: 0, right: 0, top: at.tallyY - 8, paddingVertical: 8,
@@ -102,10 +101,10 @@ export function Heading({ layout, collection, stats, doneAtOpening, onCooked }: 
             </View>
           );
         })}
-        {stats.total > 0 ? <View style={{ width: at.oneRow || !at.gates ? undefined : '100%', marginLeft: at.oneRow ? 4 : 0 }}>
+        <View style={{ width: at.oneRow || !at.gates ? undefined : '100%', marginLeft: at.oneRow ? 4 : 0 }}>
           <Chalk size={at.countSize} tone={colour.dusty} style={{ textAlign: 'center' }}>{at.count}</Chalk>
-        </View> : null}
-      </Pressable>
+        </View>
+      </Pressable> : null}
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -13,9 +13,11 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { announce } from '../a11y/announce';
 import { castVote, countOf, hasLove, undoVote, type Ballot, type Collection, type ItemView, type Vote } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
@@ -30,6 +32,7 @@ import { PENCIL, tintOf } from './tints';
 import { capital, inSentence, numberWord, possessive } from './words';
 
 import { VotingCard } from './VotingCard';
+import { Lined } from '../Lined';
 
 interface Leaving {
   item: ItemView;
@@ -67,12 +70,16 @@ export function Voting({ collection, hand, name, place, ballot, onBallot, onSeal
   const starLeft = hasLove(ballot);
   const kept = ballot.filter(({ vote }) => vote !== 'no').length;
 
+  // Much bigger words scroll in the room above the envelope.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > 1;
   // From the foot up: the answers, the envelope standing behind them, the card.
   const controls = short ? 66 : 84;
   const foot = insets.bottom + (regular ? 44 : short ? 10 : 24);
-  const envelopeW = Math.min(width - (short ? 96 : 56), regular ? 420 : 320, height * 0.42);
+  const envelopeW = Math.min(width - (short ? 96 : 56), regular ? 420 : 320, height * (big ? 0.3 : 0.42));
   const envelopeH = envelopeW * ENVELOPE;
-  const top = insets.top + BAR + (regular ? 24 : 0);
+  // The bar is measured: larger words can take its title onto a second line.
+  const [bar, setBar] = useState(0);
+  const top = bar || insets.top + BAR + (regular ? 24 : 0);
   // The open flap stands behind the card, so the two may overlap.
   const tray = foot + controls + envelopeH;
   const space_ = Math.max(120, height - top - tray - 10);
@@ -94,7 +101,7 @@ export function Voting({ collection, hand, name, place, ballot, onBallot, onSeal
   // Read out what has come up, since the picture of it cannot be.
   const spoken = item ? `${at + 1} of ${hand.length}. ${item.title}${item.subtitle ? `, ${item.subtitle}` : ''}` : null;
   useEffect(() => {
-    if (spoken) AccessibilityInfo.announceForAccessibility(spoken);
+    if (spoken) announce(spoken);
   }, [spoken]);
 
   const latest = useRef(ballot);
@@ -170,21 +177,23 @@ export function Voting({ collection, hand, name, place, ballot, onBallot, onSeal
 
   return (
     <View style={[styles.fill, { width }]} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
-      <BackBar label="Stop choosing" onPress={onLeave}>
-        <Text style={styles.turn} numberOfLines={1} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
-          {capital(possessive(name))} turn
-        </Text>
-        {at > 0 && !sealing ? (
-          <TextButton
-            label="Undo"
-            accessibilityLabel={`Undo the last answer: ${hand[at - 1].title}`}
-            onPress={undo}
-            style={styles.undo}
-          />
-        ) : (
-          <View style={styles.undoSpace} />
-        )}
-      </BackBar>
+      <View onLayout={(event) => setBar(event.nativeEvent.layout.height)}>
+        <BackBar label="Stop choosing" onPress={onLeave}>
+          <Text style={styles.turn} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
+            {capital(possessive(name))} turn
+          </Text>
+          {at > 0 && !sealing ? (
+            <TextButton
+              label="Undo"
+              accessibilityLabel={`Undo the last answer: ${hand[at - 1].title}`}
+              onPress={undo}
+              style={styles.undo}
+            />
+          ) : (
+            <View style={styles.undoSpace} />
+          )}
+        </BackBar>
+      </View>
 
       <Animated.View style={[styles.at, envelopeAt, mouth]}>
         <EnvelopeBack width={envelopeW} tint={tint} open={open} />
@@ -226,18 +235,20 @@ export function Voting({ collection, hand, name, place, ballot, onBallot, onSeal
         ))}
         {finished ? (
           <Animated.View entering={reduced ? undefined : FadeIn.delay(480).duration(220)} style={styles.finished}>
+            <ScrollView style={big && styles.finishedScroll} contentContainerStyle={styles.finishedPage} scrollEnabled={big}>
             {sealing ? null : (
               <>
-                <Text style={styles.finishedTitle} maxFontSizeMultiplier={1.3}>
+                <Text style={styles.finishedTitle} maxFontSizeMultiplier={PLAIN}>
                   That is all of them
                 </Text>
-                <Text style={styles.finishedText} maxFontSizeMultiplier={1.3}>
+                <Text style={styles.finishedText} maxFontSizeMultiplier={PLAIN}>
                   {kept === 0
                     ? `${capital(inSentence(name))} said no to everything. An empty envelope is an answer too.`
                     : `${capital(countOf(kept, collection.wording.noun))} in the envelope. Nobody sees which until everyone has had a turn.`}
                 </Text>
               </>
             )}
+            </ScrollView>
           </Animated.View>
         ) : null}
         <Animated.View pointerEvents="none" style={[styles.word, styles.wordNo, wordsNo]}>
@@ -270,9 +281,9 @@ export function Voting({ collection, hand, name, place, ballot, onBallot, onSeal
               onPress={() => cast('love')}
               style={({ pressed }) => [styles.starSheet, { transform: [{ rotate: '-3deg' }, { scale: pressed ? 0.93 : 1 }] }]}>
               <GoldStar size={short ? 32 : 38} spent={!starLeft} />
-              <Text style={styles.starText} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+              <Lined style={styles.starText} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>
                 {starLeft ? 'Really want' : 'Used'}
-              </Text>
+              </Lined>
             </Pressable>
             <InkButton label="Yes" accessibilityLabel={`Yes to ${item.title}`} onPress={() => cast('yes')} style={styles.answer} />
           </>
@@ -311,7 +322,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     overflow: 'hidden',
   },
-  finished: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 34, gap: 8 },
+  finished: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 34 },
+  finishedScroll: { alignSelf: 'stretch' },
+  finishedPage: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   finishedTitle: { fontFamily: font.inter.bold, fontSize: 25, lineHeight: 31, letterSpacing: -0.7, color: colors.ink, textAlign: 'center' },
   finishedText: { maxWidth: 330, fontFamily: font.inter.medium, fontSize: 16, lineHeight: 23, color: '#3D3A33', textAlign: 'center' },
   controls: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space.md },

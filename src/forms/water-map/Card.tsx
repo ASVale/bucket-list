@@ -2,13 +2,15 @@ import IconArrowBackUp from '@tabler/icons-react-native/IconArrowBackUp';
 import IconPhotoPlus from '@tabler/icons-react-native/IconPhotoPlus';
 import IconX from '@tabler/icons-react-native/IconX';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import type { ItemPicture, ItemView } from '@/core';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import { deepOf, isPale } from './chart/colour';
@@ -71,6 +73,7 @@ const ACTIVATE = [{ name: 'activate' as const }];
 /** The strip of water a dry card stands in, with the ring afloat on it. */
 const STRIP = 70;
 const RING_SIZE = 58;
+const SKY = 38;
 
 /**
  * A water's card, seen as the drawing Alex liked best saw everything: half
@@ -82,6 +85,9 @@ const RING_SIZE = 58;
  */
 export function Card(props: CardProps) {
   const { item, words, colour, region, isNext, picked, canShortlist, offMap, diving, nudged, maxHeight, onDive, onHoldStart, onHoldEnd, onUndo, onOpen, onFlag, onMakeNext, onAgain, onClose, onLayout } = props;
+  // In larger letters the line on the sky takes two, and the sky is deeper by as much.
+  const larger = useWindowDimensions().fontScale > 1;
+  const sky = larger ? SKY + 18 : SKY;
   const [bodyHeight, setBodyHeight] = useState(0);
   const held = useRef(false);
   // The finger that held the ring is still down when the card turns over: in a
@@ -102,6 +108,8 @@ export function Card(props: CardProps) {
   const kicker = picked
     ? words.picked
     : [kind, words.home ? sizeOf(item.facts?.areaKm2) : '', item.subtitle, region].filter(Boolean).join('  ·  ') || (done ? words.Done : words.Todo);
+  // What the ring has come up in is news; a card that was asked for is not.
+  const Kicker = picked ? LiveText : Text;
   const temp = words.home && typeof item.facts?.tempC === 'number' ? item.facts.tempC : null;
   const top = isPale(colour) ? deepOf(colour, 0.34) : deepOf(colour, 0.08);
   const under = { top, middle: deepOf(colour, 0.42), bottom: deepOf(colour, 0.7) };
@@ -130,11 +138,11 @@ export function Card(props: CardProps) {
           numberOfLines={2}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
-          maxFontSizeMultiplier={1.2}
+          maxFontSizeMultiplier={PAINTED}
           style={[styles.title, wet ? styles.titleWet : null]}>
           {item.title}
         </Text>
-        <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={[styles.state, wet ? { color: WET.sand } : null]}>
+        <Text numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={[styles.state, wet ? { color: WET.sand } : null]}>
           {(done
             ? [words.been(dayMonthYear(item.doneAt)), calls.length > 1 ? words.times(calls.length) : ''].filter(Boolean).join('  ·  ')
             : offMap
@@ -149,17 +157,17 @@ export function Card(props: CardProps) {
       </View>
       {temp !== null ? (
         <View style={styles.temp} accessible accessibilityLabel={`${temp} degrees, typical for the season`}>
-          <Text maxFontSizeMultiplier={1.1} style={[styles.tempText, wet ? { color: WET.cream } : null]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.tempText, wet ? { color: WET.cream } : null]}>
             {temp}
-            <Text style={styles.tempUnit}>°C</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.tempUnit}>°C</Text>
           </Text>
-          <Text maxFontSizeMultiplier={1.1} style={[styles.tempNote, wet ? { color: WET.sand } : null]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.tempNote, wet ? { color: WET.sand } : null]}>
             TYPICAL
           </Text>
         </View>
       ) : done && item.score !== undefined ? (
         <View style={styles.score} accessible accessibilityLabel={`Scored ${score(item.score)} out of ten`}>
-          <Text maxFontSizeMultiplier={1.2} style={styles.scoreText}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.scoreText}>
             {score(item.score)}
           </Text>
         </View>
@@ -172,7 +180,7 @@ export function Card(props: CardProps) {
     <View pointerEvents={wet ? 'none' : 'auto'} aria-hidden={wet} importantForAccessibility={wet ? 'no-hide-descendants' : 'auto'} style={styles.face}>
       {title(wet)}
       {words.honest ? (
-        <Text maxFontSizeMultiplier={1.25} style={[styles.honest, wet ? { color: WET.sand } : null]}>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.honest, wet ? { color: WET.sand } : null]}>
           {words.honest}
         </Text>
       ) : null}
@@ -194,7 +202,7 @@ export function Card(props: CardProps) {
           <LineButton wet={wet} label={words.pickAgain} onPress={onAgain} style={styles.grow} />
         ) : isNext ? (
           <View style={[styles.isNext, styles.grow]}>
-            <Text maxFontSizeMultiplier={1.2} style={styles.isNextText}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.isNextText}>
               this one’s next!
             </Text>
           </View>
@@ -210,10 +218,10 @@ export function Card(props: CardProps) {
   const pictures = calls.flatMap((call) => (call.picture ? [call.picture] : []));
   return (
     <View onLayout={measure} style={[styles.card, { maxHeight }]}>
-      <View style={styles.sky}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.kicker, picked && { color: RING.redDeep }]}>
+      <View style={[styles.sky, { height: sky }]}>
+        <Kicker numberOfLines={larger ? 2 : 1} maxFontSizeMultiplier={PAINTED} {...(picked ? { says: `${words.picked} ${item.title}` } : null)} style={[styles.kicker, picked && { color: RING.redDeep }]}>
           {kicker.toUpperCase()}
-        </Text>
+        </Kicker>
       </View>
 
       {done ? (
@@ -223,7 +231,7 @@ export function Card(props: CardProps) {
           <ScrollView style={styles.scroll} contentContainerStyle={styles.wetInside} showsVerticalScrollIndicator={false}>
             {title(true)}
             {calls.length === 1 && item.note ? (
-              <Text maxFontSizeMultiplier={1.3} style={styles.note}>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.note}>
                 “{item.note}”
               </Text>
             ) : null}
@@ -243,12 +251,12 @@ export function Card(props: CardProps) {
                       <FloatMark state="done" colour={colour} size={22} />
                     </View>
                     <View style={styles.callWords}>
-                      <Text maxFontSizeMultiplier={1.2} style={styles.callWhen}>
+                      <Text maxFontSizeMultiplier={PAINTED} style={styles.callWhen}>
                         {(dayMonthYear(call.at) || 'Some time or other').toUpperCase()}
                         {index === 0 ? '  ·  FIRST TIME IN' : ''}
                       </Text>
                       {call.note ? (
-                        <Text maxFontSizeMultiplier={1.3} style={styles.callNote}>
+                        <Text maxFontSizeMultiplier={PAINTED} style={styles.callNote}>
                           “{call.note}”
                         </Text>
                       ) : null}
@@ -300,10 +308,10 @@ export function Card(props: CardProps) {
             {({ pressed }) => (
               <Animated.View style={styles.ask}>
                 <View style={{ opacity: pressed ? 0.65 : 1 }}>
-                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={styles.askText}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={styles.askText}>
                   {diving ? words.diving : nudged ? words.diveShort : words.dive}
                 </Text>
-                <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.askHint}>
+                <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={styles.askHint}>
                   {words.diveHint.toUpperCase()}
                 </Text>
                 </View>
@@ -317,7 +325,7 @@ export function Card(props: CardProps) {
       )}
 
       {done ? (
-        <View pointerEvents="none" style={styles.bob}>
+        <View pointerEvents="none" style={[styles.bob, { top: sky + 4 - 20 }]}>
           <Lifebuoy size={40} under={0.5} water={top} id={`done-${item.id}`} />
         </View>
       ) : null}
@@ -344,7 +352,7 @@ const styles = StyleSheet.create({
     borderColor: DRY.coast,
     boxShadow: '2.5px 5px 0px rgba(40,50,62,0.22), 5px 12px 22px rgba(40,50,62,0.3)',
   },
-  sky: { height: 38, paddingLeft: 16, paddingRight: 46, justifyContent: 'center', backgroundColor: DRY.skyHigh, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(60,70,84,0.3)' },
+  sky: { paddingLeft: 16, paddingRight: 46, justifyContent: 'center', backgroundColor: DRY.skyHigh, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(60,70,84,0.3)' },
   kicker: { fontFamily: font.barlow.bold, fontSize: 12, lineHeight: 15, letterSpacing: 1.9, color: DRY.soft },
   close: { position: 'absolute', right: 0, top: -3, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dry: { backgroundColor: '#E7DFD3' },
@@ -377,7 +385,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', left: 14, width: RING_SIZE, height: RING_SIZE },
   under: { flexShrink: 1, overflow: 'hidden', paddingTop: 8 },
   line: { position: 'absolute', left: -12, right: 0, top: -4, height: 12, overflow: 'hidden' },
-  bob: { position: 'absolute', right: 52, top: 38 + 4 - 20, transform: [{ rotate: '8deg' }] },
+  bob: { position: 'absolute', right: 52, transform: [{ rotate: '8deg' }] },
   scroll: { flexGrow: 0 },
   wetInside: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, gap: 10 },
   note: { fontFamily: font.caveat.semibold, fontSize: 22, lineHeight: 26, color: WET.cream, paddingRight: 5 },

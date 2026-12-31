@@ -1,12 +1,14 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import Animated, {
   Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming,
 } from 'react-native-reanimated';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
@@ -154,9 +156,9 @@ export function HangUp({ item, tag: hung, onHung, onGone }: { item: ItemView; ta
   const long = fringeOf(w);
   const large = hung === 'big';
   const size = large ? m.big : m.small;
+  const type = nameSize(item.title, (size.w - 10) / m.grown, size.name);
   return (
-    <View
-      accessibilityLiveRegion="polite"
+    <LiveView
       accessible
       accessibilityLabel={`${item.title}: ${words.went}. The scarf goes up.`}
       style={[StyleSheet.absoluteFill, styles.over]}>
@@ -190,10 +192,10 @@ export function HangUp({ item, tag: hung, onHung, onGone }: { item: ItemView; ta
         <SheetImage sheet={knobSheet(1.8)} x={middle - 10} y={5} />
         <Animated.View style={[{ position: 'absolute', left: middle - size.w / 2, top: 12, width: size.w, height: size.h, transformOrigin: 'top center' }, falling]}>
           <SheetImage sheet={tagSheet(large ? 'yellow' : 'manila', size.w, size.h, hookOf(item) % AGES)} first />
-          <Text allowFontScaling={false} numberOfLines={3} style={[styles.name, { width: size.w, fontSize: nameSize(item.title, size.w - 10, size.name), lineHeight: nameSize(item.title, size.w - 10, size.name) }]}>{item.title}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={3} style={[styles.name, { width: size.w, fontSize: type, lineHeight: type }]}>{item.title}</Text>
         </Animated.View>
       </Animated.View>
-    </View>
+    </LiveView>
   );
 }
 

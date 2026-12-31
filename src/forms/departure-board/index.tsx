@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { useStageDimensions } from '@/ui/shell/stage';
 import Animated, { useAnimatedReaction, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { PickPool } from '@/core';
+import { LiveView } from '@/ui/a11y/Live';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
 import { useRows } from '../engines/rows';
@@ -43,9 +45,10 @@ export default function DepartureBoard(props: ListFormProps) {
   const { done, todo, noun } = collection.wording;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const words = useMemo(() => boardWords(collection), [title, done, todo, noun]);
+  const larger = grown(screen.fontScale, PAINTED);
   const metrics = useMemo(
-    () => ({ ...boardMetrics(width, height, { top, bottom }, regions), words }),
-    [width, height, top, bottom, regions, words],
+    () => ({ ...boardMetrics(width, height, { top, bottom }, regions, larger), words }),
+    [width, height, top, bottom, regions, larger, words],
   );
   return (
     <View
@@ -186,6 +189,25 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
   return (
     <>
       <Grain opacity={0.07} frequency={0.8} blendMode="srcOver" />
+      {/* Read before the rows; the signs are kept over them, and over the flaps. */}
+      <Header metrics={metrics} onBack={actions.back} onFlip={flip} />
+      <TopSigns
+        collection={collection}
+        todo={rows.todo.count}
+        done={rows.done.count}
+        pick={pick}
+        arrivalsTop={arrivalsTop}
+        metrics={metrics}
+        onTop={() => scrollTo(0)}
+      />
+      {docks ? (
+        <DockSign
+          collection={collection}
+          count={rows.done.count}
+          metrics={metrics}
+          onPress={() => scrollTo(arrivalsTop)}
+        />
+      ) : null}
       {list ? (
         <Animated.FlatList
           ref={listRef}
@@ -209,9 +231,8 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
         />
       ) : null}
       {shown.kind === 'pick' ? (
-        <View
+        <LiveView
           accessible
-          accessibilityLiveRegion="polite"
           accessibilityLabel={
             pickItem && revealed
               ? pickItem.status === 'done'
@@ -230,10 +251,9 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
           {shown.rows.map((text, index) => (
             <RowView key={index} text={text} metrics={metrics} />
           ))}
-        </View>
+        </LiveView>
       ) : null}
       {docks ? <DockRows done={rows.done} metrics={metrics} onOpen={openItem} /> : null}
-      <Header metrics={metrics} onBack={actions.back} onFlip={flip} />
       <Readout
         collection={collection}
         stats={stats}
@@ -245,23 +265,6 @@ function Rows({ metrics, ...props }: ListFormProps & { metrics: Board }) {
         }}
       />
       <FlapCanvas />
-      <TopSigns
-        collection={collection}
-        todo={rows.todo.count}
-        done={rows.done.count}
-        pick={pick}
-        arrivalsTop={arrivalsTop}
-        metrics={metrics}
-        onTop={() => scrollTo(0)}
-      />
-      {docks ? (
-        <DockSign
-          collection={collection}
-          count={rows.done.count}
-          metrics={metrics}
-          onPress={() => scrollTo(arrivalsTop)}
-        />
-      ) : null}
       <Controls
         metrics={metrics}
         pick={pick}

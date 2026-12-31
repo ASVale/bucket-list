@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ListViewLink } from '@/forms/contract';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, minTouch } from '../tokens';
 
 /** Height of the row the tabs stand in. */
@@ -35,21 +37,40 @@ interface ViewTabsProps {
 export function ViewTabs({ views, current }: ViewTabsProps) {
   const { size, width } = useLayout();
   const at = views.findIndex((view) => view.id === current);
+  const { large } = useWordSize();
+  const scroller = useRef<ScrollViewInstance>(null);
+  const tabs = views.map((view, index) => (
+    <Tab
+      key={view.id}
+      view={view}
+      front={index === at}
+      depth={Math.abs(index - at)}
+      withIcon={size !== 'compact'}
+      // On the narrowest phones the cog says it alone.
+      withLabel={size !== 'compact' || view.id !== 'settings'}
+      tight={width < 360}
+      onPlaced={index === at && large ? (x) => scroller.current?.scrollTo({ x: Math.max(0, x - 40), animated: false }) : undefined}
+    />
+  ));
+  if (!large) {
+    return (
+      <View style={styles.row} accessibilityRole="tablist">
+        {tabs}
+      </View>
+    );
+  }
+  // In big words they may not all fit across, so the drawer slides.
   return (
-    <View style={styles.row} accessibilityRole="tablist">
-      {views.map((view, index) => (
-        <Tab
-          key={view.id}
-          view={view}
-          front={index === at}
-          depth={Math.abs(index - at)}
-          withIcon={size !== 'compact'}
-          // On the narrowest phones the cog says it alone.
-          withLabel={size !== 'compact' || view.id !== 'settings'}
-          tight={width < 360}
-        />
-      ))}
-    </View>
+    <ScrollView
+      ref={scroller}
+      horizontal
+      accessibilityRole="tablist"
+      showsHorizontalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      style={styles.sideways}
+      contentContainerStyle={styles.slid}>
+      {tabs}
+    </ScrollView>
   );
 }
 
@@ -60,9 +81,11 @@ interface TabProps {
   withIcon: boolean;
   withLabel: boolean;
   tight: boolean;
+  /** Told how far along it stands. */
+  onPlaced?: (x: number) => void;
 }
 
-function Tab({ view, front, depth, withIcon, withLabel, tight }: TabProps) {
+function Tab({ view, front, depth, withIcon, withLabel, tight, onPlaced }: TabProps) {
   const [width, setWidth] = useState(0);
   const Icon = view.icon;
   // Cards further back stand a little lower.
@@ -79,7 +102,10 @@ function Tab({ view, front, depth, withIcon, withLabel, tight }: TabProps) {
         haptic.tap();
         view.onPress();
       }}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        setWidth(event.nativeEvent.layout.width);
+        onPlaced?.(event.nativeEvent.layout.x);
+      }}
       style={({ pressed }) => [
         styles.tab,
         { zIndex: 10 - depth, paddingTop: top, paddingHorizontal: tight ? 13 : 17 },
@@ -107,7 +133,7 @@ function Tab({ view, front, depth, withIcon, withLabel, tight }: TabProps) {
       {withLabel ? (
         <Text
           numberOfLines={1}
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={PLAIN}
           style={[styles.label, front && styles.labelFront]}>
           {view.label}
         </Text>
@@ -118,6 +144,9 @@ function Tab({ view, front, depth, withIcon, withLabel, tight }: TabProps) {
 
 const styles = StyleSheet.create({
   row: { height: TABS_HEIGHT, flexDirection: 'row', paddingLeft: 6, zIndex: 2 },
+  // A point taller, for the front tab to run into its card.
+  sideways: { flexGrow: 0, flexShrink: 0, height: TABS_HEIGHT + 1, marginBottom: -1, zIndex: 2 },
+  slid: { paddingLeft: 6, paddingRight: OVERLAP + 6 },
   tab: {
     height: TABS_HEIGHT,
     minWidth: minTouch + OVERLAP,

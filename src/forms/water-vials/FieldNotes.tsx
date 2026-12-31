@@ -3,6 +3,7 @@ import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import type { RackSummary } from '../engines/rack';
@@ -48,16 +49,16 @@ export function FieldNotes({
       style={({ pressed }) => [styles.card, pressed && { transform: [{ rotate: '-0.5deg' }, { scale: 0.985 }] }]}>
       <View style={styles.margin} />
       <View style={styles.words}>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.heading}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.heading}>
           {heading}
         </Text>
         <Text
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={2}
           style={[styles.quote, !latest?.note && { color: palette.soft }]}>
           {quote}
         </Text>
-        <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.caption}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.caption}>
           {caption}
         </Text>
       </View>

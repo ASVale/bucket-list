@@ -46,8 +46,8 @@ const Plain = memo(function Plain({ sheet, x = 0, y = 0, opacity, first }: Print
 export const Printed = Platform.OS === 'web' ? Plain : SheetImage;
 
 /**
- * Words printed or written on an object. They do not grow with the system text
- * size, because the object does not; every mat opens to a sheet that does.
+ * Words printed or written on an object. The object grows with the system text size
+ * (`Metrics.grown`) and its words with it, so the size they are given is the one they are to be.
  */
 export function Words(props: TextProps) {
   return <Text allowFontScaling={false} {...props} />;

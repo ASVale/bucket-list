@@ -5,6 +5,7 @@ import { sampleCollections } from '@/data/sample';
 
 import { bestBadges, isPublicBadge } from '../badges';
 import { demoFriendsOf, demoPerson, DEXTER, FIRST_FRIENDS, JOSS, MINA, OLA, PEOPLE, PRIYA, RACHEL, TOMASZ } from '../people';
+import { STATE_KEY } from '../ports';
 import { DAY, good, join, MINUTE, refused, SECOND, setUp, type Setup } from '../../testing';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -241,13 +242,19 @@ describe('friend requests', () => {
   });
 
   it('are limited to 20 a day', async () => {
+    let { friends } = t.backend;
     for (let i = 0; i < 20; i++) {
-      await good(t.backend.friends.sendRequest(ESME));
-      await good(t.backend.friends.cancelRequest(ESME));
+      await good(friends.sendRequest(ESME));
+      await good(friends.cancelRequest(ESME));
+      // The wait before asking the same person again is a rule of its own.
+      const state = JSON.parse(t.storage.data.get(STATE_KEY)!) as { accounts: { tookBack: unknown }[] };
+      for (const account of state.accounts) account.tookBack = [];
+      t.storage.data.set(STATE_KEY, JSON.stringify(state));
+      ({ friends } = t.reopen());
     }
-    expect(await refused(t.backend.friends.sendRequest(ESME))).toMatchObject({ kind: 'rate-limited' });
+    expect(await refused(friends.sendRequest(ESME))).toMatchObject({ kind: 'rate-limited' });
     t.clock.now += DAY + 1;
-    await good(t.backend.friends.sendRequest(ESME));
+    await good(friends.sendRequest(ESME));
   });
 });
 

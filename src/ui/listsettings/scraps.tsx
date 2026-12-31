@@ -4,6 +4,7 @@ import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, space } from '../tokens';
 
@@ -51,7 +52,7 @@ export function Scrap({
   return (
     <View style={[styles.scrap, { backgroundColor: colour, transform: [{ rotate: `${tilt}deg` }] }, style]}>
       {title ? (
-        <Text style={styles.title} accessibilityRole="header">
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.title} accessibilityRole="header">
           {title}
         </Text>
       ) : null}
@@ -97,7 +98,7 @@ export function Tag({ title, children }: { title: string; children: ReactNode })
           </Svg>
         </View>
       ) : null}
-      <Text style={styles.title} accessibilityRole="header">
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.title} accessibilityRole="header">
         {title}
       </Text>
       {children}

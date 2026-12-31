@@ -1,3 +1,5 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
 import type { Pen } from './page';
 
 export interface PadLayout {
@@ -27,7 +29,6 @@ export interface PadLayout {
   door: { x: number; y: number; w: number; h: number } | null;
 }
 
-const MOST_GROWTH = 1.4;
 /** From this width the pad stays the size of a pad, and the door beside it is used. */
 const REGULAR = 600;
 const WIDEST = { upright: 404, flat: 436 };
@@ -40,7 +41,7 @@ export function layoutPad(
   fontScale: number,
 ): PadLayout {
   const scale = clamp(width / 393, 0.84, 1.16);
-  const grow = clamp(fontScale || 1, 1, MOST_GROWTH);
+  const grow = grown(fontScale, PAINTED);
   const wide = width >= REGULAR;
   const flat = wide && width >= 720;
   const side = width < 350 ? 8 : Math.round(16 * scale);
@@ -73,11 +74,12 @@ export function layoutPad(
     magnets,
     pad: { x, y, w, h },
     bind,
-    head: Math.round((68 + 14 * (grow - 1)) * scale),
-    foot: Math.round(62 * Math.max(0.94, scale) * (1 + (grow - 1) * 0.6)),
+    // Large, what is left goes under the name of the list, and not beside it.
+    head: Math.round((grow > 1 ? 66 + 40 * grow : 68) * scale),
+    foot: Math.round(62 * Math.max(0.94, scale) * grow),
     margin,
     text,
-    pen: { width: w - text - 14, line, title: 30 * letters, small: 20 * letters, heading: 21 * letters, struck: 25 * letters },
+    pen: { width: w - text - 14, line, title: 30 * letters, small: 20 * letters, heading: 21 * letters, struck: 25 * letters, large: grow > 1 },
     grow,
     pencil: wide && !flat
       ? { x: x + w + between + (doorW - beside) / 2, y: y + h - 330, w: beside - 4, h: 320 }

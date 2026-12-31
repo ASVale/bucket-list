@@ -10,7 +10,7 @@ import { ChromeButton } from '../shared/ChromeButton';
 import { LENGTH, slipPaperSheet } from './draw/paper';
 import type { SlipMetrics } from './metrics';
 import { colour } from './palette';
-import { SheetImage, SmallCaps } from './SheetImage';
+import { capsIn, SheetImage, SmallCaps } from './SheetImage';
 import { SlipWordsContext } from './wording';
 
 /** The title page: the list's name in print, and the counts typed beside it. */
@@ -22,7 +22,8 @@ export function PageHead({ collection, stats, metrics, onBack, onFlip }: {
   onFlip: () => void;
 }) {
   const words = use(SlipWordsContext);
-  const { header, width, s } = metrics;
+  const { header, width, s, text } = metrics;
+  const stacked = text > 1 && !metrics.returned;
   const room = width - 48 * 2;
   const bar = Math.max(40, header.title * 1.24);
   const name = setName(collection.title, { width: room, height: bar, ratio: 0.45, leading: 1.18, min: 13, max: header.title, lines: 2 });
@@ -40,9 +41,9 @@ export function PageHead({ collection, stats, metrics, onBack, onFlip }: {
         </Text>
         <ChromeButton kind="flip" color={colour.print} onPress={onFlip} />
       </View>
-      <View style={[styles.under, { left: 48, right: metrics.returned ? 26 : metrics.slip.left + 2 }]}>
-        <SmallCaps size={10 * s} style={styles.words}>{`${todo} & ${done}`}</SmallCaps>
-        <Text allowFontScaling={false} numberOfLines={1} style={[styles.counts, { fontSize: 9.4 * s, lineHeight: 13 * s }]}>
+      <View style={[styles.under, stacked && styles.stacked, { left: 48, right: metrics.returned ? 26 : metrics.slip.left + 2 }]}>
+        <SmallCaps size={10 * s * text} style={styles.words}>{`${todo} & ${done}`}</SmallCaps>
+        <Text allowFontScaling={false} numberOfLines={1} style={[styles.counts, { fontSize: 9.4 * s * text, lineHeight: 13 * s * text }]}>
           {words.counts(stats.done, stats.todo)}
         </Text>
       </View>
@@ -56,7 +57,7 @@ export const SlipHead = memo(function SlipHead({ metrics, scrollY }: {
   scrollY: SharedValue<number>;
 }) {
   const words = use(SlipWordsContext);
-  const { slip, preamble, columnHead, listTop, columns, s } = metrics;
+  const { slip, preamble, columnHead, listTop, columns, s, text } = metrics;
   const fold = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, scrollY.get() / 24)) }));
   return (
     <View style={{ position: 'absolute', left: 0, top: 0, width: slip.width, height: listTop }}>
@@ -66,15 +67,15 @@ export const SlipHead = memo(function SlipHead({ metrics, scrollY }: {
       </View>
       {preamble > 0 ? (
         <View style={{ height: preamble, justifyContent: 'center' }}>
-          <Text allowFontScaling={false} numberOfLines={2} style={[styles.preamble, { fontSize: 9.9 * s, lineHeight: 11.8 * s, paddingHorizontal: 10 * s }]}>
+          <Text allowFontScaling={false} numberOfLines={2} style={[styles.preamble, { fontSize: 9.9 * s * text, lineHeight: 11.8 * s * text, paddingHorizontal: 10 * s }]}>
             {words.preamble}
           </Text>
         </View>
       ) : null}
       <View style={[styles.columns, { height: columnHead }]}>
-        <SmallCaps size={9.8 * s} style={[styles.head, { width: columns.title, paddingLeft: 9 * s }]}>{words.titles}</SmallCaps>
-        <SmallCaps size={9.8 * s} style={[styles.head, styles.middle, { width: columns.returned }]}>{words.dates}</SmallCaps>
-        <Text allowFontScaling={false} accessibilityLabel="Mark out of ten" style={[styles.head, styles.middle, styles.ten, { width: columns.mark, fontSize: 10 * s }]}>/10</Text>
+        <SmallCaps size={capsIn(words.titles, columns.title - 9 * s, 9.8 * s, text)} style={[styles.head, { width: columns.title, paddingLeft: 9 * s }]}>{words.titles}</SmallCaps>
+        <SmallCaps size={capsIn(words.dates, columns.returned, 9.8 * s, text)} style={[styles.head, styles.middle, { width: columns.returned }]}>{words.dates}</SmallCaps>
+        <Text allowFontScaling={false} accessibilityLabel="Mark out of ten" style={[styles.head, styles.middle, styles.ten, { width: columns.mark, fontSize: 10 * s * text }]}>/10</Text>
       </View>
     </View>
   );
@@ -106,6 +107,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 5 },
   title: { flex: 1, marginLeft: 3, fontFamily: font.fell.italic, color: colour.print, letterSpacing: -0.3 },
   under: { position: 'absolute', bottom: 7, flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   words: { color: colour.print, flexShrink: 1 },
   counts: { fontFamily: font.elite.regular, color: colour.printSoft },
   preamble: { fontFamily: font.fell.italic, color: '#4A3A26', textAlign: 'center' },

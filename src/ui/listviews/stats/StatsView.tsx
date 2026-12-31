@@ -26,13 +26,16 @@ import { roundNoun } from '@/forms/plain/wording';
 import { useCan } from '@/state/entitlements';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../../layout';
 import { MemberOnly } from '../../premium';
 import { shortDay } from '../../sheets/futureDates';
 import { InkButton } from '../../sketch/buttons';
 import { Sketch } from '../../sketch/Sketch';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, space } from '../../tokens';
+import { ExampleNote } from '../ExampleNote';
 import { ViewFrame } from '../ViewFrame';
 import { MonthBars, PartBars, ScoreDots, Tally, YearGrid, type YearRow } from './charts';
 import { GraphPaper } from './GraphPaper';
@@ -59,8 +62,8 @@ function Blank({ listId }: { listId: string }) {
   const router = useRouter();
   return (
     <View style={styles.blank}>
-      <Text style={styles.blankTitle}>Nothing to count</Text>
-      <Text style={styles.says}>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.blankTitle}>Nothing to count</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.says}>
         There is nothing on this list yet, so there is nothing to draw. Write something on it first.
       </Text>
       <InkButton label="Go to the list" onPress={() => router.dismissTo(`/list/${listId}?side=back`)} />
@@ -331,6 +334,7 @@ function Stats({ list }: { list: ListState }) {
     );
   }
 
+  const { large } = useWordSize();
   const twoColumns = size === 'regular';
   return (
     <ScrollView
@@ -338,6 +342,7 @@ function Stats({ list }: { list: ListState }) {
         styles.page,
         { paddingHorizontal: gutter, paddingBottom: insets.bottom + 56, maxWidth: twoColumns ? 1080 : 600 },
       ]}>
+      {large ? <ExampleNote tracker={tracker} onPage /> : null}
       <Headline list={list} />
       {twoColumns ? (
         <View style={styles.columns}>
@@ -364,12 +369,13 @@ const EXAMPLE: YearRow[] = [
 /** Members see their own years; everyone else a made-up example, marked as one. */
 function LongView({ rows }: { rows: YearRow[] }) {
   const allowed = useCan('stats.trends');
+  const { scale } = useWordSize();
   return (
     <MemberOnly capability="stats.trends" name="Every year, side by side">
       {allowed ? (
         <YearGrid rows={rows} label={rows.map(({ year, total }) => `${year}: ${total}`).join(', ')} />
       ) : (
-        <View style={styles.exampleRoom}>
+        <View style={[styles.exampleRoom, { paddingTop: 36 + 28 * (scale - 1) }]}>
           <YearGrid rows={EXAMPLE} label="An example" />
           <Text maxFontSizeMultiplier={SCALE} style={styles.example}>
             An example, not your list.
@@ -384,6 +390,7 @@ function LongView({ rows }: { rows: YearRow[] }) {
 function Headline({ list }: { list: ListState }) {
   const { stats, collection } = list;
   const { wording } = collection;
+  const { large } = useWordSize();
   const finished = stats.todo === 0;
   const things = countOf(stats.total, wording.noun).replace(/^\S+/, String(stats.total));
   return (
@@ -391,16 +398,16 @@ function Headline({ list }: { list: ListState }) {
       accessible
       accessibilityRole="header"
       accessibilityLabel={`${stats.done} of ${things} ${wording.done}, ${stats.percent} per cent`}
-      style={styles.headline}>
+      style={[styles.headline, large && styles.headlineLarge]}>
       <View>
-        <Text maxFontSizeMultiplier={1.1} style={styles.big}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.big}>
           {stats.done}
         </Text>
         {finished ? (
           <Sketch mark="ring" color={colors.tickGreen} strokeWidth={2.6} seed={4} style={styles.ring} />
         ) : null}
       </View>
-      <View style={styles.headWords}>
+      <View style={[styles.headWords, large && styles.headBelow]}>
         <Text maxFontSizeMultiplier={SCALE} style={styles.of}>
           of {things} {wording.done}
         </Text>
@@ -425,12 +432,14 @@ const styles = StyleSheet.create({
   },
   ring: { left: -10, right: -10, top: 2, bottom: 2 },
   headWords: { flex: 1 },
+  headlineLarge: { flexWrap: 'wrap', rowGap: 0 },
+  headBelow: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
   of: { fontFamily: font.inter.bold, fontSize: 21, lineHeight: 27, color: colors.ink },
   says: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 22, color: colors.pencil },
   sections: { gap: 40 },
   columns: { flexDirection: 'row', gap: 56 },
   column: { flex: 1, gap: 44 },
-  exampleRoom: { paddingTop: 36 },
+  exampleRoom: {},
   example: {
     fontFamily: font.inter.regular,
     fontSize: 13,

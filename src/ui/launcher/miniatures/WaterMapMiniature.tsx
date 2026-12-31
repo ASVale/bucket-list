@@ -7,7 +7,7 @@ import { font } from '@/theme/fonts';
 
 import { Buoy, Deep, Relief } from '../art/Relief';
 import { Shade } from '../art/Shade';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -16,11 +16,12 @@ const TIDE = 9;
 
 /** Swims: a slab of the stone chart, dry but for the seas that have been swum, standing in deep water. Held down, the tide comes in. */
 export function WaterMapMiniature({ collection, stats, next, done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const name = setName(collection.title, {
-    width: width - (compact ? 14 : 24), height: compact ? 29 : 38, ratio: 0.5, leading: 1.04, min: compact ? 12 : 15, max: compact ? 17 : 23, lines: 2,
+    width: width - (compact ? 14 : 24), height: (compact ? 29 : 38) * k, ratio: 0.5, leading: 1.04, min: compact ? 12 : 15, max: (compact ? 17 : 23) * k, lines: 2,
   });
   const lines = Math.round(name.lines * name.size * 1.04);
-  const water = lines + (compact ? 31 : next ? 53 : 36);
+  const water = lines + (compact ? 31 : next ? 53 : 36) * k;
   const chart = height - water + 6;
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: press.get() * -TIDE }] }));
   return (
@@ -35,7 +36,7 @@ export function WaterMapMiniature({ collection, stats, next, done = [], compact,
             <Svg width={27} height={27} viewBox="-11 -11 22 22" style={styles.float}><G transform="rotate(-14)"><Buoy /></G></Svg>
           )}
           <View style={[styles.words, { top: compact ? 9 : 11 }]}>
-            <Words face={font.barlow.bold} size={name.size} colour={WET.cream} leading={1.04} lines={2} track={0.5} caps align="center">{name.text}</Words>
+            <Words face={font.barlow.bold} size={name.size} set colour={WET.cream} leading={1.04} lines={2} track={0.5} caps align="center">{name.text}</Words>
             <Words face={font.mono.medium} size={compact ? 10 : 11} colour={WET.sand} leading={1.35}>{compact ? shortProgress(stats) : progressLine(stats, collection.wording)}</Words>
             {compact || !next ? null : <Words face={font.barlow.bold} size={13} colour={RING.glow} leading={1.25}>{`Next: ${shortTitle(next)}`}</Words>}
           </View>

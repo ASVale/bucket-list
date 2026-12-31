@@ -5,8 +5,11 @@ import { spokenTime } from '@/core/schedule/words';
 import { haptic } from '@/forms/shared/haptics';
 import { useSettings } from '@/state/settings';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { Stepper } from '../../sheets/Stepper';
+import { useLarger } from '../../shell/larger';
 import { colors, space } from '../../tokens';
 import { Card, scrapText, Toggle } from '../pieces';
 import { moved, quietParts } from './clock';
@@ -20,6 +23,7 @@ export function QuietHours({ quiet }: { quiet: ReminderSettings['quietHours'] })
   const set = (change: Partial<ReminderSettings['quietHours']>) =>
     useSettings.getState().setReminders({ quietHours: change });
   const same = quiet.from === quiet.to;
+  const { big } = useLarger();
   return (
     <Card title="Quiet hours" tilt={0.3}>
       <Toggle
@@ -41,11 +45,14 @@ export function QuietHours({ quiet }: { quiet: ReminderSettings['quietHours'] })
           ))}
         </View>
         <View style={styles.names}>
-          {HOURS.map((hour, index) => (
-            <Text key={hour} style={styles.hour} maxFontSizeMultiplier={1.15}>
-              {NAMES[index]}
-            </Text>
-          ))}
+          {/* Figures on a ruler: the times are in words underneath. Larger, there is room for every other one. */}
+          {HOURS.map((hour, index) =>
+            big && index % 2 ? null : (
+              <Text key={hour} style={styles.hour} maxFontSizeMultiplier={PAINTED}>
+                {NAMES[index]}
+              </Text>
+            ),
+          )}
         </View>
       </View>
       {quiet.on ? (
@@ -62,17 +69,18 @@ export function QuietHours({ quiet }: { quiet: ReminderSettings['quietHours'] })
 }
 
 function Time({ label, time, onMove }: { label: string; time: ClockTime; onMove: (by: number) => void }) {
+  const { big } = useLarger();
   const step = (by: number) => {
     haptic.step();
     onMove(by);
   };
   return (
-    <View style={styles.time}>
-      <Text style={[scrapText.strong, styles.label]}>{label}</Text>
+    <View style={[styles.time, big && styles.timeTall]}>
+      <Text style={[scrapText.strong, styles.label, big && styles.labelOver]}>{label}</Text>
       <Stepper label={`${label}: half an hour earlier`} side="left" onStep={() => step(-STEP)} />
-      <Text style={styles.clock} accessibilityLiveRegion="polite" accessibilityLabel={`${label} ${spokenTime(time)}`}>
+      <LiveText style={styles.clock} arrives={false} maxFontSizeMultiplier={PLAIN} accessibilityLabel={`${label} ${spokenTime(time)}`}>
         {spokenTime(time)}
-      </Text>
+      </LiveText>
       <Stepper label={`${label}: half an hour later`} side="right" onStep={() => step(STEP)} />
     </View>
   );
@@ -88,6 +96,9 @@ const styles = StyleSheet.create({
   hour: { fontFamily: font.mono.medium, fontSize: 10.5, lineHeight: 15, color: '#5F5A50' },
   time: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: colors.rule },
   label: { flex: 1 },
+  // Larger: which time it is goes on a line of its own.
+  timeTall: { flexWrap: 'wrap', justifyContent: 'space-between', paddingTop: 8 },
+  labelOver: { flexBasis: '100%' },
   clock: { minWidth: 92, textAlign: 'center', fontFamily: font.mono.bold, fontSize: 17, lineHeight: 24, color: colors.ink },
   same: { marginTop: space.md },
 });

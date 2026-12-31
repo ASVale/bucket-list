@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { hasShortlist, type ItemId, type ItemView } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
+import { useGrown } from '../engines/useGrown';
 import { ChromeButton } from '../shared/ChromeButton';
 import { haptic } from '../shared/haptics';
 import { PullOut, usePullOut, type PullFrom } from '../shared/PullOut';
@@ -23,11 +25,11 @@ import { useFaces } from './draw/faces';
 import { backSheet, boardSheet, lightSheet } from './draw/furniture';
 import { faceHeight } from './draw/size';
 import { plasticVeil } from './draw/veil';
-import { Dymo } from './Dymo';
+import { Dymo, dymoGrown } from './Dymo';
 import { Front } from './Front';
 import { Key } from './Key';
 import { lookOf, minutesOf } from './look';
-import { measure, ROW, type Metrics } from './metrics';
+import { measure, type Metrics } from './metrics';
 import type { Move } from './Moving';
 import { ShelfNote } from './Notes';
 import { C } from './palette';
@@ -50,7 +52,8 @@ const AT_MOST = 2400;
  */
 export default function TapeShelf(props: ListFormProps) {
   const { collection, items, shortlist, rest, done, todo, next, stats, actions, views } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const { top, bottom } = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const faces = useFaces();
@@ -64,9 +67,9 @@ export default function TapeShelf(props: ListFormProps) {
   const { noun, done: doneWord, todo: todoWord } = collection.wording;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- only its name and words are read
   const words = useMemo(() => tapeWords(collection), [title, sharedWith, noun, doneWord, todoWord]);
-  const cabinet = useMemo<Cabinet>(() => ({ faces, words, reduced }), [faces, words, reduced]);
   const others = useMemo(() => (views ?? []).filter((view) => view.id !== 'list'), [views]);
-  const m = useMemo(() => measure(width, height, { top, bottom }, others.length), [width, height, top, bottom, others.length]);
+  const m = useMemo(() => measure(width, height, { top, bottom }, others.length, larger), [width, height, top, bottom, others.length, larger]);
+  const cabinet = useMemo<Cabinet>(() => ({ faces, words, reduced, row: m.row }), [faces, words, reduced, m.row]);
 
   const onTodo = tabs.tab === 'todo';
   const nextId = next?.id;
@@ -205,7 +208,7 @@ export default function TapeShelf(props: ListFormProps) {
       const seen = pile.current?.show(item.id, reduced) ?? null;
       if (reduced || (!seen && rows.length < 2)) return take();
       const from = seen?.first ?? 0;
-      const to = seen?.last ?? Math.min(rows.length - 1, Math.floor(m.pile.h / ROW) - 1);
+      const to = seen?.last ?? Math.min(rows.length - 1, Math.floor(m.pile.h / m.row) - 1);
       at.set(from - 1);
       grip.set(withTiming(1, { duration: 120 }));
       at.set(withSequence(
@@ -256,6 +259,14 @@ export default function TapeShelf(props: ListFormProps) {
         <Header m={m} title={title} onBack={actions.back} onFlip={actions.flip} />
         {m.telly && m.screen ? <Telly box={m.telly} screen={m.screen} next={next} todo={stats.todo} done={stats.done} looking={looking} /> : null}
 
+        {/* Over the pile, which slides away under them; but read before it. */}
+        <View style={{ position: 'absolute', zIndex: 1, left: m.shelf.x, top: m.shelf.y, width: m.shelf.w, height: m.shelf.h }}>
+          <SheetImage sheet={boardSheet(m.shelf.w, m.shelf.h, 'shelf')} />
+          <View {...tabs.listProps} style={styles.tabs}>
+            {[tabs.todo, tabs.done].map((one) => <TabLabel key={one.id} one={one} width={m.shelf.w / 2} />)}
+          </View>
+        </View>
+
         {rows.length > 0 ? (
           <Pile
             key={tabs.tab}
@@ -274,38 +285,34 @@ export default function TapeShelf(props: ListFormProps) {
           <Nothing m={m} props={props} onTodo={onTodo} showDone={() => tabs.setTab('done')} />
         )}
 
-        {/* Over the pile, which slides away under them. */}
-        <View style={{ position: 'absolute', left: m.shelf.x, top: m.shelf.y, width: m.shelf.w, height: m.shelf.h }}>
-          <SheetImage sheet={boardSheet(m.shelf.w, m.shelf.h, 'shelf')} />
-          <View {...tabs.listProps} style={styles.tabs}>
-            {[tabs.todo, tabs.done].map((one) => <TabLabel key={one.id} one={one} width={m.shelf.w / 2} />)}
-          </View>
-        </View>
-        <Deck m={m} next={next} move={move && move.id === nextId ? move : null} out={out !== null && out === nextId} views={m.views.many ? others : []} onPull={onPull} onSnap={onSnap} onGone={finish} held={holdMachine} />
-        {m.cupboard && m.cupboard.many > 0 ? (
-          <Cupboard m={m} title={onTodo ? words.lately : words.waiting} items={(onTodo ? done : todo.filter(({ id }) => id !== nextId)).slice(0, m.cupboard.many)} out={out} onPull={onPull} />
-        ) : null}
+        {/* All of this lies over the shelf, as well as the pile. */}
+        <View pointerEvents="box-none" style={styles.over}>
+          <Deck m={m} next={next} move={move && move.id === nextId ? move : null} out={out !== null && out === nextId} views={m.views.many ? others : []} onPull={onPull} onSnap={onSnap} onGone={finish} held={holdMachine} />
+          {m.cupboard && m.cupboard.many > 0 ? (
+            <Cupboard m={m} title={onTodo ? words.lately : words.waiting} items={(onTodo ? done : todo.filter(({ id }) => id !== nextId)).slice(0, m.cupboard.many)} out={out} onPull={onPull} />
+          ) : null}
 
-        <View style={{ position: 'absolute', left: m.foot.x, top: m.foot.y, width: m.foot.w, height: m.foot.h }}>
-          <SheetImage sheet={boardSheet(m.foot.w, m.foot.h, 'foot')} />
-          <View style={{ position: 'absolute', left: m.key.x, top: m.key.y }}>
-            <Key
-              w={m.key.w}
-              h={m.key.h}
-              metal="steel"
-              size={19}
-              icon={IconDice5}
-              words={words.dip}
-              sub={words.dipFrom(todo.length, items.length)}
-              label="Lucky dip: pick one for me"
-              disabled={looking || items.length === 0}
-              onPress={dip}
-            />
+          <View style={{ position: 'absolute', left: m.foot.x, top: m.foot.y, width: m.foot.w, height: m.foot.h }}>
+            <SheetImage sheet={boardSheet(m.foot.w, m.foot.h, 'foot')} />
+            <View style={{ position: 'absolute', left: m.key.x, top: m.key.y }}>
+              <Key
+                w={m.key.w}
+                h={m.key.h}
+                metal="steel"
+                size={19}
+                icon={IconDice5}
+                words={words.dip}
+                sub={words.dipFrom(todo.length, items.length)}
+                label="Lucky dip: pick one for me"
+                disabled={looking || items.length === 0}
+                onPress={dip}
+              />
+            </View>
           </View>
-        </View>
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}><SheetImage sheet={lightSheet(m.width, m.height)} /></View>
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}><SheetImage sheet={lightSheet(m.width, m.height)} /></View>
 
-        <PullOut pull={pull} label={(item) => item.title} size={m.front} turn="over" shade={false} dim="rgba(12,6,2,0.76)" edge={edge} front={front} />
+          <PullOut pull={pull} label={(item) => item.title} size={m.front} turn="over" shade={false} dim="rgba(12,6,2,0.76)" edge={edge} front={front} />
+        </View>
       </View>
     </CabinetContext.Provider>
   );
@@ -337,11 +344,14 @@ function Header({ m, title, onBack, onFlip }: { m: Metrics; title: string; onBac
   // Lying down, over the telly: the upright is where the middle is.
   const right = m.post ? head.x + head.w - m.post.x : 0;
   const room = head.w - right - 100;
+  const long = title.length > 20;
+  const lines = long ? 2 : 1;
+  const size = dymoGrown(title, long ? 11 : 14, room, lines, useGrown());
   return (
     <View style={[styles.head, { left: head.x, top: head.y, width: head.w, height: head.h }]}>
       <ChromeButton kind="back" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onBack} />
       <View accessible accessibilityRole="header" accessibilityLabel={title} style={[styles.title, { paddingRight: right > 0 ? right - 46 : 0 }]}>
-        <Dymo text={title} colour={C.dymoRed} size={title.length > 20 ? 11 : 14} room={room} lines={title.length > 20 ? 2 : 1} tilt={-1.1} />
+        <Dymo text={title} colour={C.dymoRed} size={size} room={room} lines={lines} tilt={-1.1} />
       </View>
       <ChromeButton kind="flip" color="#F6E9D0" background="rgba(20,10,4,0.62)" onPress={onFlip} />
     </View>
@@ -360,6 +370,8 @@ function TabLabel({ one, width }: { one: FormTab; width: number }) {
   }, [count, jump]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 + jump.value * 0.09 }] }));
   const { onPress, ...own } = one.props;
+  const text = `${label} ${count}`;
+  const size = dymoGrown(text, selected ? 12.5 : 11, width - 14, 1, useGrown());
   return (
     <Pressable
       {...own}
@@ -369,7 +381,7 @@ function TabLabel({ one, width }: { one: FormTab; width: number }) {
       }}
       style={[styles.tab, { width }]}>
       <Animated.View style={[styles.stuck, style]}>
-        <Dymo text={`${label} ${count}`} colour={selected ? (id === 'todo' ? C.dymoBlack : C.dymoGreen) : C.dymoBrown} size={selected ? 12.5 : 11} room={width - 14} tilt={id === 'todo' ? -0.7 : 0.8} />
+        <Dymo text={text} colour={selected ? (id === 'todo' ? C.dymoBlack : C.dymoGreen) : C.dymoBrown} size={size} room={width - 14} tilt={id === 'todo' ? -0.7 : 0.8} />
         <View style={{ opacity: selected ? 1 : 0 }}>
           <Svg width={20} height={9}><Path d="M1 1.2Q10 .2 19 1.2L11.4 8.2Q10 9 8.6 8.2Z" fill="#FFF3D6" stroke="#3A1D0B" strokeWidth={0.7} /></Svg>
         </View>
@@ -382,10 +394,11 @@ function TabLabel({ one, width }: { one: FormTab; width: number }) {
 function Cupboard({ m, title, items, out, onPull }: { m: Metrics; title: string; items: ItemView[]; out: ItemId | null; onPull(item: ItemView, from: unknown, tilt: number): void }) {
   const { cupboard } = m;
   const words = useMemo(() => title, [title]);
+  const larger = useGrown();
   if (!cupboard) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: cupboard.x, top: cupboard.y, width: cupboard.w, height: cupboard.h, justifyContent: 'flex-end' }}>
-      <View style={styles.cupboard}><Dymo text={words} colour={C.dymoBrown} size={9.5} room={cupboard.w - 40} tilt={0.4} /></View>
+      <View style={styles.cupboard}><Dymo text={words} colour={C.dymoBrown} size={9.5 * larger} room={cupboard.w - 40} tilt={0.4} /></View>
       {items.map((item) => <CupboardTape key={item.id} item={item} m={m} out={out === item.id} onPull={onPull} />)}
     </View>
   );
@@ -400,7 +413,7 @@ function CupboardTape({ item, m, out, onPull }: { item: ItemView; m: Metrics; ou
           accessibilityRole="button"
           accessibilityLabel={`${inside ? said(item, inside.words) : item.title}. Pull it out`}
           onPress={(event) => onPull(item, event, cabinet.tilt)}
-          style={{ width: m.tape, height: ROW, marginLeft: ((m.cupboard?.w ?? 0) - m.tape) / 2 + cabinet.dx * 14, opacity: out ? 0 : 1, transform: [{ rotate: `${cabinet.tilt}deg` }] }}>
+          style={{ width: m.tape, height: m.row, marginLeft: ((m.cupboard?.w ?? 0) - m.tape) / 2 + cabinet.dx * 14, opacity: out ? 0 : 1, transform: [{ rotate: `${cabinet.tilt}deg` }] }}>
           {item.status === 'done' ? <SleevedSpine item={item} width={m.tape} /> : <TapeSpine item={item} width={m.tape} />}
         </Pressable>
       )}
@@ -429,6 +442,7 @@ function Nothing({ m, props, onTodo, showDone }: { m: Metrics; props: ListFormPr
 
 const styles = StyleSheet.create({
   cabinet: { flex: 1, backgroundColor: '#2A190E', overflow: 'hidden' },
+  over: { ...StyleSheet.absoluteFill, zIndex: 1 },
   head: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { flex: 1, alignItems: 'center' },
   tabs: { flexDirection: 'row', flex: 1 },

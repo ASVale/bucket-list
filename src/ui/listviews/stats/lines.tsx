@@ -5,6 +5,7 @@ import { score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, minTouch, space } from '../../tokens';
 import { SCALE } from './Section';
 
@@ -20,6 +21,7 @@ interface ItemLineProps {
 
 /** A ruled line about one item. Tapping it opens the item. */
 export function ItemLine({ lead, item, value, open }: ItemLineProps) {
+  const { large } = useWordSize();
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,14 +31,14 @@ export function ItemLine({ lead, item, value, open }: ItemLineProps) {
         haptic.tap();
         open(item.id);
       }}
-      style={({ pressed }) => [styles.line, { opacity: pressed ? 0.55 : 1 }]}>
-      <View style={styles.words}>
+      style={({ pressed }) => [styles.line, large && styles.wrap, { opacity: pressed ? 0.55 : 1 }]}>
+      <View style={[styles.words, large && styles.beside]}>
         {lead ? (
           <Text maxFontSizeMultiplier={SCALE} style={styles.lead}>
             {lead}
           </Text>
         ) : null}
-        <Text numberOfLines={2} maxFontSizeMultiplier={SCALE} style={styles.title}>
+        <Text numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={SCALE} style={styles.title}>
           {item.title}
         </Text>
       </View>
@@ -49,9 +51,10 @@ export function ItemLine({ lead, item, value, open }: ItemLineProps) {
 
 /** A ruled line that is only a fact. */
 export function PlainLine({ lead, title, value }: { lead: string; title: string; value: string }) {
+  const { large } = useWordSize();
   return (
-    <View accessible style={styles.line}>
-      <View style={styles.words}>
+    <View accessible style={[styles.line, large && styles.wrap]}>
+      <View style={[styles.words, large && styles.beside]}>
         <Text maxFontSizeMultiplier={SCALE} style={styles.lead}>
           {lead}
         </Text>
@@ -109,6 +112,9 @@ const styles = StyleSheet.create({
     borderBottomColor: '#A9BDB4',
   },
   words: { flex: 1 },
+  // In big words a long value goes under what it is about.
+  wrap: { flexWrap: 'wrap', rowGap: 0 },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 170 },
   lead: { fontFamily: font.inter.regular, fontSize: 13, lineHeight: 17, color: colors.pencil },
   title: { fontFamily: font.inter.semibold, fontSize: 15, lineHeight: 20, color: colors.ink },
   value: { fontFamily: font.mono.bold, fontSize: 15, color: colors.ink },

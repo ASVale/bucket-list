@@ -12,11 +12,14 @@ import { nextUp, remainingText } from '@/core/rewards';
 import { haptic } from '@/forms/shared/haptics';
 import { useRewards } from '@/state/rewards';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { useLarger } from '../shell/larger';
 import { colors, space } from '../tokens';
 
 export function HomeStrip({ width }: { width: number }) {
   const router = useRouter();
+  const { big, lines } = useLarger();
   // `nextUp` reads all of it, and it only changes when something is done.
   const state = useRewards();
   const [next] = useMemo(() => nextUp(state, 1), [state]);
@@ -35,8 +38,8 @@ export function HomeStrip({ width }: { width: number }) {
         haptic.tap();
         router.push('/me' as Href);
       }}
-      style={({ pressed }) => [styles.strip, { width, transform: [{ translateY: pressed ? 1 : 0 }] }]}>
-      <View style={styles.weeks}>
+      style={({ pressed }) => [styles.strip, big && styles.stripTall, { width, transform: [{ translateY: pressed ? 1 : 0 }] }]}>
+      <View style={[styles.weeks, big && styles.weeksOver]}>
         {weeks.map(({ week, state: is }) => (
           <Svg key={week} width={17} height={18} viewBox="0 0 20 20" style={is === 'open' ? styles.open : undefined}>
             {is === 'ticked' ? (
@@ -49,10 +52,10 @@ export function HomeStrip({ width }: { width: number }) {
           </Svg>
         ))}
       </View>
-      <View style={styles.rule} />
+      {big ? null : <View style={styles.rule} />}
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{next.name}</Text>
-        <Text style={styles.left} numberOfLines={1} maxFontSizeMultiplier={1.3}>{remainingText(next)}</Text>
+        <Text style={styles.name} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{next.name}</Text>
+        <Text style={styles.left} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{remainingText(next)}</Text>
       </View>
       <Svg width={10} height={16}><Path d="M2 2.4L8 8L2 13.8" fill="none" stroke={colors.pencil} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>
     </Pressable>
@@ -62,6 +65,7 @@ export function HomeStrip({ width }: { width: number }) {
 /** An empty place in the album, with the tick that will fill it only pencilled in. */
 function FirstOne({ width }: { width: number }) {
   const router = useRouter();
+  const { lines } = useLarger();
   return (
     <Pressable
       accessibilityRole="button"
@@ -77,8 +81,8 @@ function FirstOne({ width }: { width: number }) {
       </Svg>
       <View style={styles.rule} />
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>Tick off anything</Text>
-        <Text style={styles.left} numberOfLines={2} maxFontSizeMultiplier={1.3}>The first one gets you a badge</Text>
+        <Text style={styles.name} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>Tick off anything</Text>
+        <Text style={styles.left} numberOfLines={lines(2)} maxFontSizeMultiplier={PLAIN}>The first one gets you a badge</Text>
       </View>
       <Svg width={10} height={16}><Path d="M2 2.4L8 8L2 13.8" fill="none" stroke={colors.pencil} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>
     </Pressable>
@@ -88,6 +92,9 @@ function FirstOne({ width }: { width: number }) {
 const styles = StyleSheet.create({
   strip: { minHeight: 52, marginBottom: 16, flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: 2, paddingHorizontal: space.md, paddingVertical: 7, boxShadow: '1px 3px 7px rgba(60,46,16,0.2)' },
   weeks: { flexDirection: 'row', alignItems: 'center' },
+  // Larger: the weeks above, and the whole line for the words.
+  stripTall: { flexWrap: 'wrap', rowGap: 4 },
+  weeksOver: { width: '100%' },
   open: { marginLeft: 2 },
   rule: { width: 1, alignSelf: 'stretch', backgroundColor: colors.margin, opacity: 0.6 },
   text: { flex: 1, minWidth: 0 },

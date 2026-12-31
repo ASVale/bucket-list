@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
 import { colors } from '../tokens';
@@ -68,7 +69,7 @@ export function CodeBoxes({
               <Animated.View key={digit} entering={reduced ? undefined : ZoomIn.duration(130)}>
                 <Text
                   style={[styles.digit, disabled && { color: colors.faint }, accepted && { color: colors.tickGreen }]}
-                  maxFontSizeMultiplier={1.2}>
+                  maxFontSizeMultiplier={PLAIN}>
                   {digit}
                 </Text>
               </Animated.View>
@@ -99,7 +100,7 @@ export function CodeBoxes({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6, maxWidth: 400 },
-  box: { flex: 1, height: 62, alignItems: 'center', justifyContent: 'center' },
+  box: { flex: 1, minHeight: 62, alignItems: 'center', justifyContent: 'center' },
   gap: { marginLeft: 8 },
   swipe: { top: 10, bottom: 10, left: 6, right: 6 },
   digit: { fontFamily: font.mono.bold, fontSize: 29, lineHeight: 36, color: colors.ink },

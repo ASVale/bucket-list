@@ -92,7 +92,7 @@ export const privacyPolicy: LegalPage = {
     },
     { kind: 'text', text: "We cannot delete files you have exported, or copies in your phone's own backups. Those are yours to delete." },
     { kind: 'heading', text: 'Reminders and storage on your phone' },
-    { kind: 'text', text: 'The app stores your lists and settings on your phone so that it works. If your phone makes backups, they may include a copy, notes and all.' },
+    { kind: 'text', text: "The app stores your lists and settings on your phone so that it works. Lists and notes are left out of your phone's own backups. On an iPhone, pictures you have added may be in them." },
     { kind: 'text', text: 'Some things stay on your phone and are not sent to us: names you type for "Choose together", which memories you were shown lately, and which lists you opened last.' },
     { kind: 'text', text: 'Reminders are made on your phone, only if you allow them, and may show the names of lists and what is due on your lock screen. In Settings you can hide those details, or turn reminders off, at any time.' },
     { kind: 'heading', text: 'Your rights' },

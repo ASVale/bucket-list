@@ -1,3 +1,5 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
 import type { SheetHeights } from './Sheet';
 
 /** From here on the form is laid out for an iPad or a wide window. */
@@ -10,6 +12,7 @@ export interface Room {
   width: number;
   height: number;
   column?: { left: number; width: number };
+  fontScale?: number;
 }
 export interface Edges {
   top: number;
@@ -46,6 +49,7 @@ export interface Layout {
 /** Everything about where things go, from the room and the edges of the screen. */
 export function layoutOf(room: Room, insets: Edges): Layout {
   const { width, height } = room;
+  const text = grown(room.fontScale ?? 1, PAINTED);
   const regular = width >= REGULAR;
   const railTop = insets.top + 4;
   // On an iPad the host's own view tabs stand down the right of the room, from the top.
@@ -70,8 +74,8 @@ export function layoutOf(room: Room, insets: Edges): Layout {
       card: { left: panel.left + panel.width + 16, width: Math.max(260, Math.min(380, width - panel.left - panel.width - 16 - 66)), bottom: insets.bottom + 24, maxHeight: height - insets.top - insets.bottom - 80 },
     };
   }
-  const top = railTop + RAIL + TITLE;
-  const peek = RAIL + 62 + 58 + insets.bottom;
+  const top = railTop + RAIL + TITLE + Math.round(20 * (text - 1));
+  const peek = RAIL + Math.round((62 + 58) * text) + insets.bottom;
   const half = Math.max(peek + 60, Math.round(height * (regular ? 0.4 : 0.45)));
   const full = Math.max(half + 40, height - top + 18);
   const cardWidth = Math.min(width - 20, 440);
@@ -89,6 +93,6 @@ export function layoutOf(room: Room, insets: Edges): Layout {
     clearTop: top + 6 + 3 * 44 + 6,
     // Clear of the tabs where there are any: beside them is as good a place as under.
     knobs: { right: tabs + 6, top: top + 6 },
-    card: { left: (width - cardWidth) / 2, width: cardWidth, bottom: insets.bottom + 10, maxHeight: Math.round(height * 0.58) },
+    card: { left: (width - cardWidth) / 2, width: cardWidth, bottom: insets.bottom + 10, maxHeight: Math.round(height * (text > 1 ? 0.68 : 0.58)) },
   };
 }

@@ -12,10 +12,12 @@ import { useSettings } from '@/state/settings';
 import { useStore } from '@/state/store';
 import { useArchivedCollections } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars/Avatar';
 import { spineLook } from '../home/spineLook';
 import { MEMBERSHIP } from '../premium/copy';
+import { useLarger } from '../shell/larger';
 import { colors } from '../tokens';
 import { appVersion } from './about/version';
 import { LABELS, showDeveloper, type SectionId } from './sections';
@@ -46,7 +48,7 @@ export function Cabinet({ width, open, onOpen }: CabinetProps) {
   // Side by side while two labels fit; one above the other in large type.
   const single = width / fontScale < 270;
   const pair = [styles.pair, single && styles.single];
-  const drawer = (id: SectionId) => ({ id, open: open === id, onOpen });
+  const drawer = (id: SectionId) => ({ id, open: open === id, single, onOpen });
 
   return (
     <View style={[styles.carcass, { width }]} accessibilityLabel="Settings drawers">
@@ -75,6 +77,8 @@ interface DrawerProps {
   id: SectionId;
   state: string;
   half?: boolean;
+  /** The halves are one above the other, each as tall as it needs. */
+  single: boolean;
   open: boolean;
   /** What can be seen over the front of a drawer that never quite shuts. */
   inside?: ReactNode;
@@ -85,8 +89,9 @@ interface DrawerProps {
   onOpen: (section: SectionId) => void;
 }
 
-function Drawer({ id, state, half = false, open, inside, fitting, taped = false, onOpen }: DrawerProps) {
+function Drawer({ id, state, half = false, single, open, inside, fitting, taped = false, onOpen }: DrawerProps) {
   const reduced = useReducedMotion();
+  const { k } = useLarger();
   const out = useSharedValue(open ? 1 : 0);
   useEffect(() => {
     const to = open ? 1 : 0;
@@ -104,10 +109,10 @@ function Drawer({ id, state, half = false, open, inside, fitting, taped = false,
         haptic.thud();
         onOpen(id);
       }}
-      style={[half ? styles.half : null, open && styles.above]}>
+      style={[half && !single ? styles.half : null, open && styles.above]}>
       {({ pressed }) => (
         <View style={styles.slot}>
-          {inside ? <View style={styles.inside}>{inside}</View> : null}
+          {inside ? <View style={[styles.inside, k > 1 ? styles.insideTall : styles.insideUsual]}>{inside}</View> : null}
           <Animated.View style={front}>
             <View
               style={[
@@ -120,10 +125,10 @@ function Drawer({ id, state, half = false, open, inside, fitting, taped = false,
               <WoodGrain flip={half || taped} />
               {taped ? (
                 <View style={styles.tape}>
-                  <Text style={styles.tapeText} maxFontSizeMultiplier={1.4}>
+                  <Text style={styles.tapeText} maxFontSizeMultiplier={PLAIN}>
                     {LABELS[id]}
                   </Text>
-                  <Text style={styles.tapeSmall} maxFontSizeMultiplier={1.4}>
+                  <Text style={styles.tapeSmall} maxFontSizeMultiplier={PLAIN}>
                     {state}
                   </Text>
                 </View>
@@ -148,14 +153,15 @@ function KeepersCard() {
   const name = useSession((state) => state.profile?.displayName);
   const guest = useSession((state) => state.status === 'guest');
   const avatarId = useMyAvatar();
+  const { k, big, lines } = useLarger();
   return (
-    <View style={styles.keeper}>
+    <View style={[styles.keeper, k > 1 ? styles.keeperTall : styles.keeperUsual]}>
       <Avatar id={avatarId} size={42} ring />
-      <View style={styles.keeperWords}>
-        <Text style={styles.keeperPrint} maxFontSizeMultiplier={1.3}>
+      <View style={[styles.keeperWords, big && styles.keeperStack]}>
+        <Text style={styles.keeperPrint} maxFontSizeMultiplier={PLAIN}>
           Kept by
         </Text>
-        <Text style={styles.keeperName} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.keeperName, !big && styles.keeperBeside]} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>
           {guest || !name ? 'a guest' : name}
         </Text>
       </View>
@@ -249,7 +255,10 @@ const styles = StyleSheet.create({
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   above: { zIndex: 2 },
   slot: { flexGrow: 1, backgroundColor: WOOD.dark, borderRadius: 5, boxShadow: 'inset 0px 5px 8px rgba(16,8,0,0.6)' },
-  inside: { height: 46, paddingHorizontal: 14, overflow: 'hidden' },
+  inside: { paddingHorizontal: 14, overflow: 'hidden' },
+  insideUsual: { height: 46 },
+  // For larger text what is in it says how tall; its foot is still behind the front.
+  insideTall: { minHeight: 46 },
   front: {
     flexGrow: 1,
     borderRadius: 5,
@@ -289,7 +298,6 @@ const styles = StyleSheet.create({
     marginTop: 5,
     marginHorizontal: 6,
     paddingHorizontal: 11,
-    height: 60,
     paddingBottom: 14,
     backgroundColor: '#F6E8C6',
     borderTopLeftRadius: 5,
@@ -297,9 +305,13 @@ const styles = StyleSheet.create({
     borderTopWidth: 2,
     borderTopColor: '#C0392F',
   },
+  keeperUsual: { height: 60 },
+  keeperTall: { minHeight: 60, marginBottom: -13 },
+  keeperStack: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
+  keeperBeside: { flex: 1 },
   keeperWords: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   keeperPrint: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 16, color: '#5E4522' },
-  keeperName: { flex: 1, fontFamily: font.caveat.bold, fontSize: 24, lineHeight: 30, color: '#3F2F12' },
-  edges: { flexDirection: 'row', gap: 3, paddingTop: 9, height: 60 },
+  keeperName: { fontFamily: font.caveat.bold, fontSize: 24, lineHeight: 30, color: '#3F2F12' },
+  edges: { flexDirection: 'row', gap: 3, paddingTop: 9, height: 60, marginBottom: -14 },
   edge: { flex: 1, borderTopWidth: 6, borderTopLeftRadius: 2, borderTopRightRadius: 2, boxShadow: '1px 0px 2px rgba(0,0,0,0.4)' },
 });

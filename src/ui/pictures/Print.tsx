@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ItemPicture } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
 import { colors } from '../tokens';
@@ -37,7 +38,7 @@ export function Print({ picture, size, caption, tilt = 0, label, onPress }: {
         />
       </View>
       {caption ? (
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.caption, { width: size }]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={PLAIN} style={[styles.caption, { width: size }]}>
           {caption}
         </Text>
       ) : null}

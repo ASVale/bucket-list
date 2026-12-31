@@ -10,7 +10,7 @@ import { haptic } from '../shared/haptics';
 import type { FormTabs } from '../shared/tabs';
 import { Plate } from './Brass';
 import { Clips } from './Clips';
-import { fitText } from './fitText';
+import { fitText, typed } from './fitText';
 import type { Stop } from './lay';
 import type { Metrics } from './metrics';
 import { C } from './palette';
@@ -39,9 +39,9 @@ export interface LedgeProps {
  */
 export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, onBack, onTurnOver, onStop }: LedgeProps) {
   const plateW = Math.min(m.width - 108, 440);
-  const one = fitText(collection.title, { width: plateW - 46, maxLines: 1, max: m.compact ? 25 : 30, min: 14 });
+  const one = fitText(collection.title, { width: plateW - 46, maxLines: 1, max: (m.compact ? 25 : 30) * m.grown, min: 14 });
   const title = one.lines[0]?.endsWith('…')
-    ? fitText(collection.title, { width: plateW - 40, maxLines: 2, max: m.compact ? 14 : 16, min: 11 }) : one;
+    ? fitText(collection.title, { width: plateW - 40, maxLines: 2, max: (m.compact ? 14 : 16) * m.grown, min: 11 }) : one;
   const { wording } = collection;
   const line =
     stats.total === 0
@@ -49,6 +49,7 @@ export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, on
       : stats.todo === 0
         ? `all ${stats.total} ${wording.done}`
         : `${stats.done} of ${stats.total} ${wording.done} · ${stats.todo} to go`;
+  const small = typed(line, 11, plateW - 24, m.grown);
   return (
     <View style={[styles.ledge, { height: m.ledge }]}>
       <View style={[StyleSheet.absoluteFill, styles.clip]} pointerEvents="none">
@@ -69,7 +70,7 @@ export function Ledge({ collection, stats, tabs, busy, stops, at, metrics: m, on
             style={[styles.title, { fontSize: title.size, lineHeight: title.size * 1.04, letterSpacing: title.size * 0.06 }]}>
             {title.lines.join('\n')}
           </Words>
-          <Words numberOfLines={1} style={styles.count}>
+          <Words numberOfLines={1} style={[styles.count, { fontSize: small, lineHeight: (small * 14) / 11 }]}>
             {line}
           </Words>
         </Plate>
@@ -89,7 +90,7 @@ function Plaques({ stops, active, metrics: m, onStop }: { stops: readonly Stop[]
   const room = Math.min(m.width, 660) - SIDE * 2 - GAP * (stops.length - 1);
   // Shared out if they all fit; otherwise a readable size, and the row slides.
   const share = Math.floor(room / (stops.length - 1 + ACTIVE));
-  const small = share < 56 ? 74 : Math.min(130, share);
+  const small = share < 56 * m.grown ? Math.round(74 * m.grown) : Math.min(Math.round(130 * m.grown), share);
   const big = Math.floor(small * ACTIVE);
   const total = small * (stops.length - 1) + big + GAP * (stops.length - 1) + SIDE * 2;
   const overflows = total > m.width + 1;
@@ -112,7 +113,7 @@ function Plaques({ stops, active, metrics: m, onStop }: { stops: readonly Stop[]
         const width = on ? big : small;
         // "3 of 14" is "3/14" on something this small.
         const count = stop.tally.replace(' of ', '/');
-        const fitted = fitText(stop.title, { width: width - (on ? count.length * 6.4 + 20 : 9), maxLines: 1, max: 15.5, min: 9.5 });
+        const fitted = fitText(stop.title, { width: width - (on ? count.length * 6.4 * m.grown + 20 : 9), maxLines: 1, max: 15.5 * m.grown, min: 9.5 });
         return (
           <Pressable
             key={stop.key}
@@ -130,7 +131,7 @@ function Plaques({ stops, active, metrics: m, onStop }: { stops: readonly Stop[]
                 <Words numberOfLines={1} style={[styles.area, { fontSize: fitted.size }, !on && styles.dull]}>
                   {fitted.lines[0]}
                 </Words>
-                {on ? <Words style={styles.tally}>{count}</Words> : null}
+                {on ? <Words style={[styles.tally, { fontSize: 10 * m.grown }]}>{count}</Words> : null}
               </View>
             </Plate>
           </Pressable>
@@ -141,7 +142,8 @@ function Plaques({ stops, active, metrics: m, onStop }: { stops: readonly Stop[]
 }
 
 const styles = StyleSheet.create({
-  ledge: { position: 'absolute', left: 0, right: 0, top: 0 },
+  // First, so that it is read before the bar; over it all the same.
+  ledge: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 1 },
   clip: { overflow: 'hidden', backgroundColor: C.woodDeep },
   arris: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, backgroundColor: 'rgba(214,158,96,0.34)', borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.5)' },
   cast: { position: 'absolute', left: 0, right: 0, height: 20 },
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 0,
   },
-  count: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 14, color: C.engraved },
+  count: { fontFamily: font.mono.medium, color: C.engraved },
   plaques: { position: 'absolute', left: 0, right: 0 },
   row: { justifyContent: 'center', gap: GAP, paddingHorizontal: SIDE },
   // The plate is 27 to 30 deep; the touch takes in the wood around it.
@@ -164,5 +166,5 @@ const styles = StyleSheet.create({
   plaque: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   area: { fontFamily: font.barlow.bold, textTransform: 'uppercase', letterSpacing: 0.4, color: C.engraved },
   dull: { color: '#FFF3D2' },
-  tally: { fontFamily: font.mono.bold, fontSize: 10, color: C.engraved },
+  tally: { fontFamily: font.mono.bold, color: C.engraved },
 });

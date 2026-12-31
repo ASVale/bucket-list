@@ -22,7 +22,7 @@ export function Plaque({ metrics: m, height, lastDone }: { metrics: Metrics; hei
       style={{ position: 'absolute', left: (m.width - w) / 2, top: 12, width: w, height: h }}>
       <Drawn sheet={buttonSheet('yellow', w, h)} />
       <View style={styles.words}>
-        <Stencil text={words.finished} color={C.black} width={w - 36} size={16} minSize={8} align="center" />
+        <Stencil text={words.finished} color={C.black} width={w - 36} size={16 * m.text} minSize={8} align="center" />
         {lastDone ? <Words style={[styles.line, { fontSize: 13 * m.text }]}>{`${words.last} ${lastDone}`}</Words> : null}
       </View>
     </View>

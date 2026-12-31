@@ -1,6 +1,8 @@
 export interface Metrics {
   width: number;
   height: number;
+  /** How much bigger than usual words are, 1 to 1.35: what they are on has grown by it already. */
+  grown: number;
   /** An iPad: from 600 pt across. */
   wide: boolean;
   /** An iPad lying down: the league table and the latest scarf stand beside the rails. */
@@ -41,19 +43,20 @@ function tags(w: number, least: number, tall: number, name: number, hand: number
   return { across, cell, w: tagW, h: tall, row: RAIL.hook + STRING + tall + 12, name, hand };
 }
 
-export function measure(width: number, height: number, insets: { top: number; bottom: number }): Metrics {
+export function measure(width: number, height: number, insets: { top: number; bottom: number }, grown = 1): Metrics {
   const compact = height < 640;
   const wide = width >= 600;
   const lying = wide && height < 1000;
-  const side = lying ? 226 : 0;
+  const side = lying ? Math.round(226 * (width >= 1000 ? grown : 1 + (grown - 1) * 0.4)) : 0;
   const title = insets.top + (compact ? 4 : 8);
-  const titleH = compact ? 46 : wide ? 62 : 56;
-  const tabH = compact ? 46 : 50;
+  const titleH = Math.round((compact ? 46 : wide ? 62 : 56) * grown);
+  const tabH = Math.round((compact ? 46 : 50) * grown);
+  const tabW = Math.max(356, Math.min(Math.round(356 * grown), Math.round(width * 0.42)));
   const tabs = wide
-    ? { x: width - 58 - 356, y: title + (titleH - tabH) / 2, w: 356, h: tabH }
+    ? { x: width - 58 - tabW, y: title + (titleH - tabH) / 2, w: tabW, h: tabH }
     : { x: 12, y: title + titleH, w: width - 24, h: tabH };
   const chips = (wide ? title + titleH : tabs.y + tabH) + 2;
-  const plate = compact ? 50 : 58;
+  const plate = Math.round((compact ? 50 : 58) * grown);
 
   const list = { x: side, w: width - side };
   const least = wide ? 60 : 50.5;
@@ -64,14 +67,17 @@ export function measure(width: number, height: number, insets: { top: number; bo
 
   const heldW = compact ? 66 : wide ? 96 : 78;
   const sag = wide ? 14 : 9;
+  const under = Math.round((compact ? 112 : 120) * (1 + (grown - 1) * 0.6));
+  // The writing on a tag scales by itself: only its card is made bigger here, and fewer of them go across.
+  const card = (least: number, tall: number, name: number, hand: number) => tags(list.w, least * grown, Math.round(tall * grown), name, hand);
   return {
-    width, height, wide, side, list,
+    width, height, grown, wide, side, list,
     header: { h: chips + 48, title, tabs, chips },
     dock: { h: plate + 20 + Math.max(insets.bottom, 6), plate },
     scarf: { across, cell, w, length, row: RAIL.hook + length + Math.round(w * 0.46) + 20 },
-    big: tags(list.w, wide ? 122 : 100, wide ? 136 : 128, wide ? 22 : 20, wide ? 18 : 17),
-    small: tags(list.w, wide ? 100 : 88, wide ? 120 : 112, wide ? 18 : 16.5, wide ? 16 : 15),
-    held: { w: heldW, length: Math.min(list.w - 24, 560), sag, row: heldW + sag + (compact ? 112 : 120) },
+    big: card(wide ? 122 : 100, wide ? 136 : 128, wide ? 22 : 20, wide ? 18 : 17),
+    small: card(wide ? 100 : 88, wide ? 120 : 112, wide ? 18 : 16.5, wide ? 16 : 15),
+    held: { w: heldW, length: Math.min(list.w - 24, 560), sag, row: heldW + sag + under },
   };
 }
 

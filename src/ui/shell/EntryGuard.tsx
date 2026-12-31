@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { EraseDevice } from '../settings/EraseDevice';
 import { InkButton } from '../sketch/buttons';
@@ -49,7 +50,7 @@ function CouldNotStart() {
     <ScrollView
       ref={scroll}
       contentContainerStyle={[styles.failed, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }]}>
-      <View style={styles.words} accessibilityLiveRegion="polite">
+      <LiveView style={styles.words}>
         <Text style={styles.title} accessibilityRole="header">
           The desk is locked
         </Text>
@@ -57,7 +58,7 @@ function CouldNotStart() {
           Bucket List could not read who is signed in on this device. Your lists are safe. It usually works
           the second time.
         </Text>
-      </View>
+      </LiveView>
       <InkButton label="Try again" onPress={() => void useSession.getState().start()} style={styles.button} />
       <EraseDevice
         title="If it stays locked"

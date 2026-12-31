@@ -9,8 +9,9 @@ import { font } from '@/theme/fonts';
 import { hash } from '../../launcher/art/Ground';
 import { Buoy, Deep } from '../../launcher/art/Relief';
 import { Shade } from '../../launcher/art/Shade';
-import { useArtId, Words } from '../../launcher/art/Words';
+import { useArtId, useLettering, Words } from '../../launcher/art/Words';
 import { setName } from '../../launcher/format';
+import { largerLine } from './larger';
 import type { DressedItemProps } from './shared';
 
 /** A shore: round, but no two the same. */
@@ -36,6 +37,7 @@ function wet(colour: string): string {
 
 /** Somewhere to swim: its own block of the stone chart, a hollow waiting for the tide, and a lifebuoy to hand. */
 export function WaterItem({ item, width, height, small }: DressedItemProps) {
+  const t = useLettering();
   const id = useArtId('basin');
   const seed = hash(item.id);
   const water = wet(waterColour(item));
@@ -43,8 +45,8 @@ export function WaterItem({ item, width, height, small }: DressedItemProps) {
   const full = item.status === 'done';
   const cold = item.facts?.tempC;
   const about = small ? null : [item.subtitle ?? item.group, typeof cold === 'number' ? `${cold}°C` : null].filter(Boolean).join(', ');
-  const name = setName(item.title, { width: width - (small ? 14 : 36), height: small ? 32 : 66, ratio: 0.5, leading: 1.04, min: small ? 11 : 20, max: small ? 17 : 34, lines: 2 });
-  const foot = Math.round(name.lines * name.size * 1.04 + (small ? 17 : about ? 47 : 30));
+  const name = setName(item.title, { width: width - (small ? 14 : 36), height: small ? 32 : 66 * t, ratio: 0.5, leading: 1.04, min: small ? 11 : 20, max: (small ? 17 : 34) * t, lines: 2 });
+  const foot = Math.round(name.lines * name.size * 1.04 + (small ? 17 : (about ? 47 : 30) * t));
   const h = height - foot + 6;
   const [x, y, rx, ry] = [width * 0.46, h * 0.5, width * 0.33, h * 0.42];
   const hollow = shore(seed, x, y, rx, ry);
@@ -83,8 +85,8 @@ export function WaterItem({ item, width, height, small }: DressedItemProps) {
         </Svg>
         <View style={[styles.water, { top: height - foot }]}><Deep width={width} height={foot} wave={small ? 11 : 20} /></View>
         <View style={[styles.words, { height: foot - (small ? 5 : 8) }]}>
-          <Words face={font.barlow.bold} size={name.size} colour={WET.cream} leading={1.04} lines={2} track={0.5} caps align="center">{name.text}</Words>
-          {about ? <Words face={font.mono.medium} size={12.5} colour={WET.sand} leading={1.4}>{about}</Words> : null}
+          <Words set face={font.barlow.bold} size={name.size} colour={WET.cream} leading={1.04} lines={2} track={0.5} caps align="center">{name.text}</Words>
+          {about ? <Words set face={font.mono.medium} size={largerLine(about, 12.5, t, width - 24)} colour={WET.sand} leading={1.4}>{about}</Words> : null}
         </View>
       </View>
     </View>

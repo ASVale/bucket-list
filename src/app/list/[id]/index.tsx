@@ -19,6 +19,7 @@ import { useRewardsStore } from '@/state/rewards';
 import { useStore } from '@/state/store';
 import { useList, useListMeta } from '@/state/useList';
 import { useTickedBy } from '@/state/useTickedBy';
+import { announce } from '@/ui/a11y/announce';
 import { FilmsNews } from '@/ui/letterboxd/FilmsNews';
 import { useKeepUp } from '@/ui/letterboxd/keepUp';
 import { OfferCorner } from '@/ui/listviews/OfferCorner';
@@ -83,6 +84,12 @@ export default function ListScreen() {
   const canChooseTogether = list?.collection.kind !== 'checklist' && (list?.items.length ?? 0) >= 2;
   const actions = useMemo<ListFormActions>(() => {
     const store = useStore.getState;
+    /** For somebody who cannot see it happen: "Paddington 2, watched". The list's own words for how it now stands. */
+    const say = (itemId: ItemId, now: 'done' | 'todo') => {
+      const list = store().lists[id];
+      const title = items.current?.find((one) => one.id === itemId)?.title;
+      if (list && title) announce(`${title}, ${list.wording[now]}`);
+    };
     const tookPick = (itemId: ItemId) => {
       if (offered.current !== itemId) return;
       offered.current = null;
@@ -96,6 +103,7 @@ export default function ListScreen() {
         store().tick(id, itemId);
         moment('ticked');
         haptic.ticked();
+        say(itemId, 'done');
         // A checklist is ticked in passing: nobody rates the bin bags.
         if (store().lists[id]?.kind === 'checklist') return;
         if (rateTimer.current) clearTimeout(rateTimer.current);
@@ -106,6 +114,7 @@ export default function ListScreen() {
       untick: (itemId: ItemId) => {
         store().untick(id, itemId);
         haptic.warned();
+        say(itemId, 'todo');
       },
       openItem: (itemId: ItemId) => {
         // A dish with its recipe written down is opened to be cooked; its card is one tap on from there.

@@ -80,3 +80,10 @@ test('an iPad gets a door beside the shelves, and two parcels across lying down'
   expect([upright.across, flat.across, flat.gifts]).toEqual([1, 2, 3]);
   expect(flat.door!.width + flat.shelf.width).toBe(760);
 });
+
+test('bigger words have bigger parcels to be on', () => {
+  const heights = [1, 1.35].map((grown) => pileRows({ people: peopleOf(LIST, LIST, TODAY, true), shortlist: LIST.slice(0, 4), rest: [], justWrapped: new Map(), done: [], only: null, room: { ...room, grown }, under })
+    .flatMap((row) => (row.kind === 'boxes' ? row.boxes.map((box) => box.h) : [])));
+  expect(heights[1]).toHaveLength(heights[0].length);
+  heights[1].forEach((h, at) => expect(h).toBeGreaterThanOrEqual(heights[0][at] * 1.3));
+});

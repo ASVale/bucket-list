@@ -5,7 +5,10 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import type { FormTab, FormTabs } from '../shared/tabs';
@@ -51,10 +54,11 @@ export function Tabs({ tabs, width, paper }: { tabs: FormTabs; width: number; pa
 }
 
 function Tab({ tab: { id, label, count, selected, props }, w, paper }: { tab: FormTab; w: number; paper: number }) {
-  const h = 44;
+  const grown = useGrown();
+  const h = Math.round(44 * grown);
   const left = id === 'todo' ? 33 : 17;
   const figure = String(count);
-  const words = fitHand(label, { width: w - left - 26 - figure.length * 10, lines: 1, max: 23, min: 14 });
+  const words = fitHand(label, { width: w - left - 26 - figure.length * 10 * grown, lines: 1, max: 23 * grown, min: 14 });
   return (
     <Pressable
       {...props}
@@ -67,7 +71,7 @@ function Tab({ tab: { id, label, count, selected, props }, w, paper }: { tab: Fo
         {id === 'todo' ? <SheetImage sheet={tagSheet(w, h, { tone: 'kraft' })} /> : <SheetImage sheet={wrappedTabSheet(paper, w, h)} />}
         <View style={[styles.tabWords, { left }]}>
           <Written text={words} colour={C.marker} seed={id} />
-          <Text allowFontScaling={false} style={styles.figure}>{figure}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.figure}>{figure}</Text>
         </View>
       </View>
       {selected ? (
@@ -90,6 +94,7 @@ interface PeopleProps {
 
 /** Whose is whose: a scrap of each person's paper. One of them alone can be looked at. */
 export function People({ people, only, words, wrapped, onOnly, down, pad }: PeopleProps & { down?: boolean; pad: number }) {
+  const grown = useGrown();
   const countOf = (person: Person) => (wrapped ? person.wrapped : person.left);
   const say = wrapped ? words.wrapped : words.left;
   const all = people.reduce((sum, person) => sum + countOf(person), 0);
@@ -124,10 +129,10 @@ export function People({ people, only, words, wrapped, onOnly, down, pad }: Peop
               </View>
               <View>
                 <View style={styles.who}>
-                  <Written text={fitHand(name, { width: down ? 118 : 160, lines: 1, max: down ? 23 : 21, min: 16 })} colour={C.chalk} seed={name} />
-                  {down ? null : <Text allowFontScaling={false} style={styles.many}>{left}</Text>}
+                  <Written text={fitHand(name, { width: down ? 118 : 160, lines: 1, max: (down ? 23 : 21) * grown, min: 16 })} colour={C.chalk} seed={name} />
+                  {down ? null : <Text maxFontSizeMultiplier={PAINTED} style={styles.many}>{left}</Text>}
                 </View>
-                {down ? <Text numberOfLines={1} allowFontScaling={false} style={styles.when}>{when && left && !wrapped ? `${say(left)}, ${when[1]}` : say(left)}</Text> : null}
+                {down ? <Text numberOfLines={grown > 1 ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.when, grown > 1 && { maxWidth: 122 }]}>{when && left && !wrapped ? `${say(left)}, ${when[1]}` : say(left)}</Text> : null}
                 {on ? <Ring /> : null}
               </View>
             </Pressable>
@@ -162,13 +167,12 @@ export function Peeker({ hidden, words, onPress }: { hidden: boolean; words: Pil
   );
 }
 
-const NOTE = { w: 268, h: 50 };
 /** Said over the shelves when a disguised parcel is touched. */
 export function NotNow({ words }: { words: PileWords }) {
   return (
-    <View role="status" aria-live="polite" accessibilityLiveRegion="polite" pointerEvents="none" style={{ width: NOTE.w, height: NOTE.h, transform: [{ rotate: '-1.2deg' }] }}>
+    <LiveView says={words.notNow.join(', ')} pointerEvents="none" style={{ transform: [{ rotate: '-1.2deg' }] }}>
       <ShelfLabel title={words.notNow[0]} under={words.notNow[1]} />
-    </View>
+    </LiveView>
   );
 }
 
@@ -176,8 +180,9 @@ export function NotNow({ words }: { words: PileWords }) {
 export function StuckTag({ width, name, words, disabled, small, onPress }: {
   width: number; name: string | null; words: PileWords; disabled: boolean; small: boolean; onPress(): void;
 }) {
-  const h = small ? 50 : 58;
+  const grown = useGrown();
   const narrow = width < 260;
+  const h = Math.round((narrow ? 74 : small ? 50 : 58) * grown);
   const text = disabled ? 'Nothing left to be stuck on' : words.stuck(name);
   return (
     <Pressable
@@ -186,11 +191,11 @@ export function StuckTag({ width, name, words, disabled, small, onPress }: {
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [{ width, height: narrow ? 74 : h }, pressed && { transform: [{ translateY: 1.5 }, { rotate: '-0.4deg' }] }]}>
-      <SheetImage sheet={tagSheet(Math.round(width), narrow ? 74 : h)} />
+      style={({ pressed }) => [{ width, height: h }, pressed && { transform: [{ translateY: 1.5 }, { rotate: '-0.4deg' }] }]}>
+      <SheetImage sheet={tagSheet(Math.round(width), h)} />
       <View style={styles.stuck}>
-        <Written text={fitHand(text, { width: width - 52, lines: narrow ? 2 : 1, max: 25, min: 16 })} colour={C.marker} seed="stuck" />
-        {small || narrow || disabled ? null : <Text numberOfLines={1} allowFontScaling={false} style={styles.stuckSmall}>{words.stuckSmall}</Text>}
+        <Written text={fitHand(text, { width: width - 52, lines: narrow ? 2 : 1, max: 25 * grown, min: 16 })} colour={C.marker} seed="stuck" />
+        {small || narrow || disabled ? null : <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={styles.stuckSmall}>{words.stuckSmall}</Text>}
       </View>
     </Pressable>
   );
@@ -198,16 +203,18 @@ export function StuckTag({ width, name, words, disabled, small, onPress }: {
 
 /** A bare shelf, or a note where there is nothing to show. */
 export function Bare({ title, line, button, onPress }: { title: string; line: string; button?: string; onPress?(): void }) {
+  const grown = useGrown();
+  const h = Math.round(52 * grown);
   return (
     <View style={styles.bare}>
       <View accessible accessibilityLabel={`${title} ${line}`} style={{ alignItems: 'center' }}>
-        <Written text={fitHand(title, { width: 280, lines: 2, max: 34, min: 22 })} colour={C.chalk} seed={title} />
-        <Text maxFontSizeMultiplier={1.2} style={styles.bareLine}>{line}</Text>
+        <Written text={fitHand(title, { width: 280, lines: grown > 1 ? 3 : 2, max: 34 * grown, min: 22 * grown })} colour={C.chalk} seed={title} />
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.bareLine}>{line}</Text>
       </View>
       {button && onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={button} onPress={onPress} style={({ pressed }) => [{ width: 210, height: 52, marginTop: 18 }, pressed && { opacity: 0.8 }]}>
-          <SheetImage sheet={tagSheet(210, 52, { tone: 'cream' })} />
-          <View style={styles.stuck}><Written text={fitHand(button, { width: 160, lines: 1, max: 23, min: 16 })} colour={C.marker} seed={button} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel={button} onPress={onPress} style={({ pressed }) => [{ width: 210, height: h, marginTop: 18 }, pressed && { opacity: 0.8 }]}>
+          <SheetImage sheet={tagSheet(210, h, { tone: 'cream' })} />
+          <View style={styles.stuck}><Written text={fitHand(button, { width: 160, lines: 1, max: 23 * grown, min: 16 })} colour={C.marker} seed={button} /></View>
         </Pressable>
       ) : null}
       <View aria-hidden pointerEvents="none" style={styles.tools}>

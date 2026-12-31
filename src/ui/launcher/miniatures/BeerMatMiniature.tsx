@@ -4,7 +4,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, HAND_ROOM, progressLine, setName, shortProgress, shortTitle, textFact } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -12,10 +14,11 @@ const CREAM = '#F6E9C9';
 
 /** Pubs: a round beer mat with a glass ring on it. Held down, it spins under the finger. */
 export function BeerMatMiniature({ collection, stats, next, latest, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const size = Math.min(width, height);
   const r = size / 2;
   // Where the mat is round the first and last lines have less room than the middle.
-  const tight = { ratio: 0.48, leading: 1.05, min: compact ? 10.5 : 14, max: compact ? 20 : 25 };
+  const tight = { ratio: 0.48, leading: 1.05, min: compact ? 10.5 : 14, max: (compact ? 20 : 25) * k };
   const two = setName(collection.title, { ...tight, width: size * 0.68, height: size * 0.36, lines: 2 });
   const name = two.text !== collection.title
     ? setName(collection.title, { ...tight, width: size * 0.66, height: size * 0.42, lines: 3 }) : two;
@@ -47,7 +50,7 @@ export function BeerMatMiniature({ collection, stats, next, latest, compact, wid
           <Circle cx={r} cy={r} r={r - 5.5} fill="none" stroke={CREAM} strokeWidth={2} />
           <Circle cx={r} cy={r} r={r - 9.5} fill="none" stroke={CREAM} strokeWidth={0.8} />
         </Svg>
-        <Text
+        <Text allowFontScaling={false}
           style={[
             styles.title,
             { fontSize: name.size, lineHeight: name.size * 1.05, maxWidth: size * 0.76, letterSpacing: name.lines > 1 ? 0.2 : 0.6 },
@@ -55,11 +58,11 @@ export function BeerMatMiniature({ collection, stats, next, latest, compact, wid
           numberOfLines={3}>
           {name.text}
         </Text>
-        <Text style={styles.progress} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
           {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
         </Text>
         {compact ? null : (
-          <Text style={[styles.next, { maxWidth: size * 0.72 }]} numberOfLines={2}>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.next, { maxWidth: size * 0.72 }]} numberOfLines={2}>
             {next ? `next: ${shortTitle(next)}` : BLANK}
           </Text>
         )}

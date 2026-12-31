@@ -6,6 +6,8 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { LiveText } from '@/ui/a11y/Live';
 
 import { CalendarPage } from '../../sheets/CalendarPage';
 import { Chip } from '../../sheets/Chip';
@@ -31,7 +33,7 @@ export function TargetPanel({ list, onClose }: { list: ListState; onClose: () =>
           ))}
         </View>
         <CalendarPage value={on} onChange={setOn} />
-        <Text style={styles.means} accessibilityLiveRegion="polite">
+        <LiveText maxFontSizeMultiplier={PLAIN} arrives={false} style={styles.means}>
           {on && pace?.needed ? (
             <>
               {longDay(on, today)} means <Text style={styles.strong}>{pace.needed.text}</Text>.
@@ -39,7 +41,7 @@ export function TargetPanel({ list, onClose }: { list: ListState; onClose: () =>
           ) : (
             'Pick a day to see what it asks of you.'
           )}
-        </Text>
+        </LiveText>
         {on && on !== current ? (
           <InkButton
             label={`Finish by ${shortDay(on, today)}`}

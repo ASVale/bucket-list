@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import type { Box, View, ViewLimits } from '@/maps/geo/view';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { spotOf, UNITS_KM } from './place';
 
@@ -40,7 +41,7 @@ const CLOSEST = 9;
 export function layoutSheet(width: number, height: number, inset: { top: number; bottom: number }, fontScale = 1): Layout {
   const beside = width >= REGULAR && height < 1000;
   const regular = width >= REGULAR;
-  const text = Math.min(1.35, Math.max(1, fontScale));
+  const text = grown(fontScale, PAINTED);
   // Its tabs hang over the edge of the map, so the map runs on a little way under it.
   const under = beside ? 0 : 47;
   const across = beside ? Math.min(352, Math.round(width * 0.42)) : width;

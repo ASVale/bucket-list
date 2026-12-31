@@ -14,6 +14,8 @@ export interface Cabinet {
   faces: Faces | null;
   words: TapeWords;
   reduced: boolean;
+  /** How tall a tape is on its side. */
+  row: number;
 }
 
 export const CabinetContext = createContext<Cabinet | null>(null);

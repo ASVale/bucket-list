@@ -14,6 +14,7 @@ import { hostOf, type RecipeDetails } from '@/core';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { TapedPicture } from '../pictures/PictureEntry';
@@ -208,7 +209,7 @@ function Order({ recipe, portions }: { recipe: RecipeDetails; portions: Portions
             {known.map(([label, minutes]) => (
               <View key={label} accessible accessibilityLabel={`${label}: ${duration(minutes)}`} style={styles.time}>
                 <Text style={styles.printed}>{label}</Text>
-                <Text maxFontSizeMultiplier={1.4} style={styles.minutes}>{duration(minutes)}</Text>
+                <Text maxFontSizeMultiplier={PLAIN} style={styles.minutes}>{duration(minutes)}</Text>
               </View>
             ))}
           </View>
@@ -267,7 +268,7 @@ function Note({ text, cooked, onPress }: { text?: string; cooked: boolean; onPre
         onPress();
       }}
       style={({ pressed }) => [styles.note, pressed && { opacity: 0.8 }]}>
-      <Text maxFontSizeMultiplier={1.4} style={styles.noteText}>{text ?? (cooked ? 'How did it go? Make a note for next time.' : 'Room for a note: what to change, who likes it.')}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.noteText}>{text ?? (cooked ? 'How did it go? Make a note for next time.' : 'Room for a note: what to change, who likes it.')}</Text>
       <Text style={styles.noteFoot}>Open its card for the note, date, rating and comments</Text>
     </Pressable>
   );
@@ -290,7 +291,7 @@ function BlankCard({ noun, onWrite, onPaste }: { noun: string; onWrite: () => vo
       </View>
       <View aria-hidden style={styles.hints}>
         {HINTS.map((hint) => (
-          <View key={hint} style={styles.hintRow}><Text maxFontSizeMultiplier={1.3} style={styles.hint}>{hint}</Text></View>
+          <View key={hint} style={styles.hintRow}><Text maxFontSizeMultiplier={PLAIN} style={styles.hint}>{hint}</Text></View>
         ))}
       </View>
     </TinCard>

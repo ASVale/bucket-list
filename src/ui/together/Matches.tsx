@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { countOf, pathToWinner, pick, slipsFor, type Collection, type ItemId, type ItemView, type Tally } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { InkButton, TextButton } from '../sketch/buttons';
@@ -34,6 +35,9 @@ export function Matches({ collection, hand, matches, choosers, seen, onChoose, o
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const regular = size === 'regular';
+  // Much bigger words leave no room for a foot laid over the cards, so it goes under them.
+  const { fontScale } = useWindowDimensions();
+  const inline = regular || grown(fontScale, PLAIN) > PAINTED;
   const byId = useMemo(() => new Map(hand.map((item) => [item.id, item])), [hand]);
   const shown = useMemo(() => matches.flatMap((tally) => ({ tally, item: byId.get(tally.itemId)! })), [matches, byId]);
   const [drawing, setDrawing] = useState(false);
@@ -97,12 +101,12 @@ export function Matches({ collection, hand, matches, choosers, seen, onChoose, o
     <View style={styles.fill}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, styles.centred, { paddingBottom: insets.bottom + (regular ? 60 : 164) }]}>
+        contentContainerStyle={[styles.scroll, styles.centred, { paddingBottom: insets.bottom + (regular ? 60 : inline ? 24 : 164) }]}>
         <View style={styles.headWords}>
-          <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+          <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
             {title}
           </Text>
-          <Text style={styles.lead} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.lead} maxFontSizeMultiplier={PLAIN}>
             {alone
               ? `Only one ${collection.wording.noun} got a yes from ${allOfYou(choosers)}.`
               : `A yes from ${allOfYou(choosers)}. A gold star puts an extra slip in the hat.`}
@@ -126,14 +130,14 @@ export function Matches({ collection, hand, matches, choosers, seen, onChoose, o
             </Pressable>
           ))}
         </View>
-        {regular && !alone ? (
+        {inline && !alone ? (
           // Out of sight during the draw, but keeping its place, so that nothing moves.
           <View style={[styles.wideButtons, drawing && styles.away]} aria-hidden={drawing}>
             <DrawButtons noun={collection.wording.noun} onDraw={draw} onDealAgain={onDealAgain} />
           </View>
         ) : null}
       </ScrollView>
-      {regular || alone || drawing ? null : (
+      {inline || alone || drawing ? null : (
         <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
           <DrawButtons noun={collection.wording.noun} onDraw={draw} onDealAgain={onDealAgain} />
         </View>
@@ -147,7 +151,7 @@ function DrawButtons({ noun, onDraw, onDealAgain }: { noun: string; onDraw: () =
     <View style={styles.drawButtons}>
       <InkButton label="Draw one from the hat" onPress={onDraw} style={styles.wide} />
       <View style={styles.under}>
-        <Text style={styles.or} maxFontSizeMultiplier={1.3}>
+        <Text style={styles.or} maxFontSizeMultiplier={PLAIN}>
           Or tap the {noun} you want
         </Text>
         <TextButton label="Deal again" onPress={onDealAgain} />

@@ -1,7 +1,7 @@
 import IconPencil from '@tabler/icons-react-native/IconPencil';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   answer,
@@ -18,6 +18,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { getCollection, useStore } from '@/state/store';
 import { useItem, type ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { PictureOffer } from '@/ui/pictures/PictureEntry';
 import { RewardStrip } from '@/ui/rewards/RewardStrip';
 import { DateControl } from '@/ui/sheets/DateControl';
@@ -31,6 +32,7 @@ import { Entry, Sheet, useCloseSheet } from '@/ui/sheets/Sheet';
 import { useFirstTime } from '@/ui/sheets/useFirstTime';
 import { capitalise, ordinal, questionsLeft, sentimentWords } from '@/ui/sheets/words';
 import { InkButton, TextButton } from '@/ui/sketch/buttons';
+import { useWordSize } from '@/ui/sketch/useWordSize';
 import { colors, minTouch, space } from '@/ui/tokens';
 
 export default function RateSheet() {
@@ -70,7 +72,8 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
   const { collection, tracker } = list;
   const { wording } = collection;
   // On the narrowest phones the hint can wrap; keep the cards still regardless.
-  const narrow = useWindowDimensions().width < 360;
+  const { width, large } = useWordSize();
+  const narrow = width < 360 && !large;
   const [stage, setStage] = useState<Stage>('ask');
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [asked, setAsked] = useState(0);
@@ -117,7 +120,7 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
             setDating((open) => !open);
           }}
           style={({ pressed }) => [styles.date, { opacity: pressed ? 0.55 : 1 }]}>
-          <Text style={styles.dateText}>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.dateText}>
             {capitalise(wording.done)} <Text style={styles.dateLink}>{when}</Text>
           </Text>
           <IconPencil size={15} color={colors.pencil} strokeWidth={1.8} />
@@ -140,8 +143,8 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
         </Entry>
       ) : (
         <Entry mark="done">
-          <View style={styles.answered}>
-            <Text style={styles.answeredText}>
+          <View style={[styles.answered, large && styles.wrap]}>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.answeredText}>
               {sentiment ? sentimentWords(wording)[sentiment].label : ''}
             </Text>
             <TextButton
@@ -160,12 +163,12 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
             accessible
             accessibilityRole="header"
             accessibilityLabel={`Better or worse than ${rival.title}?`}>
-            <Text style={styles.question}>Better or worse than</Text>
-            <Text style={styles.question} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.question}>Better or worse than</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.question} numberOfLines={large ? undefined : 1}>
               {rival.title}?
             </Text>
           </View>
-          <Text style={[styles.hint, narrow && styles.hintNarrow]}>
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.hint, narrow && styles.hintNarrow]}>
             Tap the better one. {questionsLeft(maxComparisons(comparison.hi - comparison.lo), asked)}.
           </Text>
           <HeadToHead
@@ -204,19 +207,20 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
 function ScoreReveal(props: { value: number; place: number; outOf: number; band: string }) {
   const { value, place, outOf, band } = props;
   const explain = useFirstTime('scores');
+  const { large } = useWordSize();
   return (
     <Entry mark="done">
-      <View style={styles.reveal}>
+      <View style={[styles.reveal, large && styles.under]}>
         <ScoreMark value={value} ceremony />
-        <View style={styles.revealText}>
-          <Text style={styles.outOf}>out of 10</Text>
-          <Text style={styles.place}>
+        <View style={large ? styles.underText : styles.revealText}>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.outOf}>out of 10</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.place}>
             {outOf === 1 ? `The first under “${band}”` : `${ordinal(place)} of ${outOf} under “${band}”`}
           </Text>
         </View>
       </View>
       {explain ? (
-        <Text style={styles.explain}>Scores come from your comparisons, not a number you type.</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.explain}>Scores come from your comparisons, not a number you type.</Text>
       ) : null}
     </Entry>
   );
@@ -233,6 +237,7 @@ const styles = StyleSheet.create({
   },
   answered: {
     flexDirection: 'row',
+    columnGap: space.md,
     alignItems: 'center',
     justifyContent: 'space-between',
     marginVertical: -10,
@@ -242,6 +247,10 @@ const styles = StyleSheet.create({
   hint: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil, marginTop: 4 },
   hintNarrow: { minHeight: 40 },
   reveal: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginLeft: -6 },
+  // For words much bigger than usual.
+  wrap: { flexWrap: 'wrap' },
+  under: { flexDirection: 'column', alignItems: 'flex-start', gap: space.sm },
+  underText: { gap: 4, marginLeft: 6 },
   revealText: { flex: 1, gap: 4 },
   outOf: { fontFamily: font.mono.medium, fontSize: 14, color: colors.ink },
   place: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },

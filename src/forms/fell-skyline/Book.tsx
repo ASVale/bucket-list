@@ -1,10 +1,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ListRenderItemInfo } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import type { FormTabs } from '../shared/tabs';
@@ -103,28 +104,31 @@ export const Book = memo(function Book(props: Props) {
     return out;
   }, [tabs.tab, shortlist, rest, done, chosenGuide, chosenBand, w]);
 
+  // The lines, their headings and the filters are as much taller as their words are larger.
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const offsets = useMemo(() => {
     const out = new Array<number>(lines.length + 1);
     let at = 0;
     lines.forEach((line, index) => {
       out[index] = at;
-      at += line.kind === 'head' ? HEAD_H : ROW_H;
+      at += Math.round((line.kind === 'head' ? HEAD_H : ROW_H) * text);
     });
     out[lines.length] = at;
     return out;
-  }, [lines]);
+  }, [lines, text]);
 
   const wide = layout.book.width >= 560;
-  const tight = layout.book.width < 360;
+  const tight = layout.book.width < 360 * text;
+  const small = layout.book.width < 360;
   const nextId = next?.id ?? null;
   const renderItem = useCallback(
     ({ item: line }: ListRenderItemInfo<Line>) =>
       line.kind === 'head' ? (
-        <View style={styles.head} accessibilityRole="header">
-          <Text maxFontSizeMultiplier={1.2} style={[styles.headLabel, line.strong && styles.headStrong]}>{line.label}</Text>
-          <Text maxFontSizeMultiplier={1.2} style={styles.headCount}>{line.count}</Text>
+        <View style={[styles.head, { height: Math.round(HEAD_H * text) }]} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.headLabel, line.strong && styles.headStrong]}>{line.label}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.headCount}>{line.count}</Text>
           <View style={styles.headRule} />
-          {line.hint ? <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.headHint}>{line.hint}</Text> : null}
+          {line.hint ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.headHint}>{line.hint}</Text> : null}
         </View>
       ) : (
         <Row
@@ -136,10 +140,11 @@ export const Book = memo(function Book(props: Props) {
           open={line.item.id === picked}
           wide={wide}
           tight={tight}
+          cramped={small && text > 1}
           onPress={onOpen}
         />
       ),
-    [w, outlineOf, nextId, picked, wide, tight, onOpen],
+    [w, outlineOf, nextId, picked, wide, tight, small, text, onOpen],
   );
 
   // Sunk under the foot of the page, its lines are out of sight: in a browser they must be out of the
@@ -173,16 +178,17 @@ export const Book = memo(function Book(props: Props) {
               key={one.id}
               {...one.props}
               aria-selected={up}
+              hitSlop={{ top: 1 }}
               onPress={() => {
                 haptic.tap();
                 one.props.onPress();
                 onRead();
               }}
               style={[styles.tab, tight && styles.tabTight, up && styles.tabUp]}>
-              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.tabLabel, tight && styles.tabLabelTight, up && styles.tabLabelUp]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={[styles.tabLabel, small && styles.tabLabelTight, up && styles.tabLabelUp]}>
                 {one.label}
               </Text>
-              <Text maxFontSizeMultiplier={1.15} style={[styles.tabCount, up && styles.tabCountUp]}>{one.count}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.tabCount, up && styles.tabCountUp]}>{one.count}</Text>
             </Pressable>
           );
         })}
@@ -190,6 +196,7 @@ export const Book = memo(function Book(props: Props) {
           accessibilityRole="tab"
           accessibilityLabel={w.fly}
           aria-selected={flying}
+          hitSlop={{ top: 1 }}
           onPress={() => {
             haptic.tap();
             if (flying) onRead();
@@ -199,7 +206,7 @@ export const Book = memo(function Book(props: Props) {
           <Svg width={19} height={11} viewBox="0 0 19 11">
             <Path d="M0.8 5.2C3.4 1.6 6.6 1.3 9.4 6.6 11.2 2.2 14.6 0.9 18.2 3.1" fill="none" stroke={flying ? paper.ink : paper.clothInk} strokeWidth={1.7} strokeLinecap="round" />
           </Svg>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={[styles.tabLabel, tight && styles.tabLabelTight, flying && styles.tabLabelUp]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={[styles.tabLabel, small && styles.tabLabelTight, flying && styles.tabLabelUp]}>
             {tight ? w.flyShort : w.fly}
           </Text>
         </Pressable>
@@ -211,7 +218,7 @@ export const Book = memo(function Book(props: Props) {
         aria-hidden={flying || covered}
         importantForAccessibility={flying || covered ? 'no-hide-descendants' : 'auto'}>
         {guides.length > 0 || bands.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters} contentContainerStyle={styles.filtersIn} keyboardShouldPersistTaps="handled">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[styles.filters, { height: Math.round(FILTERS_H * text) }]} contentContainerStyle={styles.filtersIn} keyboardShouldPersistTaps="handled">
             {guides.length > 0 ? <Chip label={w.allGuides} on={!chosenGuide} onPress={() => setGuide(null)} /> : null}
             {guides.map((name) => {
               const said = w.guide(name);
@@ -249,8 +256,8 @@ export const Book = memo(function Book(props: Props) {
             contentContainerStyle={{ paddingBottom: Math.max(layout.insets.bottom, 12) + 28 }}
             ListEmptyComponent={
               <View style={styles.nothing}>
-                <Text maxFontSizeMultiplier={1.3} style={styles.nothingHead}>{nothing.head}</Text>
-                <Text maxFontSizeMultiplier={1.3} style={styles.nothingBody}>{nothing.body}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={styles.nothingHead}>{nothing.head}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={styles.nothingBody}>{nothing.body}</Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => {
@@ -258,7 +265,7 @@ export const Book = memo(function Book(props: Props) {
                     nothing.onPress();
                   }}
                   style={({ pressed }) => [styles.nothingButton, pressed && styles.pressed]}>
-                  <Text maxFontSizeMultiplier={1.2} style={styles.nothingAction}>{nothing.action}</Text>
+                  <Text maxFontSizeMultiplier={PAINTED} style={styles.nothingAction}>{nothing.action}</Text>
                 </Pressable>
               </View>
             }
@@ -270,6 +277,7 @@ export const Book = memo(function Book(props: Props) {
 });
 
 function Chip({ label, number, spoken, on, onPress }: { label: string; number?: number | null; spoken?: string; on: boolean; onPress(): void }) {
+  const height = Math.round(30 * grown(useWindowDimensions().fontScale, PAINTED));
   return (
     <Pressable
       accessibilityRole="button"
@@ -280,9 +288,9 @@ function Chip({ label, number, spoken, on, onPress }: { label: string; number?: 
         haptic.step();
         onPress();
       }}
-      style={[styles.chip, on && styles.chipOn]}>
-      {number ? <Text maxFontSizeMultiplier={1.1} style={[styles.chipNumber, on && styles.chipNumberOn]}>{number}</Text> : null}
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.chipLabel, on && styles.chipLabelOn]}>{label}</Text>
+      style={[styles.chip, { height, borderRadius: height / 2 }, on && styles.chipOn]}>
+      {number ? <Text maxFontSizeMultiplier={PAINTED} style={[styles.chipNumber, on && styles.chipNumberOn]}>{number}</Text> : null}
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.chipLabel, on && styles.chipLabelOn]}>{label}</Text>
     </Pressable>
   );
 }
@@ -310,11 +318,11 @@ const styles = StyleSheet.create({
   tabCount: { fontFamily: font.dmMono.medium, fontSize: 11, color: paper.clothInk, opacity: 0.75 },
   tabCountUp: { color: paper.red, opacity: 1 },
   sheet: { flex: 1, backgroundColor: paper.sheet },
-  filters: { flexGrow: 0, height: FILTERS_H, borderBottomWidth: 1, borderBottomColor: paper.edge },
+  filters: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: paper.edge },
   filtersIn: { alignItems: 'center', paddingHorizontal: 10, gap: 6 },
   between: { width: 1, height: 20, backgroundColor: paper.edge, marginHorizontal: 5 },
   chip: {
-    height: 30, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 15,
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10,
     borderWidth: 1, borderColor: paper.edge,
   },
   chipOn: { backgroundColor: paper.ink, borderColor: paper.ink },
@@ -325,7 +333,7 @@ const styles = StyleSheet.create({
   listBox: { flex: 1 },
   // The red rule down a ledger's margin.
   margin: { position: 'absolute', left: 33, top: 0, bottom: 0, width: 1, backgroundColor: paper.red, opacity: 0.28 },
-  head: { height: HEAD_H, flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingLeft: 44, paddingRight: 14, paddingBottom: 7 },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingLeft: 44, paddingRight: 14, paddingBottom: 7 },
   headLabel: { fontFamily: font.sofia.bold, fontSize: 13, letterSpacing: 1.5, textTransform: 'uppercase', color: paper.faint },
   headStrong: { color: paper.red },
   headCount: { fontFamily: font.dmMono.medium, fontSize: 11, color: paper.faint, marginBottom: 1 },
@@ -334,7 +342,7 @@ const styles = StyleSheet.create({
   nothing: { paddingHorizontal: 44, paddingTop: 30, alignItems: 'flex-start' },
   nothingHead: { fontFamily: font.dmSerif.regular, fontSize: 24, lineHeight: 29, color: paper.ink },
   nothingBody: { fontFamily: font.franklin.medium, fontSize: 14.5, lineHeight: 21, color: paper.soft, marginTop: 6, maxWidth: 360 },
-  nothingButton: { marginTop: 16, height: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.ink },
+  nothingButton: { marginTop: 16, minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, borderRadius: 22, backgroundColor: paper.ink },
   nothingAction: { fontFamily: font.sofia.bold, fontSize: 15, letterSpacing: 1, textTransform: 'uppercase', color: paper.sheet },
   pressed: { opacity: 0.7 },
 });

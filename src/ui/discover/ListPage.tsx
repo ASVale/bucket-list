@@ -22,6 +22,7 @@ import { useCanMeet } from '../social/Guest';
 import { ReportSlip } from '../social/ReportSlip';
 import { ago, firstName } from '../social/words';
 import { LiveForm } from '../styles/LiveForm';
+import { Lined } from '../Lined';
 import { MiniObject } from '../styles/MiniObject';
 import { lookOfDraft, type ListLook } from '../styles/previewData';
 import { StylePicker } from '../styles/StylePicker';
@@ -230,8 +231,8 @@ function Contents({ list }: { list: CommunityListDetail }) {
           <View key={item.id} style={styles.item} accessible accessibilityLabel={[item.title, item.subtitle].filter(Boolean).join(', ')}>
             <Text style={styles.number}>{index + 1}</Text>
             <View style={{ flex: 1 }}>
-              <Text style={styles.itemTitle} numberOfLines={2}>{item.title}</Text>
-              {item.subtitle ? <Text style={styles.small} numberOfLines={1}>{item.subtitle}</Text> : null}
+              <Lined style={styles.itemTitle} numberOfLines={2}>{item.title}</Lined>
+              {item.subtitle ? <Lined style={styles.small} numberOfLines={1}>{item.subtitle}</Lined> : null}
             </View>
           </View>
         ))}
@@ -264,7 +265,7 @@ function FriendsWithIt({ id }: { id: string }) {
           }}
           style={({ pressed }) => [styles.friend, { opacity: pressed ? 0.6 : 1 }]}>
           <Avatar id={person.avatarId} size={38} />
-          <Text style={[styles.makerName, { flex: 1 }]} numberOfLines={1}>{person.displayName}</Text>
+          <Lined style={[styles.makerName, { flex: 1 }]} numberOfLines={1}>{person.displayName}</Lined>
         </Pressable>
       ))}
     </View>

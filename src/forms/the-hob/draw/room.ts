@@ -450,7 +450,7 @@ export const matchboxSheet = (w: number, h: number): Sheet =>
     canvas.drawRect(rect(6.8, 6.8, w - 13.6, h - 13.6), ink(C.red, 0.9, 0.6));
     // A cockerel would be somebody's trade mark; a flame is nobody's.
     canvas.save();
-    canvas.translate(22, h / 2 + 1);
+    canvas.translate((22 * h) / 50, h / 2 + 1);
     canvas.scale(h / 56, h / 56);
     for (let i = 0; i < 16; i++) {
       const [[x0, y0], [x1, y1]] = [at(i * 22.5, 13), at(i * 22.5, i % 2 ? 15.4 : 17.6)];

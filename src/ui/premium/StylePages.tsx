@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { miniatureFor } from '../launcher/miniatures';
 import { PencilButton } from '../sketch/buttons';
@@ -13,6 +14,8 @@ import { filmsExample } from './examples';
 import { Body, Heading, Leaf } from './Leaf';
 import { PaperSlip, SlipText } from './PaperSlip';
 import { Specimen, specimens, type SpecimenId } from './specimens';
+import { LiveText } from '../a11y/Live';
+import { Lined } from '../Lined';
 
 const Credits = miniatureFor('end-credits').Component;
 
@@ -47,7 +50,7 @@ export function TryOnPage({ width, stage }: { width: number; stage: number }) {
                 setWorn(option.id);
               }}
               style={[styles.tab, on && styles.tabOn]}>
-              <Text style={[styles.tabText, on && { color: colors.ink }]} maxFontSizeMultiplier={1.2}>
+              <Text style={[styles.tabText, on && { color: colors.ink }]} maxFontSizeMultiplier={PLAIN}>
                 {option.label}
               </Text>
             </Pressable>
@@ -65,9 +68,9 @@ export function TryOnPage({ width, stage }: { width: number; stage: number }) {
           )}
         </Animated.View>
       </View>
-      <Text style={styles.stageNote} accessibilityLiveRegion="polite">
+      <LiveText arrives={false} style={styles.stageNote}>
         {outfit.note}
-      </Text>
+      </LiveText>
     </Leaf>
   );
 }
@@ -145,6 +148,7 @@ export function StudioPage({ width }: { width: number }) {
   const [colour, setColour] = useState<(typeof MATERIALS)[number]>(MATERIALS[1]);
   const [word, setWord] = useState<(typeof WORDS)[number]>('supped in');
   const mat = Math.min(170, width * 0.5);
+  const chipRoom = (grown(useWindowDimensions().fontScale, PLAIN) - 1) * 32;
   return (
     <Leaf>
       <Heading>The form studio</Heading>
@@ -162,7 +166,7 @@ export function StudioPage({ width }: { width: number }) {
             12 {word}
           </Text>
         </View>
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Colour">
+        <View style={[styles.chips, { width: 124 + Math.round(chipRoom) }]} accessibilityRole="radiogroup" accessibilityLabel="Colour">
           {MATERIALS.map((option, index) => (
             <Pressable
               key={option.name}
@@ -185,9 +189,9 @@ export function StudioPage({ width }: { width: number }) {
                     ],
                   },
                 ]}>
-                <Text style={styles.chipName} maxFontSizeMultiplier={1.15} numberOfLines={1}>
+                <Lined style={styles.chipName} numberOfLines={1}>
                   {option.name}
-                </Text>
+                </Lined>
               </View>
             </Pressable>
           ))}
@@ -250,9 +254,9 @@ const styles = StyleSheet.create({
   matTitle: { fontFamily: font.barlow.bold, fontSize: 24, letterSpacing: 0.6, textTransform: 'uppercase', color: '#F6E9C9' },
   matWord: { fontFamily: font.caveat.bold, fontSize: 22, color: '#FFE9A8' },
   chips: { flexShrink: 1, width: 124 },
-  chipHit: { height: minTouch, justifyContent: 'center' },
+  chipHit: { minHeight: minTouch, justifyContent: 'center' },
   chip: {
-    height: 40,
+    minHeight: 40,
     borderRadius: 3,
     justifyContent: 'center',
     paddingHorizontal: 10,

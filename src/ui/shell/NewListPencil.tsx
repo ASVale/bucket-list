@@ -3,9 +3,11 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { DeskPencil } from '../launcher/DeskPaper';
 import { colors } from '../tokens';
+import { useLarger } from './larger';
 
 /**
  * "New list": a blank card with the pencil lying across it. Press it and the
@@ -14,6 +16,9 @@ import { colors } from '../tokens';
 export function NewListPencil({ wide, onPress }: { wide: boolean; onPress: () => void }) {
   const reduced = useReducedMotion();
   const press = useSharedValue(0);
+  const { k, big } = useLarger();
+  // The words grow downwards, clear of the pencil; on the narrow card they go on two lines.
+  const taller = wide ? 20 * (k - 1) : 18 * (k * (big ? 2 : 1) - 1);
   const pencil = useAnimatedStyle(() => ({
     transform: [
       { translateX: press.get() * -7 },
@@ -32,10 +37,10 @@ export function NewListPencil({ wide, onPress }: { wide: boolean; onPress: () =>
       }}
       onPressOut={() => press.set(withSpring(0, { damping: 12, stiffness: 180 }))}
       onPress={onPress}
-      style={{ width: wide ? 150 : 84, height: wide ? 64 : 76 }}>
+      style={{ width: wide ? 150 : 84, height: (wide ? 64 : 76) + taller }}>
       <Animated.View style={[styles.card, card]}>
-        <View style={[styles.red, { top: wide ? 40 : 52 }]} />
-        <Text style={[styles.text, wide ? styles.textWide : styles.textNarrow]} maxFontSizeMultiplier={1.25}>
+        <View style={[styles.red, { top: (wide ? 40 : 52) + taller }]} />
+        <Text style={[styles.text, wide ? styles.textWide : styles.textNarrow]} maxFontSizeMultiplier={PLAIN}>
           New list
         </Text>
       </Animated.View>

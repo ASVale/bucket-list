@@ -20,13 +20,13 @@ export function Magnets({ tabs, layout }: { tabs: FormTabs; layout: PadLayout })
   const { x, y, w, h, gap } = layout.magnets;
   return (
     <View {...tabs.listProps} pointerEvents="box-none" style={[styles.pair, { left: x, top: y, height: h, gap }]}>
-      <One tab={tabs.todo} w={w} h={h} tilt={-2.2} />
-      <One tab={tabs.done} w={w} h={h} tilt={2.4} />
+      <One tab={tabs.todo} w={w} h={h} grow={layout.grow} tilt={-2.2} />
+      <One tab={tabs.done} w={w} h={h} grow={layout.grow} tilt={2.4} />
     </View>
   );
 }
 
-function One({ tab, w, h, tilt }: { tab: FormTab; w: number; h: number; tilt: number }) {
+function One({ tab, w, h, grow, tilt }: { tab: FormTab; w: number; h: number; grow: number; tilt: number }) {
   const still = useReducedMotion();
   const { selected, id } = tab;
   const on = useSharedValue(selected ? 1 : 0);
@@ -42,9 +42,11 @@ function One({ tab, w, h, tilt }: { tab: FormTab; w: number; h: number; tilt: nu
   const plate = PLATE[id];
   const box = { left: plate.x * across, top: plate.y * down, width: plate.w * across, height: plate.h * down };
   const count = String(tab.count);
-  const figure = box.height * 0.98;
-  const room = box.width - widthOf(count, figure) - 16;
-  const size = Math.min(box.height * 0.64, room / printedWidth(tab.label, 1.02));
+  // Large, both fill the plate that is moulded into the magnet, and can go no further.
+  const gap = grow > 1 ? 4 : 6;
+  const figure = box.height * 0.98 * grow;
+  const room = box.width - widthOf(count, figure) - (grow > 1 ? 12 : 16);
+  const size = Math.min(box.height * 0.64 * grow, room / printedWidth(tab.label, 1.02));
   return (
     <Animated.View style={[{ width: w, height: h }, slid]}>
       <Pressable
@@ -56,11 +58,11 @@ function One({ tab, w, h, tilt }: { tab: FormTab; w: number; h: number; tilt: nu
         }}
         style={StyleSheet.absoluteFill}>
         <SheetImage sheet={magnetSheet(id, w, h, selected)} />
-        <View pointerEvents="none" style={[styles.plate, box]}>
+        <View pointerEvents="none" style={[styles.plate, box, { gap }]}>
           <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, { fontSize: size, lineHeight: size * 1.2 }]}>
             {tab.label}
           </Text>
-          <Text allowFontScaling={false} style={[styles.count, { fontSize: figure, lineHeight: box.height }]}>
+          <Text allowFontScaling={false} style={[styles.count, { fontSize: figure, lineHeight: box.height * grow }]}>
             {count}
           </Text>
         </View>
@@ -71,7 +73,7 @@ function One({ tab, w, h, tilt }: { tab: FormTab; w: number; h: number; tilt: nu
 
 const styles = StyleSheet.create({
   pair: { position: 'absolute', flexDirection: 'row' },
-  plate: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  plate: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: font.yeseva.regular, color: colour.ink, includeFontPadding: false },
   count: { fontFamily: font.caveat.bold, color: colour.blue, includeFontPadding: false, paddingRight: 1 },
 });

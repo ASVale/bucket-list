@@ -93,7 +93,7 @@ function RoomName({ sign, metrics: m }: { sign: RoomSign; metrics: Metrics }) {
   const words = use(BoardWordsContext);
   const { title, x, w, got, total } = sign;
   const complete = got === total;
-  const letter = 12.5 * (1 + (m.text - 1) * 0.8);
+  const letter = 12.5 * m.text;
   const tight = w < 150;
   const tally = complete ? words.allBack : tight ? `${got}/${total}` : `${got} of ${total}${words.back}`;
   const tallyW = Math.round((complete ? 78 : tight ? 38 : 28 + tally.length * 5) * m.text);

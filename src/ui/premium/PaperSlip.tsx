@@ -38,6 +38,7 @@ export function PaperSlip({ visible, onClose, title, picture, children }: PaperS
         <Animated.View
           entering={reduced ? undefined : FadeInDown.duration(220)}
           accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={[styles.slip, { maxHeight: height - insets.top - 40 }]}>
           <ScrollView bounces={false} contentContainerStyle={styles.inner}>
             {picture ? <View style={styles.picture}>{picture}</View> : null}

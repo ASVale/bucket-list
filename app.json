@@ -17,6 +17,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "allowBackup": false,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -42,6 +43,14 @@
           "cameraPermission": "Take a picture of something on one of your lists, such as a pub sign or a dish. It stays on this device.",
           "photosPermission": "Choose a picture of your own for something on one of your lists. It stays on this device.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Choose a picture of your own for something on one of your lists. It stays on this device.",
+          "savePhotosPermission": "Save the picture of your year to your photos. Bucket List can add it and cannot see anything else there.",
+          "granularPermissions": []
         }
       ],
       "expo-asset",

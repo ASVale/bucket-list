@@ -12,6 +12,7 @@ import { useCountsExamples } from '@/state/rewards';
 import { useStore } from '@/state/store';
 import { useList, useListMeta } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { AccountPrompt } from '../onboarding/AccountPrompt';
@@ -21,11 +22,13 @@ import { colors, space } from '../tokens';
 import { BackButton, Pencilled, PencilTick, ProblemLine, ProblemSlip, Stuck, SugarPaper, useAct, useBack } from './bits';
 import { useMe } from './Chain';
 import { useCanMeet } from './Guest';
-import { LedgerLine, LedgerTitle } from './ledger';
+import { LedgerLine, LedgerTitle, useColumn } from './ledger';
 import { page } from './look';
 import { ledgerPath, personPath } from './paths';
 import { Venn, type Region } from './Venn';
 import { count, firstName } from './words';
+import { Lined } from '../Lined';
+import { LiveText } from '../a11y/Live';
 
 const FELT: Record<Sentiment, string> = { loved: 'loved', liked: 'liked', meh: 'so-so' };
 
@@ -124,6 +127,7 @@ function Compared({ progress, onBack }: { progress: SharedProgress; onBack: () =
   // What you did, not what an example list arrived with.
   const credited = mine && ownProgress(mine.tracker, examples);
   const me = useMe();
+  const column = useColumn();
   const name = firstName(person.displayName);
   const [region, setRegion] = useState<Region | null>(null);
   const overlap = useMemo<Overlap | null>(
@@ -175,12 +179,12 @@ function Compared({ progress, onBack }: { progress: SharedProgress; onBack: () =
   );
   const head = (
     <View style={styles.tableHead}>
-      {mine ? <Text style={styles.headText}>You</Text> : null}
-      <Text style={styles.headMiddle} accessibilityLiveRegion="polite">
+      {mine ? <Text style={[styles.headText, { width: column }]}>You</Text> : null}
+      <LiveText arrives={false} style={styles.headMiddle}>
         {region ? `${SAYS[region](name)}: ${shown.length}` : count(items.length, 'thing')}
-      </Text>
+      </LiveText>
       {region ? <TextButton label="Show all" onPress={() => setRegion(null)} style={{ marginRight: space.sm }} /> : null}
-      <Text style={styles.headText} numberOfLines={1}>{name}</Text>
+      <Lined style={[styles.headText, { width: column }]} numberOfLines={1}>{name}</Lined>
     </View>
   );
 
@@ -246,7 +250,7 @@ function MarkCell({ done, felt, who }: { done: boolean; felt?: Sentiment; who: s
   return (
     <View accessible accessibilityLabel={`${who}: ${done ? `done${felt ? `, ${FELT[felt]}` : ''}` : 'not yet'}`} style={{ alignItems: 'center' }}>
       {done ? <PencilTick size={22} /> : <View style={styles.dash} />}
-      {done && felt ? <Text style={styles.felt} maxFontSizeMultiplier={1.15}>{FELT[felt]}</Text> : null}
+      {done && felt ? <Text style={styles.felt} maxFontSizeMultiplier={PLAIN}>{FELT[felt]}</Text> : null}
     </View>
   );
 }

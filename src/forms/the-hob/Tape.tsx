@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { tapeSheet } from './draw/room';
 import { Laid, type Wait } from './Laid';
@@ -17,7 +18,7 @@ export function Tape({ w, h, tone = C.masking, tilt = 0, which, wait, children }
   );
 }
 
-/** The same to be pressed. The strip is as tall as a finger needs. */
+/** The same to be pressed. The strip is as tall as a finger needs, and taller when words are large: then they may go on two lines. */
 export function TapeButton({ w, h = 44, label, words, onPress, strong, size = 18, tilt = 0, which, wait, style }: {
   w: number;
   h?: number;
@@ -32,6 +33,8 @@ export function TapeButton({ w, h = 44, label, words, onPress, strong, size = 18
   wait?: Wait;
   style?: StyleProp<ViewStyle>;
 }) {
+  const grown = useGrown();
+  const tall = h * grown;
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,9 +43,9 @@ export function TapeButton({ w, h = 44, label, words, onPress, strong, size = 18
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [{ width: w, height: Math.max(44, h), justifyContent: 'center', opacity: pressed ? 0.75 : 1 }, style]}>
-      <Tape w={w} h={h - 6} tone={strong ? C.tape : C.masking} tilt={tilt} which={which} wait={wait}>
-        <Letter as="pen" size={size} colour={C.tapeInk} align="center" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ paddingHorizontal: 7 }}>{words}</Letter>
+      style={({ pressed }) => [{ width: w, height: Math.max(44, tall), justifyContent: 'center', opacity: pressed ? 0.75 : 1 }, style]}>
+      <Tape w={w} h={tall - 6} tone={strong ? C.tape : C.masking} tilt={tilt} which={which} wait={wait}>
+        <Letter as="pen" size={size * grown} leading={grown > 1 ? 1.02 : undefined} colour={C.tapeInk} align="center" numberOfLines={grown > 1 && h > 40 ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ paddingHorizontal: 7 }}>{words}</Letter>
       </Tape>
     </Pressable>
   );

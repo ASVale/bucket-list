@@ -22,6 +22,9 @@ export const C = {
   green: '#1F4D3C',
   cobalt: '#234A8C',
   red: '#B3202A',
+  /** The same red with more ink in it, for words: on the matchbox's yellow, and on wood. Both are read at 4.5 to 1. */
+  redOnMatch: '#84121A',
+  redOnBoard: '#9B1922',
   match: '#F2CB3A',
   gold: '#C9982C',
   brass: '#C79B42',

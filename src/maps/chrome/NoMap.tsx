@@ -1,6 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { PAINTED } from '@/ui/a11y/textScale';
+
 import { stationery } from '../dress/stationery';
 import { PillButton } from './parts';
 
@@ -21,10 +23,10 @@ export function NoMap(props: { title: string; body: string; action: string; onAc
         <Path d="M58 38l16 16M74 38 58 54" stroke={chrome.soft} strokeWidth={3} strokeLinecap="round" />
       </Svg>
       </View>
-      <Text accessibilityRole="header" style={[styles.title, { fontFamily: type.title, color: chrome.ink }]}>
+      <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={[styles.title, { fontFamily: type.title, color: chrome.ink }]}>
         {title}
       </Text>
-      <Text style={[styles.body, { fontFamily: type.label, color: chrome.soft }]}>{body}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.body, { fontFamily: type.label, color: chrome.soft }]}>{body}</Text>
       <PillButton dress={stationery} label={action} onPress={onAction} />
     </View>
   );

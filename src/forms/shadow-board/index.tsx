@@ -296,120 +296,130 @@ export default function ShadowBoard(props: ListFormProps) {
     return Math.max(0, rows.findLastIndex((row) => row.top <= from));
   });
 
+  // Drawn first, so that it is read before the board, and lifted back over it.
   const topBar = (
-    <Top title={collection.title} stats={stats} dated={hasDates ? dated : []} metrics={m} tabs={tabs} busy={hand !== null} onBack={actions.back} onFlip={actions.flip} onFind={find} />
+    <View pointerEvents="box-none" style={styles.above}>
+      <Top title={collection.title} stats={stats} dated={hasDates ? dated : []} metrics={m} tabs={tabs} busy={hand !== null} onBack={actions.back} onFlip={actions.flip} onFind={find} />
+    </View>
   );
   if (rows.length === 0) {
     return (
       <BoardWordsContext.Provider value={words}>
-      <View style={styles.workshop}>
-        <BareBoard
-          metrics={m}
-          why={total === 0 ? 'empty' : onDone ? 'none-done' : 'all-done'}
-          lastDone={dayMonthYear(done[0]?.doneAt)}
-          onFlip={actions.flip}
-          onOther={() => tabs.setTab(onDone ? 'todo' : 'done')}
-        />
-        {topBar}
-        <MotionContext.Provider value={motion}>
-          <Lamp metrics={m} control={lamp} />
-        </MotionContext.Provider>
-      </View>
+        <View style={styles.workshop}>
+          {topBar}
+          <BareBoard
+            metrics={m}
+            why={total === 0 ? 'empty' : onDone ? 'none-done' : 'all-done'}
+            lastDone={dayMonthYear(done[0]?.doneAt)}
+            onFlip={actions.flip}
+            onOther={() => tabs.setTab(onDone ? 'todo' : 'done')}
+          />
+          <View pointerEvents="box-none" style={styles.above}>
+            <MotionContext.Provider value={motion}>
+              <Lamp metrics={m} control={lamp} />
+            </MotionContext.Provider>
+          </View>
+        </View>
       </BoardWordsContext.Provider>
     );
   }
 
   return (
     <BoardWordsContext.Provider value={words}>
-    <MotionContext.Provider value={motion}>
-      <View style={styles.workshop}>
-        {/* Bare board, for the moment a long jump takes to fill with rows. */}
-        <Hardboard metrics={m} from={0} height={height} />
-        <Animated.FlatList
-          key={tab}
-          ref={list}
-          data={rows}
-          keyExtractor={(row) => row.key}
-          renderItem={renderRow}
-          getItemLayout={(_, index) => ({ length: rows[index].height, offset: rows[index].top, index })}
-          ListHeaderComponent={
-            <View style={{ height: lead }}>
-              <Hardboard metrics={m} from={0} height={lead} />
-              {finished ? <Plaque metrics={m} height={lead} lastDone={dayMonthYear(done[0]?.doneAt)} /> : null}
-            </View>
-          }
-          ListFooterComponent={
-            <View style={{ height: tail }}>
-              <Hardboard metrics={m} from={rowsEnd} height={tail} />
-            </View>
-          }
-          initialScrollIndex={turned ? undefined : firstRow}
-          // The rest follow in turns of their own, so that opening is not one long wait.
-          initialNumToRender={2}
-          maxToRenderPerBatch={1}
-          updateCellsBatchingPeriod={16}
-          windowSize={settled ? 3 : 1}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          scrollEnabled={!hand && !shuffling}
-          showsVerticalScrollIndicator={false}
-          style={{ position: 'absolute', left: 0, right: 0, top: m.boardTop, bottom: 0 }}
-        />
-        {topBar}
-        {anyToPick ? <Bench
-          metrics={m}
-          overDone={onDone}
-          next={onDone ? null : nextSlot}
-          out={hand !== null && hand.slot.id === nextId}
-          hanging={hanging}
-          hint={stats.done === 0 && !hand}
-          onFind={find}
-          onSwing={swing}
-        /> : null}
-        <Lamp metrics={m} control={lamp} />
-        {hand && home ? (
-          <HandTool
-            key={hand.key}
-            hand={hand}
-            hanging={hanging}
-            metrics={m}
-            home={home}
-            box={boxSpot(m)}
-            onLand={onLand}
-            onStill={onStill}
-            onDropped={putDown}
-          />
-        ) : null}
-        {!idle ? (
-          <PickedJob
-            board={board}
-            metrics={m}
-            at={picked ? placed.get(picked.id)?.cx : undefined}
-            onAccept={() => {
-              lit.set(withTiming(0, { duration: 400 }));
-              acceptPick();
-            }}
-            onOpen={(slot) => {
-              lightsOn();
-              openItem(slot.id);
-            }}
-            onAgain={swing}
-            onClose={lightsOn}
-            onTogether={
-              actions.together &&
-              (() => {
-                lightsOn();
-                actions.together?.();
-              })
+      <MotionContext.Provider value={motion}>
+        <View style={styles.workshop}>
+          {topBar}
+          {/* Bare board, for the moment a long jump takes to fill with rows. */}
+          <Hardboard metrics={m} from={0} height={height} />
+          <Animated.FlatList
+            key={tab}
+            ref={list}
+            data={rows}
+            keyExtractor={(row) => row.key}
+            renderItem={renderRow}
+            getItemLayout={(_, index) => ({ length: rows[index].height, offset: rows[index].top, index })}
+            ListHeaderComponent={
+              <View style={{ height: lead }}>
+                <Hardboard metrics={m} from={0} height={lead} />
+                {finished ? <Plaque metrics={m} height={lead} lastDone={dayMonthYear(done[0]?.doneAt)} /> : null}
+              </View>
             }
+            ListFooterComponent={
+              <View style={{ height: tail }}>
+                <Hardboard metrics={m} from={rowsEnd} height={tail} />
+              </View>
+            }
+            initialScrollIndex={turned ? undefined : firstRow}
+            // The rest follow in turns of their own, so that opening is not one long wait.
+            initialNumToRender={2}
+            maxToRenderPerBatch={1}
+            updateCellsBatchingPeriod={16}
+            windowSize={settled ? 3 : 1}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            scrollEnabled={!hand && !shuffling}
+            showsVerticalScrollIndicator={false}
+            style={{ position: 'absolute', left: 0, right: 0, top: m.boardTop, bottom: 0 }}
           />
-        ) : null}
-      </View>
-    </MotionContext.Provider>
+          <View pointerEvents="box-none" style={styles.above}>
+            {anyToPick ? (
+              <Bench
+                metrics={m}
+                overDone={onDone}
+                next={onDone ? null : nextSlot}
+                out={hand !== null && hand.slot.id === nextId}
+                hanging={hanging}
+                hint={stats.done === 0 && !hand}
+                onFind={find}
+                onSwing={swing}
+              />
+            ) : null}
+            <Lamp metrics={m} control={lamp} />
+            {hand && home ? (
+              <HandTool
+                key={hand.key}
+                hand={hand}
+                hanging={hanging}
+                metrics={m}
+                home={home}
+                box={boxSpot(m)}
+                onLand={onLand}
+                onStill={onStill}
+                onDropped={putDown}
+              />
+            ) : null}
+            {!idle ? (
+              <PickedJob
+                board={board}
+                metrics={m}
+                at={picked ? placed.get(picked.id)?.cx : undefined}
+                onAccept={() => {
+                  lit.set(withTiming(0, { duration: 400 }));
+                  acceptPick();
+                }}
+                onOpen={(slot) => {
+                  lightsOn();
+                  openItem(slot.id);
+                }}
+                onAgain={swing}
+                onClose={lightsOn}
+                onTogether={
+                  actions.together &&
+                  (() => {
+                    lightsOn();
+                    actions.together?.();
+                  })
+                }
+              />
+            ) : null}
+          </View>
+        </View>
+      </MotionContext.Provider>
     </BoardWordsContext.Provider>
   );
 }
 
 const styles = StyleSheet.create({
   workshop: { flex: 1, backgroundColor: C.board, overflow: 'hidden' },
+  above: { ...StyleSheet.absoluteFill, zIndex: 1 },
 });

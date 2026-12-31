@@ -5,6 +5,7 @@ import { examplesOn } from '@/core';
 import { badgeById } from '@/core/rewards';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Badge } from '../rewards/art';
 import { InkButton } from '../sketch/buttons';
@@ -30,7 +31,7 @@ export function FirstBadge() {
           <Badge id={FIRST_BADGE} tier={1} size={92} state="blind" />
         </View>
         <View style={styles.words}>
-          <Text style={styles.print} maxFontSizeMultiplier={1.3}>Place no. 1, kept for</Text>
+          <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>Place no. 1, kept for</Text>
           <Text style={styles.name}>{badgeById(FIRST_BADGE)?.name}</Text>
           <Text style={styles.how}>Tick off anything at all, on any list, and it’s stuck in here for good.</Text>
         </View>

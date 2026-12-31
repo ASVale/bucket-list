@@ -17,6 +17,7 @@ import {
 import { haptic } from '@/forms/shared/haptics';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
 import { useLayout } from '../layout';
@@ -29,6 +30,8 @@ import { GoldStar } from './GoldStar';
 import { ItemObject } from './objects/ItemObject';
 import { PENCIL, tintOf } from './tints';
 import { capital, inSentence } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 export interface Terms {
   names: string[];
@@ -160,9 +163,9 @@ export function SetUp({ list, initial, onStart, onBack }: {
         ]}>
         <View style={[styles.top, { width: wide ? column * 2 + 64 : column }]}>
           <BackButton label="Back to the list" onPress={onBack} style={styles.back} />
-          <Text style={styles.list} numberOfLines={1}>
+          <Lined style={styles.list} numberOfLines={1}>
             {collection.title}
-          </Text>
+          </Lined>
         </View>
         <View style={{ width: wide ? column * 2 + 64 : column, marginBottom: size === 'regular' ? 30 : 18 }}>
           <Text style={[styles.title, size === 'regular' && styles.titleLarge]} accessibilityRole="header">
@@ -224,7 +227,7 @@ function Envelopes({ names, onNames, width }: { names: string[]; onNames: (names
                   placeholderTextColor="#7A7466"
                   accessibilityLabel={`Name of person ${at + 1}`}
                   maxLength={CHOOSER_NAME_MAX}
-                  maxFontSizeMultiplier={1.15}
+                  maxFontSizeMultiplier={PLAIN}
                   autoCapitalize="words"
                   autoCorrect={false}
                   returnKeyType="done"
@@ -312,7 +315,7 @@ function Choices<T extends string | number | null>({ label, options, chosen, onC
             }}
             style={({ pressed }) => [styles.choice, { opacity: pressed ? 0.6 : 1 }]}>
             {on ? <Sketch mark="swipe" color={colors.highlighter} seed={index + 2} style={styles.swipe} /> : null}
-            <Text style={[styles.choiceText, on && styles.choiceOn]} maxFontSizeMultiplier={1.4}>
+            <Text style={[styles.choiceText, on && styles.choiceOn]} maxFontSizeMultiplier={PLAIN}>
               {text}
             </Text>
           </Pressable>
@@ -384,7 +387,7 @@ function TooFew({ list, candidates, pool, section }: {
           ? `Choose “${capital(wording.done)}” above to pick one to have again.`
           : 'Choose something else above, or add a few more to the list.';
   return (
-    <View style={styles.slip} accessibilityLiveRegion="polite">
+    <LiveView says={`${title} ${text}`} style={styles.slip}>
       {only ? (
         <View style={styles.only}>
           <ItemObject collection={collection} item={only} room={{ width: 168, height: 168 }} />
@@ -392,7 +395,7 @@ function TooFew({ list, candidates, pool, section }: {
       ) : null}
       <Text style={styles.slipTitle}>{title}</Text>
       <Text style={styles.slipText}>{text}</Text>
-    </View>
+    </LiveView>
   );
 }
 

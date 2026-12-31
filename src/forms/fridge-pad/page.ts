@@ -19,6 +19,8 @@ export interface Pen {
   small: number;
   heading: number;
   struck: number;
+  /** The writing is large: an aisle's count goes under its name when both do not go on a line. */
+  large?: boolean;
 }
 
 export interface Note {
@@ -46,6 +48,8 @@ export type PageLine = Placed &
         /** How many of the aisle belong on this page, and how many there are in all. */
         count: number;
         total: number;
+        /** The count is on a line of its own. */
+        under: boolean;
       }
     | { kind: 'item'; item: ItemView; size: number; rows: string[]; widths: number[]; notes: Note[]; pencilled: boolean }
     | { kind: 'lot'; total: number }
@@ -170,7 +174,12 @@ export function writePage(input: PageInput): Page {
   for (const [aisle, { on, total }] of aislesOf(input)) {
     if (aisle) {
       // Room is kept for "12 to get" at the end of the line.
-      const title = trimTo(aisle.toUpperCase(), pen.heading, pen.width - pen.small * 5);
+      const room = pen.width - pen.small * 5;
+      const full = aisle.toUpperCase();
+      // Spaced out as it is written.
+      const wide = widthOf(full, pen.heading) + [...full].length * pen.heading * 0.08;
+      const under = Boolean(pen.large) && wide > room;
+      const title = under ? trimTo(full, pen.heading, pen.width * 0.84) : trimTo(full, pen.heading, room);
       put({
         kind: 'heading',
         key: `h:${aisle}`,
@@ -179,7 +188,8 @@ export function writePage(input: PageInput): Page {
         width: widthOf(title, pen.heading) + [...title].length * pen.heading * 0.08,
         count: on.filter((item) => isOn(tab, item)).length,
         total,
-        h: pen.line,
+        under,
+        h: pen.line * (under ? 2 : 1),
       });
     }
     for (const item of on) put(writeItem(item, input));

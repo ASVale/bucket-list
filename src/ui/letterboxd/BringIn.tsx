@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { isRoomFor, useSaving } from '@/state/saving';
 import { TEXT_LIMITS, useStore } from '@/state/store';
 import { useList, useListMeta } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 import { DeskPaper } from '@/ui/launcher/DeskPaper';
 import { useLayout } from '@/ui/layout';
 
@@ -38,6 +39,7 @@ import { FilmsCheck } from './FilmsCheck';
 import { FilmsDone } from './FilmsDone';
 import { Leaves, WayOut } from './Pieces';
 import { bringFilmsLabel, sortFates } from './words';
+import { LiveView } from '../a11y/Live';
 
 type Step = 'file' | 'check';
 const STEPS: readonly Step[] = ['file', 'check'];
@@ -70,6 +72,7 @@ export function BringIn() {
   const target = useList(done?.brought.listId ?? to);
   const fixed = useListMeta(to)?.fixed ?? false;
   const [name, setName] = useState(NEW_NAME);
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   const [needsName, setNeedsName] = useState(false);
   const [leaves, setLeaves] = useState<Leaf[] | null>(null);
   const [library, setLibrary] = useState<Library | null>(null);
@@ -297,7 +300,7 @@ export function BringIn() {
       ) : null}
       <View style={styles.links}>
         {missing > 0 ? <TextButton label={reading ? 'Reading it…' : 'Add another file'} onPress={() => void read(chooseFiles, leaves)} /> : null}
-        <TextButton label="Start again with a different one" onPress={() => { setLeaves(null); setProblem(null); }} />
+        <TextButton label="Start again with a different one" onPress={() => { setLeaves(null); setProblem(null); }} style={{ flexShrink: 1, maxWidth: '100%' }} />
       </View>
 
       {given ? null : (
@@ -319,12 +322,15 @@ export function BringIn() {
             value={name}
             onChangeText={setName}
             placeholder="Name your list"
+            multiline={big}
+            numberOfLines={big ? 2 : 1}
+            submitBehavior="blurAndSubmit"
             placeholderTextColor={colors.faint}
             accessibilityLabel="Name of the list"
-            maxFontSizeMultiplier={1.3}
+            maxFontSizeMultiplier={PLAIN}
             style={[styles.input, (overBy(title) > 0 || (needsName && !title)) && { borderBottomColor: colors.margin }]}
           />
-          <View accessibilityLiveRegion="polite" style={styles.underName}>
+          <LiveView arrives={false} style={styles.underName}>
             {overBy(title) > 0 ? (
               <Text style={scrapText.problem}>{TEXT_LIMITS.listTitle} letters is the most that fits. Take {overBy(title)} off.</Text>
             ) : needsName && !title ? (
@@ -332,7 +338,7 @@ export function BringIn() {
             ) : (
               <Text style={scrapText.quiet}>It will look like cinema tickets. You can change that in its settings.</Text>
             )}
-          </View>
+          </LiveView>
         </>
       )}
     </View>
@@ -446,7 +452,7 @@ const styles = StyleSheet.create({
   heading: { fontFamily: font.inter.semibold, fontSize: 18, lineHeight: 24, color: colors.ink, marginTop: space.lg, marginBottom: space.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -space.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, marginTop: space.sm },
-  input: { height: 52, padding: 0, marginTop: space.sm, fontFamily: font.inter.bold, fontSize: 22, letterSpacing: -0.5, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
+  input: { minHeight: 52, padding: 0, marginTop: space.sm, fontFamily: font.inter.bold, fontSize: 22, letterSpacing: -0.5, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
   underName: { minHeight: 44, justifyContent: 'center' },
   footer: { flexDirection: 'row', paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.rule, backgroundColor: colors.card },
   close: { position: 'absolute', zIndex: 5 },

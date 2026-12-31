@@ -14,6 +14,7 @@ import {
   addVisit as addVisitTo,
   applyRating,
   asExample,
+  CAPS,
   claim,
   clearDue as clearDueIn,
   clearRating,
@@ -25,10 +26,14 @@ import {
   doNext,
   editCustomItem,
   editVisit as editVisitIn,
+  hasLink,
+  hasLinkInSmallPrint,
   hasShortlist,
   listOrder,
   markUntouched,
   normaliseParagraphs,
+  overfullItem,
+  overfullList,
   positionOf,
   reconcile,
   removeCustomItem,
@@ -59,6 +64,7 @@ import {
   type ItemId,
   type ItemPicture,
   type ListKind,
+  type OneList,
   type RecipeDetails,
   type ShoppingLine,
   type Tracker,
@@ -73,7 +79,7 @@ import type { Film } from '@/core/letterboxd/film';
 import { mergeFilms, type Fate } from '@/core/letterboxd/merge';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
 
-import { eraseSaved, INDEX_KEY, listStorage, mayAdd, type IndexRow, type Piece, type SampleChange, type Saved } from './saving';
+import { eraseSaved, INDEX_KEY, listStorage, mayAdd, tooMuch, type IndexRow, type Piece, type SampleChange, type Saved } from './saving';
 import { useSettings } from './settings';
 
 /** Bump when the saved shape changes, and teach `migrate` the step. */
@@ -226,8 +232,9 @@ interface StoreState extends Lists {
   /**
    * Write down how something is cooked, cleaned and cut to `RECIPE_LIMITS`; null
    * (or nothing but blanks) takes it off. Does nothing where `canEditItem` is false.
+   * False only if it was turned away for its size or a web address: a slip says so.
    */
-  setRecipe(collectionId: CollectionId, itemId: ItemId, recipe: RecipeDetails | null): void;
+  setRecipe(collectionId: CollectionId, itemId: ItemId, recipe: RecipeDetails | null): boolean;
   /** Add typed-in items with how much of each; returns the ids of those added. */
   addShopping(collectionId: CollectionId, lines: readonly ShoppingLine[]): ItemId[];
 
@@ -242,7 +249,7 @@ interface StoreState extends Lists {
   startAgain(collectionId: CollectionId): void;
 
   // --- Lists ---------------------------------------------------------------
-  /** Make a list; returns its id, or null if the title is blank or the device is full. */
+  /** Make a list; returns its id, or null if the title is blank, the device is full or there are too many lists. */
   createList(list: NewList): CollectionId | null;
   /** Blank titles are ignored. */
   renameList(collectionId: CollectionId, title: string): void;
@@ -624,18 +631,51 @@ function fromSaved(saved: Partial<Saved>): Lists {
 export const useStore = create<StoreState>()(
   persist(
     (set, get) => {
+      /**
+       * Whether a list may become this, by the rules the shared database keeps
+       * (`CAPS`). If not, a slip says so, with what it was that was not kept. A
+       * list that nobody else sees may be longer than the database would take,
+       * such as every film from Letterboxd: that is looked at when it is shared.
+       */
+      const mayBecome = (collectionId: CollectionId, what: string, next: OneList, was?: OneList): boolean => {
+        const visibility = own(get().meta, collectionId)?.visibility ?? 'private';
+        const known = new Set(was && [...was.collection.items, ...was.tracker.customItems]);
+        const hasNewLink = () =>
+          [...next.collection.items, ...next.tracker.customItems].some((item) => !known.has(item) && hasLinkInSmallPrint(item));
+        const large = overfullItem(next, was);
+        const why = large ? 'item'
+          : visibility === 'private' ? null
+          : overfullList(next, was) ?? (visibility === 'public' && hasNewLink() ? 'link' : null);
+        if (why) tooMuch({ what: large ? `“${large.title}”` : what, why });
+        return !why;
+      };
+
+      /** Before making one more list. A group's are counted for the group, where it is shared. */
+      const mayMake = (what: string): boolean => {
+        const mine = Object.values(get().meta).filter(({ visibility }) => visibility !== 'group').length;
+        if (mine < CAPS.lists_each) return true;
+        tooMuch({ what, why: 'lists' });
+        return false;
+      };
+
+      /** False if it was turned away. */
       const update = (
         collectionId: CollectionId,
         change: (tracker: Tracker, collection: Collection) => Tracker,
         /** What was touched, when that may not show: see `claim`. */
         itemId?: ItemId,
-      ) => {
+        /** For whatever puts writing on the list: what to call it if there is too much. */
+        what?: string,
+      ): boolean => {
         const { trackers, lists } = get();
         const tracker = own(trackers, collectionId);
         const collection = own(lists, collectionId);
-        if (!tracker || !collection) return;
+        if (!tracker || !collection) return true;
         const next = claim(tracker, change(tracker, collection), itemId);
-        if (next !== tracker) set({ trackers: { ...trackers, [collectionId]: next } });
+        if (next === tracker) return true;
+        if (what && !mayBecome(collectionId, what, { collection, tracker: next }, { collection, tracker })) return false;
+        set({ trackers: { ...trackers, [collectionId]: next } });
+        return true;
       };
 
       const updateList = (collectionId: CollectionId, change: Partial<Collection>) => {
@@ -671,16 +711,19 @@ export const useStore = create<StoreState>()(
         collectionId: CollectionId,
         itemId: ItemId,
         change: Partial<Omit<Item, 'id'>>,
-      ) => {
-        if (!canEditItem(collectionId, itemId)) return;
+      ): boolean => {
+        if (!canEditItem(collectionId, itemId)) return true;
         const list = get().lists[collectionId];
-        if (list.items.some((item) => item.id === itemId)) {
-          updateList(collectionId, {
-            items: list.items.map((item) => (item.id === itemId ? { ...item, ...change } : item)),
-          });
-        } else {
-          update(collectionId, (tracker) => editCustomItem(tracker, itemId, change));
+        const tracker = get().trackers[collectionId];
+        const item = list.items.find((one) => one.id === itemId);
+        if (item) {
+          const next = { ...list, items: list.items.map((one) => (one === item ? { ...item, ...change } : one)) };
+          if (!mayBecome(collectionId, `“${item.title}”`, { collection: next, tracker }, { collection: list, tracker })) return false;
+          updateList(collectionId, { items: next.items });
+          return true;
         }
+        const added = tracker.customItems.find((one) => one.id === itemId);
+        return update(collectionId, (now) => editCustomItem(now, itemId, change), undefined, `“${added?.title}”`);
       };
 
       return {
@@ -706,7 +749,7 @@ export const useStore = create<StoreState>()(
         setNote: (collectionId, itemId, note) =>
           update(collectionId, (tracker) =>
             setNoteIn(tracker, itemId, cleanNote(note)),
-          ),
+          undefined, 'Your note'),
         setPictures: (collectionId, itemId, pictures) =>
           update(collectionId, (tracker) => setPicturesIn(tracker, itemId, pictures)),
         addVisit: (collectionId, itemId, { at, note, picture }) => {
@@ -715,7 +758,7 @@ export const useStore = create<StoreState>()(
           const id = makeId('visit');
           update(collectionId, (tracker) =>
             addVisitTo(tracker, itemId, { id, at, note: note && cleanNote(note), picture }),
-          );
+          undefined, `Another ${list.wording.noun}`);
           const entry = own(own(get().trackers, collectionId)?.entries ?? {}, itemId);
           return entry?.visits?.some((visit) => visit.id === id) ? id : null;
         },
@@ -725,7 +768,7 @@ export const useStore = create<StoreState>()(
               ...change,
               ...(change.note !== undefined && { note: cleanNote(change.note) }),
             }),
-          ),
+          undefined, 'What you wrote'),
         removeVisit: (collectionId, itemId, visitId) =>
           update(collectionId, (tracker) => removeVisitFrom(tracker, itemId, visitId)),
         removeAllPictures: () => set({ trackers: withoutPictures(get().trackers) }),
@@ -761,8 +804,7 @@ export const useStore = create<StoreState>()(
           if (!cleaned || !own(trackers, collectionId) || !own(lists, collectionId)) return null;
           if (!mayAdd(`“${cleaned}”`)) return null;
           const id = makeId('custom');
-          update(collectionId, (tracker) => addItemTo(tracker, { id, title: cleaned }));
-          return id;
+          return update(collectionId, (tracker) => addItemTo(tracker, { id, title: cleaned }), undefined, `“${cleaned}”`) ? id : null;
         },
         addMany: (collectionId, arrivals, what = 'What was in the spreadsheet') => {
           if (!own(get().trackers, collectionId) || !own(get().lists, collectionId)) return [];
@@ -774,7 +816,7 @@ export const useStore = create<StoreState>()(
               ? [{ ...rest, item: { ...kept, id: makeId('custom') }, ...(text && { note: text }) }]
               : [];
           });
-          update(collectionId, (tracker, collection) => admit(collection, tracker, arriving));
+          if (!update(collectionId, (tracker, collection) => admit(collection, tracker, arriving), undefined, what)) return [];
           if (arriving.some(({ due }) => due)) useSettings.getState().dated(collectionId);
           return arriving.map(({ item }) => item.id);
         },
@@ -787,6 +829,7 @@ export const useStore = create<StoreState>()(
           if (!collection || !tracker || own(meta, collectionId)?.fixed) return [];
           if (!mayAdd('What Letterboxd gave you')) return [];
           const merged = mergeFilms(collection, tracker, films, { makeId: () => makeId('custom'), whole });
+          if (!mayBecome(collectionId, 'What Letterboxd gave you', merged, { collection, tracker })) return [];
           set({
             lists: { ...lists, [collectionId]: merged.collection },
             trackers: { ...trackers, [collectionId]: merged.tracker },
@@ -858,7 +901,7 @@ export const useStore = create<StoreState>()(
             const cleaned = cleanItem({ title, ...(quantity && { facts: { qty: quantity } }) });
             return cleaned.title ? [{ ...cleaned, id: makeId('custom') }] : [];
           });
-          update(collectionId, (tracker) => items.reduce(addItemTo, tracker));
+          if (!update(collectionId, (tracker) => items.reduce(addItemTo, tracker), undefined, 'The shopping')) return [];
           return items.map(({ id }) => id);
         },
 
@@ -879,7 +922,7 @@ export const useStore = create<StoreState>()(
 
         createList: ({ title, kind, formId, ranked, wording, items = [] }) => {
           const cleaned = clean(title, TEXT_LIMITS.listTitle);
-          if (!cleaned || !mayAdd(`“${cleaned}”`)) return null;
+          if (!cleaned || !mayMake(`“${cleaned}”`) || !mayAdd(`“${cleaned}”`)) return null;
           const id = makeId('list');
           const words = cleanWords(wording);
           const list: Collection = { id, title: cleaned, kind, formId, ranked, wording: words, items: [] };
@@ -890,6 +933,7 @@ export const useStore = create<StoreState>()(
             const kept = cleanItem(details);
             return kept.title ? addItemTo(current, { ...kept, id: makeId('custom') }) : current;
           }, createTracker(list));
+          if (!mayBecome(id, `“${cleaned}”`, { collection: list, tracker })) return null;
           insert(list, tracker, 'own');
           return id;
         },
@@ -924,6 +968,10 @@ export const useStore = create<StoreState>()(
             next.ranked === list.ranked &&
             next.wording === list.wording
           ) {
+            return;
+          }
+          if (own(get().meta, collectionId)?.visibility === 'public' && next.wording !== list.wording && hasLink(Object.values(words).join('\n'))) {
+            tooMuch({ what: 'That word', why: 'link' });
             return;
           }
           const before = own(trackers, collectionId);
@@ -967,7 +1015,8 @@ export const useStore = create<StoreState>()(
         duplicateList: (collectionId) => {
           const source = own(get().lists, collectionId);
           const progress = own(get().trackers, collectionId);
-          if (!source || !progress || !mayAdd(`A copy of “${source.title}”`)) return null;
+          const what = `A copy of “${source?.title}”`;
+          if (!source || !progress || !mayMake(what) || !mayAdd(what)) return null;
           const id = makeId('list');
           const suffix = ' (copy)';
           const title = clean(source.title, TEXT_LIMITS.listTitle - suffix.length) + suffix;

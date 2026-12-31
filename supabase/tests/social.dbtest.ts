@@ -130,8 +130,10 @@ describe('community lists', () => {
   test('copies share an origin, so friends can compare the same list', async () => {
     const copy = await w.fern.value('select save_community_list($1)', [w.community]);
     const origin = (who: Actor, tracker: string) =>
-      who.value('select c.origin_id from collections c join trackers t on t.collection_id = c.id where t.id = $1', [tracker]);
-    expect(await origin(w.fern, copy)).toBe(await origin(w.fern, w.lists.public));
+      who.value('select c.origin_id from collections c join shared_lists($2) t on t.collection_id = c.id where t.id = $1', [tracker, w.olive.id]);
+    const mine = await w.fern.value('select c.origin_id from collections c join trackers t on t.collection_id = c.id where t.id = $1', [copy]);
+    expect(mine).toEqual(expect.any(String));
+    expect(await origin(w.fern, w.lists.public)).toBe(mine);
   });
 
   test('only the author learns how many have taken a list', async () => {

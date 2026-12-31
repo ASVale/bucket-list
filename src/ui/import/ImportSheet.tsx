@@ -42,6 +42,7 @@ import { Summary } from './Summary';
 import { useDropped } from './useDropped';
 import { useReading } from './useReading';
 import { bringLabel } from './words';
+import { useModal } from '../a11y/useModal';
 
 const LABELS: Record<ImportStep, string> = { sheet: 'Sheet', columns: 'Columns', check: 'Check', list: 'List' };
 const HEADINGS: Record<ImportStep, string> = {
@@ -83,6 +84,7 @@ export function ImportSheet() {
   const [reading, setReading] = useState(false);
   const [needsName, setNeedsName] = useState(false);
   const [preview, setPreview] = useState<FormId | null>(null);
+  const modal = useModal(() => setPreview(null), { open: preview !== null });
   const [done, setDone] = useState<{ brought: Brought; reading: Reading; title: string } | null>(null);
 
   useEffect(() => {
@@ -444,7 +446,8 @@ export function ImportSheet() {
 
       {preview ? (
         <View
-          accessibilityViewIsModal
+          {...modal}
+          aria-label="A style, tried on"
           style={[styles.cover, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg, paddingHorizontal: gutter }]}>
           <DeskPaper />
           <StylePreview

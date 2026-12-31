@@ -9,7 +9,7 @@ import type { FoyerLayout } from './layout';
 import { colour } from './palette';
 import { bodySheet, shadowSheet } from './paper';
 import { Paper, Print } from './PaperImage';
-import { admits, fitTitle, serialFor, smallPrint, tearFor } from './print';
+import { admits, fitTitle, fitTitleIn, serialFor, smallPrint, tearFor } from './print';
 import { StubFront } from './Stub';
 
 /** Words printed on the main part of a ticket. */
@@ -24,7 +24,7 @@ export interface TicketCopy {
 const PRINT_LEFT = 24;
 const PRINT_RIGHT = 16;
 const large = ({ ticket }: FoyerLayout) => ticket.h > 170;
-const printSize = (layout: FoyerLayout) => (large(layout) ? 13 : layout.ticket.h < 130 ? 9.5 : 11);
+const printSize = (layout: FoyerLayout) => (large(layout) ? 13 : layout.ticket.h < 130 ? 9.5 : 11) * layout.text;
 
 /** JetBrains Mono is 0.6 em wide, so the small print can be counted. */
 function lettersAcross(layout: FoyerLayout): number {
@@ -36,10 +36,12 @@ export function copyFor(item: ItemView, collection: Collection, layout: FoyerLay
   const seen = item.status === 'done';
   const when = dayMonth(item.doneAt);
   const { home, Done } = wordsFor(collection, 'cinema-tickets');
+  const again = `${home ? 'Seen' : Done}${when ? ` ${when}` : ' before'}`;
+  const whole = `${again} · ${home ? 'watch again?' : 'once more?'}`;
   return {
     head: `${admits(collection)} · ${serialFor(item, collection)}`,
     title: item.title,
-    foot: seen ? `${home ? 'Seen' : Done}${when ? ` ${when}` : ' before'} · ${home ? 'watch again?' : 'once more?'}` : smallPrint(item, lettersAcross(layout), home),
+    foot: seen ? (layout.text > 1 && whole.length > lettersAcross(layout) ? again : whole) : smallPrint(item, lettersAcross(layout), home),
   };
 }
 
@@ -57,21 +59,33 @@ export function TicketBody({
   const bodyW = w - stubW;
   const small = h < 130;
   const big = large(layout);
-  const size = fitTitle(copy.title, bodyW - 46, small ? 2 : 3, small ? 34 : big ? h * 0.3 : 46, 17);
-  const print = [styles.small, small && styles.smaller, big && styles.larger];
+  const { text } = layout;
+  const lines = small ? 2 : 3;
+  const most = small ? 34 : big ? h * 0.3 : 46;
+  const usual = big ? styles.larger : small ? styles.smaller : styles.small;
+  const pad = text > 1 ? 13 : small ? 15 : 19;
+  const size =
+    text > 1
+      ? fitTitleIn(copy.title, { width: bodyW - 46, height: h - pad * 2 - usual.lineHeight * text * 2 - 4, lines, leading: 0.96 }, most * text, 17)
+      : fitTitle(copy.title, bodyW - 46, lines, most, 17);
+  // As much larger as the line is wide enough for.
+  const print = (words: string) => {
+    const by = Math.max(1, Math.min(text, (bodyW - PRINT_LEFT - PRINT_RIGHT) / (words.length * 0.6 * usual.fontSize)));
+    return [styles.print, { fontSize: usual.fontSize * by, lineHeight: usual.lineHeight * by }];
+  };
   return (
     <View style={{ width: bodyW, height: h }}>
       <Paper sheet={bodySheet(bodyW, h, variant)} />
-      <View style={[styles.words, small && styles.wordsSmall]}>
-        <Print numberOfLines={1} style={print}>
+      <View style={[styles.words, { paddingVertical: pad }]}>
+        <Print numberOfLines={1} style={print(copy.head)}>
           {copy.head}
         </Print>
         <Print
-          numberOfLines={small ? 2 : 3}
+          numberOfLines={lines}
           style={[styles.title, { fontSize: size, lineHeight: size * 0.96 }]}>
           {copy.title}
         </Print>
-        <Print numberOfLines={1} style={print}>
+        <Print numberOfLines={1} style={print(copy.foot ?? '')}>
           {copy.foot ?? ''}
         </Print>
       </View>
@@ -131,15 +145,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingLeft: PRINT_LEFT,
     paddingRight: PRINT_RIGHT,
-    paddingVertical: 19,
   },
-  wordsSmall: { paddingVertical: 15 },
-  small: {
-    color: colour.print,
-    fontFamily: font.mono.medium,
-    fontSize: 11,
-    lineHeight: 14,
-  },
+  print: { color: colour.print, fontFamily: font.mono.medium },
+  small: { fontSize: 11, lineHeight: 14 },
   smaller: { fontSize: 9.5, lineHeight: 12 },
   larger: { fontSize: 13, lineHeight: 17 },
   title: { color: colour.ink, fontFamily: font.barlow.bold, textTransform: 'uppercase' },

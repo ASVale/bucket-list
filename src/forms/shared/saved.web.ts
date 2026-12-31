@@ -87,9 +87,12 @@ interface Open {
   about: Map<string, About>;
 }
 let opening: Promise<Open | null> | null = null;
+/** The last try at opening it failed, so whatever an earlier visit kept may still be there. */
+let shut = false;
 
 function open(): Promise<Open | null> {
   opening ??= (async (): Promise<Open | null> => {
+    shut = false;
     const build = buildId();
     if (!build) return null;
     const asked = indexedDB.open(DATABASE, 1);
@@ -121,7 +124,10 @@ function open(): Promise<Open | null> {
     });
     await finished(read);
     return { database, about };
-  })().catch(() => null);
+  })().catch(() => {
+    shut = true;
+    return null;
+  });
   return opening;
 }
 
@@ -293,21 +299,23 @@ export const saved: Saved | null =
         },
       };
 
+/** Rejects when they may still be there: clearing the device must not say it is done when it is not. */
 export async function forgetSaved(): Promise<void> {
   cleared++;
   waiting.length = 0;
   shown.clear();
-  try {
-    const store = await open();
-    if (!store) return;
-    store.about.clear();
-    const write = store.database.transaction([ABOUT, PICTURES], 'readwrite');
-    const build = await done(write.objectStore(ABOUT).get(BUILD));
-    write.objectStore(ABOUT).clear();
-    write.objectStore(PICTURES).clear();
-    if (build !== undefined) write.objectStore(ABOUT).put(build, BUILD);
-    await finished(write);
-  } catch {
-    // Nothing could be opened, so nothing is kept.
+  // One more try at a database that would not open before.
+  if (shut) opening = null;
+  const store = await open();
+  if (!store) {
+    if (shut) throw new Error('The kept pictures could not be cleared');
+    return;
   }
+  store.about.clear();
+  const write = store.database.transaction([ABOUT, PICTURES], 'readwrite');
+  const build = await done(write.objectStore(ABOUT).get(BUILD));
+  write.objectStore(ABOUT).clear();
+  write.objectStore(PICTURES).clear();
+  if (build !== undefined) write.objectStore(ABOUT).put(build, BUILD);
+  await finished(write);
 }

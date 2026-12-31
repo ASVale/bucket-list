@@ -4,16 +4,21 @@ import Svg, { Path } from 'react-native-svg';
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
 import { fitWords, HAND_ROOM } from '../../launcher/format';
 import { squiggle } from '../../sketch/paths';
+import { largerLine, largerName } from './larger';
 import type { ItemObjectProps } from './shared';
 
 /** A recipe: a slate with the dish chalked on it, as if it were today's special. */
 export function SlateItem({ item, width, height, small, plain }: ItemObjectProps) {
+  const t = useLettering();
   const frame = small ? 6 : 11;
   const inner = width - frame * 2 - (small ? 12 : 28);
-  const size = fitWords(item.title, inner - HAND_ROOM * 2, 0.4, small ? 17 : 26, small ? 29 : 52, small ? 3 : 2);
+  const usual = fitWords(item.title, inner - HAND_ROOM * 2, 0.4, small ? 17 : 26, small ? 29 : 52, small ? 3 : 2);
   const minutes = item.facts?.minutes;
+  const chalked = small ? 0 : 13 + (item.group ? 26 * t : 0) + (minutes ? 28 * t : 0);
+  const size = largerName(item.title, usual, t, small ? 29 : 52, { width: inner - HAND_ROOM * 2, height: height - frame * 2 - 12 - chalked, ratio: 0.43, leading: 0.98, lines: small ? 3 : 2 });
   const wave = Math.min(130, inner * 0.55);
   return (
     <View style={{ width, height }}>
@@ -23,7 +28,7 @@ export function SlateItem({ item, width, height, small, plain }: ItemObjectProps
             <Path d="M10 40Q90 12 190 44L186 66Q96 36 14 62ZM20 104Q110 80 184 110L180 124Q104 98 24 118Z" fill="#F4F1E8" opacity={0.045} />
           </Svg>
           {small || !item.group ? null : (
-            <Text style={styles.group} allowFontScaling={false} numberOfLines={1}>
+            <Text style={[styles.group, { fontSize: largerLine(item.group, 21, t, inner, 0.45), lineHeight: 26 * t }]} allowFontScaling={false} numberOfLines={1}>
               {item.group}
             </Text>
           )}
@@ -39,7 +44,7 @@ export function SlateItem({ item, width, height, small, plain }: ItemObjectProps
             </Svg>
           )}
           {small || !minutes ? null : (
-            <Text style={styles.time} allowFontScaling={false} numberOfLines={1}>
+            <Text style={[styles.time, { fontSize: 20 * t, lineHeight: 26 * t }]} allowFontScaling={false} numberOfLines={1}>
               {minutes} minutes
             </Text>
           )}
@@ -73,7 +78,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   wiped: { position: 'absolute', left: 0, top: 0 },
-  group: { fontFamily: font.caveat.bold, fontSize: 21, lineHeight: 26, color: '#FFE28A', paddingHorizontal: HAND_ROOM },
+  group: { fontFamily: font.caveat.bold, color: '#FFE28A', paddingHorizontal: HAND_ROOM },
   title: {
     fontFamily: font.caveat.bold,
     color: '#F4F1E8',
@@ -83,7 +88,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-1.6deg' }],
   },
   squiggle: { marginTop: 4 },
-  time: { fontFamily: font.caveat.bold, fontSize: 20, lineHeight: 26, color: '#BFD3C9', paddingHorizontal: HAND_ROOM, marginTop: 2 },
+  time: { fontFamily: font.caveat.bold, color: '#BFD3C9', paddingHorizontal: HAND_ROOM, marginTop: 2 },
   dust: { opacity: 0.28 },
   ledge: {
     position: 'absolute',

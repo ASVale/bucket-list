@@ -1,9 +1,10 @@
 import type { ComponentType, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { DRY, RING, WET } from './palette';
 
@@ -132,14 +133,14 @@ export function BuoyMark({ on, size = 22, ink = WET.quiet }: { on: boolean; size
 type Icon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
 /** A round stone button standing on the chart: its shadow falls the way the land's does. */
-export function Knob({ icon: IconOf, label, onPress, on = false }: { icon: Icon; label: string; onPress(): void; on?: boolean }) {
+export function Knob({ icon: IconOf, label, onPress, on = false }: { icon: Icon; label: string; onPress(event: GestureResponderEvent): void; on?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => {
+      onPress={(event) => {
         haptic.tap();
-        onPress();
+        onPress(event);
       }}
       style={styles.knobHit}>
       {({ pressed }) => (
@@ -186,7 +187,7 @@ export function LineButton(props: {
         style,
       ]}>
       {icon}
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.lineText, { color: quiet ? (wet ? WET.sand : DRY.quiet) : ink }]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.lineText, { color: quiet ? (wet ? WET.sand : DRY.quiet) : ink }]}>
         {label.toUpperCase()}
       </Text>
     </Pressable>

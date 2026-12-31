@@ -4,13 +4,15 @@ import IconFlagFilled from '@tabler/icons-react-native/IconFlagFilled';
 import IconPhotoPlus from '@tabler/icons-react-native/IconPhotoPlus';
 import IconX from '@tabler/icons-react-native/IconX';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ItemPicture, ItemView } from '@/core';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import { Outline, type Shape } from './Outline';
@@ -68,6 +70,7 @@ function callsOf(item: ItemView): Call[] {
  */
 export function Card(props: CardProps) {
   const { item, words, shape, colour, isNext, picked, canShortlist, offMap, rubbing, maxHeight, onRub, onUndo, onOpen, onFlag, onMakeNext, onAgain, onClose, onLayout } = props;
+  const larger = useWindowDimensions().fontScale > 1;
   const [size, setSize] = useState({ width: 0, height: 0 });
   const measure = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -87,27 +90,27 @@ export function Card(props: CardProps) {
   const pictures = calls.flatMap((call) => (call.picture ? [call.picture] : []));
 
   return (
-    <View onLayout={measure} style={[styles.card, { maxHeight }]} accessibilityViewIsModal={false}>
+    <View onLayout={measure} style={[styles.card, { maxHeight }]}>
       <Frame width={size.width} height={size.height} />
       <ScrollView style={styles.scroll} contentContainerStyle={styles.inside} showsVerticalScrollIndicator={false}>
         {picked ? (
-          <View style={styles.said}>
+          <LiveView says={`${words.tossed} ${item.title}`} style={styles.said}>
             <CoinArt size={22} />
-            <Text maxFontSizeMultiplier={1.2} style={styles.saidText}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.saidText}>
               {words.tossed}
             </Text>
-          </View>
+          </LiveView>
         ) : null}
         <View style={styles.top}>
           <View style={styles.titles}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.kicker}>
+            <Text numberOfLines={larger ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={styles.kicker}>
               {kicker}
             </Text>
-            <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2} style={styles.title}>
+            <Text accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} style={styles.title}>
               {item.title}
             </Text>
             {under ? (
-              <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.when}>
+              <Text numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={styles.when}>
                 {under}
               </Text>
             ) : null}
@@ -116,7 +119,7 @@ export function Card(props: CardProps) {
             {shape ? <Outline shape={shape} size={66} colour={done ? colour : null} /> : <Bead id={item.id} state={done ? 'done' : short ? 'short' : 'todo'} colour={colour} size={44} />}
             {done && item.score !== undefined ? (
               <View style={styles.score} accessible accessibilityLabel={`Scored ${score(item.score)} out of ten`}>
-                <Text maxFontSizeMultiplier={1.2} style={styles.scoreText}>
+                <Text maxFontSizeMultiplier={PAINTED} style={styles.scoreText}>
                   {score(item.score)}
                 </Text>
               </View>
@@ -125,7 +128,7 @@ export function Card(props: CardProps) {
         </View>
 
         {done && calls.length === 1 && item.note ? (
-          <Text maxFontSizeMultiplier={1.3} style={styles.note}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.note}>
             “{item.note}”
           </Text>
         ) : null}
@@ -147,12 +150,12 @@ export function Card(props: CardProps) {
                   {index < calls.length - 1 ? <View style={styles.callLine} /> : null}
                 </View>
                 <View style={styles.callWords}>
-                  <Text maxFontSizeMultiplier={1.2} style={styles.callWhen}>
+                  <Text maxFontSizeMultiplier={PAINTED} style={styles.callWhen}>
                     {(dayMonthYear(call.at) || 'Some time or other').toUpperCase()}
                     {index === 0 ? '  ·  FIRST TIME' : ''}
                   </Text>
                   {call.note ? (
-                    <Text maxFontSizeMultiplier={1.3} style={styles.callNote}>
+                    <Text maxFontSizeMultiplier={PAINTED} style={styles.callNote}>
                       “{call.note}”
                     </Text>
                   ) : null}
@@ -191,7 +194,7 @@ export function Card(props: CardProps) {
                 <LineButton label={words.tossAgain} onPress={onAgain} style={styles.grow} />
               ) : isNext ? (
                 <View style={[styles.isNext, styles.grow]}>
-                  <Text maxFontSizeMultiplier={1.2} style={styles.isNextText}>
+                  <Text maxFontSizeMultiplier={PAINTED} style={styles.isNextText}>
                     this one’s next!
                   </Text>
                 </View>
@@ -252,7 +255,7 @@ const styles = StyleSheet.create({
     right: -8,
     bottom: -6,
     minWidth: 34,
-    height: 22,
+    minHeight: 22,
     paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',

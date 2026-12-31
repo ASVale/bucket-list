@@ -5,9 +5,12 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 
 import { minTouch } from '../tokens';
 import { Chalk, kitchen } from './paint';
+import { LiveText } from '../a11y/Live';
 
 export type Icon = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -33,7 +36,7 @@ export function BrassButton({ label, say, icon: Icon, onPress, style }: PressPro
       }}
       style={({ pressed }) => [styles.brass, pressed && styles.brassDown, style]}>
       {Icon ? <Icon size={22} color="#33240A" strokeWidth={2.2} /> : null}
-      <Text maxFontSizeMultiplier={1.4} style={styles.brassText}>{label}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.brassText}>{label}</Text>
     </Pressable>
   );
 }
@@ -46,7 +49,8 @@ export function ChalkButton({ label, say, icon: Icon, disabled = false, onPress,
       accessibilityLabel={say ?? label}
       aria-disabled={disabled}
       disabled={disabled}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
@@ -63,7 +67,8 @@ export function RoundButton({ say, icon: Icon, onPress, style }: { say: string; 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={say}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
@@ -79,7 +84,8 @@ export function InkWords({ label, say, icon: Icon, onPress, tone = kitchen.ink, 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={say ?? label}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
@@ -118,9 +124,9 @@ export function Dial({ value, unit, less, more, onLess, onMore }: {
   return (
     <View style={styles.dial}>
       {step(less, onLess, <IconMinus size={20} color={kitchen.print} strokeWidth={2.4} />)}
-      <Text accessibilityLiveRegion="polite" accessibilityLabel={`${value} ${unit}`} maxFontSizeMultiplier={1.3} style={styles.dialValue}>
+      <LiveText arrives={false} accessibilityLabel={`${value} ${unit}`} maxFontSizeMultiplier={PLAIN} style={styles.dialValue}>
         {value}
-      </Text>
+      </LiveText>
       {step(more, onMore, <IconPlus size={20} color={kitchen.print} strokeWidth={2.4} />)}
     </View>
   );

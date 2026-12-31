@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { Collection } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { fitted } from '@/ui/sketch/useWordSize';
 import { colors, space, type } from '@/ui/tokens';
 
 import { catalogue, resolveFormId } from '../catalogue';
@@ -12,7 +13,7 @@ import { ChromeButton } from '../shared/ChromeButton';
 import { MAX_FONT_SCALE } from './metrics';
 import { usePage, usePageState } from './pageStore';
 
-export const TOP_BAR = 52;
+const TOP_BAR = 52;
 const FOLD = 46;
 
 interface TopBarProps {
@@ -32,7 +33,7 @@ export function TopBar({ collection, frontName, onBack, onFlip }: TopBarProps) {
   }));
 
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, { height: Math.round(TOP_BAR * (1 + (metrics.scale - 1) * 0.4)) }]}>
       <View style={[styles.back, { width: metrics.margin }]}>
         <ChromeButton kind="back" onPress={onBack} color={colors.ink} />
       </View>
@@ -40,7 +41,10 @@ export function TopBar({ collection, frontName, onBack, onFlip }: TopBarProps) {
         style={[styles.smallTitle, { left: metrics.margin + space.md }, swap]}
         aria-hidden={!titleGone}
         pointerEvents="none">
-        <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.smallTitleText}>
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={fitted(collection.title, type.body, metrics.width - metrics.margin - FOLD - 2 * space.md, metrics.scale)}
+          style={styles.smallTitleText}>
           {collection.title}
         </Text>
       </Animated.View>
@@ -66,6 +70,7 @@ interface TurnOverProps {
 
 /** A turned-down corner. What shows on the fold is the other side of the card. */
 function TurnOver({ frontName, color, words, onPress }: TurnOverProps) {
+  const { scale, width } = usePage().metrics;
   const peel = useSharedValue(1);
   const fold = useAnimatedStyle(() => ({ transform: [{ scale: peel.value }] }));
   const peelTo = (value: number) => {
@@ -88,7 +93,10 @@ function TurnOver({ frontName, color, words, onPress }: TurnOverProps) {
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.turnLabel}>
           Turn over
         </Text>
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={styles.turnName}>
+        <Text
+          maxFontSizeMultiplier={fitted(frontName, type.small, width * 0.75 - FOLD - space.sm - space.md, scale)}
+          numberOfLines={1}
+          style={styles.turnName}>
           {frontName}
         </Text>
       </Animated.View>
@@ -114,7 +122,7 @@ function TurnOver({ frontName, color, words, onPress }: TurnOverProps) {
 }
 
 const styles = StyleSheet.create({
-  bar: { height: TOP_BAR, flexDirection: 'row', alignItems: 'center', zIndex: 3 },
+  bar: { flexDirection: 'row', alignItems: 'center', zIndex: 3 },
   back: { alignItems: 'center' },
   smallTitle: { position: 'absolute', right: FOLD + space.md },
   smallTitleText: { fontFamily: font.inter.semibold, fontSize: type.body, color: colors.ink },

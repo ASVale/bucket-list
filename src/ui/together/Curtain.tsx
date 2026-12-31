@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { TextButton } from '../sketch/buttons';
@@ -12,6 +13,7 @@ import { ENVELOPE, EnvelopeBack, EnvelopePocket } from './Envelope';
 import { Thumbprint } from './Thumbprint';
 import { tintOf } from './tints';
 import { capital, inSentence, possessive } from './words';
+import { LiveView } from '../a11y/Live';
 
 /**
  * Between turns: nothing of the last person's answers is on the screen, only
@@ -31,13 +33,15 @@ export function Curtain({ names, next, onReady, onLeave, width }: {
   const regular = size === 'regular';
   const name = names[next];
   const tint = tintOf(next);
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > 1;
   const done = names.slice(0, next);
   const envelopeW = Math.min(regular ? 240 : height < 620 ? 118 : 178, width * 0.52);
   const who = done.length === 1 ? capital(possessive(done[0])) : `The first ${done.length === 2 ? 'two' : 'three'}`;
   return (
     <View style={[styles.fill, { width }]}>
       <BackBar label="Stop choosing" onPress={onLeave} />
-      <View style={[styles.middle, { paddingBottom: insets.bottom + (regular ? 90 : 28), gap: height < 620 ? 8 : 18 }]}>
+      {/* It only scrolls once larger words would not all fit. */}
+      <ScrollView style={styles.fill} scrollEnabled={big} contentContainerStyle={[styles.middle, { paddingBottom: insets.bottom + (regular ? 90 : 28), gap: height < 620 ? 8 : 18 }]}>
         <View style={{ height: envelopeW * ENVELOPE + (done.length - 1) * 16, width: envelopeW }}>
           {done.map((one, index) => (
             <Animated.View
@@ -48,17 +52,17 @@ export function Curtain({ names, next, onReady, onLeave, width }: {
             </Animated.View>
           ))}
         </View>
-        <View style={styles.words} accessibilityLiveRegion="polite">
-          <Text style={styles.small} maxFontSizeMultiplier={1.3}>
+        <LiveView style={styles.words}>
+          <Text style={styles.small} maxFontSizeMultiplier={PLAIN}>
             {who} {done.length === 1 ? 'envelope is' : 'envelopes are'} sealed.
           </Text>
           <Text
             style={[styles.big, regular && styles.bigger, height < 620 && styles.lesser]}
             accessibilityRole="header"
-            maxFontSizeMultiplier={1.25}>
+            maxFontSizeMultiplier={PLAIN}>
             {name === 'You' ? 'Your turn. Take the phone' : `Pass the phone to ${inSentence(name)}`}
           </Text>
-        </View>
+        </LiveView>
         <Animated.View entering={reduced ? undefined : FadeIn.delay(180).duration(240)} style={styles.thumb}>
           <Thumbprint
             colour={tint.leather}
@@ -66,7 +70,7 @@ export function Curtain({ names, next, onReady, onLeave, width }: {
             label={`I am ${inSentence(name)}, and nobody is looking. Press and hold to start`}
             onDone={onReady}
           />
-          <Text style={styles.hint} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.hint} maxFontSizeMultiplier={PLAIN}>
             {capital(inSentence(name))}: hold your thumb here when nobody is looking
           </Text>
           <TextButton
@@ -76,7 +80,7 @@ export function Curtain({ names, next, onReady, onLeave, width }: {
             style={styles.tap}
           />
         </Animated.View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -98,7 +102,7 @@ export function Sealed({ name, place, width }: { name: string; place: number; wi
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
+  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
   sealed: { position: 'absolute', left: 0 },
   words: { alignItems: 'center', gap: 4, marginTop: 16 },
   small: { fontFamily: font.inter.medium, fontSize: 15, lineHeight: 21, color: '#3D3A33', textAlign: 'center' },

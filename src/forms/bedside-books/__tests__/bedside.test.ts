@@ -97,3 +97,16 @@ describe('the shelves', () => {
 it('keeps the covers on the ledge clear of the pile', () => {
   for (const m of [WIDE, measure(620, 1180, { top: 24, bottom: 20 })]) expect(m.pile.x + m.pile.width).toBeLessThan(m.ledge!.x);
 });
+
+it('writes every name and author at least as big for bigger words, and cuts none that was whole', () => {
+  const made = sampleCollections.find(({ id }) => id === 'books')!.items.map((item) => book(item.id, item as Partial<ItemView>));
+  const bigger = [measure(393, 852, { top: 0, bottom: 0 }, 1.35), measure(320, 568, { top: 0, bottom: 0 }, 1.35)];
+  [PHONE, SMALL].forEach((m, at) => {
+    const [before, after] = [layPile(made, m).books, layPile(made, bigger[at]).books];
+    made.forEach((one, index) => {
+      const was = layoutSpine(one, before[index].length, before[index].thick).title.set;
+      const is = layoutSpine(one, after[index].length, after[index].thick, 1.35).title.set;
+      expect([one.title, is.cut && !was.cut, is.size >= was.size - 0.5]).toEqual([one.title, false, true]);
+    });
+  });
+});

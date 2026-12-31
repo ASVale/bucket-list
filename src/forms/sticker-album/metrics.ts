@@ -21,6 +21,8 @@ export interface Rect {
 export interface Metrics {
   width: number;
   height: number;
+  /** How much bigger than usual the words are. */
+  grown: number;
   margin: number;
   top: number;
   gridTop: number;
@@ -50,12 +52,15 @@ export function measure(
   height: number,
   insets: Insets,
   sectionTotals: readonly number[],
+  grown = 1,
 ): Metrics {
-  if (width >= REGULAR) return measureWide(width, height, insets, sectionTotals);
+  if (width >= REGULAR) return measureWide(width, height, insets, sectionTotals, grown);
+  // Bigger names want bigger stickers: one fewer across makes them a third as big again.
+  const columns = grown > 1 ? COLUMNS - 1 : COLUMNS;
   const compact = height - insets.top - insets.bottom < 640;
   const inner = width - MARGIN * 2;
-  const packetH = compact ? 52 : 60;
-  const stripH = compact ? 42 : 46;
+  const packetH = Math.round((compact ? 52 : 60) * grown);
+  const stripH = Math.round((compact ? 42 : 46) * grown);
   const packet = {
     x: MARGIN,
     y: height - Math.max(insets.bottom - 4, 12) - 6 - packetH,
@@ -65,27 +70,28 @@ export function measure(
   const strip = { x: MARGIN, y: packet.y - 12 - stripH, w: inner, h: stripH };
   const dots = { x: MARGIN, y: strip.y - 4 - 22, w: inner, h: 22 };
   const top = insets.top + 4;
-  const gridTop = top + 44 + 18 + 12;
+  const gridTop = top + Math.round(62 * grown) + 12;
   const available = dots.y - 6 - gridTop;
 
-  const slotW = (inner - GAP_X * (COLUMNS - 1)) / COLUMNS;
+  const slotW = (inner - GAP_X * (columns - 1)) / columns;
   let best = { rows: 3, score: -Infinity };
   for (let rows = 2; rows <= 8; rows++) {
     const slotH = (available - GAP_Y * (rows - 1)) / rows;
     const shape = slotH / slotW;
     if (shape < 0.94) break;
     const score =
-      pageFill(sectionTotals, rows * COLUMNS) - Math.abs(shape - 1.22) * 0.4 - (shape > 1.5 ? 1 : 0);
+      pageFill(sectionTotals, rows * columns) - Math.abs(shape - 1.22) * 0.4 - (shape > 1.5 ? 1 : 0);
     if (score > best.score) best = { rows, score };
   }
 
   return {
     width,
     height,
+    grown,
     margin: MARGIN,
     top,
     gridTop,
-    columns: COLUMNS,
+    columns,
     rows: best.rows,
     slotW,
     gridH: available,
@@ -104,6 +110,7 @@ function measureWide(
   height: number,
   insets: Insets,
   sectionTotals: readonly number[],
+  grown: number,
 ): Metrics {
   const margin = 24;
   const inner = width - margin * 2;
@@ -111,18 +118,21 @@ function measureWide(
   const foot = height - Math.max(insets.bottom - 4, 12) - 6;
   // Lying down, the packet goes beside the wanted strip and leaves the height to the stickers.
   const packetW = low ? Math.round(inner * 0.4) : inner;
-  const packet = { x: margin + inner - packetW, y: foot - 64, w: packetW, h: 64 };
+  const packet = { x: margin + inner - packetW, y: foot - Math.round(64 * grown), w: packetW, h: Math.round(64 * grown) };
+  const stripH = Math.round((low ? 56 : 54) * grown);
   const strip = low
-    ? { x: margin, y: foot - 60, w: inner - packetW - 14, h: 56 }
-    : { x: margin, y: packet.y - 14 - 54, w: inner, h: 54 };
+    ? { x: margin, y: foot - 4 - stripH, w: inner - packetW - 14, h: stripH }
+    : { x: margin, y: packet.y - 14 - stripH, w: inner, h: stripH };
   const dots = { x: margin, y: Math.min(strip.y, packet.y) - 6 - 24, w: inner, h: 24 };
   const top = insets.top + 4;
-  const gridTop = top + 44 + 18 + 14;
+  const gridTop = top + Math.round(62 * grown) + 14;
   const available = dots.y - 8 - gridTop;
 
   const totals = sectionTotals.length > 0 ? sectionTotals : [24];
   let best = { columns: COLUMNS, rows: 3, slotW: 0, score: -Infinity };
-  for (let columns = 4; columns <= 7; columns++) {
+  // Bigger names want bigger stickers.
+  const most = grown > 1 ? Math.max(COLUMNS - 1, Math.floor(measureWide(width, height, insets, sectionTotals, 1).columns / grown)) : 7;
+  for (let columns = Math.min(COLUMNS, most); columns <= most; columns++) {
     const slotW = (inner - GAP_X * (columns - 1)) / columns;
     for (let rows = 2; rows <= 8; rows++) {
       const shape = (available - GAP_Y * (rows - 1)) / rows / slotW;
@@ -137,12 +147,12 @@ function measureWide(
         pageFill(totals, rows * columns) +
         covered.reduce((sum, one) => sum + one, 0) / covered.length -
         Math.abs(shape - 1.22) * 0.4 -
-        Math.max(0, slotW - 140) / 80;
+        Math.max(0, slotW - 140 * grown) / 80;
       if (score > best.score) best = { columns, rows, slotW, score };
     }
   }
   const { columns, rows, slotW } = best;
-  return { width, height, margin, top, gridTop, columns, rows, slotW, gridH: available, dots, strip, packet };
+  return { width, height, grown, margin, top, gridTop, columns, rows, slotW, gridH: available, dots, strip, packet };
 }
 
 /**

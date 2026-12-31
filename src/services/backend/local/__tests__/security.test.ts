@@ -11,6 +11,7 @@ import { communityIndex } from '../community';
 import { storeLists } from '../lists';
 import { stopReminders } from '../otherStores';
 import { MINA, PRIYA, RACHEL } from '../people';
+import { onErase } from '../personalData';
 import { STATE_KEY } from '../ports';
 import { PUB_WALK_GROUP, RACHEL_GROUP } from '../world';
 
@@ -246,6 +247,20 @@ describe('damaged saved data (S13)', () => {
     void broken.backend.auth.currentSession();
     await good(broken.backend.auth.eraseDevice());
     expect(t.storage.data.size).toBe(0);
+  });
+
+  it('erases all it can and then says so when something kept elsewhere will not go', async () => {
+    const after = jest.fn();
+    const stops = [onErase(() => Promise.reject(new Error('stuck'))), onErase(after)];
+    try {
+      expect(await refused(t.backend.auth.eraseDevice())).toEqual({ kind: 'failed' });
+    } finally {
+      stops.forEach((stop) => stop());
+    }
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(t.storage.data.size).toBe(0);
+    expect(t.secret.value).toBeNull();
+    await good(t.backend.auth.eraseDevice());
   });
 });
 

@@ -4,7 +4,7 @@ import IconRefresh from '@tabler/icons-react-native/IconRefresh';
 import IconTicket from '@tabler/icons-react-native/IconTicket';
 import IconX from '@tabler/icons-react-native/IconX';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
@@ -45,7 +45,9 @@ export function MachineKey({
   const lip = 5;
   const paired = quiet || grow !== 1;
   // Two keys on a narrow phone: the words matter more than the pictures.
-  const tight = paired && height < 52;
+  const larger = useWindowDimensions().fontScale > 1;
+  const tight = paired && (larger || height < 52);
+  const size = paired ? (tight && !larger ? 15.5 : 16.5) : 21;
   return (
     <Pressable
       accessibilityRole="button"
@@ -78,11 +80,14 @@ export function MachineKey({
             <View style={[styles.keyLine, { borderColor: quiet ? 'rgba(255,210,94,0.25)' : 'rgba(42,26,16,0.3)' }]} />
             {tight ? null : <Icon size={paired ? 19 : 23} color={ink} strokeWidth={2} />}
             <Print
-              numberOfLines={1}
+              grows
+              numberOfLines={larger ? 2 : 1}
               style={[
                 styles.keyText,
-                { color: ink, fontSize: paired ? 16.5 : 21 },
-                tight && { fontSize: 15.5, letterSpacing: 0.3 },
+                { color: ink, fontSize: size },
+                tight && { letterSpacing: 0.3 },
+                // In larger letters it may take two lines, close together.
+                larger && { lineHeight: size * 1.08, textAlign: 'center', flexShrink: 1 },
               ]}>
               {label}
             </Print>
@@ -103,6 +108,7 @@ export function BulbSwitch({
   on: boolean;
   onChange: (on: boolean) => void;
 }) {
+  const larger = useWindowDimensions().fontScale > 1;
   const lit = useSharedValue(on ? 1 : 0);
   useEffect(() => {
     lit.value = withSpring(on ? 1 : 0, { damping: 16, stiffness: 240 });
@@ -129,7 +135,7 @@ export function BulbSwitch({
           <View style={styles.glint} />
         </Animated.View>
       </View>
-      <Print style={[styles.rowText, on && { color: colour.cream }]}>{label}</Print>
+      <Print grows adjustsFontSizeToFit={larger} minimumFontScale={0.75} numberOfLines={larger ? 1 : undefined} style={[styles.rowText, larger && { flexShrink: 1 }, on && { color: colour.cream }]}>{label}</Print>
     </Pressable>
   );
 }
@@ -172,7 +178,7 @@ export function NeverMind({ label, onPress }: { label: string; onPress: () => vo
       }}
       style={({ pressed }) => [styles.switchRow, { flexShrink: 1, opacity: pressed ? 0.6 : 1 }]}>
       <IconX size={16} color={colour.rose} strokeWidth={2.4} />
-      <Print numberOfLines={1} style={[styles.rowText, { flexShrink: 1 }]}>
+      <Print grows numberOfLines={1} style={[styles.rowText, { flexShrink: 1 }]}>
         {label}
       </Print>
     </Pressable>
@@ -191,7 +197,7 @@ export function TogetherSign({ onPress }: { onPress: () => void }) {
         onPress();
       }}
       style={({ pressed }) => [styles.switchRow, styles.beside, { opacity: pressed ? 0.6 : 1 }]}>
-      <Print numberOfLines={1} style={[styles.rowText, { color: colour.bulb, textDecorationLine: 'underline' }]}>
+      <Print grows numberOfLines={1} style={[styles.rowText, { color: colour.bulb, textDecorationLine: 'underline' }]}>
         Choose it together
       </Print>
     </Pressable>

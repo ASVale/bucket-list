@@ -8,12 +8,14 @@ import { useMyAvatar, useMyTitle } from '@/state/myLook';
 import { useRewards } from '@/state/rewards';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars';
 import { LevelObject } from '../rewards/art';
 import { NameTape } from '../rewards/NameTape';
 import { monthName } from '../rewards/words';
 import { Sketch } from '../sketch/Sketch';
+import { useLarger } from '../shell/larger';
 import { colors, minTouch, space } from '../tokens';
 
 const STOCK = '#F6E8C6';
@@ -22,6 +24,7 @@ const PRINT = '#5E4522';
 /** The keeper's card from sign-up, now in use: laminated, sewn to and carried about. */
 export function MembershipCard({ width }: { width: number }) {
   const router = useRouter();
+  const { lines } = useLarger();
   const profile = useSession((state) => state.profile);
   const guest = useSession((state) => state.status !== 'signed-in');
   const avatarId = useMyAvatar();
@@ -51,11 +54,11 @@ export function MembershipCard({ width }: { width: number }) {
           </Svg>
         </Pressable>
         <View style={styles.writing}>
-          <Text style={styles.print} maxFontSizeMultiplier={1.2} numberOfLines={1}>Keeper’s card</Text>
+          <Text style={styles.print} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)}>Keeper’s card</Text>
           <View style={styles.nameLine}>
-            <Text style={styles.name} maxFontSizeMultiplier={1.2} numberOfLines={2}>{name}</Text>
+            <Text style={styles.name} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)}>{name}</Text>
           </View>
-          <Text style={styles.username} maxFontSizeMultiplier={1.3} numberOfLines={1}>
+          <Text style={styles.username} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)}>
             {profile?.username ? `@${profile.username}` : 'no username yet'}
           </Text>
         </View>
@@ -76,8 +79,8 @@ export function MembershipCard({ width }: { width: number }) {
           style={({ pressed }) => [styles.level, { opacity: pressed ? 0.6 : 1 }]}>
           <LevelObject level={level} size={46} />
           <View style={styles.levelText}>
-            <Text style={styles.print} maxFontSizeMultiplier={1.2}>Kept in, no. {level}</Text>
-            <Text style={styles.levelName} maxFontSizeMultiplier={1.3}>{levelName}</Text>
+            <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>Kept in, no. {level}</Text>
+            <Text style={styles.levelName} maxFontSizeMultiplier={PLAIN}>{levelName}</Text>
           </View>
         </Pressable>
         <View style={styles.right}>
@@ -87,10 +90,10 @@ export function MembershipCard({ width }: { width: number }) {
               onPress={go('/me/edit')}
               style={({ pressed }) => [styles.edit, { opacity: pressed ? 0.5 : 1 }]}>
               <Sketch mark="box" color={PRINT} strokeWidth={1.2} seed={6} style={styles.editBox} />
-              <Text style={styles.editText} maxFontSizeMultiplier={1.3}>Edit</Text>
+              <Text style={styles.editText} maxFontSizeMultiplier={PLAIN}>Edit</Text>
             </Pressable>
           {since && !guest ? (
-            <Text style={styles.print} maxFontSizeMultiplier={1.2}>since {monthName(since.getMonth() + 1).slice(0, 3)} {since.getFullYear()}</Text>
+            <Text style={styles.print} maxFontSizeMultiplier={PLAIN}>since {monthName(since.getMonth() + 1).slice(0, 3)} {since.getFullYear()}</Text>
           ) : null}
         </View>
       </View>
@@ -122,7 +125,7 @@ const styles = StyleSheet.create({
   levelText: { flex: 1 },
   levelName: { fontFamily: font.inter.semibold, fontSize: 15, lineHeight: 20, color: colors.ink },
   right: { alignItems: 'flex-end' },
-  edit: { minHeight: minTouch, minWidth: 58, alignItems: 'center', justifyContent: 'center' },
+  edit: { minHeight: minTouch, minWidth: 58, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   editBox: { top: 7, bottom: 7 },
   editText: { fontFamily: font.inter.semibold, fontSize: 14, color: colors.ink },
   shine: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },

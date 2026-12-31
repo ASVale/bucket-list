@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasShortlist } from '@/core';
 import type { Direction } from '@/data/terrain/lakes';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -37,13 +38,13 @@ const markOf = (range: Range | null, id: string | null): Mark | null => {
 
 export default function FellSkyline(props: ListFormProps) {
   const { collection, items, todo, shortlist, rest, done, next, stats, actions } = props;
-  const { width, height, column } = useStageDimensions();
+  const { width, height, column, fontScale } = useStageDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const { title, wording: said } = collection;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the words depend on what the list calls things, not on which object says so
   const w = useMemo(() => wording(collection), [collection.id, title, said.noun, said.done, said.todo]);
-  const layout = useMemo(() => layoutFor(width, height, insets, column), [width, height, insets, column]);
+  const layout = useMemo(() => layoutFor(width, height, insets, column, grown(fontScale, PAINTED)), [width, height, insets, column, fontScale]);
   const keepsList = hasShortlist(collection);
 
   const tabs = useFormTab(props);
@@ -332,13 +333,13 @@ export default function FellSkyline(props: ListFormProps) {
       />
       <Names range={range} flight={flight} items={byId} must={picked} top={layout.names.top} bottom={namesBottom} right={beside && !flying ? layout.book.left : undefined} clear={cardAt} most={namesMost} />
 
-      <View pointerEvents="box-none" style={[styles.header, { top: layout.header.top, left: layout.column.left, width: layout.column.width }]}>
+      <View pointerEvents="box-none" style={[styles.header, { ...layout.header, left: layout.column.left, width: layout.column.width }]}>
         <ChromeButton kind="back" onPress={actions.back} color={paper.ink} background={glass} />
         <View pointerEvents="none" style={styles.titles}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={styles.title}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.title}>
             {collection.title}
           </Text>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.tally}>{w.tally(stats.done, stats.total)}</Text>
+          <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.tally}>{w.tally(stats.done, stats.total)}</Text>
         </View>
         <ChromeButton kind="flip" onPress={actions.flip} color={paper.ink} background={glass} />
       </View>
@@ -349,7 +350,7 @@ export default function FellSkyline(props: ListFormProps) {
           entering={reduced ? undefined : FadeIn.duration(300)}
           exiting={reduced ? undefined : FadeOut.duration(500)}
           style={[styles.hint, { top: layout.names.top + 6, left: layout.column.left + 16, width: Math.min(layout.column.width - 32, 420) }]}>
-          <Text maxFontSizeMultiplier={1.2} style={styles.hintWords}>{w.flyHint}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.hintWords}>{w.flyHint}</Text>
         </Animated.View>
       ) : null}
 
@@ -443,7 +444,7 @@ const glass = 'rgba(243,236,218,0.86)';
 
 const styles = StyleSheet.create({
   room: { flex: 1, backgroundColor: sky.low, overflow: 'hidden' },
-  header: { position: 'absolute', height: 54, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
+  header: { position: 'absolute', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
   titles: { flex: 1, minWidth: 0, alignItems: 'center' },
   title: { fontFamily: font.dmSerif.regular, fontSize: 23, lineHeight: 27, color: paper.ink, letterSpacing: 0.2 },
   tally: { fontFamily: font.sofia.bold, fontSize: 12.5, letterSpacing: 1.6, textTransform: 'uppercase', color: paper.ink, opacity: 0.72, marginTop: -1 },

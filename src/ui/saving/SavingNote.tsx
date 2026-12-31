@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Platform, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,14 +8,17 @@ import { toViews } from '@/core';
 import { acceptDamage, flushSaves, goOnWithout } from '@/state/saving';
 import { getCollection, useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { LiveText, useLive } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { saveAsSpreadsheet } from '../import/saveSheet';
 import { useLayout } from '../layout';
 import { PaperClip, Scrap, scrapText } from '../listsettings/scraps';
 import { listPath, openOnList } from '../shell/openOnList';
-import { TAB_BAR_HEIGHT } from '../shell/TabBar';
+import { useTabBarHeight } from '../shell/TabBar';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, space } from '../tokens';
 import { troubleWords, type Trouble } from './words';
 
@@ -30,16 +33,15 @@ export function SavingNote({ trouble, overTabs, onAside }: {
 }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { size, width } = useLayout();
+  const { size, width, height } = useLayout();
+  const { large } = useWordSize();
+  const tabBar = useTabBarHeight();
   const reduced = useReducedMotion();
   const [trying, setTrying] = useState(false);
   const [told, setTold] = useState<string | null>(null);
   const { title, text } = troubleWords(trouble, titleOf);
 
-  // The live region below is not read out on an iPhone.
-  useEffect(() => {
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(`${title}. ${text}`);
-  }, [title, text]);
+  const live = useLive(`${title}. ${text}`, { how: 'assertive' });
 
   /** When it works the slip goes, because there is nothing to say any more. */
   const attempt = async (work: () => Promise<unknown> | void) => {
@@ -67,6 +69,8 @@ export function SavingNote({ trouble, overTabs, onAside }: {
     switch (trouble.kind) {
       case 'refused':
         return [<InkButton key="ok" label="All right" onPress={onAside} style={styles.button} />, <>{pictures}{lists}</>];
+      case 'over':
+        return [<InkButton key="ok" label="All right" onPress={onAside} style={styles.button} />, trouble.why === 'lists' ? lists : null];
       case 'unsaved': {
         const id = trouble.ids.find((one) => getCollection(one));
         return [
@@ -124,27 +128,39 @@ export function SavingNote({ trouble, overTabs, onAside }: {
 
   const regular = size === 'regular';
   const noteWidth = Math.min(width - 28, 420);
-  const bottom = insets.bottom + (regular ? space.xl : overTabs ? TAB_BAR_HEIGHT + space.sm : space.lg);
+  const bottom = insets.bottom + (regular ? space.xl : overTabs ? tabBar + space.sm : space.lg);
+  const words = (
+    <>
+      <View style={styles.head}>
+        <Text style={styles.title} role="heading" maxFontSizeMultiplier={PLAIN}>{title}</Text>
+        <View style={styles.mark} aria-hidden>
+          <Sketch mark="ring" color={colors.margin} strokeWidth={2} seed={3} />
+          <Text style={styles.markText} maxFontSizeMultiplier={1}>!</Text>
+        </View>
+      </View>
+      <Text style={scrapText.body} maxFontSizeMultiplier={PLAIN}>{text}</Text>
+      <View style={styles.row}>{buttons}</View>
+      {told ? <LiveText style={[scrapText.quiet, styles.told]} maxFontSizeMultiplier={PLAIN}>{told}</LiveText> : null}
+      <View style={styles.foot}>{links}</View>
+    </>
+  );
   return (
     <Animated.View
       entering={reduced ? FadeIn.duration(180) : SlideInDown.duration(340)}
       role="region"
       aria-label="A note about saving your lists"
-      accessibilityLiveRegion="assertive"
+      {...live}
       style={[styles.place, { width: noteWidth, bottom }, regular ? { right: insets.right + space.xl } : { left: (width - noteWidth) / 2 }]}>
       <Scrap tilt={regular ? 0.9 : -0.6} style={styles.note}>
         <PaperClip left={20} />
-        <View style={styles.head}>
-          <Text style={styles.title} role="heading" maxFontSizeMultiplier={1.3}>{title}</Text>
-          <View style={styles.mark} aria-hidden>
-            <Sketch mark="ring" color={colors.margin} strokeWidth={2} seed={3} />
-            <Text style={styles.markText} maxFontSizeMultiplier={1}>!</Text>
-          </View>
-        </View>
-        <Text style={scrapText.body} maxFontSizeMultiplier={1.3}>{text}</Text>
-        <View style={styles.row}>{buttons}</View>
-        {told ? <Text style={[scrapText.quiet, styles.told]} accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3}>{told}</Text> : null}
-        <View style={styles.foot}>{links}</View>
+        {large ? (
+          // In big words it can be taller than the screen.
+          <ScrollView style={[styles.long, { maxHeight: height - insets.top - bottom - 90 }]} contentContainerStyle={styles.longInner} bounces={false}>
+            {words}
+          </ScrollView>
+        ) : (
+          words
+        )}
       </Scrap>
     </Animated.View>
   );
@@ -153,6 +169,9 @@ export function SavingNote({ trouble, overTabs, onAside }: {
 const styles = StyleSheet.create({
   place: { position: 'absolute' },
   note: { paddingTop: 40, paddingBottom: space.xs, boxShadow: '3px 9px 22px rgba(40,28,10,0.38)' },
+  // The ring stands a little above the first line.
+  long: { flexGrow: 0, marginTop: -10 },
+  longInner: { paddingTop: 10 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, marginBottom: 6 },
   title: { flex: 1, fontFamily: font.inter.bold, fontSize: 20, lineHeight: 25, letterSpacing: -0.4, color: colors.ink },
   mark: { width: 34, height: 34, marginTop: -8, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '6deg' }] },

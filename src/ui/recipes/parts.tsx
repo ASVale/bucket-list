@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle } fro
 import { durationsIn } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
 import { minTouch } from '../tokens';
@@ -21,7 +22,7 @@ export function Ingredients({ lines }: { lines: readonly Line[] }) {
           <Text key={line.index} accessibilityRole="header" style={styles.heading}>{line.name.replace(/:$/, '')}</Text>
         ) : (
           <View key={line.index} role="listitem" accessible accessibilityLabel={said(line)} style={styles.row}>
-            <Text maxFontSizeMultiplier={1.4} style={styles.quantity}>{held(line.quantity ?? '')}</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.quantity}>{held(line.quantity ?? '')}</Text>
             <View style={styles.nameSide}>
               <Text style={styles.name}>{line.name}</Text>
               {line.asWritten ? <Text style={styles.asWritten}>amount as written</Text> : null}
@@ -110,7 +111,7 @@ export function Method({ steps, large }: { steps: readonly string[]; large: bool
         <View key={index} role="listitem" style={[styles.step, index > 0 && styles.ruled]}>
           <View style={styles.number}>
             <Sketch mark="ring" color={kitchen.redLine} strokeWidth={1.8} seed={index + 3} />
-            <Text accessibilityLabel={`Step ${index + 1}`} maxFontSizeMultiplier={1.2} style={styles.numeral}>{index + 1}</Text>
+            <Text accessibilityLabel={`Step ${index + 1}`} maxFontSizeMultiplier={PLAIN} style={styles.numeral}>{index + 1}</Text>
           </View>
           <StepText step={step} style={[styles.stepText, large && styles.stepLarge]} mark={styles.marked} />
         </View>

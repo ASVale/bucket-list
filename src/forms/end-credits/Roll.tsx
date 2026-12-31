@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } 
 import { StyleSheet, Text, View, type FlatList } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 
+import { PAINTED } from '@/ui/a11y/textScale';
+
 import { marksOf, offsetsOf, type RollLine } from './bill';
 import { Cast, Coming, Heading, Notice, type CreditActions } from './Credit';
 import type { CreditsLayout } from './layout';
@@ -78,7 +80,7 @@ export function Roll({ lines, by, layout, words, on, gone, strip, start: from, o
       case 'end':
         return (
           <View style={[styles.end, { height: line.height }]}>
-            <Text maxFontSizeMultiplier={1} style={[styles.script, { fontSize: (layout.wide ? 66 : 52) * layout.scale, lineHeight: line.height - 12 }]}>The End</Text>
+            <Text allowFontScaling={false} style={[styles.script, { fontSize: (layout.wide ? 66 : 52) * layout.scale, lineHeight: line.height - 12 }]}>The End</Text>
           </View>
         );
       case 'head': return <Heading line={line} layout={layout} />;
@@ -115,13 +117,13 @@ export function Roll({ lines, by, layout, words, on, gone, strip, start: from, o
       <View pointerEvents="none" style={styles.below}><LinearGradient colors={[clear, C.screen]} style={StyleSheet.absoluteFill} /></View>
       {marks.length > 1 ? (
         <View pointerEvents="box-none" style={[styles.strip, { height: roll.h }]}>
-          <Strip marks={marks} lit={lit} by={by} height={roll.h - 32} onJump={jump} />
+          <Strip marks={marks} lit={lit} by={by} scale={layout.scale} height={roll.h - 32} onJump={jump} />
         </View>
       ) : null}
       {caption ? (
         <View pointerEvents="none" style={styles.caption}>
           <LinearGradient colors={[clear, C.screen, C.screen]} style={StyleSheet.absoluteFill} />
-          <Text style={styles.captionText} maxFontSizeMultiplier={1.2}>{`${caption.key} · ${lit.step + 1} of ${caption.at.length}`}</Text>
+          <Text style={styles.captionText} maxFontSizeMultiplier={PAINTED}>{`${caption.key} · ${lit.step + 1} of ${caption.at.length}`}</Text>
         </View>
       ) : null}
     </View>

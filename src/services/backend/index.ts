@@ -11,7 +11,7 @@ import { LocalBackend } from './local/LocalBackend';
 import type { Backend } from './types';
 
 export type { DemoInbox };
-export { onErase } from './local/personalData';
+export { onErase, runEraseHooks } from './local/personalData';
 export { commentTargetKey, itemCommentTarget } from './targets';
 export * from './types';
 

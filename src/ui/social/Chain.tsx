@@ -1,4 +1,4 @@
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
@@ -11,6 +11,8 @@ import { colors } from '../tokens';
 import { page } from './look';
 import { DOLL_RATIO, PaperDoll } from './PaperDoll';
 import { firstName } from './words';
+import { grown } from '../a11y/textScale';
+import { Lined } from '../Lined';
 
 /** You, as others see you. Null until you have a username. */
 export function useMe(): PersonCard | null {
@@ -35,6 +37,8 @@ export function FriendChain({ friends, onPerson, onAdd, selected, inset }: {
   const me = useMe();
   const width = 80;
   const people = me ? [me, ...friends] : friends;
+  // The dolls are cut bigger for bigger names, and the chain is slid along as before.
+  const wide = Math.round(width * grown(useWindowDimensions().fontScale, 1.5));
   return (
     <FlatList
       horizontal
@@ -57,9 +61,9 @@ export function FriendChain({ friends, onPerson, onAdd, selected, inset }: {
               haptic.tap();
               onPerson(item);
             }}
-            style={({ pressed }) => ({ width, transform: [{ translateY: pressed ? -4 : 0 }] })}>
-            <PaperDoll id={item.id} avatarId={item.avatarId} width={width} left={index > 0} right folded={index % 2 === 1} />
-            <Text style={[styles.name, selected === item.id && styles.on]} numberOfLines={1}>{name}</Text>
+            style={({ pressed }) => ({ width: wide, transform: [{ translateY: pressed ? -4 : 0 }] })}>
+            <PaperDoll id={item.id} avatarId={item.avatarId} width={wide} left={index > 0} right folded={index % 2 === 1} />
+            <Lined style={[styles.name, selected === item.id && styles.on]} numberOfLines={1}>{name}</Lined>
           </Pressable>
         );
       }}
@@ -71,8 +75,8 @@ export function FriendChain({ friends, onPerson, onAdd, selected, inset }: {
             haptic.tap();
             onAdd();
           }}
-          style={({ pressed }) => ({ width, opacity: pressed ? 0.55 : 1 })}>
-          <Svg width={width} height={width * DOLL_RATIO} viewBox="0 0 100 132">
+          style={({ pressed }) => ({ width: wide, opacity: pressed ? 0.55 : 1 })}>
+          <Svg width={wide} height={wide * DOLL_RATIO} viewBox="0 0 100 132">
             <Path
               d="M41 50H59L62 57Q78 58 86 44Q92 38 97 45Q96 62 82 72Q74 77 66 75L70 104L73 130H55L50 108L45 130H27L30 104L34 75Q20 76 0 80V66Q18 60 38 57ZM50 4A25 25 0 1 0 50.1 4"
               fill="none" stroke={page.pencil} strokeWidth={1.8} strokeDasharray="5 4" />

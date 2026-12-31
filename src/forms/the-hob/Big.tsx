@@ -5,6 +5,7 @@ import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { hasRecipe, totalMinutes, type ItemView, type RecipeFilter } from '@/core';
 
 import { dayMonth } from '../shared/dates';
+import { markAs } from '../words';
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import { emptyPlate } from './draw/plates';
@@ -64,7 +65,12 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
   const facts = item ? [minutes && timeIn(minutes), item.group, item.dueOn && `for ${dayMonth(item.dueOn)}`].filter(Boolean).join('  ·  ') : '';
   const recipe = item && onRecipe && hasRecipe(item) ? () => onRecipe(item) : null;
   const caption = show.kind === 'note' ? '' : show.caption;
+  const captionW = Math.round(caption.length * 8.6 * grow + 24);
   const titleText = show.kind === 'dish' ? show.item.title : show.title;
+  const titleSize = big.title * (titleText.length > 44 ? 0.78 : titleText.length > 26 ? 0.9 : 1);
+  // Large, no larger than gets the longest word on to a line.
+  const longest = Math.max(...titleText.split(/\s+/).map((word) => word.length));
+  const lettered = grow > 1 ? Math.max(titleSize, Math.min(titleSize * grow, box.w / (longest * 0.56))) : titleSize;
   const knob = item && item.status === 'todo' && show.kind === 'dish' && show.how === 'next';
 
   return (
@@ -89,8 +95,8 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
       <View pointerEvents="box-none" style={{ position: 'absolute', left: box.x, top: box.y, width: box.w, height: box.h, opacity: serving ? 0.35 : 1 }}>
         {caption ? (
           <View style={big.tall ? { alignSelf: 'center' } : { marginLeft: -5 }}>
-            <Tape w={Math.round(caption.length * 8.6 + 24)} h={25} tone={C.tape} tilt={-2.2}>
-              <Letter as="pen" size={17} colour={C.tapeInk} align="center" numberOfLines={1}>{caption}</Letter>
+            <Tape w={captionW} h={Math.round(25 * grow)} tone={C.tape} tilt={-2.2}>
+              <Letter as="pen" size={17 * grow} colour={C.tapeInk} align="center" numberOfLines={1}>{caption}</Letter>
             </Tape>
           </View>
         ) : null}
@@ -98,7 +104,7 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
           <Letter
             as="name"
             accessibilityRole="header"
-            size={big.title * Math.min(grow, 1.2) * (titleText.length > 44 ? 0.78 : titleText.length > 26 ? 0.9 : 1)}
+            size={lettered}
             leading={1.1}
             colour={C.ironInk}
             align={big.tall ? 'center' : undefined}
@@ -107,7 +113,7 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
           </Letter>
         </Animated.View>
         {(facts && !(big.tall && answers.length > 0)) || show.kind === 'note' ? (
-          <Letter as="small" size={15 * Math.min(grow, 1.2)} colour={C.ironSoft} leading={1.25} track={1} align={big.tall ? 'center' : undefined} numberOfLines={show.kind === 'note' ? 4 : 1} style={{ marginTop: 4 }}>
+          <Letter as="small" size={15 * grow} colour={C.ironSoft} leading={1.25} track={1} align={big.tall ? 'center' : undefined} numberOfLines={show.kind === 'note' ? (grow > 1 ? 6 : 4) : 1} style={{ marginTop: 4 }}>
             {show.kind === 'note' ? show.text : facts}
           </Letter>
         ) : null}
@@ -116,23 +122,23 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
       {knob ? (
         <View pointerEvents="box-none" style={[styles.controls, { right: 13, top: hob.h - big.knob - 24 }]}>
           <View pointerEvents="none" style={{ alignItems: 'flex-end', marginRight: 9, marginBottom: 3, opacity: serving ? 0.3 : 1 }}>
-            <Letter as="sign" size={14} caps track={7} colour={C.hot}>{words.asked}</Letter>
-            <Letter as="small" size={14} colour={C.ironInk}>{words.turnOff}</Letter>
+            <Letter as="sign" size={14 * grow} caps track={7} colour={C.hot}>{words.asked}</Letter>
+            <Letter as="small" size={14 * grow} colour={C.ironInk}>{words.turnOff}</Letter>
           </View>
-          <Knob size={big.knob} gas={gas} on={lit && !serving} label={`${item.title}: ${words.done}. Turn it off`} onOff={() => onServe(item)} />
+          <Knob size={big.knob} gas={gas} on={lit && !serving} label={`${markAs(item.title, words.done)}. Turn it off`} onOff={() => onServe(item)} />
         </View>
       ) : null}
       {item && show.kind === 'dish' && show.how === 'first' && !serving ? (
-        <View pointerEvents="box-none" style={[styles.controls, { right: 14, left: big.tall ? 18 : box.x - 5, top: hob.h - 58, justifyContent: 'space-between' }]}>
+        <View pointerEvents="box-none" style={[styles.controls, { right: 14, left: big.tall ? 18 : box.x - 5, top: hob.h - 14 - 44 * grow, justifyContent: 'space-between' }]}>
           <TapeButton w={Math.min(168, box.w - 48)} words={words.light} size={16} strong tilt={-1} onPress={() => onLight(item)} />
-          <PlateButton size={34} label={`${item.title}: ${words.done}`} onPress={() => onServe(item)} />
+          <PlateButton size={34} label={markAs(item.title, words.done)} onPress={() => onServe(item)} />
         </View>
       ) : null}
       {recipe && show.kind === 'dish' && show.how !== 'first' ? (
         <TapeButton
-          w={hob.w < 330 ? 62 : 76} h={32} words={words.recipe} size={16} tilt={3} label={`Recipe for ${item!.title}`} onPress={recipe}
-          // Clear of the flames: beside the caption, or where the knob would be.
-          style={{ position: 'absolute', right: 10, top: big.tall || show.how === 'next' ? 5 : hob.h - 56 }}
+          w={(hob.w < 330 ? 62 : 76) * grow} h={32} words={words.recipe} size={16} tilt={3} label={`Recipe for ${item!.title}`} onPress={recipe}
+          // Clear of the flames: beside the caption, or where the knob would be. Large, there is no room beside the caption, but some under the pan.
+          style={[{ position: 'absolute' }, big.tall || (show.how === 'next' && grow === 1) ? { right: 10, top: 5 } : show.how === 'next' ? { left: 14, top: hob.h - 48 } : { right: 10, top: hob.h - 56 }]}
         />
       ) : null}
 
@@ -143,8 +149,8 @@ export const Big = memo(function Big({ layout, words, show, answers, onAnswer, g
           {answers.map((one, at) => (
             <TapeButton
               key={one.words}
-              w={answers.length === 1 ? 220 : Math.floor((hob.w - 28 - 10) / 2)}
-              h={46 * Math.min(grow, 1.15)}
+              w={answers.length === 1 ? Math.min(220 * grow, hob.w - 28) : Math.floor((hob.w - 28 - 10) / 2)}
+              h={46}
               words={one.words}
               label={one.label}
               strong={one.strong}
@@ -191,7 +197,8 @@ function Sparks({ x, y, size, at }: { x: number; y: number; size: number; at: nu
 export function PlateButton({ size, label, onPress, hidden }: { size: number; label: string; onPress(): void; hidden?: boolean }) {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="checkbox"
+      aria-checked={false}
       accessibilityLabel={label}
       onPress={() => {
         haptic.tap();

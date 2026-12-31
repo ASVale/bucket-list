@@ -75,7 +75,6 @@ export function Sheet(props: {
   const next: Snap = snap === 'peek' ? 'half' : snap === 'half' ? 'full' : 'half';
   return (
     <Animated.View style={[styles.sheet, { width, display: hidden ? 'none' : 'flex' }, style]}>
-      <View style={styles.body}>{children}</View>
       {/* The bar, and enough above and below it to get hold of: 44 points in all. */}
       <GestureDetector gesture={drag}>
         <Pressable
@@ -90,13 +89,15 @@ export function Sheet(props: {
           </View>
         </Pressable>
       </GestureDetector>
+      <View style={styles.body}>{children}</View>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { position: 'absolute', left: 0, bottom: 0 },
-  grip: { position: 'absolute', left: 0, right: 0, top: -ABOVE, height: GRIP, cursor: 'pointer' },
+  sheet: { position: 'absolute', zIndex: 3, left: 0, bottom: 0 },
+  // Read before the list it pulls, and lies over the top of it.
+  grip: { position: 'absolute', zIndex: 1, left: 0, right: 0, top: -ABOVE, height: GRIP, cursor: 'pointer' },
   bar: { marginTop: ABOVE },
   // A dip worn in the bar where a thumb goes.
   thumb: { position: 'absolute', alignSelf: 'center', top: 5.5, width: 42, height: 4, borderRadius: 2, backgroundColor: 'rgba(60,32,8,0.4)', boxShadow: '0px 1px 0px rgba(255,236,200,0.45)' },

@@ -5,17 +5,18 @@ import Svg, { Circle, Defs, LinearGradient, Path, Pattern, Rect, Stop } from 're
 import { font } from '@/theme/fonts';
 
 import { FlameRing, PanArt, tapePath, TRIVET } from '../art/Pan';
-import { useArtId, Words } from '../art/Words';
+import { useArtId, useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
 /** Recipes: the ring that is lit, what is on it, and the tiles behind. Held down, the gas goes up. */
 export function HobMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const id = useArtId('hob');
   const name = setName(collection.title, {
-    width: width - (compact ? 16 : 24), height: compact ? 32 : 44, ratio: 0.52, leading: 1.06, min: compact ? 12 : 14, max: compact ? 19 : 25, lines: 2,
+    width: width - (compact ? 16 : 24), height: (compact ? 32 : 44) * k, ratio: 0.52, leading: 1.06, min: compact ? 12 : 14, max: (compact ? 19 : 25) * k, lines: 2,
   });
-  const wall = Math.round(Math.max(compact ? 40 : 52, name.lines * name.size * 1.06 + (compact ? 21 : 26)));
+  const wall = Math.round(Math.max(compact ? 40 : 52, name.lines * name.size * 1.06 + (compact ? 21 : 26) * k));
   const hob = height - wall;
   const ring = Math.min(hob * (compact ? 1.06 : 1.02), width * (compact ? 0.62 : 0.6));
   const ringX = compact ? 4 : 5;
@@ -24,7 +25,7 @@ export function HobMiniature({ collection, stats, next, compact, width, height, 
   const gas = useAnimatedStyle(() => ({ opacity: 0.86 + press.get() * 0.14, transform: [{ scale: 1 + press.get() * 0.09 }] }));
   const side = ringX + ring + 2;
   const tapeW = width - side + 3;
-  const dish = next ? setName(next.title, { width: tapeW - 12, height: 52, ratio: 0.53, leading: 1.08, min: 10.5, max: 14.5, lines: 4 }) : null;
+  const dish = next ? setName(next.title, { width: tapeW - 12, height: 52 * k, ratio: 0.53, leading: 1.08, min: 10.5, max: 14.5 * k, lines: 4 }) : null;
   const tapeH = dish ? dish.lines * dish.size * 1.08 + 9 : 0;
   const knob = compact ? 8 : 10;
   const knobs = compact ? [width - 15] : [side + 14, side + 42];
@@ -52,7 +53,7 @@ export function HobMiniature({ collection, stats, next, compact, width, height, 
         <Path d={`M${width * 0.52} ${wall + 2}L${width * 0.3} ${height - 2}H${width * 0.42}L${width * 0.64} ${wall + 2}Z`} fill="#FFFFFF" opacity={0.045} />
       </Svg>
       <View style={[styles.words, { height: wall, paddingHorizontal: compact ? 8 : 12, paddingBottom: compact ? 2 : 3 }]}>
-        <Words face={font.fraunces.semiboldItalic} size={name.size} colour="#22302A" leading={1.06} lines={2}>{name.text}</Words>
+        <Words face={font.fraunces.semiboldItalic} size={name.size} set colour="#22302A" leading={1.06} lines={2}>{name.text}</Words>
         <Words face={font.mono.medium} size={compact ? 10 : 11} colour="#3E5047" leading={1.3}>{compact ? shortProgress(stats) : progressLine(stats, collection.wording)}</Words>
       </View>
       <View style={{ position: 'absolute', left: ringX, top: ringY, width: ring, height: ring }}>
@@ -87,7 +88,7 @@ export function HobMiniature({ collection, stats, next, compact, width, height, 
             <Path d={tapePath(tapeW, tapeH, 3)} fill="#FFE14D" />
             <Path d={`M2 ${tapeH * 0.36}L${tapeW - 2} ${tapeH * 0.33}`} stroke="#FFF3A8" strokeWidth={1.2} strokeOpacity={0.7} />
           </Svg>
-          <Words face={font.gochi.regular} size={dish.size} colour="#2A2412" leading={1.08} lines={4} style={{ paddingLeft: 7, paddingRight: 4 }}>{dish.text}</Words>
+          <Words face={font.gochi.regular} size={dish.size} set colour="#2A2412" leading={1.08} lines={4} style={{ paddingLeft: 7, paddingRight: 4 }}>{dish.text}</Words>
         </View>
       )}
     </View>

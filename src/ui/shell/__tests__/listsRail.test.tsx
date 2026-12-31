@@ -11,7 +11,7 @@ jest.mock('@/state/useList', () => ({ useCollections: () => mockLists }));
 jest.mock('@/forms/registry', () => ({ preloadForm: jest.fn() }));
 jest.mock('@/forms/shared/haptics', () => ({ haptic: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
-jest.mock('../../home/Spine', () => ({ Spine: () => null, SPINE_HEIGHT: 58 }));
+jest.mock('../../home/Spine', () => ({ Spine: () => null, spineHeight: () => 58 }));
 jest.mock('../../launcher/DeskPaper', () => ({ DeskPaper: () => null }));
 jest.mock('../../launcher/ListObject', () => ({ useSpokenList: () => '' }));
 jest.mock('../../sketch/buttons', () => ({ TextButton: () => null }));

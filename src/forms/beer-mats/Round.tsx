@@ -6,6 +6,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { useModal } from '@/ui/a11y/useModal';
 
 import type { Board, BoardSlot } from '../engines/board';
 import { capital } from '../words';
@@ -27,7 +29,7 @@ import type { BarWords } from './wording';
 const click = () => haptic.step();
 
 const pickedSize = (m: Metrics) => Math.round(Math.min(m.width * 0.6, m.height * 0.33, 320));
-const buttonWidth = (m: Metrics) => Math.min(m.width - 56, 300);
+const buttonWidth = (m: Metrics) => Math.round(Math.min(m.width - 56, 300 * m.grown));
 
 /** Everything the reveal needs, to be painted ahead of it. */
 export function pickedSheets(item: ItemView, m: Metrics): Sheet[] {
@@ -37,8 +39,8 @@ export function pickedSheets(item: ItemView, m: Metrics): Sheet[] {
     faceSheet(design, size),
     backSheet(design.shape, size, backVariant(item.id)),
     shadowSheet(design.shape, size),
-    brassSheet(buttonWidth(m), 48, 'polished', false),
-    brassSheet(buttonWidth(m), 42, 'tarnished', false),
+    brassSheet(buttonWidth(m), Math.round(48 * m.grown), 'polished', false),
+    brassSheet(buttonWidth(m), Math.round(42 * m.grown), 'tarnished', false),
   ];
 }
 
@@ -82,8 +84,15 @@ export function Round({ board, metrics: m, wording, home, onAccept, onOpen, onAg
   );
 
   const size = pickedSize(m);
-  const top = Math.max(m.top + 26, m.height * 0.36 - size * 0.62);
+  const usual = Math.max(m.top + 26, m.height * 0.36 - size * 0.62);
+  // Held a little higher if what is said below it is bigger and would run off the foot.
+  const top = m.grown > 1 ? Math.max(m.top + 8, Math.min(usual, m.height - size - 390)) : usual;
   const held = { x: (m.width - size) / 2, y: top, size };
+  const leave = () => {
+    if (revealed) setThen((current) => current ?? 'close');
+    else onClose();
+  };
+  const modal = useModal(leave);
 
   if (!slot) return null;
   const finish = () => {
@@ -92,16 +101,13 @@ export function Round({ board, metrics: m, wording, home, onAccept, onOpen, onAg
     else onClose();
   };
   return (
-    <View style={styles.fill} accessibilityViewIsModal>
+    <View {...modal} aria-label={revealed ? slot.item.title : wording.bell} style={styles.fill}>
       {/* Takes touches while the light is running, so nothing else can. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Put it back on the bar"
         style={StyleSheet.absoluteFill}
-        onPress={() => {
-          if (revealed) setThen((current) => current ?? 'close');
-          else onClose();
-        }}
+        onPress={leave}
       />
       {revealed && !then ? (
         <Animated.View pointerEvents="none" entering={FadeIn.duration(reduced ? 120 : 380)} exiting={FadeOut.duration(260)} style={StyleSheet.absoluteFill}>
@@ -126,8 +132,8 @@ export function Round({ board, metrics: m, wording, home, onAccept, onOpen, onAg
           />
           <PlateButton label="Spin again" width={buttonWidth(m)} height={42} max={18} tone="tarnished" onPress={onAgain} />
           <View style={styles.leave}>
-            <Pressable accessibilityRole="button" accessibilityLabel={`${capital(wording.notNow)}, put it back`} onPress={() => setThen('close')} style={styles.later}>
-              <Words style={styles.laterText}>{wording.notNow}</Words>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${capital(wording.notNow)}, put it back`} onPress={() => setThen('close')} style={[styles.later, { paddingHorizontal: 20 / m.grown }]}>
+              <Words style={[styles.laterText, { fontSize: 20 * m.grown }]}>{wording.notNow}</Words>
             </Pressable>
             {onTogether ? (
               <Pressable
@@ -137,8 +143,8 @@ export function Round({ board, metrics: m, wording, home, onAccept, onOpen, onAg
                   haptic.tap();
                   onTogether();
                 }}
-                style={styles.later}>
-                <Words style={styles.laterText}>choose together</Words>
+                style={[styles.later, { paddingHorizontal: 20 / m.grown }]}>
+                <Words style={[styles.laterText, { fontSize: 20 * m.grown }]}>choose together</Words>
               </Pressable>
             ) : null}
           </View>
@@ -173,7 +179,7 @@ const ORDINAL = (n: number) => {
 /** Only things that are true: its name, where it is, and your history. */
 function Told({ slot, metrics: m, total, wording }: { slot: BoardSlot; metrics: Metrics; total: number; wording: BarWords }) {
   const { item } = slot;
-  const name = fitText(item.title, { width: m.width - 48, maxLines: 2, max: m.compact ? 27 : 33, min: 17 });
+  const name = fitText(item.title, { width: m.width - 48, maxLines: 2, max: (m.compact ? 27 : 33) * m.grown, min: 17 });
   const where = [item.subtitle, item.group].filter((part, i, all) => part && all.indexOf(part) === i).join(' · ');
   const history = slot.got
     ? wording.again(item.doneAt ? dayMonthYear(item.doneAt) : '')
@@ -185,21 +191,22 @@ function Told({ slot, metrics: m, total, wording }: { slot: BoardSlot; metrics: 
   const more = slot.got
     ? [item.score !== undefined ? `you gave it ${score(item.score)}` : '', item.note ? `“${item.note}”` : ''].filter(Boolean).join(' · ')
     : `mat ${slot.position} of ${total} · ${wording.todo}`;
+  const typing = (size: number, line: number) => ({ fontSize: size * m.grown, lineHeight: line * m.grown });
   return (
-    <View style={styles.told}>
+    <LiveView says={[item.title, where, history].filter(Boolean).join('. ')} style={styles.told}>
       {name.lines.map((line, index) => (
         <Words key={index} style={[styles.name, { fontSize: name.size, lineHeight: name.size * 1.04, letterSpacing: name.size * 0.035 }]}>
           {line}
         </Words>
       ))}
-      {where ? <Words style={styles.where}>{where}</Words> : null}
-      <Words style={[styles.history, m.compact && { fontSize: 19, lineHeight: 21 }]}>{history}</Words>
+      {where ? <Words style={[styles.where, typing(12, 18)]}>{where}</Words> : null}
+      <Words style={[styles.history, m.compact ? typing(19, 21) : typing(23, 27)]}>{history}</Words>
       {more ? (
-        <Words numberOfLines={m.compact ? 1 : 2} style={styles.more}>
+        <Words numberOfLines={m.compact ? 1 : 2} style={[styles.more, typing(11, 15), { maxWidth: 320 * m.grown }]}>
           {more}
         </Words>
       ) : null}
-    </View>
+    </LiveView>
   );
 }
 
@@ -208,10 +215,10 @@ const styles = StyleSheet.create({
   under: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 9 },
   told: { alignItems: 'center', paddingHorizontal: 24, marginBottom: 3 },
   name: { fontFamily: font.barlow.bold, textTransform: 'uppercase', color: C.cream, textAlign: 'center' },
-  where: { fontFamily: font.mono.medium, fontSize: 12, lineHeight: 18, color: '#E0CFA6', textAlign: 'center' },
-  history: { fontFamily: font.caveat.bold, fontSize: 23, lineHeight: 27, color: C.chalk, textAlign: 'center' },
-  more: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 15, color: '#CDBB92', textAlign: 'center', maxWidth: 320 },
+  where: { fontFamily: font.mono.medium, color: '#E0CFA6', textAlign: 'center' },
+  history: { fontFamily: font.caveat.bold, color: C.chalk, textAlign: 'center' },
+  more: { fontFamily: font.mono.medium, color: '#CDBB92', textAlign: 'center' },
   leave: { flexDirection: 'row', gap: 4 },
-  later: { minHeight: 44, marginVertical: -7, justifyContent: 'center', paddingHorizontal: 20 },
-  laterText: { fontFamily: font.caveat.bold, fontSize: 20, color: '#E8D6A6', textDecorationLine: 'underline' },
+  later: { minHeight: 44, marginVertical: -7, justifyContent: 'center' },
+  laterText: { fontFamily: font.caveat.bold, color: '#E8D6A6', textDecorationLine: 'underline' },
 });

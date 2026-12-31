@@ -1,6 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { InkButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
@@ -12,7 +13,7 @@ export function MissingCard(props: { eyebrow: string; title: string; text: strin
   return (
     <Sheet eyebrow={eyebrow} title={title} closeLabel="Close" onClose={onClose}>
       <Entry>
-        <Text style={styles.text}>{text}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.text}>{text}</Text>
         <InkButton label="Go back" onPress={onClose} style={styles.button} />
       </Entry>
     </Sheet>

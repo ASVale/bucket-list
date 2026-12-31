@@ -25,6 +25,8 @@ This starts a real Postgres inside Node (PGlite, no Docker), applies `migrations
 | `0009_privacy_notice.sql` | Recording that a changed privacy notice has been seen |
 | `0010_recipe_details.sql` | What is written under an item for its topic (recipes), its limits, and what a published copy leaves out |
 | `0011_shortlist_and_visits.sql` | The shortlist of a ready-made set, later visits to something done, and the export with those in it |
+| `0012_security_review.sql` | What the review of 30 December 2026 found: what viewers see of a shared list, caps on size, invitations, friend requests turned down or taken back, checks on public lists |
+| `0013_security_recheck.sql` | A list over its size can be made smaller, and web addresses are found exactly as in the app |
 
 ## Set up Supabase, step by step
 
@@ -60,16 +62,16 @@ Free projects may be paused after a week of low activity, and their backups cann
 | Thing | Who can read it | Who can change it |
 |---|---|---|
 | Name card (username, display name, avatar, title) | Anyone signed in who has the person's id, or searches for their username | The person |
-| Rest of a profile (bio, interests, friends in common) | Nobody (`private`, the default), friends, or anyone signed in, as the person chooses | The person |
+| Rest of a profile (bio, interests, friends in common) | Nobody (`private`, the default), friends, or anyone who has finished signing up, as the person chooses | The person |
 | Email address | The person, in their own export. It exists only in Supabase's sign-in system | The person, through sign-in |
 | Age confirmation, privacy and notification choices | The person | The person. The age record cannot be changed |
 | Friend requests and friendships | The two people | The sender asks, only the other person accepts, either ends it |
 | Blocks | Only the person who blocked | The person who blocked |
 | Private list | The owner | The owner |
 | Friends list | The owner and accepted friends | The owner |
-| Public list | Anyone signed in | The owner |
+| Public list | Anyone who has finished signing up. Where a recipe came from: friends only | The owner |
 | Group list | Members | Members tick and edit; only the group's owner deletes it |
-| What is still to do, due dates, order and the shortlist | The owner, or the group's members | The same people |
+| What is still to do, due dates, finish-by date, past rounds, order and the shortlist | The owner, or the group's members | The same people |
 | Notes, and later visits with their comments | The writer, nobody else, however the list is shared | The writer |
 | Who ticked an item | Whoever can see the tick | Nobody: the database records it |
 | Community lists | Anyone signed in. Newest first, A to Z or by topic, never by popularity | The author, by publishing again. Official ones: nobody through the app |
@@ -78,7 +80,7 @@ Free projects may be paused after a week of low activity, and their backups cann
 | Activity | Friends, if the person shares activity, has a profile friends can see, and the list is visible to them | The database writes it; the person can delete it |
 | Reports | The reporter (without the evidence), and moderators | Moderators |
 | Rewards | The person | The person adds; nobody edits |
-| Group membership | Members | By invitation from a member who is your friend, and only once you accept |
+| Group membership | Members. Somebody invited sees the group's name, its size and who asked them | By invitation from a member who is your friend, and only once you accept |
 
 Moderators work through the Supabase dashboard, which has full access: set `hidden_at` on a comment or community list to take it down, and set `status` and `closed_at` on the report.
 
@@ -95,16 +97,16 @@ Moderators work through the Supabase dashboard, which has full access: set `hidd
 | Their comments on other people's lists | Deleted, not marked "deleted user" | What people type can identify them |
 | Community lists they published | Deleted | They wrote them. Copies others saved carry no link to them and stay |
 | Ticks on a group's list | Tick stays, name removed | The group's list should still make sense |
-| Items added to a group's list | Item stays, name removed | The same |
+| Items added to a group's list, and lists put into a group | They stay, name removed | The same |
 | Groups they own | Passed to the longest-standing member, or deleted if empty | Others should not lose their group |
 | Reports by or about them | The fact stays; all text and names go | Safety records without personal data |
 
-- **Retention**, once the daily job is scheduled: activity 12 months, closed reports 12 months, rate-limit records 31 days, unanswered group invitations 90 days, and email addresses of people who never finished signing up 30 days.
+- **Retention**, once the daily job is scheduled: activity 12 months, closed reports 12 months, rate-limit records 31 days, friend requests turned down 30 days and taken back 7, unanswered group invitations 90 days, and email addresses of people who never finished signing up 30 days.
 - **Paperwork that is yours to do** (UK GDPR): a privacy notice, checking whether you must pay the ICO's data protection fee, and reading Supabase's Data Processing Addendum. Ask Supabase how it covers UK transfers. This is not legal advice.
 
 ## Known limits
 
-- An access token already issued keeps working until it expires (up to an hour), even after the account is deleted. It can write nothing, but can still read public lists.
+- An access token already issued keeps working until it expires (up to an hour), even after the account is deleted. It can write nothing, but can still read community lists.
 - A blocked person in the same group still sees the shared list and its ticks, but not the other person's name. Either can leave the group.
 - Every question about a username counts towards one limit of 60 a minute, shared with searching: asking if it is free, trying to take it, and signing up with it. The count is kept when the answer is "taken". One part is unproven: if Supabase's API turns a request down *after* the function has run, the count for it may be undone. Check this on the hosted project.
 - No total of comments is stored or offered, but anyone who can read the comments on a list can count them. Likewise, somebody could count the public lists they can already see.
@@ -112,6 +114,7 @@ Moderators work through the Supabase dashboard, which has full access: set `hidd
 - Blocking hides people from each other when signed in. It cannot stop someone making a second account.
 - Points, badges and titles are recorded by the app, so a determined person could award themselves some. Nobody else is affected.
 - Nothing checks text for abusive words. `src/core/social/filter.ts` has a mechanism and no word list. Reporting, blocking and `hidden_at` are the tools.
+- The caps in `private.cap` stop one account at about 300 MB of text on lists (200 of its own and 100 it has put into groups, at 1 MB each), and nobody gets near that by using the app. Notes and visits on lists other people put into groups come on top, at most 1 MB for each such list. They do not stop somebody making many accounts.
 - Deleted data stays in Supabase's backups until they expire. Say so in the privacy notice.
 - **Live updates**: no table is switched on for Realtime. If you add it, Supabase cannot apply these rules to deletions, so use Broadcast with authorisation for anything sensitive.
 - If the app ever stores files (profile photos, say), Supabase will refuse to delete a user who owns any. `delete_my_account` would need to remove them first.
@@ -143,6 +146,9 @@ There are no tables for "pick together" votes, membership or push notifications 
 - `browse_community` pages by offset, not cursor. Its default order is `new`; `a-z` and `topic` also exist.
 - `saveCopy` with a `formId`: save, then update `form_id` on the copy, but only if the copy is new.
 - `publish` refuses unsafe text (`unsafe_text`); it does not clean or shorten it. Clean it in the app first.
+- Read somebody else's lists through `shared_lists(owner)`, `shared_progress(lists)` (200 at a time) and `shared_items(list)`. Their `trackers` and `entries` rows are not readable. A list's title and look are in `collections`.
+- Errors from `0012`: `too_many_lists` and `asked_recently` are `too-many-lists` and `asked-recently` (its detail is the seconds left). `list_too_big` and the check constraints `items_details_size` and `items_facts_size` are `invalid`, `items`, `too-long`. `unsafe_text` can now also come from changing an item, a title or the visibility of a public list. `item_cannot_move` is a mistake in the adapter.
+- On the device a private list may be longer than the caps. Decide what to do with one before syncing it.
 - App list ids are text and database ids are UUIDs. `origin_id` links copies of the same list.
 - A repeated report gives error `23505`: treat it as done. A badge is stored as activity of kind `earned`. `activity.mine` should read ticks, because activity is recorded only while sharing is on.
 - The export has a different shape, and leaves out other members' names and ticks.

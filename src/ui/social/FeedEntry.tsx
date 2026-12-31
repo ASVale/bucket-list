@@ -13,6 +13,7 @@ import { page, steady } from './look';
 import { badgeName, Scrap, SCRAP } from './Scrap';
 import type { Ticked } from './gather';
 import { ago, firstName, pastTense, sentenceList } from './words';
+import { Lined } from '../Lined';
 
 const SMALL = 0.74;
 
@@ -79,7 +80,7 @@ export const FeedEntry = memo(function FeedEntry({ entry, more, small = false, o
             <Text style={styles.name}>{name}</Text> {verb} <Text style={styles.what}>{what}</Text>
             {after}
           </Text>
-          <Text style={styles.from} numberOfLines={2}>{from}</Text>
+          <Lined style={styles.from} numberOfLines={2}>{from}</Lined>
         </View>
       </Pressable>
       <Pressable

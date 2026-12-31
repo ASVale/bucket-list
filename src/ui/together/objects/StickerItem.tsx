@@ -8,13 +8,16 @@ import { Overprint } from '@/forms/sticker-album/Overprint';
 import { isShiny, strongest } from '@/forms/sticker-album/palette';
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
 import { textFact } from '../../launcher/format';
 import { Art } from '../../pictures/Art';
 import { useArtwork } from '../../pictures/useArtwork';
+import { largerLine } from './larger';
 import type { ItemObjectProps } from './shared';
 
 /** A football ground: the club's foil sticker, fresh out of the packet. */
 export function StickerItem({ item, width, height, small }: ItemObjectProps) {
+  const t = useLettering();
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const a = textFact(item, 'colourA') ?? '#1D4ED8';
   const b = textFact(item, 'colourB') ?? '#F3F3F3';
@@ -25,7 +28,9 @@ export function StickerItem({ item, width, height, small }: ItemObjectProps) {
   // A little foil shows round a photograph.
   const print = { width: width - pad * 3, height: height * 0.76 - pad * 3 };
   const shield = height * (small ? 0.46 : 0.48);
-  const type = fitTitle(item.title, width - 26, 2, small ? 21 : 32, 12);
+  const usual = fitTitle(item.title, width - 26, 2, small ? 21 : 32, 12);
+  // Larger where it goes on one line: the label has no room for a deeper pair.
+  const type = Math.max(usual, fitTitle(item.title, width - 26, 1, (small ? 21 : 32) * t, 12));
   return (
     <View style={[styles.sticker, { width, height, padding: small ? 5 : 8 }]}>
       <LinearGradient
@@ -53,7 +58,7 @@ export function StickerItem({ item, width, height, small }: ItemObjectProps) {
         </Svg>
         )}
         {number === undefined || photo ? null : (
-          <Text style={[styles.number, small && styles.smallNumber]} allowFontScaling={false}>
+          <Text style={[styles.number, small && styles.smallNumber, { fontSize: (small ? 11 : 14) * t }]} allowFontScaling={false}>
             {number}
           </Text>
         )}
@@ -63,7 +68,7 @@ export function StickerItem({ item, width, height, small }: ItemObjectProps) {
           {item.title}
         </Text>
         {small || !item.subtitle ? null : (
-          <Text style={styles.ground} allowFontScaling={false} numberOfLines={1}>
+          <Text style={[styles.ground, { fontSize: largerLine(item.subtitle, 11.5, t, width - 20), lineHeight: 17 * t }]} allowFontScaling={false} numberOfLines={1}>
             {item.subtitle}
           </Text>
         )}
@@ -77,9 +82,9 @@ const styles = StyleSheet.create({
   foil: { flex: 1, borderRadius: 3, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   shimmer: { position: 'absolute', left: 0, top: 0 },
   photo: { overflow: 'hidden' },
-  number: { position: 'absolute', left: 9, top: 7, fontFamily: font.mono.medium, fontSize: 14, color: '#1B1B1B' },
-  smallNumber: { left: 6, top: 4, fontSize: 11 },
+  number: { position: 'absolute', left: 9, top: 7, fontFamily: font.mono.medium, color: '#1B1B1B' },
+  smallNumber: { left: 6, top: 4 },
   label: { alignItems: 'center', justifyContent: 'center', paddingTop: 4 },
   title: { fontFamily: font.barlow.bold, textTransform: 'uppercase', textAlign: 'center', color: '#1B1B1B', includeFontPadding: false },
-  ground: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 17, color: '#5C5746' },
+  ground: { fontFamily: font.mono.medium, color: '#5C5746' },
 });

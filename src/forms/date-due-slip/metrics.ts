@@ -1,8 +1,15 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
+/** A line of the slip, before the scale: with larger words a title more often takes two lines. */
+const line = (text: number) => (text > 1 ? 41 : 36);
+
 export interface SlipMetrics {
   width: number;
   height: number;
   /** Points per point of the design page's 284-wide phone. */
   s: number;
+  /** How much bigger the words are than usual (the phone's text size). */
+  text: number;
   header: { top: number; height: number; title: number };
   slip: { left: number; top: number; width: number; height: number };
   /** The printed sentence at the head of the slip; 0 where there is no room. */
@@ -48,9 +55,9 @@ function wideMetrics(
 ): SlipMetrics {
   const s = 1.3;
   const low = height < 1000;
-  const text = clamp(fontScale, 1, 1.3);
+  const text = grown(fontScale, PAINTED);
   const title = 44;
-  const header = { top: insets.top + 8, height: title + 34, title };
+  const header = { top: insets.top + 8, height: title + Math.round(34 + 13.5 * s * (text - 1)), title };
   const top = header.top + header.height;
 
   const left = 20;
@@ -63,7 +70,7 @@ function wideMetrics(
 
   const foot = Math.max(insets.bottom, 12);
   const pocketS = low ? 1.12 : s;
-  const pocketHeight = Math.round(152 * pocketS + foot);
+  const pocketHeight = Math.round((152 + 31 * (text - 1)) * pocketS + foot);
   const pocket = {
     left: low ? sideLeft - 8 : 0,
     width: low ? side + 16 : width,
@@ -74,17 +81,18 @@ function wideMetrics(
     s: pocketS,
   };
 
-  const preamble = Math.round(28 * s);
-  const columnHead = Math.round(19 * s);
+  const preamble = Math.round(28 * s * text);
+  const columnHead = Math.round(19 * s * text);
   const listTop = preamble + columnHead;
-  const rowHeight = Math.round(36 * s * text);
+  const rowHeight = Math.round(line(text) * s * text);
   const listHeight = (low ? height - 26 : pocket.top) - top - listTop;
   const stamperWidth = Math.round(returned * 1.04);
-  const rise = Math.round(178 * pocketS);
+  const rise = Math.round(178 * pocketS * text);
   return {
     width,
     height,
     s,
+    text,
     header,
     slip: { left, top, width: slipWidth, height: listTop + listHeight + (low ? 0 : Math.round(40 * s)) },
     preamble,
@@ -114,10 +122,12 @@ export function slipMetrics(
   if (width >= REGULAR) return wideMetrics(width, height, insets, fontScale);
   const s = clamp(Math.min(width / 284, height / 560), 1, 1.5);
   const short = height < 660;
-  const text = clamp(fontScale, 1, 1.3);
+  const text = grown(fontScale, PAINTED);
 
   const title = Math.round(33 * s);
-  const header = { top: insets.top + (short ? 4 : 10), height: title + Math.round(short ? 22 : 28), title };
+  // Larger, the two lots of words under the name go one above the other.
+  const under = text > 1 ? Math.round((13.5 * text + 13 * text - 13.5) * s) : 0;
+  const header = { top: insets.top + (short ? 4 : 10), height: title + Math.round(short ? 22 : 28) + under, title };
 
   const left = Math.round(13 * s);
   const slipWidth = width - left * 2;
@@ -126,7 +136,7 @@ export function slipMetrics(
   const columns = { title: slipWidth - returned - mark, returned, mark };
 
   const foot = Math.max(insets.bottom, 12);
-  const pocketHeight = Math.round((short ? 143 : 150) * s + foot);
+  const pocketHeight = Math.round(((short ? 143 : 150) + 31 * (text - 1)) * s + foot);
   const pocket = {
     left: 0,
     width,
@@ -138,19 +148,20 @@ export function slipMetrics(
   };
 
   const top = header.top + header.height;
-  const preamble = short ? 0 : Math.round(28 * s);
-  const columnHead = Math.round(19 * s);
+  const preamble = short ? 0 : Math.round(28 * s * text);
+  const columnHead = Math.round(19 * s * text);
   const listTop = preamble + columnHead;
-  const rowHeight = Math.round(36 * s * text);
+  const rowHeight = Math.round(line(text) * s * text);
   const listHeight = Math.max(rowHeight * 2, pocket.top - top - listTop);
   const stamperWidth = Math.round(returned * 1.04);
   const cardWidth = Math.round(Math.min(width * 0.78, 360));
-  const rise = Math.round(Math.min(listHeight + listTop - 6, 164 * s));
+  const rise = Math.round(Math.min(listHeight + listTop - 6, 164 * s * text));
 
   return {
     width,
     height,
     s,
+    text,
     header,
     // It leans to the left from its foot, so it is pasted a little to the right.
     slip: { left: left + Math.round(3 * s), top, width: slipWidth, height: listTop + listHeight + Math.round(40 * s) },

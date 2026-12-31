@@ -29,15 +29,20 @@ function fakeDatabase() {
       return work;
     },
   };
+  let shut = false;
   const open = () => {
-    const request: { result: typeof database; onupgradeneeded?: () => void; onsuccess?: () => void } = { result: database };
+    const request: { result: typeof database; error?: Error; onupgradeneeded?: () => void; onsuccess?: () => void; onerror?: () => void } = { result: database };
     queueMicrotask(() => {
+      if (shut) {
+        request.error = new Error('UnknownError');
+        return request.onerror?.();
+      }
       request.onupgradeneeded?.();
       request.onsuccess?.();
     });
     return request;
   };
-  return { open, names: () => [...(stores.pictures?.keys() ?? [])], breakWrites: () => void (broken = true) };
+  return { open, names: () => [...(stores.pictures?.keys() ?? [])], breakWrites: (now = true) => void (broken = now), shut: (now: boolean) => void (shut = now) };
 }
 
 const world = globalThis as unknown as Record<string, unknown>;
@@ -175,5 +180,30 @@ describe('keeping painted pictures in a browser', () => {
     packs.forEach(({ finish }) => finish(new Blob(['packed'])));
     await settle();
     expect(database.names()).toEqual([]);
+  });
+
+  it('says so when they could not be cleared, and clears them when asked again', async () => {
+    web.saved?.put('one', picture());
+    await moment();
+    database.breakWrites();
+    await expect(web.forgetSaved()).rejects.toThrow('InvalidStateError');
+    expect(database.names()).toEqual(['one']);
+    database.breakWrites(false);
+    await web.forgetSaved();
+    expect(database.names()).toEqual([]);
+  });
+
+  it('says so when what an earlier visit kept cannot be opened at all', async () => {
+    database.shut(true);
+    expect(await web.saved?.find('one')).toBeNull();
+    await expect(web.forgetSaved()).rejects.toThrow('could not be cleared');
+    database.shut(false);
+    await expect(web.forgetSaved()).resolves.toBeUndefined();
+  });
+
+  it('has nothing to say in a build that keeps none', async () => {
+    world.document = { scripts: [] };
+    database.shut(true);
+    await expect(web.forgetSaved()).resolves.toBeUndefined();
   });
 });

@@ -18,17 +18,21 @@ const LOOK_MS = 150;
 
 /** The worst first. One at a time. */
 function useTroubles(): Trouble[] {
-  const { refused, unsaved, unread, damaged, left } = useSaving();
+  const { refused, over, unsaved, unread, damaged, left } = useSaving();
   const hydrated = useStore((state) => state.hydrated);
   if (!hydrated) return [];
   return [
     ...(unread ? [{ kind: 'unread' } as const] : []),
     ...(refused !== null ? [{ kind: 'refused', what: refused } as const] : []),
+    ...(over ? [{ kind: 'over', ...over } as const] : []),
     ...(unsaved ? [{ kind: 'unsaved', ...unsaved } as const] : []),
     ...damaged.map((damage) => ({ kind: 'damaged', damage }) as const),
     ...(left !== null && left < LOW_ROOM && !unsaved ? [{ kind: 'low' } as const] : []),
   ];
 }
+
+/** An answer to what they just did, so it is not kept for later. */
+const isAnswer = ({ kind }: Trouble) => kind === 'refused' || kind === 'over';
 
 /** Where room is made, and where a list is seen to: the slip leads here, so it is not in the way of it. */
 const isBeingDealtWith = (path: string) => path === 'settings' || path.startsWith('settings/') || path.startsWith('list/[id]/settings') || path.startsWith('(onboarding)');
@@ -39,19 +43,20 @@ export function SavingHost() {
   const troubles = useTroubles().map((trouble) => ({ trouble, name: JSON.stringify(trouble) }));
   const first = troubles.find(({ trouble, name }) => {
     if (aside.includes(name)) return false;
-    if (trouble.kind === 'refused') return true;
+    if (isAnswer(trouble)) return true;
     if (isBeingDealtWith(path)) return false;
     return trouble.kind === 'unsaved' || !isBusy(path);
   });
   if (!first) return null;
   return (
-    <Quietly key={first.name} now={first.trouble.kind === 'refused'}>
+    <Quietly key={first.name} now={isAnswer(first.trouble)}>
       <Suspense fallback={null}>
         <SavingNote
           trouble={first.trouble}
           overTabs={path.startsWith('(tabs)')}
           onAside={() => {
             if (first.trouble.kind === 'refused') useSaving.setState({ refused: null });
+            else if (first.trouble.kind === 'over') useSaving.setState({ over: null });
             else setAside((before) => [...before, first.name]);
           }}
         />

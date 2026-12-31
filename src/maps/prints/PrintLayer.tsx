@@ -2,6 +2,7 @@ import { memo, useCallback, useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import type { Camera } from '../canvas/useCamera';
@@ -124,7 +125,7 @@ const Pinned = memo(function Pinned(props: { pile: PrintPile; size: number; came
         </View>
         {more > 0 || pile.ids.length > 1 ? (
           <View style={[styles.badge, { backgroundColor: look.badge.fill, borderColor: look.badge.ink }]}>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.count, { fontFamily: look.badge.font, color: look.badge.ink }]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.count, { fontFamily: look.badge.font, color: look.badge.ink }]}>
               {pile.count}
             </Text>
           </View>

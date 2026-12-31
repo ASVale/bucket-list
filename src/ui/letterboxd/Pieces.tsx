@@ -1,13 +1,15 @@
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { PARTS, type Leaf } from '@/core/letterboxd';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { number } from '../import/words';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { ExportDrawing, PartMark, SettingsDrawing, ZipDrawing } from './art';
 import { PART_NAMES } from './words';
+import { Lined } from '../Lined';
 
 /** Room for three cards side by side. */
 const ACROSS = 500;
@@ -50,7 +52,9 @@ export function WayOut({ width }: { width: number }) {
 
 /** What was in the zip, laid out as cards. What was not there is only an outline. */
 export function Leaves({ leaves, width }: { leaves: readonly Leaf[]; width: number }) {
-  const each = width >= ACROSS ? Math.min(210, (width - space.lg * 2) / 3) : (width - space.md) / 2;
+  // One to a row on a phone once the words are much bigger.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
+  const each = width >= ACROSS ? Math.min(210, (width - space.lg * 2) / 3) : big ? width : (width - space.md) / 2;
   const unsure = leaves.filter(({ part }) => part === null);
   return (
     <View style={[styles.leaves, { gap: width >= ACROSS ? space.lg : space.md }]}>
@@ -65,8 +69,8 @@ export function Leaves({ leaves, width }: { leaves: readonly Leaf[]; width: numb
             style={[styles.leaf, leaf ? styles.there : styles.missing, { width: each, transform: [{ rotate: leaf ? `${[-1.1, 0.7, -0.5, 0.9, -0.7][at]}deg` : '0deg' }] }]}>
             <PartMark part={part} faint={!leaf} />
             <View style={styles.words}>
-              <Text style={[styles.leafName, !leaf && styles.faint]} numberOfLines={1} maxFontSizeMultiplier={1.3}>{PART_NAMES[part]}</Text>
-              <Text style={leaf ? styles.count : styles.none} maxFontSizeMultiplier={1.3}>{leaf ? number(count) : 'Not in the file'}</Text>
+              <Lined style={[styles.leafName, !leaf && styles.faint]} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>{PART_NAMES[part]}</Lined>
+              <Text style={leaf ? styles.count : styles.none} maxFontSizeMultiplier={PLAIN}>{leaf ? number(count) : 'Not in the file'}</Text>
             </View>
           </View>
         );
@@ -74,7 +78,7 @@ export function Leaves({ leaves, width }: { leaves: readonly Leaf[]; width: numb
       {unsure.map(({ name, sheet }) => (
         <View key={name} accessible style={[styles.leaf, styles.there, { width: each }]}>
           <View style={styles.words}>
-            <Text style={styles.leafName} numberOfLines={1}>{name}</Text>
+            <Lined style={styles.leafName} numberOfLines={1}>{name}</Lined>
             <Text style={styles.count}>{number(Math.max(0, sheet.rows.length - 1))}</Text>
           </View>
         </View>

@@ -3,14 +3,17 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
 import { textFact } from '../../launcher/format';
 import { foldLines } from './foldLines';
+import { largerLine } from './larger';
 import type { ItemObjectProps } from './shared';
 
 const GAP = 2;
 
 /** A country: its own row off the departure board. */
 export function FlapItem({ collection, item, width, height, small }: ItemObjectProps) {
+  const t = useLettering();
   const pad = small ? 8 : 13;
   const name = (textFact(item, 'board') ?? item.title).toUpperCase();
   // A small board has fewer, larger flaps, unless a word would be cut short.
@@ -19,14 +22,16 @@ export function FlapItem({ collection, item, width, height, small }: ItemObjectP
   const lines = foldLines(name, columns, 2);
   const tileW = (width - pad * 2 - GAP * (columns - 1)) / columns;
   const sign = small ? 22 : 34;
+  const over = item.group ?? collection.title;
+  const overSize = largerLine(over, small ? 12 : 18, t, width - pad * 2 - (small ? 18 : 46), 0.56);
   const room = height - pad * 2 - sign - 8;
   const tileH = Math.min(tileW * 1.7, (room - GAP * 2) / 2);
   return (
     <View style={[styles.board, { width, height, padding: pad }]}>
       <View style={[styles.sign, { height: sign }]}>
         {small ? null : <IconPlaneDeparture size={20} color="#0B0B0C" strokeWidth={2} />}
-        <Text style={[styles.signText, small && styles.smallSign]} allowFontScaling={false} numberOfLines={1}>
-          {item.group ?? collection.title}
+        <Text style={[styles.signText, { fontSize: overSize }]} allowFontScaling={false} numberOfLines={1}>
+          {over}
         </Text>
       </View>
       <View style={styles.rows}>
@@ -59,8 +64,7 @@ const styles = StyleSheet.create({
     boxShadow: '4px 12px 18px rgba(30,24,14,0.42)',
   },
   sign: { backgroundColor: '#FFCC00', borderRadius: 4, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9 },
-  signText: { flex: 1, fontFamily: font.inter.semibold, fontSize: 18, color: '#0B0B0C' },
-  smallSign: { fontSize: 12 },
+  signText: { flex: 1, fontFamily: font.inter.semibold, color: '#0B0B0C' },
   rows: { flex: 1, justifyContent: 'center', gap: GAP * 2 },
   row: { flexDirection: 'row', gap: GAP },
   flap: { borderRadius: 3, backgroundColor: '#1E1E22', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

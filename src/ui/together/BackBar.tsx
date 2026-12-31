@@ -44,7 +44,7 @@ export function BackButton({ label, onPress, color = colors.ink, style }: {
 }
 
 const styles = StyleSheet.create({
-  bar: { height: BAR, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  bar: { minHeight: BAR, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
   wide: { paddingHorizontal: 100 },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });

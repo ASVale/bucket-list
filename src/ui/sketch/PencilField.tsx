@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { StyleSheet, TextInput, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle } from 'react-native';
 
+import { PLAIN } from '../a11y/textScale';
 import { colors } from '../tokens';
 
 export interface PencilFieldProps extends TextInputProps {
@@ -17,6 +18,7 @@ export function PencilField({ style, focusStyle = styles.writing, onFocus, onBlu
   const [writing, setWriting] = useState(false);
   return (
     <TextInput
+      maxFontSizeMultiplier={PLAIN}
       {...input}
       onFocus={(event) => {
         setWriting(true);

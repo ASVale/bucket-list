@@ -54,7 +54,7 @@ describe('the hob', () => {
   it('ticks any line with its plate, and does not lose it if the page is left', async () => {
     const { view, props, actions } = await open();
     const { id, title } = props.todo[2];
-    await fireEvent.press(view.getByLabelText(`${title}: cooked`));
+    await fireEvent.press(view.getByLabelText(`Mark ${title} as cooked`));
     await fireEvent.press(view.getByLabelText(/^Cooked, \d/));
     expect(actions.tick).toHaveBeenCalledWith(id);
     await pass(3000);

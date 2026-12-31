@@ -4,6 +4,8 @@ import Animated, { FadeIn, FadeOut, SlideInDown } from 'react-native-reanimated'
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import { dayMonth } from '../shared/dates';
@@ -42,7 +44,10 @@ export function PickTag({
   const swum = item.status === 'done';
   const when = dayMonth(item.doneAt);
   const temp = tempOf(item);
-  const narrow = useStageDimensions().width < 360;
+  const { width, fontScale } = useStageDimensions();
+  const narrow = width < 360;
+  // In larger letters a phone has room for one of them across, not two.
+  const stacked = fontScale > 1 && width < 600;
   const kicker = swum
     ? `${when ? `${words.Done} ${when}` : `${words.Done} before`} \u00B7 go back?`
     : isNext
@@ -50,10 +55,12 @@ export function PickTag({
       : 'The drop fell in';
   const accept = swum ? `Look back at this ${words.one}` : isNext ? `Keep it as my next ${words.one}` : `Make it my next ${words.one}`;
 
+  const live = useLive(`${kicker}. ${item.title}`);
+
   return (
     <Animated.View
       onLayout={onLayout}
-      accessibilityLiveRegion="polite"
+      {...live}
       entering={reduced ? FadeIn.duration(180) : SlideInDown.springify().damping(17).stiffness(170)}
       exiting={FadeOut.duration(150)}
       style={[styles.holder, { paddingBottom: bottom }]}>
@@ -63,28 +70,28 @@ export function PickTag({
         <View style={[styles.sample, { backgroundColor: css(lookOf(item).rgb) }]}>
           <View style={styles.sampleShine} />
         </View>
-        <Text maxFontSizeMultiplier={1.2} style={styles.kicker}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.kicker}>
           {kicker}
         </Text>
         <Text
           accessibilityRole="header"
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={2}
           style={[styles.title, item.title.length > 24 && styles.longTitle]}>
           {item.title}
         </Text>
         {item.subtitle || temp ? (
-          <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={styles.facts}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={fontScale > 1 ? 2 : 1} style={styles.facts}>
             {[item.subtitle, temp ? `usually about ${temp}` : ''].filter(Boolean).join('  \u00B7  ')}
           </Text>
         ) : null}
-        <View style={styles.actions}>
+        <View style={[styles.actions, stacked && styles.stacked]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${accept}: ${item.title}`}
             onPress={onAccept}
-            style={({ pressed }) => [styles.accept, pressed && styles.pressed]}>
-            <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.acceptText, narrow && styles.smallText]}>
+            style={({ pressed }) => [styles.accept, stacked ? styles.acceptStacked : styles.acceptBeside, pressed && styles.pressed]}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.acceptText, narrow && styles.smallText]}>
               {accept}
             </Text>
           </Pressable>
@@ -97,7 +104,7 @@ export function PickTag({
                 onAgain();
               }}
               style={({ pressed }) => [styles.again, pressed && styles.pressed]}>
-              <Text maxFontSizeMultiplier={1.15} style={[styles.againText, narrow && styles.smallText]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.againText, narrow && styles.smallText]}>
                 Pick again
               </Text>
             </Pressable>
@@ -112,7 +119,7 @@ export function PickTag({
               onTogether();
             }}
             style={({ pressed }) => [styles.together, pressed && styles.pressed]}>
-            <Text maxFontSizeMultiplier={1.15} style={[styles.againText, narrow && styles.smallText]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.againText, narrow && styles.smallText]}>
               Choose it together instead
             </Text>
           </Pressable>
@@ -193,8 +200,10 @@ const styles = StyleSheet.create({
   longTitle: { fontSize: 20, lineHeight: 24 },
   facts: { fontFamily: font.inter.medium, fontSize: 13, color: '#4F4A36', marginTop: 3, marginRight: 40 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 13 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
+  acceptStacked: { height: 52, borderRadius: 26 },
+  acceptBeside: { flex: 1 },
   accept: {
-    flex: 1,
     height: 46,
     borderRadius: 23,
     alignItems: 'center',
@@ -203,7 +212,7 @@ const styles = StyleSheet.create({
     backgroundColor: palette.teal,
   },
   acceptText: { fontFamily: font.inter.semibold, fontSize: 14, color: '#fff' },
-  again: { height: 46, paddingHorizontal: 7, justifyContent: 'center' },
+  again: { height: 46, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' },
   together: { minHeight: 44, marginBottom: -10, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   againText: {
     fontFamily: font.inter.semibold,

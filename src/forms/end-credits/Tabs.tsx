@@ -7,7 +7,7 @@ import type { FormTabs } from '../shared/tabs';
 import { SwelledRule } from './Drawn';
 import type { Box } from './layout';
 import { C } from './palette';
-import { face, fitLine } from './type';
+import { face, fitLine, widthOf } from './type';
 
 /** Two names on one gold rule; its lozenge stands under whichever is on the screen. */
 export function Tabs({ tabs, box, scale, landing, target }: { tabs: FormTabs; box: Box; scale: number; landing: SharedValue<number>; target: RefObject<ViewInstance | null> }) {
@@ -18,6 +18,7 @@ export function Tabs({ tabs, box, scale, landing, target }: { tabs: FormTabs; bo
     at.set(withTiming(to, { duration: reduced ? 0 : 340, easing: Easing.inOut(Easing.cubic) }));
   }, [at, to, reduced]);
   const half = box.w / 2;
+  const room = (count: number) => (scale > 1 ? Math.max(half - 58, half - 16 - widthOf(String(count), 'aside', 16.5 * scale)) : half - 58);
   const sliding = useAnimatedStyle(() => ({ transform: [{ translateX: at.get() * half }] }));
   const lit = useAnimatedStyle(() => ({ transform: [{ scale: 1 + landing.get() * 0.12 }] }));
   return (
@@ -33,8 +34,8 @@ export function Tabs({ tabs, box, scale, landing, target }: { tabs: FormTabs; bo
           style={styles.tab}>
           <Animated.View style={[styles.label, one.id === 'done' && lit]}>
             <View ref={one.id === 'done' ? target : undefined} collapsable={false} style={styles.label}>
-              <Text maxFontSizeMultiplier={1} style={[styles.word, { fontSize: fitLine(one.label, half - 58, 16.5 * scale, 0.08) }, one.selected ? styles.on : styles.off]}>{one.label}</Text>
-              <Text maxFontSizeMultiplier={1} style={[styles.count, { fontSize: 16.5 * scale }, one.selected && styles.countOn]}>{one.count}</Text>
+              <Text allowFontScaling={false} style={[styles.word, { fontSize: fitLine(one.label, room(one.count), 16.5 * scale, 0.08) }, one.selected ? styles.on : styles.off]}>{one.label}</Text>
+              <Text allowFontScaling={false} style={[styles.count, { fontSize: 16.5 * scale }, one.selected && styles.countOn]}>{one.count}</Text>
             </View>
           </Animated.View>
         </Pressable>

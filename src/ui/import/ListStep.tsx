@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { lengthOf, type FormId } from '@/core';
 import { upperFirst } from '@/core/schedule/words';
 import { catalogue } from '@/forms/catalogue';
 import { TEXT_LIMITS } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { scrapText } from '../listsettings/scraps';
 import { KindChoice } from '../newlist/kinds';
@@ -20,6 +21,7 @@ import type { ListLook } from '../styles/previewData';
 import { StyleCatalogue } from '../styles/StyleCatalogue';
 import { colors, space } from '../tokens';
 import { NO_TOPIC, useSheet, type SettledImport } from './sheetStore';
+import { LiveView } from '../a11y/Live';
 
 /** The name, subject and style of the list being made: the new-list page on one card. */
 export function ListStep({ settled, look, width, needsName, onStyle }: {
@@ -36,6 +38,7 @@ export function ListStep({ settled, look, width, needsName, onStyle }: {
   const reason = styleReason(settled.soundsLike);
   const bad = over > 0 || (needsName && !settled.title);
   const { topic, wording } = settled;
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
 
   return (
     <View>
@@ -43,12 +46,15 @@ export function ListStep({ settled, look, width, needsName, onStyle }: {
         value={title}
         onChangeText={(text) => choose({ title: text })}
         placeholder="Name your list"
+        multiline={big}
+        numberOfLines={big ? 2 : 1}
+        submitBehavior="blurAndSubmit"
         placeholderTextColor={colors.faint}
         accessibilityLabel="Name of the list"
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={[styles.input, bad && { borderBottomColor: colors.margin }]}
       />
-      <View style={styles.under} accessibilityLiveRegion="polite">
+      <LiveView arrives={false} style={styles.under}>
         {over > 0 ? (
           <Text style={scrapText.problem}>{TEXT_LIMITS.listTitle} letters is the most that fits. Take {over} off.</Text>
         ) : needsName && !settled.title ? (
@@ -60,7 +66,7 @@ export function ListStep({ settled, look, width, needsName, onStyle }: {
               : `${TEXT_LIMITS.listTitle - lengthOf(settled.title)} letters left`}
           </Text>
         )}
-      </View>
+      </LiveView>
 
       <Text style={styles.heading} accessibilityRole="header">What is it a list of?</Text>
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="What is it a list of?">
@@ -116,7 +122,7 @@ export function ListStep({ settled, look, width, needsName, onStyle }: {
 
 const styles = StyleSheet.create({
   input: {
-    height: 56,
+    minHeight: 56,
     padding: 0,
     fontFamily: font.inter.bold,
     fontSize: 26,

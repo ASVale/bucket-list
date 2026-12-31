@@ -4,8 +4,10 @@ import Svg, { Path } from 'react-native-svg';
 import { SENTIMENTS, type Sentiment, type Wording } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors } from '../tokens';
 import { sentimentWords } from './words';
 
@@ -28,8 +30,10 @@ export function SentimentStep(props: {
 }) {
   const { wording, current, onChoose } = props;
   const words = sentimentWords(wording);
+  // In big words the three go one under another, each with its doodle beside it.
+  const { large } = useWordSize();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, large && styles.stack]}>
       {SENTIMENTS.map((sentiment, index) => {
         const on = sentiment === current;
         return (
@@ -44,6 +48,7 @@ export function SentimentStep(props: {
             }}
             style={({ pressed }) => [
               styles.option,
+              large && styles.optionLarge,
               { transform: [{ rotate: `${[-1.5, 1, -0.5][index]}deg` }, { scale: pressed ? 0.94 : 1 }] },
             ]}>
             {({ pressed }) => (
@@ -65,8 +70,10 @@ export function SentimentStep(props: {
                     </Svg>
                   </View>
                 </View>
-                <Text style={styles.label}>{words[sentiment].label}</Text>
-                <Text style={styles.detail}>{words[sentiment].detail}</Text>
+                <View style={large ? styles.wordsLarge : styles.words}>
+                  <Text maxFontSizeMultiplier={PLAIN} style={styles.label}>{words[sentiment].label}</Text>
+                  <Text maxFontSizeMultiplier={PLAIN} style={[styles.detail, large && styles.detailLarge]}>{words[sentiment].detail}</Text>
+                </View>
                 {on ? (
                   <Sketch
                     mark="ring"
@@ -74,7 +81,7 @@ export function SentimentStep(props: {
                     strokeWidth={2}
                     seed={index + 5}
                     drawAfter={0}
-                    style={styles.ring}
+                    style={large ? styles.ringLarge : styles.ring}
                   />
                 ) : null}
               </>
@@ -88,7 +95,13 @@ export function SentimentStep(props: {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', marginLeft: -8, marginRight: -10, gap: 2, marginBottom: 8 },
+  stack: { flexDirection: 'column', gap: 14, marginRight: 0 },
   option: { flex: 1, minHeight: 128, alignItems: 'center', paddingVertical: 12, paddingHorizontal: 4 },
+  optionLarge: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 0, flexDirection: 'row', gap: 14, paddingVertical: 4 },
+  words: { alignItems: 'center' },
+  wordsLarge: { flex: 1 },
+  detailLarge: { textAlign: 'left' },
+  ringLarge: { left: -6, right: -4, top: -4, bottom: -6 },
   doodle: { width: 60, height: 50, alignItems: 'center', justifyContent: 'center' },
   swipe: { top: 12, bottom: 6, left: -6, right: -6 },
   label: { fontFamily: font.inter.semibold, fontSize: 15, color: colors.ink, marginTop: 4 },

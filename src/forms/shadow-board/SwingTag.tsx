@@ -9,12 +9,12 @@ import { TAG, TAG_STRING, tagSheet } from './draw/board';
 import { pegSheet } from './draw/tools';
 import type { DueTag } from './dueTag';
 import { trembleAt, useBoardMotion } from './motion';
+import { QUIET } from './quiet';
 import { leanOf } from './seed';
 
 export interface SwingTagProps {
   id: string;
   tag: DueTag;
-  title: string;
   /** Within the slot. */
   x: number;
   y: number;
@@ -23,13 +23,15 @@ export interface SwingTagProps {
   /** Where the slot is on the board, for how hard a knock shakes it. */
   boardX: number;
   boardY: number;
+  /** Large enough to hang down over the tape that says "Do next". */
+  over: boolean;
   /** Its job has just been done: it drops off. */
   falling: boolean;
   onPress(): void;
 }
 
 /** A card tag on a loop of string. Late ones never quite hang still, but never lean too far to read. */
-export const SwingTag = memo(function SwingTag({ id, tag, title, x, y, w, h, boardX, boardY, falling, onPress }: SwingTagProps) {
+export const SwingTag = memo(function SwingTag({ id, tag, x, y, w, h, boardX, boardY, over, falling, onPress }: SwingTagProps) {
   const reduced = useReducedMotion();
   const { sway, knock, knockX, knockY } = useBoardMotion();
   const drop = useSharedValue(0);
@@ -64,12 +66,11 @@ export const SwingTag = memo(function SwingTag({ id, tag, title, x, y, w, h, boa
   const small = Math.min(w * 0.27, (w - 7) / (tag.top.length * 0.485));
   const big = tag.big.length > 3 ? w * 0.36 : tag.big.length > 2 ? w * 0.46 : w * 0.62;
   return (
-    <View style={{ position: 'absolute', left: x, top: y, width: w, height: h + TAG_STRING }}>
+    <View style={{ position: 'absolute', left: x, top: y, width: w, height: h + TAG_STRING, zIndex: over ? 1 : undefined }}>
       <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: 'center top' }, swing]}>
         <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${tag.says}: ${title}`}
-          accessibilityHint="Opens the job, where the date can be changed"
+          // Its job's name has the date in it, so this would be a second thing to swipe past.
+          {...QUIET}
           hitSlop={{ top: 4, right: 8, bottom: 2, left: 0 }}
           onPress={onPress}
           style={StyleSheet.absoluteFill}>

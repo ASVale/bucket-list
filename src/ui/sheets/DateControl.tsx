@@ -3,8 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { LiveText } from '@/ui/a11y/Live';
 
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, minTouch, space } from '../tokens';
 import { CalendarStub } from './CalendarStub';
 import { Chip } from './Chip';
@@ -24,6 +27,7 @@ export interface DateControlProps {
 export function DateControl({ value, onChange }: DateControlProps) {
   // Frozen while the control is open, so the limits do not move mid-use.
   const [now] = useState(() => new Date());
+  const { large } = useWordSize();
   const year = value.getFullYear();
 
   const pick = (date: Date) => {
@@ -47,7 +51,7 @@ export function DateControl({ value, onChange }: DateControlProps) {
         })}
       </View>
 
-      <View style={styles.leafRow}>
+      <View style={[styles.leafRow, large && styles.close]}>
         <Stepper label="Day before" side="left" onStep={() => pick(shiftDays(value, -1, now))} />
         <View accessible accessibilityLabel={`${value.getDate()} ${MONTHS[value.getMonth()]} ${year}`}>
           <CalendarStub date={value} size="large" />
@@ -60,16 +64,16 @@ export function DateControl({ value, onChange }: DateControlProps) {
         />
       </View>
 
-      <View style={styles.yearRow}>
+      <View style={[styles.yearRow, large && styles.close]}>
         <Stepper
           label="Year before"
           side="left"
           disabled={year <= EARLIEST_YEAR}
           onStep={() => pick(withDay(value, { year: year - 1 }, now))}
         />
-        <Text style={styles.year} accessibilityLiveRegion="polite">
+        <LiveText maxFontSizeMultiplier={PLAIN} arrives={false} style={styles.year}>
           {year}
-        </Text>
+        </LiveText>
         <Stepper
           label="Year after"
           side="right"
@@ -88,14 +92,14 @@ export function DateControl({ value, onChange }: DateControlProps) {
               accessibilityRole="button"
               accessibilityLabel={`${month} ${year}`}
               aria-selected={on}
-aria-disabled={future}
+              aria-disabled={future}
               disabled={future}
               onPress={() => pick(withDay(value, { month: index }, now))}
-              style={styles.month}>
+              style={[styles.month, large && styles.monthLarge]}>
               {on ? (
                 <Sketch mark="ring" color={colors.ink} seed={index + 1} style={styles.monthRing} />
               ) : null}
-              <Text
+              <Text maxFontSizeMultiplier={PLAIN}
                 style={[
                   styles.monthText,
                   on && { fontFamily: font.mono.bold, color: colors.ink },
@@ -136,6 +140,8 @@ const styles = StyleSheet.create({
   },
   months: { flexDirection: 'row', flexWrap: 'wrap' },
   month: { width: '16.66%', height: minTouch, alignItems: 'center', justifyContent: 'center' },
+  monthLarge: { width: '25%', height: 56 },
+  close: { gap: 0 },
   monthRing: { left: 0, right: 0, top: 6, bottom: 6 },
   monthText: { fontFamily: font.mono.regular, fontSize: 13, color: colors.pencil },
   monthFuture: { color: colors.faint, textDecorationLine: 'line-through' },

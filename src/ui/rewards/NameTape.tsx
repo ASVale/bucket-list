@@ -5,6 +5,7 @@ import { titleById } from '@/core/rewards';
 import type { Rarity } from '@/core/rewards/types';
 import { font } from '@/theme/fonts';
 import { useFontsReady } from '@/theme/loading';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 const LETTERING = [font.fraunces.semiboldItalic] as const;
 
@@ -30,7 +31,7 @@ export function NameTape({ id, size = 17, sewn = false, on = '#8A7A55' }: { id: 
       <View style={[styles.selvedge, { top: 2, borderColor: edge }]} />
       <View style={[styles.selvedge, { bottom: 2, borderColor: edge }]} />
       <Text
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={{ fontFamily: ready ? LETTERING[0] : font.inter.semibold, fontSize: size, lineHeight: size * 1.35, color: thread, textAlign: 'center' }}>
         {title.name}
       </Text>

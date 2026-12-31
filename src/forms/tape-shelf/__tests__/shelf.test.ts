@@ -74,3 +74,13 @@ describe('the cabinet', () => {
     if (m.telly && m.screen) expect(m.screen.x + m.screen.w).toBeLessThan(m.telly.w - 40);
   });
 });
+
+describe('bigger words', () => {
+  it.each([[320, 640], [393, 852], [820, 1180]])('have taller tapes to be on, and still fit %i by %i', (width, height) => {
+    const [usual, bigger] = [1, 1.35].map((grown) => measure(width, height, { top: 24, bottom: 20 }, 2, grown));
+    expect([usual.row, bigger.row]).toEqual([ROW, 59]);
+    expect(bigger.tape).toBeGreaterThanOrEqual(usual.tape);
+    expect(bigger.foot.y + bigger.foot.h).toBe(height);
+    expect(bigger.pile.h).toBeGreaterThan(bigger.row * 2);
+  });
+});

@@ -1,5 +1,5 @@
 import { memo, useCallback, type ReactElement } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, { Path } from 'react-native-svg';
 
@@ -8,6 +8,7 @@ import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import type { FormTabs } from '@/forms/shared/tabs';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { markOf, type Mark } from './cuisine';
 import { whyNotWords, type WhyNot } from './model';
@@ -68,7 +69,7 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
       row.kind === 'rest' ? (
         <View style={styles.rest}>
           <View style={styles.restRule} />
-          <Text style={styles.restText}>{`AND THE REST · ${row.count}`}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.restText}>{`AND THE REST · ${row.count}`}</Text>
           <View style={styles.restRule} />
         </View>
       ) : (
@@ -89,6 +90,7 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
                 haptic.tap();
                 onRaise(!raised);
               }}
+              hitSlop={{ top: 6, bottom: 12 }}
               style={styles.grab}>
               <View style={styles.grabBar} />
               <View style={[styles.grabBar, styles.grabThin]} />
@@ -101,10 +103,10 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
               <Pressable key={one.id} {...one.props} style={({ pressed }) => [styles.tab, pressed && styles.pressed]}>
                 <View style={styles.tabWords}>
                   {one.selected ? <Fleuron /> : null}
-                  <Text numberOfLines={1} style={[styles.tabLabel, !one.selected && styles.tabLabelOff]}>
+                  <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.tabLabel, !one.selected && styles.tabLabelOff]}>
                     {one.label}
                   </Text>
-                  <Text style={[styles.tabCount, !one.selected && styles.tabLabelOff]}>{one.count}</Text>
+                  <Text maxFontSizeMultiplier={PAINTED} style={[styles.tabCount, !one.selected && styles.tabLabelOff]}>{one.count}</Text>
                 </View>
                 {one.selected ? <DoubleRule style={styles.tabRule} /> : <View style={styles.tabRuleOff} />}
               </Pressable>
@@ -112,12 +114,12 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
           </View>
           {summary ? (
             <View style={styles.summaryRow}>
-              <Text numberOfLines={2} style={styles.summary}>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.summary}>
                 {summary}
               </Text>
               {onClear ? (
                 <Pressable accessibilityRole="button" accessibilityLabel="Show everything again" onPress={onClear} style={({ pressed }) => [styles.clear, pressed && styles.pressed]}>
-                  <Text style={styles.clearText}>SHOW ALL</Text>
+                  <Text maxFontSizeMultiplier={PAINTED} style={styles.clearText}>SHOW ALL</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -136,8 +138,8 @@ function MenuCard({ tabs, rows, marks, selectedId, onPressRow, words, empty, foo
         keyboardShouldPersistTaps="handled"
         accessibilityLabel={tabs.tab === 'todo' ? tabs.todo.label : tabs.done.label}
         contentContainerStyle={{ paddingBottom: bottomPad + 14 }}
-        ListEmptyComponent={<Text style={styles.empty}>{empty}</Text>}
-        ListFooterComponent={footnote && rows.length > 0 ? <Text style={styles.footnote}>{footnote}</Text> : undefined}
+        ListEmptyComponent={<Text maxFontSizeMultiplier={PAINTED} style={styles.empty}>{empty}</Text>}
+        ListFooterComponent={footnote && rows.length > 0 ? <Text maxFontSizeMultiplier={PAINTED} style={styles.footnote}>{footnote}</Text> : undefined}
       />
     </View>
   );
@@ -162,6 +164,8 @@ interface LineProps {
 
 const Line = memo(function Line({ row, mark, selected, onPress, words }: LineProps) {
   const { item, why, next } = row;
+  // In larger letters a line that would have been cut goes on under itself.
+  const larger = useWindowDimensions().fontScale > 1;
   const done = item.status === 'done';
   const cost = price(item.facts?.price);
   const about = [item.group, item.subtitle].filter(Boolean).join(' · ');
@@ -192,26 +196,26 @@ const Line = memo(function Line({ row, mark, selected, onPress, words }: LinePro
       </View>
       <View style={styles.words}>
         <View style={styles.first}>
-          <Text numberOfLines={1} style={styles.title}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={larger ? 2 : 1} style={styles.title}>
             {item.title}
           </Text>
-          {next ? <Text numberOfLines={1} style={styles.next}>{'← next'}</Text> : null}
+          {next ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.next}>{'← next'}</Text> : null}
           <View style={styles.leader} />
-          {cost ? <Text numberOfLines={1} style={styles.price}>{cost}</Text> : null}
+          {cost ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.price}>{cost}</Text> : null}
         </View>
-        <View style={styles.second}>
+        <View style={[styles.second, larger && styles.wraps]}>
           {about ? (
-            <Text numberOfLines={1} style={styles.about}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={larger ? 2 : 1} style={styles.about}>
               {about}
             </Text>
           ) : null}
           {marks ? (
-            <Text numberOfLines={1} style={styles.hand}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={larger ? 2 : 1} style={styles.hand}>
               {marks}
             </Text>
           ) : null}
         </View>
-        {why ? <Text style={styles.why}>{whyNotWords(why)}</Text> : null}
+        {why ? <Text maxFontSizeMultiplier={PAINTED} style={styles.why}>{whyNotWords(why)}</Text> : null}
       </View>
       {item.score !== undefined ? <Circled text={score(item.score)} size={22} /> : null}
     </Pressable>
@@ -249,6 +253,7 @@ const styles = StyleSheet.create({
   leader: { flex: 1, minWidth: 12, height: 1, borderBottomWidth: 1.5, borderStyle: 'dotted', borderColor: ink.sepiaFaint, marginBottom: 4 },
   price: { fontFamily: font.cormorant.bold, fontVariant: ['lining-nums'], fontSize: 17, lineHeight: 22, color: ink.sepia, flexShrink: 0 },
   second: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  wraps: { flexWrap: 'wrap', rowGap: 0 },
   about: { fontFamily: font.cormorant.semiboldItalic, fontVariant: ['lining-nums'], fontSize: 16, lineHeight: 20, color: ink.sepiaSoft, flexShrink: 1 },
   hand: { fontFamily: font.reenie.regular, fontSize: 20, lineHeight: 21, color: ink.biro, flexShrink: 2, paddingRight: 5 },
   why: { fontFamily: font.sofia.medium, fontSize: 12.5, lineHeight: 16, letterSpacing: 0.3, color: ink.tomatoDeep },

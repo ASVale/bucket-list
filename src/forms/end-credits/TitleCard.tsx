@@ -13,13 +13,16 @@ import { haptic } from '../shared/haptics';
 import { CardFrame, Plate, Projector, SwelledRule, Upward } from './Drawn';
 import type { CreditsLayout } from './layout';
 import { C } from './palette';
-import { evenText, face, fitLine, fitName, leading, setAside, type Fitted } from './type';
+import { evenText, face, fitLabel, fitName, leading, setAside, type Fitted } from './type';
 import type { Wording } from './wording';
 
 /** How long the card is held for before the credits roll. */
 const HOLD_MS = 760;
 const TRACK = 0.05;
 const PLATE = 48;
+const plateHeight = (scale: number) => Math.round(PLATE * scale);
+/** The line over the name: "Tonight’s feature presentation". */
+const topLine = (words: Wording, width: number, scale: number) => fitLabel(words.top, width - 84, 12 * scale, 0.18, scale);
 
 /** The plate clears the fans in the corners: between them, or on a narrow card above them. */
 const plateAt = (width: number) => (width < 330 ? { side: 24, up: 42 } : { side: 38, up: 28 });
@@ -35,7 +38,7 @@ export function fitCard(item: ItemView | null, width: number, layout: CreditsLay
   const due = item.dueOn ? `${item.due === 'overdue' ? 'was due' : 'by'} ${dayMonth(item.dueOn)}` : '';
   const aside = setAside([...words.cardAside(item), due], room, 16 * scale);
   const asideLines = Math.min(4, aside.lines);
-  const height = 24 + 18 * scale + 10 + name.lines * leading(name.size) + 8 + 12 + 8 + asideLines * 21 * scale + 16 + PLATE + plateAt(width).up;
+  const height = 24 + topLine(words, width, scale).lines * 18 * scale + 10 + name.lines * leading(name.size) + 8 + 12 + 8 + asideLines * 21 * scale + 16 + plateHeight(scale) + plateAt(width).up;
   return { name, asideLines, aside: aside.text, asideSize: aside.size, height: Math.round(height) };
 }
 
@@ -62,9 +65,9 @@ export const TitleCard = memo(function TitleCard(props: TitleCardProps) {
   return (
     <View style={[styles.card, { width, height }]}>
       <CardFrame width={width} height={height} />
-      <Text style={empty ? [styles.name, { fontSize: 28 * scale, lineHeight: 38 * scale }] : [styles.script, { fontSize: 56 * scale, lineHeight: 72 * scale }]}>{title}</Text>
+      <Text allowFontScaling={false} style={empty ? [styles.name, { fontSize: 28 * scale, lineHeight: 38 * scale }] : [styles.script, { fontSize: 56 * scale, lineHeight: 72 * scale }]}>{title}</Text>
       <SwelledRule width={128} />
-      <Text style={[styles.aside, { fontSize: 16 * scale, lineHeight: 21 * scale, marginTop: 8, marginBottom: 16 }]}>{evenText(text, width - 56, 16 * scale)}</Text>
+      <Text allowFontScaling={false} style={[styles.aside, { fontSize: 16 * scale, lineHeight: 21 * scale, marginTop: 8, marginBottom: 16 }]}>{evenText(text, width - 56, 16 * scale)}</Text>
       <PlateButton label={empty ? words.addFirst : words.add} width={width - 76} scale={scale} onPress={onAdd} />
     </View>
   );
@@ -73,6 +76,7 @@ export const TitleCard = memo(function TitleCard(props: TitleCardProps) {
 function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: TitleCardProps & { item: ItemView }) {
   const { scale } = layout;
   const fit = fitCard(item, width, layout, words);
+  const top = topLine(words, width, scale);
   const art = useArtwork(item);
   const reduced = useReducedMotion();
   const name = useRef<ViewInstance>(null);
@@ -126,22 +130,22 @@ function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: T
               {photo ? <View style={styles.print}><Art art={photo} width={width - 90} height={Math.round((width - 90) / 1.85)} /></View> : art ? null : <Projector width={Math.min(196, width * 0.68)} />}
             </View>
           ) : null}
-          <Text style={[styles.label, { fontSize: fitLine(words.top, width - 84, 12 * scale, 0.18), lineHeight: 18 * scale }]} numberOfLines={1} adjustsFontSizeToFit>
-            {words.top}
+          <Text style={[styles.label, { fontSize: top.size, lineHeight: 18 * scale }]} numberOfLines={top.lines} adjustsFontSizeToFit allowFontScaling={false}>
+            {top.text}
           </Text>
           <View ref={name} collapsable={false} style={styles.nameBox}>
-            <Text style={[styles.name, { fontSize: fit.name.size, lineHeight: leading(fit.name.size), letterSpacing: fit.name.size * TRACK }]} numberOfLines={fit.name.cut} maxFontSizeMultiplier={1}>
+            <Text style={[styles.name, { fontSize: fit.name.size, lineHeight: leading(fit.name.size), letterSpacing: fit.name.size * TRACK }]} numberOfLines={fit.name.cut} allowFontScaling={false}>
               {fit.name.text}
             </Text>
           </View>
           <SwelledRule width={Math.min(168, width * 0.46)} />
           {fit.aside ? (
-            <Text style={[styles.aside, { fontSize: fit.asideSize, lineHeight: 21 * scale, marginTop: 8 }]} numberOfLines={fit.asideLines} maxFontSizeMultiplier={1}>
+            <Text style={[styles.aside, { fontSize: fit.asideSize, lineHeight: 21 * scale, marginTop: 8 }]} numberOfLines={fit.asideLines} allowFontScaling={false}>
               {fit.aside}
             </Text>
           ) : null}
         </Animated.View>
-        <View style={{ height: PLATE + plate.up - 8 }} />
+        <View style={{ height: plateHeight(scale) + plate.up - 8 }} />
       </Pressable>
       {/* Beside the card's own button and not inside it: a screen reader needs to find both. */}
       <View style={[styles.plate, { bottom: plate.up, left: plate.side }]}>
@@ -154,11 +158,26 @@ function Tonight({ item, width, height, layout, words, gone, onRoll, onOpen }: T
 }
 
 /** The lettering of a plate: tracked in proportion, so that a smaller one is not all gaps. */
-export const lettered = (size: number) => ({ fontSize: size, letterSpacing: size * 0.11 });
+const TRACKED = 0.11;
+
+export function PlateWords({ label, width, size, scale, color }: { label: string; width: number; size: number; scale: number; color: string }) {
+  const set = fitLabel(label, width, size * scale, TRACKED, scale);
+  return (
+    <Text
+      numberOfLines={set.lines}
+      adjustsFontSizeToFit
+      minimumFontScale={0.7}
+      allowFontScaling={false}
+      style={[styles.buttonText, { color, fontSize: set.size, letterSpacing: set.size * TRACKED }, set.lines > 1 && { lineHeight: set.size * 1.2 }]}>
+      {set.text}
+    </Text>
+  );
+}
 
 export function PlateButton({ label, says, width, scale, icon, onPress, children }: {
   label: string; says?: string; width: number; scale: number; icon?: boolean; onPress(): void; children?: React.ReactNode;
 }) {
+  const height = plateHeight(scale);
   return (
     <Pressable
       accessibilityRole="button"
@@ -167,11 +186,11 @@ export function PlateButton({ label, says, width, scale, icon, onPress, children
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [styles.button, { width, height: PLATE, opacity: pressed ? 0.65 : 1 }]}>
+      style={({ pressed }) => [styles.button, { width, height, opacity: pressed ? 0.65 : 1 }]}>
       <View style={styles.clip}>{children}</View>
-      <Plate width={width} height={PLATE} look="gold" />
+      <Plate width={width} height={height} look="gold" />
       {icon ? <View><Upward /></View> : null}
-      <Text style={[styles.buttonText, lettered(fitLine(label, width - (icon ? 56 : 34), 13.5 * scale, 0.11))]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1}>{label}</Text>
+      <PlateWords label={label} width={width - (icon ? 56 : 34)} size={13.5} scale={scale} color={C.lit} />
     </Pressable>
   );
 }
@@ -194,5 +213,5 @@ const styles = StyleSheet.create({
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, paddingHorizontal: 12 },
   clip: { position: 'absolute', left: 6, right: 6, top: 3, bottom: 3, overflow: 'hidden' },
   fill: { flex: 1, backgroundColor: 'rgba(242,201,107,0.34)', transformOrigin: 'left' },
-  buttonText: { fontFamily: face.name, color: C.lit, flexShrink: 1 },
+  buttonText: { fontFamily: face.name, textAlign: 'center', flexShrink: 1 },
 });

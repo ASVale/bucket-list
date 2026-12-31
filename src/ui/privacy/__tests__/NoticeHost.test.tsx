@@ -25,7 +25,7 @@ jest.mock('@/ui/social/bits', () => {
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   return { ProblemLine: ({ error }: { error: { kind: string } | null }) => error && createElement(Text, null, error.kind) };
 });
-jest.mock('@/ui/shell/TabBar', () => ({ TAB_BAR_HEIGHT: 77 }));
+jest.mock('@/ui/shell/TabBar', () => ({ useTabBarHeight: () => 77 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/ui/sketch/Sketch', () => ({ Sketch: () => null }));
 jest.mock('@/forms/shared/Grain', () => ({ Grain: () => null }));

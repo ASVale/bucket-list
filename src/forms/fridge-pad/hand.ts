@@ -37,6 +37,9 @@ export function printedWidth(text: string, size: number): number {
   return measure(text, PRINTED, size);
 }
 
+/** No larger than `size`, and small enough to go on one line of `room`. */
+export const fitted = (text: string, size: number, room: number) => Math.min(size, room / widthOf(text, 1));
+
 /** Cut to fit on one line, with an ellipsis if anything was lost. */
 export function trimTo(text: string, size: number, width: number): string {
   if (widthOf(text, size) <= width) return text;

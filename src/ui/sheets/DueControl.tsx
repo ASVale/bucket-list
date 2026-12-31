@@ -5,6 +5,7 @@ import { dateIn, type ClockTime, type Due } from '@/core';
 import { spokenTime } from '@/core/schedule/words';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, space } from '../tokens';
 import { CalendarPage } from './CalendarPage';
@@ -61,7 +62,7 @@ function TimeOfDay({ value, onChange }: { value: Due; onChange: (due: Due) => vo
   };
   return (
     <View>
-      <Text style={styles.question}>At a time?</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.question}>At a time?</Text>
       <View style={styles.chips}>
         <Chip label="Any time" on={!at} onPress={() => choose()} />
         {USUAL_TIMES.map((time) => (
@@ -81,13 +82,13 @@ function TimeOfDay({ value, onChange }: { value: Due; onChange: (due: Due) => vo
         <View style={styles.clock}>
           <View style={styles.dial}>
             <Stepper label="Hour before" side="left" onStep={() => move(-60)} />
-            <Text style={styles.digits}>{at.slice(0, 2)}</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.digits}>{at.slice(0, 2)}</Text>
             <Stepper label="Hour after" side="right" onStep={() => move(60)} />
           </View>
-          <Text style={styles.digits}>:</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.digits}>:</Text>
           <View style={styles.dial}>
             <Stepper label="Five minutes before" side="left" onStep={() => move(-5)} />
-            <Text style={styles.digits}>{at.slice(3)}</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.digits}>{at.slice(3)}</Text>
             <Stepper label="Five minutes after" side="right" onStep={() => move(5)} />
           </View>
         </View>

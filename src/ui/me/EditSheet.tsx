@@ -8,6 +8,8 @@ import type { BackendError, MyProfile, ProfileUpdate } from '@/services/backend/
 import { useMyAvatar, useMyTitle } from '@/state/myLook';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { LiveText, LiveView } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars';
 import { AccountPrompt } from '../onboarding/AccountPrompt';
@@ -21,6 +23,7 @@ import { Entry, Sheet } from '../sheets/Sheet';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { PencilField } from '../sketch/PencilField';
 import { useBack } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, minTouch, space } from '../tokens';
 
 const WHO: readonly { id: ProfileVisibility; label: string; note: string }[] = [
@@ -89,6 +92,7 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
       setProblem(result.error);
     }
   };
+  const { big } = useLarger();
   const fields = problem?.kind === 'invalid' ? problem.fields : undefined;
   const badUsername = fields?.username;
 
@@ -99,18 +103,18 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
       closeLabel="Close"
       onClose={() => (dirty && !leaving ? setLeaving(true) : onClose())}
       under={leaving ? (
-        <View style={styles.leaving} accessibilityLiveRegion="polite">
+        <LiveView style={styles.leaving}>
           <Text style={styles.leavingText}>You have changes that aren’t saved.</Text>
           <View style={styles.buttons}>
             <InkButton label="Save them" onPress={save} />
             <PencilButton label="Leave without" onPress={onClose} />
           </View>
-        </View>
+        </LiveView>
       ) : undefined}>
       <Entry>
-        <View style={styles.look}>
+        <View style={[styles.look, big && styles.lookTall]}>
           <Avatar id={avatar} size={76} ring />
-          <View style={styles.lookText}>
+          <View style={big ? styles.lookUnder : styles.lookText}>
             <NameTape id={title} size={16} />
             <View style={styles.links}>
               <TextButton label="Change avatar" onPress={() => router.push('/me/avatar' as Href)} />
@@ -157,10 +161,10 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
               accessibilityLabel="A line about you"
               placeholder="Slowly eating my way round the coast."
               placeholderTextColor={colors.faint}
-              maxFontSizeMultiplier={1.3}
+              maxFontSizeMultiplier={PLAIN}
               style={[styles.bio, !checkedBio.ok && { borderColor: colors.margin }]}
             />
-            <Under wrong={!checkedBio.ok}>
+            <Under wrong={!checkedBio.ok} counts>
               {!checkedBio.ok && bio.length <= LIMITS.bio ? 'That can’t be used. Try putting it another way.' : `${bio.length} of ${LIMITS.bio} characters`}
             </Under>
           </Entry>
@@ -237,13 +241,18 @@ function saveProblem(error: BackendError, username: boolean): string {
   return generalProblem(error);
 }
 
-function Under({ children, wrong }: { children: string; wrong: boolean }) {
-  return <Text style={[styles.under, wrong && styles.wrong]} accessibilityLiveRegion="polite">{children}</Text>;
+/** `counts` is for one that changes with every letter: only what is wrong is spoken. */
+function Under({ children, wrong, counts = false }: { children: string; wrong: boolean; counts?: boolean }) {
+  if (counts && !wrong) return <Text style={styles.under}>{children}</Text>;
+  return <LiveText style={[styles.under, wrong && styles.wrong]} arrives={counts}>{children}</LiveText>;
 }
 
 const styles = StyleSheet.create({
   look: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   lookText: { flex: 1, minWidth: 0 },
+  // Larger: the words go under the picture.
+  lookTall: { flexDirection: 'column', alignItems: 'flex-start' },
+  lookUnder: { alignSelf: 'stretch' },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, marginTop: 4 },
   at: { fontFamily: font.mono.medium, fontSize: 20, color: colors.pencil, marginRight: 2 },
   under: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: '#5E594F', marginBottom: space.sm },

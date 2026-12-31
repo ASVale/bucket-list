@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { catalogue } from '@/forms/catalogue';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { InkButton } from '../sketch/buttons';
 import { styleInfo } from '../styles/info';
@@ -40,10 +41,10 @@ export function StylePocket({ look, onChange }: { look: ListLook; onChange: () =
             </Svg>
           </View>
         ) : null}
-        <Text style={styles.name} accessibilityRole="header">
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.name} accessibilityRole="header">
           {catalogue[formId].name}
         </Text>
-        <Text style={[scrapText.quiet, styles.becomes]}>{styleInfo(formId).becomes}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.becomes]}>{styleInfo(formId).becomes}</Text>
         <InkButton label="Change style" onPress={onChange} style={styles.button} />
       </View>
     </View>
@@ -54,7 +55,7 @@ const styles = StyleSheet.create({
   card: { alignItems: 'center', justifyContent: 'flex-end' },
   pocket: { paddingTop: PEAK + 20, paddingHorizontal: 28, paddingBottom: 24, alignItems: 'center' },
   paper: { ...StyleSheet.absoluteFill },
-  name: { fontFamily: font.inter.bold, fontSize: 19, letterSpacing: -0.3, color: colors.ink },
+  name: { textAlign: 'center', fontFamily: font.inter.bold, fontSize: 19, letterSpacing: -0.3, color: colors.ink },
   becomes: { textAlign: 'center', color: '#4A3A1D', marginTop: 2 },
   button: { alignSelf: 'stretch', marginTop: space.md },
 });

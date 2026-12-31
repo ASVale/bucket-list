@@ -5,6 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ItemView } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -57,12 +58,12 @@ const BIG_TAG = { width: 360, height: 540 };
  */
 export default function ScarfRail(props: ListFormProps) {
   const { collection, items, shortlist, rest, done, next, stats, actions } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
   const { top, bottom } = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const face = useSharedTypeface(Anton_400Regular);
   const tabs = useFormTab(props);
-  const m = useMemo(() => measure(width, height, { top, bottom }), [width, height, top, bottom]);
+  const m = useMemo(() => measure(width, height, { top, bottom }, grown(fontScale, PAINTED)), [width, height, top, bottom, fontScale]);
 
   const { title, sharedWith } = collection;
   const { noun, done: doneWord, todo: todoWord } = collection.wording;
@@ -100,7 +101,14 @@ export default function ScarfRail(props: ListFormProps) {
     return tabs.tab === 'todo' ? toGoRows(given, { shortlist, rest, next, total: stats.total, keeps: keepsOne }) : beenRows(given, done);
   }, [m, words, groups, only, tabs.tab, shortlist, rest, next, stats.total, done, keepsOne]);
 
-  const [cardSize, tagSize] = m.wide ? [BIG_CARD, BIG_TAG] : [CARD, TAG];
+  const [cardSize, tagSize] = useMemo(() => {
+    const [card, tag] = m.wide ? [BIG_CARD, BIG_TAG] : [CARD, TAG];
+    // As much taller as the words on them, and the tag wider. `PullOut` keeps them on the page.
+    return [
+      { width: card.width, height: Math.round(card.height * (1 + (m.grown - 1) * 0.6)) },
+      { width: Math.round(tag.width * (1 + (m.grown - 1) * 0.5)), height: Math.round(tag.height * m.grown) },
+    ];
+  }, [m]);
 
   // ---- taking things down, and putting them up -------------------------------
   const pull = usePullOut(items);
@@ -116,10 +124,10 @@ export default function ScarfRail(props: ListFormProps) {
   const blanks = useCallback(
     (done: boolean, yellow: boolean): Sheet[] => {
       const [w, h] = roomFor(done ? cardSize : tagSize);
-      if (!done) return [bigTagSheet(yellow, w, h), plateSheet(words.went, 'green', w - 44, 50), plateSheet(words.makeNext, 'claret', w - 44, 46)];
-      return [programmeSheet(w - 24, h - Math.round(scarfDepth(h) * 0.6)), plateSheet(words.hangBack, 'green', w - 64, 46)];
+      if (!done) return [bigTagSheet(yellow, w, h), plateSheet(words.went, 'green', w - 44, Math.round(50 * m.grown)), plateSheet(words.makeNext, 'claret', w - 44, Math.round(46 * m.grown))];
+      return [programmeSheet(w - 24, h - Math.round(scarfDepth(h) * 0.6)), plateSheet(words.hangBack, 'green', w - 64, Math.round(46 * m.grown))];
     },
-    [roomFor, cardSize, tagSize, words],
+    [roomFor, cardSize, tagSize, words, m.grown],
   );
   // Painted once the wall has been still a moment, so that the first to be pulled out is there at once.
   useEffect(() => {
@@ -192,6 +200,8 @@ export default function ScarfRail(props: ListFormProps) {
   return (
     <ClubhouseProvider value={room}>
       <View style={styles.wall}>
+        {/* First, so that it is read before the wall; its `zIndex` keeps it on top. */}
+        <Header title={title} m={m} tabs={tabs} groups={groups} all={stats} only={only} onOnly={setOnly} onBack={actions.back} onFlip={actions.flip} />
         <View style={{ position: 'absolute', left: 0, top: above, right: 0, bottom: m.dock.h }}>
           <Wall width={m.width} height={m.height - above - m.dock.h} />
         </View>
@@ -202,7 +212,7 @@ export default function ScarfRail(props: ListFormProps) {
         ) : null}
         <FlatList
           ref={list}
-          key={`${tabs.tab}-${m.list.w}`}
+          key={`${tabs.tab}-${m.list.w}-${m.grown}`}
           data={rows}
           extraData={room}
           keyExtractor={({ key }) => key}
@@ -213,7 +223,6 @@ export default function ScarfRail(props: ListFormProps) {
           windowSize={5}
           style={{ position: 'absolute', left: m.list.x, width: m.list.w, top: above, bottom: m.dock.h }}
         />
-        <Header title={title} m={m} tabs={tabs} groups={groups} all={stats} only={only} onOnly={setOnly} onBack={actions.back} onFlip={actions.flip} />
         <Dock onReady={readyStand} onPick={pick} onFlip={actions.flip} empty={stats.total === 0} />
 
         {hanging ? (

@@ -7,12 +7,14 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore, type ListMeta } from '@/state/store';
 import type { ListState } from '@/state/useList';
 
+import { LiveView } from '../a11y/Live';
 import { saveAsSpreadsheet } from '../import/saveSheet';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { handOver, toChecklist, toExport, type Handed } from './exportList';
 import { Scrap, scrapText } from './scraps';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 type Told = Exclude<Handed, 'cancelled'> | 'downloaded';
 
@@ -122,9 +124,9 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
         text="A data file (JSON) with every date, rating and note. For you, not for passing round."
         onPress={() => void pass(JSON.stringify(toExport(collection, items, new Date()), null, 2))}
       />
-      <View accessibilityLiveRegion="polite" style={told ? styles.told : undefined}>
-        {told ? <Text style={told === 'failed' ? scrapText.problem : scrapText.good}>{HANDED[told]}</Text> : null}
-      </View>
+      <LiveView style={told ? styles.told : undefined}>
+        {told ? <Text maxFontSizeMultiplier={PLAIN} style={told === 'failed' ? scrapText.problem : scrapText.good}>{HANDED[told]}</Text> : null}
+      </LiveView>
       <Job
         label="Delete this list"
         text="You will be asked first."
@@ -142,7 +144,7 @@ function Job(props: { label: string; text: string; destructive?: boolean; onPres
   return (
     <View style={styles.job}>
       <TextButton label={props.label} destructive={props.destructive} onPress={props.onPress} />
-      <Text style={[scrapText.quiet, styles.jobText]}>{props.text}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.jobText]}>{props.text}</Text>
     </View>
   );
 }

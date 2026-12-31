@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,9 @@ import { haptic } from '@/forms/shared/haptics';
 import type { ListState } from '@/state/useList';
 import type { FontName } from '@/theme/fonts';
 import { useFontsReady } from '@/theme/loading';
+import { LiveText } from '@/ui/a11y/Live';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { opens, useModal } from '@/ui/a11y/useModal';
 import { useLayout } from '@/ui/layout';
 
 import { FlatMap } from './canvas/FlatMap';
@@ -52,6 +55,9 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
   const layout = useLayout();
   const regular = layout.size === 'regular';
   const insets = useSafeAreaInsets();
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
+  // The title's plate is deeper in larger letters, and what hangs under it hangs lower.
+  const lower = Math.round((text - 1) * 46);
   const reduced = useReducedMotion();
 
   const model = useMemo(() => buildModel(collection, items), [collection, items]);
@@ -73,6 +79,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
   const [picked, setPicked] = useState(false);
   const [flourish, setFlourish] = useState(0);
   const [listOpen, setListOpen] = useState(false);
+  const sheet = useModal(() => setListOpen(false), { open: listOpen && !regular });
   const [notice, setNotice] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -83,12 +90,12 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
   const margin = useMemo(
     () =>
       regular
-        ? { top: 76, right: 64, bottom: 28 + insets.bottom, left: 16 }
-        : { top: 66, right: 0, bottom: 150 + insets.bottom, left: 0 },
-    [regular, insets.bottom],
+        ? { top: 76 + lower, right: 64, bottom: 28 + insets.bottom, left: 16 }
+        : { top: 66 + lower, right: 0, bottom: Math.round(150 * text) + insets.bottom, left: 0 },
+    [regular, insets.bottom, lower, text],
   );
   // Three buttons, and two more where there is a globe to turn to.
-  const clearTop = regular ? 0 : 68 + 3 * 44 + (regions ? 2 * 44 + 10 : 0) + 8;
+  const clearTop = regular ? 0 : 68 + lower + 3 * 44 + (regions ? 2 * 44 + 10 : 0) + 8;
   const scene = useMemo(
     () => (size && model.kind !== 'none' ? buildScene(model, world.world, size, margin, clearTop) : null),
     [size, model, world.world, margin, clearTop],
@@ -117,7 +124,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
       if (!scene) return;
       const clear = regular
         ? { top: 90, right: 80, bottom: 60, left: 40 }
-        : { top: 80, right: 30, bottom: 250 + insets.bottom, left: 30 };
+        : { top: 80, right: 30, bottom: Math.round(250 * text) + insets.bottom, left: 30 };
       const node = scene.nodes.find((candidate) => candidate.id === item.id);
       const now = camera.current();
       if (node) {
@@ -141,7 +148,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
         return;
       }
     },
-    [camera, globe, insets.bottom, model.places, regular, scene],
+    [camera, globe, insets.bottom, model.places, regular, scene, text],
   );
 
   const select = useCallback((id: string | null) => {
@@ -247,7 +254,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
         ) : !ready ? (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
             <Compass color={chrome.onBackdrop} paper={dress.backdrop} size={54} />
-            <Text style={[styles.waitingText, { color: chrome.onBackdrop }]}>{words.loading}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.waitingText, { color: chrome.onBackdrop }]}>{words.loading}</Text>
           </View>
         ) : globe && world.world ? (
           <Globe
@@ -295,14 +302,17 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
               dress={dress}
               icon="list"
               label={`Every place as a list${model.offMap.length ? `, with ${model.offMap.length} not on the map` : ''}`}
-              onPress={() => setListOpen(true)}
+              onPress={(event) => {
+                opens(event);
+                setListOpen(true);
+              }}
             />
           )}
         </View>
 
         {ready ? (
           <>
-            <View pointerEvents="box-none" style={[styles.controls, { top: regular ? 78 : 68 }]}>
+            <View pointerEvents="box-none" style={[styles.controls, { top: (regular ? 78 : 68) + lower }]}>
               {regions ? (
                 <KnobStack dress={dress}>
                   <StackKnob dress={dress} icon="globe" label="Globe" selected={mode === 'globe'} onPress={() => setMode('globe')} />
@@ -317,7 +327,7 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
             </View>
 
             {!globe && scene ? (
-              <View pointerEvents="none" style={[styles.rose, { top: regular ? 84 : 72 }]}>
+              <View pointerEvents="none" style={[styles.rose, { top: (regular ? 84 : 72) + lower }]}>
                 <Compass color={scene.kind === 'town' ? dress.sheet.coast : (dress.sheet.seaInk ?? dress.sheet.coast)} paper={scene.kind === 'town' ? dress.town.ground : dress.sheet.sea} size={regular ? 50 : 40} />
               </View>
             ) : null}
@@ -345,9 +355,9 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
                       <View style={styles.pick}>{pickButton}</View>
                     </View>
                     {notice ? (
-                      <Text accessibilityLiveRegion="polite" style={[styles.notice, { fontFamily: type.label, color: chrome.ink, backgroundColor: chrome.card, borderColor: chrome.edge }]}>
+                      <LiveText says={notice} maxFontSizeMultiplier={PAINTED} style={[styles.notice, { fontFamily: type.label, color: chrome.ink, backgroundColor: chrome.card, borderColor: chrome.edge }]}>
                         {notice}
-                      </Text>
+                      </LiveText>
                     ) : null}
                     {key}
                   </>
@@ -358,13 +368,13 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
         ) : null}
 
         {listOpen && !regular ? (
-          <Animated.View entering={reduced ? FadeIn : FadeInDown.duration(240)} exiting={FadeOut.duration(140)} style={[styles.sheet, { backgroundColor: chrome.card }]} accessibilityViewIsModal>
+          <Animated.View {...sheet} aria-label="Every place as a list" entering={reduced ? FadeIn : FadeInDown.duration(240)} exiting={FadeOut.duration(140)} style={[styles.sheet, { backgroundColor: chrome.card }]}>
             <View style={[styles.sheetHead, { borderBottomColor: chrome.edge }]}>
               <View style={styles.sheetTitle}>
-                <Text accessibilityRole="header" numberOfLines={1} style={{ fontFamily: type.title, fontSize: 19, lineHeight: 24, color: chrome.ink }}>
+                <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={text > 1 ? 2 : 1} style={{ fontFamily: type.title, fontSize: 19, lineHeight: 24, color: chrome.ink }}>
                   {title}
                 </Text>
-                <Text style={{ fontFamily: type.label, fontSize: 13, lineHeight: 17, color: chrome.soft }}>{words.progress(stats.done, stats.total)}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={{ fontFamily: type.label, fontSize: 13, lineHeight: 17, color: chrome.soft }}>{words.progress(stats.done, stats.total)}</Text>
               </View>
               <Knob dress={dress} icon="close" label="Back to the map" onPress={() => setListOpen(false)} style={styles.flat} />
             </View>
@@ -379,16 +389,16 @@ export default function ListMap({ list, pick, onBack, onOpen, onMakeNext }: List
             {key}
             {pickButton}
             {notice ? (
-              <Text accessibilityLiveRegion="polite" style={{ fontFamily: type.label, fontSize: 14, lineHeight: 20, color: chrome.ink }}>
+              <LiveText says={notice} maxFontSizeMultiplier={PAINTED} style={{ fontFamily: type.label, fontSize: 14, lineHeight: 20, color: chrome.ink }}>
                 {notice}
-              </Text>
+              </LiveText>
             ) : null}
             {card ? (
               <Animated.View key={selectedId} entering={FadeIn.duration(180)}>
                 {card}
               </Animated.View>
             ) : (
-              <Text style={{ fontFamily: type.label, fontSize: 13.5, lineHeight: 19, color: chrome.soft }}>
+              <Text maxFontSizeMultiplier={PAINTED} style={{ fontFamily: type.label, fontSize: 13.5, lineHeight: 19, color: chrome.soft }}>
                 Tap a place on the map, or pick one from the list below.
               </Text>
             )}
@@ -414,7 +424,7 @@ const styles = StyleSheet.create({
   footRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 },
   scale: { paddingLeft: 4, paddingBottom: 2 },
   scaleRegular: { position: 'absolute', left: 20 },
-  pick: { boxShadow: '0 3px 10px rgba(0,0,0,0.28)', borderRadius: 12 },
+  pick: { flexShrink: 1, boxShadow: '0 3px 10px rgba(0,0,0,0.28)', borderRadius: 12 },
   notice: { fontSize: 14, lineHeight: 20, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderRadius: 8 },
   sheet: { ...StyleSheet.absoluteFill },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16, paddingRight: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

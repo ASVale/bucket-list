@@ -6,6 +6,7 @@ import { countOf, hasRecipe, isHeading, type CollectionId, type ItemView } from 
 import { Grain } from '@/forms/shared/Grain';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Entry } from '../sheets/Sheet';
 import { duration } from '../sheets/words';
@@ -35,7 +36,7 @@ export function RecipeEntry({ listId, item }: { listId: CollectionId; item: Item
         style={({ pressed }) => [styles.card, pressed && { transform: [{ rotate: '0deg' }] }]}>
         <Grain opacity={0.13} frequency={0.85} seed={11} blendMode="srcOver" />
         <View style={styles.head}>
-          <Text maxFontSizeMultiplier={1.5} style={styles.title}>{written ? 'See the recipe' : 'Write the recipe down'}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.title}>{written ? 'See the recipe' : 'Write the recipe down'}</Text>
           <IconChevronRight size={22} color={kitchen.ink} />
         </View>
         <Text style={styles.about}>{about}</Text>

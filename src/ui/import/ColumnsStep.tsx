@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/core/import';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { scrapText } from '../listsettings/scraps';
 import { Chip } from '../sheets/Chip';
@@ -15,6 +16,8 @@ import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
 import { Hatch } from './Ledger';
 import { labelOf, useSheet } from './sheetStore';
+import { Lined } from '../Lined';
+import { LiveText } from '../a11y/Live';
 
 const SCALES: readonly Scale[] = [5, 10, 100];
 const DATES = ['doneOn', 'due', 'done'];
@@ -48,9 +51,9 @@ export function ColumnsStep({ sheet, plan, onShow }: {
         This is a guess, from the headings and what is under them. Press any that is wrong.
       </Text>
       {named ? null : (
-        <Text style={[scrapText.problem, styles.problem]} accessibilityLiveRegion="polite">
+        <LiveText style={[scrapText.problem, styles.problem]}>
           One column has to be the name. Press the one that says what each thing is called.
-        </Text>
+        </LiveText>
       )}
       {plan.columns.map((column, index) => (
         <View key={index} onLayout={({ nativeEvent: { layout } }) => tops.current.set(index, layout.y)}>
@@ -76,6 +79,7 @@ function Column({ sheet, plan, column, index, open }: {
   const letter = columnLetter(index);
   const { target } = column;
   const out = target === IGNORE;
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   // Nothing under it and nothing over it: there is no column here to speak of.
   if (samples.length === 0 && !heading) return null;
 
@@ -89,18 +93,18 @@ function Column({ sheet, plan, column, index, open }: {
           haptic.step();
           openColumn(open ? null : index);
         }}
-        style={styles.head}>
-        <Text style={styles.letter} maxFontSizeMultiplier={1.2}>{letter}</Text>
-        <View style={styles.words}>
-          <Text style={styles.heading} numberOfLines={1}>{heading || `Column ${letter}`}</Text>
-          <Text style={styles.samples} numberOfLines={1}>
+        style={[styles.head, big && styles.stacked]}>
+        <Text style={[styles.letter, big && { width: 48 }]} maxFontSizeMultiplier={PLAIN}>{letter}</Text>
+        <View style={[styles.words, big && styles.across]}>
+          <Lined style={styles.heading} numberOfLines={1}>{heading || `Column ${letter}`}</Lined>
+          <Lined style={styles.samples} numberOfLines={1}>
             {samples.length > 0 ? samples.map((cell) => textOf(cell).replace(/\s+/g, ' ').slice(0, 40)).join(' · ') : 'Nothing under it'}
-          </Text>
+          </Lined>
         </View>
         {out ? <Hatch /> : null}
-        <View style={styles.target}>
+        <View style={[styles.target, big && styles.below]}>
           {out ? null : <Sketch key={target} mark="swipe" color={colors.highlighter} seed={index + 2} style={styles.swipe} />}
-          <Text style={[styles.targetText, out && { color: '#5F5A50' }]} numberOfLines={1}>{labelOf(target)}</Text>
+          <Lined style={[styles.targetText, out && { color: '#5F5A50' }]} numberOfLines={1}>{labelOf(target)}</Lined>
         </View>
       </Pressable>
 
@@ -189,6 +193,10 @@ const styles = StyleSheet.create({
   problem: { marginBottom: space.md },
   column: { borderTopWidth: 1, borderTopColor: colors.rule, paddingVertical: space.xs },
   columnOpen: { backgroundColor: '#FBFBF4' },
+  // Larger words: what the column becomes goes under what is in it.
+  stacked: { flexWrap: 'wrap' },
+  across: { flexBasis: '70%' },
+  below: { maxWidth: '100%', marginLeft: 42 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60 },
   letter: {
     width: 30,

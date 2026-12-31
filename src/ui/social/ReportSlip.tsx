@@ -13,6 +13,7 @@ import { colors, space } from '../tokens';
 import { ProblemLine, Stuck, useAct } from './bits';
 import { page } from './look';
 import { REPORT_REASONS } from './words';
+import { LiveText } from '../a11y/Live';
 
 /*
  * FOR REVIEW BEFORE LAUNCH: every sentence here is a promise about moderation.
@@ -54,7 +55,7 @@ export function ReportSlip({ name, username, words: given, onSend, onSent, onClo
   if (sent) {
     return (
       <Stuck>
-        <Text style={styles.question} accessibilityLiveRegion="polite">{words.done}</Text>
+        <LiveText style={styles.question}>{words.done}</LiveText>
         <Text style={styles.text}>{words.notBlocked}</Text>
         <TextButton label="Close" onPress={onClose} />
       </Stuck>

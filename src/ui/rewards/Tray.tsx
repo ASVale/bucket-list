@@ -3,7 +3,9 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 import type { BadgeFamily } from '@/core/rewards/types';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { useLarger, wholeWords } from '../shell/larger';
 import { colors } from '../tokens';
 
 /** The baize each drawer is lined with. */
@@ -43,12 +45,22 @@ export function Tray({ felt, children, first = true, last = true, style }: {
   );
 }
 
+const NAME = { size: 11.5, leading: 14 } as const;
+
 /** The paper label under a compartment. */
-export function CellLabel({ children, note, marked = false }: { children: string; note?: string; marked?: boolean }) {
+export function CellLabel({ children, note, marked = false, room }: {
+  children: string;
+  note?: string;
+  marked?: boolean;
+  /** How wide the compartment is, so that larger text is not broken inside a word. */
+  room: number;
+}) {
+  const { k, lines } = useLarger();
+  const size = k > 1 ? wholeWords(children, NAME.size * k, room - 14, 0.62) : NAME.size;
   return (
     <View style={[styles.label, marked && styles.marked]}>
-      <Text style={styles.name} numberOfLines={3} maxFontSizeMultiplier={1.12}>{children}</Text>
-      {note ? <Text style={styles.note} numberOfLines={2} maxFontSizeMultiplier={1.12}>{note}</Text> : null}
+      <Text style={[styles.name, { fontSize: size, lineHeight: size * (NAME.leading / NAME.size) }]} numberOfLines={lines(3)} allowFontScaling={false}>{children}</Text>
+      {note ? <Text style={styles.note} numberOfLines={lines(2)} maxFontSizeMultiplier={PLAIN}>{note}</Text> : null}
     </View>
   );
 }
@@ -61,6 +73,6 @@ const styles = StyleSheet.create({
   feltShade: { boxShadow: 'inset 0px 7px 9px rgba(0,0,0,0.42)' },
   label: { alignSelf: 'center', maxWidth: '100%', backgroundColor: '#F7F0DC', borderRadius: 1, paddingHorizontal: 5, paddingVertical: 3, marginTop: 5, boxShadow: '0px 1px 2px rgba(0,0,0,0.35)' },
   marked: { backgroundColor: colors.highlighter },
-  name: { fontFamily: font.inter.semibold, fontSize: 11.5, lineHeight: 14, color: colors.ink, textAlign: 'center' },
+  name: { fontFamily: font.inter.semibold, color: colors.ink, textAlign: 'center' },
   note: { fontFamily: font.mono.medium, fontSize: 11, lineHeight: 14, color: '#5E594F', textAlign: 'center' },
 });

@@ -2,6 +2,7 @@ import { useState, type ReactNode, type Ref } from 'react';
 import { StyleSheet, Text, TextInput, type TextInputInstance, type TextInputProps, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, space, type } from '../tokens';
 
@@ -40,7 +41,7 @@ export function LineField({
           accessibilityLabel={label}
           placeholderTextColor={colors.faint}
           selectionColor={colors.ink}
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={PLAIN}
           {...input}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

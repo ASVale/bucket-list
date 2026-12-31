@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Collection } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
@@ -27,6 +28,7 @@ import { sizeIn } from './objects/shared';
 import type { Chosen } from './chosen';
 import { TurnCard } from './TurnCard';
 import { capital, stampWords } from './words';
+import { useLive } from '../a11y/Live';
 
 /** Short pencil strokes flying out from behind the winner. */
 function burst(w: number, h: number): string {
@@ -93,6 +95,7 @@ export function Winner({ collection, chosen, choosers, more, onMakeNext, onOpen,
 
   const words = stampWords(chosen.yes, choosers);
   const todo = item.status === 'todo';
+  const live = useLive(item.title);
   return (
     <View style={[styles.fill, { width }]}>
       <BackBar label="Back to the list" onPress={onDone} />
@@ -115,23 +118,23 @@ export function Winner({ collection, chosen, choosers, more, onMakeNext, onOpen,
         <Animated.View
           entering={reduced ? undefined : FadeIn.delay(620).duration(220)}
           style={styles.words}
-          accessibilityLiveRegion="polite">
+          {...live}>
           <Text
             style={[styles.title, regular && styles.titleLarge, short && styles.titleShort]}
             accessibilityRole="header"
-            maxFontSizeMultiplier={1.25}
+            maxFontSizeMultiplier={PLAIN}
             numberOfLines={3}>
             {item.title}
           </Text>
           {taken ? (
             <View style={styles.taken}>
               <Sketch mark="swipe" color={colors.highlighter} seed={3} />
-              <Text style={styles.takenText} maxFontSizeMultiplier={1.3}>
+              <Text style={styles.takenText} maxFontSizeMultiplier={PLAIN}>
                 Now at the top of {collection.title}
               </Text>
             </View>
           ) : (
-            <Text style={styles.lead} maxFontSizeMultiplier={1.3}>
+            <Text style={styles.lead} maxFontSizeMultiplier={PLAIN}>
               {choosers === 1
                 ? 'Nobody to argue with, so that is that.'
                 : chosen.yes < choosers

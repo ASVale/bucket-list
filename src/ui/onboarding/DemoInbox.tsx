@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, space } from '../tokens';
 
@@ -39,13 +40,13 @@ export function DemoInbox({ code, onUse }: { code: string; onUse: () => void }) 
           />
         </Svg>
         <View style={styles.words}>
-          <Text style={styles.label} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.label} maxFontSizeMultiplier={PLAIN}>
             Demo inbox
           </Text>
           <Text style={styles.honest}>No email is sent in this preview.</Text>
           <View style={styles.slip}>
             <Text style={styles.yours}>Your code is</Text>
-            <Text style={styles.code} maxFontSizeMultiplier={1.2}>
+            <Text style={styles.code} maxFontSizeMultiplier={PLAIN}>
               {spaced}
             </Text>
           </View>

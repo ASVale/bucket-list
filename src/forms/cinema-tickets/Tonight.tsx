@@ -19,6 +19,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { Collection, ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 
+import { useLive } from '@/ui/a11y/Live';
+
 import { haptic } from '../shared/haptics';
 import type { FoyerLayout } from './layout';
 import { colour } from './palette';
@@ -186,17 +188,23 @@ export function TonightTicket(props: TonightTicketProps) {
           <TicketBody copy={copy} layout={layout} variant={tearFor(item)} />
         </Pressable>
       </Animated.View>
-      {hint && !torn ? (
-        <Animated.View
-          entering={FadeIn.duration(160)}
-          exiting={FadeOut.duration(200)}
-          accessibilityLiveRegion="polite"
-          pointerEvents="none"
-          style={[styles.hint, { top: -layout.labelH - 21 }]}>
-          <Print style={styles.hintText}>Pull to tear, or hold</Print>
-        </Animated.View>
-      ) : null}
+      {hint && !torn ? <Hint layout={layout} /> : null}
     </Arrive>
+  );
+}
+
+function Hint({ layout }: { layout: FoyerLayout }) {
+  const words = 'Pull to tear, or hold';
+  const live = useLive(words);
+  return (
+    <Animated.View
+      {...live}
+      entering={FadeIn.duration(160)}
+      exiting={FadeOut.duration(200)}
+      pointerEvents="none"
+      style={[styles.hint, { top: -layout.labelH - 21 }]}>
+      <Print grows style={styles.hintText}>{words}</Print>
+    </Animated.View>
   );
 }
 

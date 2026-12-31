@@ -19,6 +19,7 @@ import { NameField, nameProblem } from './GroupPage';
 import { GuestCard, useCanMeet } from './Guest';
 import { groupPath, useShowInTab } from './paths';
 import { count, firstName, sentenceList } from './words';
+import { Lined } from '../Lined';
 
 /** Start a group: what it is called, and who to ask in. */
 export function NewGroup() {
@@ -98,8 +99,8 @@ function Form() {
               style={({ pressed }) => [styles.friend, { opacity: pressed || full ? 0.55 : 1 }]}>
               <Avatar id={friend.avatarId} size={40} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>{friend.displayName}</Text>
-                <Text style={styles.username} numberOfLines={1}>@{friend.username}</Text>
+                <Lined style={styles.name} numberOfLines={1}>{friend.displayName}</Lined>
+                <Lined style={styles.username} numberOfLines={1}>@{friend.username}</Lined>
               </View>
               <View style={styles.box}><Sketch mark="box" color={colors.ink} seed={index + 1} />{on ? <PencilTick size={24} /> : null}</View>
             </Pressable>

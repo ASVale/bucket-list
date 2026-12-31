@@ -16,8 +16,10 @@ import { haptic } from '@/forms/shared/haptics';
 import { useItem } from '@/state/useList';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
+import { useLarger } from '../shell/larger';
 import { openOnList } from '../shell/openOnList';
 import { album, feltWords } from './album';
 import { Leaf } from './Leaf';
@@ -44,6 +46,7 @@ export default function MemoryCard({ memory, width: room, opens, onPutAway }: Me
   const width = Math.min(room, WIDEST);
   const router = useRouter();
   const reduced = useReducedMotion();
+  const { big, lines } = useLarger();
   const collection = useStore((state) => state.lists[memory.collectionId]);
   const item = useItem(memory.collectionId, memory.itemId)?.item;
   const [tall, setTall] = useState(0);
@@ -99,20 +102,20 @@ export default function MemoryCard({ memory, width: room, opens, onPutAway }: Me
               haptic.tap();
               openOnList(memory.collectionId, memory.itemId);
             }}
-            style={({ pressed }) => [styles.body, wide && styles.bodyWide, { opacity: pressed ? 0.8 : 1 }]}>
+            style={({ pressed }) => [styles.body, wide && styles.bodyWide, big && !wide && styles.bodyTall, { opacity: pressed ? 0.8 : 1 }]}>
             <View style={{ width: mounted.width, transform: [{ rotate: '-2.2deg' }] }}>
               <Mounted collection={collection} item={item} room={picture} />
             </View>
-            <View style={[styles.words, wide && styles.wordsWide]}>
-              <Text style={[styles.when, wide && styles.whenWide]} maxFontSizeMultiplier={1.25}>
+            <View style={big && !wide ? styles.wordsUnder : [styles.words, wide && styles.wordsWide]}>
+              <Text style={[styles.when, wide && styles.whenWide]} maxFontSizeMultiplier={PLAIN}>
                 {words.when}
                 {words.verb ? ` ${words.verb}` : ''}
               </Text>
-              <Text style={[styles.title, wide && styles.titleWide]} numberOfLines={3} maxFontSizeMultiplier={1.2}>
+              <Text style={[styles.title, wide && styles.titleWide]} numberOfLines={lines(3)} maxFontSizeMultiplier={PLAIN}>
                 {words.title}
               </Text>
               {memory.note || felt ? (
-                <Text style={styles.note} numberOfLines={wide ? 3 : 2} maxFontSizeMultiplier={1.25}>
+                <Text style={styles.note} numberOfLines={lines(wide ? 3 : 2)} maxFontSizeMultiplier={PLAIN}>
                   {memory.note ? `“${memory.note}”` : felt}
                 </Text>
               ) : null}
@@ -127,7 +130,7 @@ export default function MemoryCard({ memory, width: room, opens, onPutAway }: Me
                 router.push('/memories');
               }}
               style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={styles.linkText} maxFontSizeMultiplier={1.3}>
+              <Text style={styles.linkText} maxFontSizeMultiplier={PLAIN}>
                 Look back further
               </Text>
               <View style={styles.underline} />
@@ -164,6 +167,9 @@ const styles = StyleSheet.create({
   leaf: { borderRadius: 3, paddingLeft: BINDING, overflow: 'hidden' },
   body: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingTop: 22, paddingLeft: 14, paddingRight: 16 },
   bodyWide: { gap: 26, paddingLeft: 26, paddingRight: 30, paddingBottom: 6 },
+  // Larger: what is written goes under the picture, and has the width of the leaf.
+  bodyTall: { flexDirection: 'column', alignItems: 'flex-start' },
+  wordsUnder: { alignSelf: 'stretch', gap: 1 },
   words: { flex: 1, gap: 1, paddingTop: 12 },
   wordsWide: { maxWidth: 560 },
   when: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: 23, color: album.soft, paddingRight: HAND_ROOM },

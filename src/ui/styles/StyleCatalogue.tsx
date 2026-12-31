@@ -8,6 +8,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { canChooseStyle } from '@/core/entitlements';
 import { useEntitlements } from '@/state/entitlements';
 import { font } from '@/theme/fonts';
+import { opens } from '@/ui/a11y/useModal';
 import { miniatureFor } from '@/ui/launcher/miniatures';
 
 import { Sketch } from '../sketch/Sketch';
@@ -127,7 +128,10 @@ const Plate = memo(function Plate(props: PlateProps) {
         if (!reduced) press.set(withTiming(1, { duration: 140 }));
       }}
       onPressOut={() => press.set(withSpring(0, { damping: 13, stiffness: 190 }))}
-      onPress={() => onOpen(formId)}
+      onPress={(event) => {
+        opens(event);
+        onOpen(formId);
+      }}
       style={[
         styles.plate,
         wide ? styles.stacked : { flexDirection: mirrored ? 'row-reverse' : 'row' },

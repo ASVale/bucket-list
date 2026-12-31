@@ -4,6 +4,8 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 
 import { useSettings } from '@/state/settings';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
@@ -84,15 +86,15 @@ function Settled({ inApp, onClose }: { inApp: boolean; onClose: () => void }) {
 
 function Slip({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <View style={styles.slip} accessibilityLiveRegion="polite">
+    <LiveView says={`${title}. ${text}`} style={styles.slip}>
       <View style={styles.edge} />
       <View style={styles.head}>
         <IconBellRinging size={20} color={colors.ink} strokeWidth={1.8} />
-        <Text style={styles.title}>{title}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.title}>{title}</Text>
       </View>
-      <Text style={styles.text}>{text}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.text}>{text}</Text>
       {children}
-    </View>
+    </LiveView>
   );
 }
 

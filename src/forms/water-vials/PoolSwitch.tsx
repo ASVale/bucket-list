@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import { palette } from './palette';
@@ -27,6 +28,7 @@ export function PoolSwitch({
   onChange: (pool: Pool) => void;
   reduced: boolean;
 }) {
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const share = useSharedValue(pool === 'both' ? 1 : 0.5);
   useEffect(() => {
     const to = pool === 'both' ? 1 : 0.5;
@@ -35,7 +37,7 @@ export function PoolSwitch({
   const water = useAnimatedStyle(() => ({ width: `${Math.min(1, share.value) * 100}%` }));
 
   return (
-    <View accessibilityRole="radiogroup" style={styles.tube}>
+    <View accessibilityRole="radiogroup" style={[styles.tube, { width: 232 * text }]}>
       <Animated.View style={[styles.water, water]}>
         <View style={styles.meniscus} />
       </Animated.View>
@@ -55,7 +57,7 @@ export function PoolSwitch({
             }}
             style={styles.choice}>
             <Text
-              maxFontSizeMultiplier={1.2}
+              maxFontSizeMultiplier={PAINTED}
               style={[
                 styles.name,
                 { color: under ? '#fff' : palette.soft },
@@ -73,7 +75,7 @@ export function PoolSwitch({
 const styles = StyleSheet.create({
   tube: {
     alignSelf: 'center',
-    width: 232,
+    maxWidth: '100%',
     height: 30,
     flexDirection: 'row',
     borderRadius: 15,

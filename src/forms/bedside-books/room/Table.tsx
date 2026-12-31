@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import type { ListViewLink } from '../../contract';
+import { useGrown } from '../../engines/useGrown';
 import { haptic } from '../../shared/haptics';
 import { Lettering } from '../covers/Lettering';
 import { C } from '../palette';
@@ -12,18 +13,20 @@ import { Wood } from './Wood';
 
 /** A small brass plate with something engraved on it. */
 export function Plate({ text, x, y, width = 128, centred = true }: { text: string; x: number; y: number; width?: number; centred?: boolean }) {
-  const set = setType(text.toUpperCase(), 'jostSemi', { width: width - 26, height: 14, lines: 1, max: 11, min: 7, track: 0.13 });
+  const grown = useGrown();
+  const h = Math.round(22 * grown);
+  const set = setType(text.toUpperCase(), 'jostSemi', { width: width * grown - 26, height: 14 * grown, lines: 1, max: 11 * grown, min: 7, track: 0.13 });
   const w = Math.max(60, set.width + 30);
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: centred ? x - w / 2 : x, top: y, width: w, height: 22 }}>
-      <Svg width={w} height={23} style={styles.all}>
-        <Path d={`M3 1.5H${w - 3}L${w} 4.5V19L${w - 3} 22H3L0 19V4.5Z`} fill="#0D0703" opacity={0.5} />
-        <Path d={`M3 0H${w - 3}L${w} 3V18L${w - 3} 21H3L0 18V3Z`} fill={C.brass} />
+    <View pointerEvents="none" style={{ position: 'absolute', left: centred ? x - w / 2 : x, top: y, width: w, height: h }}>
+      <Svg width={w} height={h + 1} style={styles.all}>
+        <Path d={`M3 1.5H${w - 3}L${w} 4.5V${h - 3}L${w - 3} ${h}H3L0 ${h - 3}V4.5Z`} fill="#0D0703" opacity={0.5} />
+        <Path d={`M3 0H${w - 3}L${w} 3V${h - 4}L${w - 3} ${h - 1}H3L0 ${h - 4}V3Z`} fill={C.brass} />
         <Path d={`M3 0H${w - 3}L${w} 3V6L0 9V3Z`} fill={C.brassLight} opacity={0.75} />
-        <Path d={`M4 2H${w - 4}L${w - 2} 4V17L${w - 4} 19H4L2 17V4Z`} fill="none" stroke={C.brassDark} strokeWidth={0.6} />
-        {[7, w - 7].map((cx) => <Path key={cx} d={`M${cx - 2.2} 10.5a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M${cx - 1.5} 11.3l3 -1.6`} fill={C.brassLight} stroke={C.brassDark} strokeWidth={0.8} />)}
+        <Path d={`M4 2H${w - 4}L${w - 2} 4V${h - 5}L${w - 4} ${h - 3}H4L2 ${h - 5}V4Z`} fill="none" stroke={C.brassDark} strokeWidth={0.6} />
+        {[7, w - 7].map((cx) => <Path key={cx} d={`M${cx - 2.2} ${h / 2 - 0.5}a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M${cx - 1.5} ${h / 2 + 0.3}l3 -1.6`} fill={C.brassLight} stroke={C.brassDark} strokeWidth={0.8} />)}
       </Svg>
-      <Lettering set={set} face="jostSemi" colour="#33200A" x={13} y={(21 - set.height) / 2} width={w - 26} align="center" />
+      <Lettering set={set} face="jostSemi" colour="#33200A" x={13} y={(h - 1 - set.height) / 2} width={w - 26} align="center" />
     </View>
   );
 }
@@ -76,20 +79,23 @@ export const Drawers = memo(function Drawers({ width, height, views, seed }: { w
 
 /** The brass frame on a drawer that a card slides into, with a lip under it to pull by. */
 function CardHolder({ text, width, height }: { text: string; width: number; height: number }) {
-  const w = Math.min(92, width - 16);
-  const [x, y] = [(width - w) / 2, height / 2 - 14];
-  const set = setType(text, 'fellCaps', { width: w - 12, height: 18, lines: 1, max: 15, min: 9, track: 0.02 });
+  const grown = useGrown();
+  // For bigger words it takes up more of the drawer, and the card less of a margin.
+  const [w, margin] = grown > 1 ? [Math.min(92 * grown, width - 8), 8] : [Math.min(92, width - 16), 12];
+  const a = Math.round(21 * grown);
+  const [x, y] = [(width - w) / 2, height / 2 - 14 * grown];
+  const set = setType(text, 'fellCaps', { width: w - margin, height: 18 * grown, lines: 1, max: 15 * grown, min: 9, track: 0.02 });
   return (
     <>
       <Svg width={width} height={height} style={styles.all}>
-        <Path d={`M${x} ${y + 1}H${x + w}V${y + 23}H${x}Z`} fill="#0D0703" opacity={0.5} transform="translate(1.5 2)" />
-        <Path d={`M${x} ${y}H${x + w}V${y + 21}H${x + w * 0.64}Q${x + w / 2} ${y + 34} ${x + w * 0.36} ${y + 21}H${x}Z`} fill={C.brass} />
+        <Path d={`M${x} ${y + 1}H${x + w}V${y + a + 2}H${x}Z`} fill="#0D0703" opacity={0.5} transform="translate(1.5 2)" />
+        <Path d={`M${x} ${y}H${x + w}V${y + a}H${x + w * 0.64}Q${x + w / 2} ${y + a + 13} ${x + w * 0.36} ${y + a}H${x}Z`} fill={C.brass} />
         <Path d={`M${x} ${y}H${x + w}V${y + 1.2}H${x}Z`} fill={C.brassLight} />
-        <Path d={`M${x + w * 0.4} ${y + 23}Q${x + w / 2} ${y + 31} ${x + w * 0.6} ${y + 23}`} fill="none" stroke={C.brassLight} strokeWidth={1.1} />
-        <Rect x={x + 3} y={y + 2.5} width={w - 6} height={16} fill="#F1E6CC" />
+        <Path d={`M${x + w * 0.4} ${y + a + 2}Q${x + w / 2} ${y + a + 10} ${x + w * 0.6} ${y + a + 2}`} fill="none" stroke={C.brassLight} strokeWidth={1.1} />
+        <Rect x={x + 3} y={y + 2.5} width={w - 6} height={a - 5} fill="#F1E6CC" />
         <Path d={`M${x + 3} ${y + 2.5}H${x + w - 3}V${y + 4.5}H${x + 3}Z`} fill="#3A2814" opacity={0.3} />
       </Svg>
-      <Lettering set={set} face="fellCaps" colour={C.print} x={x + 6} y={y + 11 - set.height / 2} width={w - 12} align="center" />
+      <Lettering set={set} face="fellCaps" colour={C.print} x={x + margin / 2} y={y + (a + 1) / 2 - set.height / 2} width={w - margin} align="center" />
     </>
   );
 }
@@ -104,7 +110,10 @@ export const Table = memo(function Table({ width, height, plate, views, bottom }
 }) {
   const hole = 88;
   const inner = width - 40;
-  const drawers = Math.max(46, Math.min(58, height - 14 - hole - 28 - bottom));
+  const grown = useGrown();
+  /** Between the hole and the drawers, where the plate goes. */
+  const strip = Math.round(28 * grown);
+  const drawers = Math.max(Math.round(46 * grown), Math.min(Math.round(58 * grown), height - 14 - hole - strip - bottom));
   return (
     <View style={{ width, height }}>
       <View style={{ position: 'absolute', left: 8, top: 10, width: width - 16, height: height - 10, backgroundColor: C.oakDark, overflow: 'hidden' }}>
@@ -122,7 +131,7 @@ export const Table = memo(function Table({ width, height, plate, views, bottom }
           {/* The table top is over it, and keeps the lamp off. */}
           <Svg width={inner} height={26} style={styles.all}><Path d={`M0 0H${inner}V9Q${inner / 2} 25 0 14Z`} fill="#050302" opacity={0.6} /></Svg>
         </View>
-        <View style={{ position: 'absolute', left: 12, top: hole + 32 }}><Drawers width={inner} height={drawers} views={views} seed={37} /></View>
+        <View style={{ position: 'absolute', left: 12, top: hole + 4 + strip }}><Drawers width={inner} height={drawers} views={views} seed={37} /></View>
         <Plate text={plate} x={(width - 16) / 2} y={hole + 9} width={170} />
       </View>
       <Svg width={width} height={26} style={styles.all}><Path d={`M8 14H${width - 8}V20Q${width / 2} 24 8 22Z`} fill="#0D0703" opacity={0.55} /></Svg>

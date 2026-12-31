@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { ChromeButton } from '../../shared/ChromeButton';
 import { haptic } from '../../shared/haptics';
@@ -22,15 +23,17 @@ export function Heading({ m, title, tabs, onTab, onBack, onFlip }: {
   onFlip(): void;
 }) {
   const room = m.width - 124;
-  const name = useMemo(() => setType(title, 'bodoni', { width: room, height: 44, lines: 2, max: m.wide ? 36 : 28, min: 15, lead: 1.08 }), [title, room, m.wide]);
+  const high = 44 * m.grown;
+  const name = useMemo(() => setType(title, 'bodoni', { width: room, height: high, lines: 2, max: (m.wide ? 36 : 28) * m.grown, min: 15, lead: 1.08 }), [title, room, high, m.wide, m.grown]);
+  const press = m.top + 2 + (high - 44) / 2;
   const { x, y, width, height } = m.tabs;
   const each = Math.floor((width - 8) / 2);
   return (
-    <>
-      <View style={{ position: 'absolute', left: 8, top: m.top + 2 }}><ChromeButton kind="back" onPress={onBack} color={C.cream} /></View>
-      <View style={{ position: 'absolute', right: 8, top: m.top + 2 }}><ChromeButton kind="flip" onPress={onFlip} color={C.cream} /></View>
-      <View accessibilityRole="header" accessible accessibilityLabel={title} style={{ position: 'absolute', left: 54, top: m.top + 2, width: room + 8, height: 44 }}>
-        <Lettering set={name} face="bodoni" colour={C.cream} x={4} y={(44 - name.height) / 2} width={room} />
+    <View pointerEvents="box-none" style={styles.over}>
+      <View style={{ position: 'absolute', left: 8, top: press }}><ChromeButton kind="back" onPress={onBack} color={C.cream} /></View>
+      <View style={{ position: 'absolute', right: 8, top: press }}><ChromeButton kind="flip" onPress={onFlip} color={C.cream} /></View>
+      <View accessibilityRole="header" accessible accessibilityLabel={title} style={{ position: 'absolute', left: 54, top: m.top + 2, width: room + 8, height: high }}>
+        <Lettering set={name} face="bodoni" colour={C.cream} x={4} y={(high - name.height) / 2} width={room} />
       </View>
       <View pointerEvents="none" style={{ position: 'absolute', left: x - 12, top: y - 3 }}>
         <Svg width={width + 26} height={9}>
@@ -42,16 +45,16 @@ export function Heading({ m, title, tabs, onTab, onBack, onFlip }: {
         </Svg>
       </View>
       <View {...tabs.listProps} style={{ position: 'absolute', left: x, top: y - 4, width, flexDirection: 'row', gap: 8 }}>
-        {[tabs.todo, tabs.done].map((one) => <Ribbon key={one.id} tab={one} onPress={() => onTab(one.id)} width={each} height={height} />)}
+        {[tabs.todo, tabs.done].map((one) => <Ribbon key={one.id} tab={one} onPress={() => onTab(one.id)} width={each} height={height} grown={m.grown} />)}
       </View>
-    </>
+    </View>
   );
 }
 
-function Ribbon({ tab, width: w, height, onPress }: { tab: FormTab; width: number; height: number; onPress(): void }) {
+function Ribbon({ tab, width: w, height, grown, onPress }: { tab: FormTab; width: number; height: number; grown: number; onPress(): void }) {
   const h = tab.selected ? height : height - 10;
   const [face, dark] = tab.selected ? [C.ribbon, C.ribbonDark] : [C.ribbonOff, C.ribbonOffDark];
-  const label = useMemo(() => setType(tab.label, 'jostSemi', { width: w - 18, height: h - 28, lines: 2, max: 16, min: 11, track: 0.02, lead: 1.04 }), [tab.label, w, h]);
+  const label = useMemo(() => setType(tab.label, 'jostSemi', { width: w - 18, height: h - 28 * grown, lines: 2, max: 16 * grown, min: 11, track: 0.02, lead: 1.04 }), [tab.label, w, h, grown]);
   return (
     <Pressable
       {...tab.props}
@@ -71,12 +74,14 @@ function Ribbon({ tab, width: w, height, onPress }: { tab: FormTab; width: numbe
         {Array.from({ length: Math.floor(w / 7) }, (_, at) => <Path key={at} d={`M${at * 7 + 5} 10V${h - 8}`} stroke="#000" strokeOpacity={0.055} strokeWidth={1} />)}
       </Svg>
       <Lettering set={label} face="jostSemi" colour={C.cream} x={9} y={12} width={w - 18} align="center" />
-      <Text allowFontScaling={false} style={[styles.count, { top: 11 + label.height, width: w, color: tab.selected ? '#FFDCC4' : '#DCE4DA' }]}>{tab.count}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.count, { top: 11 + label.height, width: w, color: tab.selected ? '#FFDCC4' : '#DCE4DA' }]}>{tab.count}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  // First, so that it is read before the books; over them all the same.
+  over: { ...StyleSheet.absoluteFill, zIndex: 1 },
   all: { position: 'absolute', left: 0, top: 0 },
   count: { position: 'absolute', textAlign: 'center', fontFamily: font.jost.medium, fontSize: 13, lineHeight: 17, letterSpacing: 0.6 },
 });

@@ -1,3 +1,5 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
 /** From here on the form is laid out for an iPad or a wide window. */
 export const REGULAR = 600;
 /** The strip of surface the drawer is pulled by: the waterline and the ring on it. */
@@ -9,6 +11,7 @@ export interface Room {
   width: number;
   height: number;
   column?: { left: number; width: number };
+  fontScale?: number;
 }
 export interface Edges {
   top: number;
@@ -45,6 +48,7 @@ export interface Layout {
 /** Everything about where things go, from the room and the edges of the screen. */
 export function layoutOf(room: Room, insets: Edges): Layout {
   const { width, height } = room;
+  const text = grown(room.fontScale ?? 1, PAINTED);
   const regular = width >= REGULAR;
   // On an iPad the host's own view tabs stand down the right of the room, from the top.
   const tabs = room.column ? Math.max(0, width - room.column.left - room.column.width) : 0;
@@ -65,8 +69,8 @@ export function layoutOf(room: Room, insets: Edges): Layout {
       card: { left: panel.width + 16, width: cardWidth, bottom: insets.bottom + 18, maxHeight: height - insets.top - insets.bottom - 60 },
     };
   }
-  const top = insets.top + HEAD;
-  const peek = SURFACE + 64 + insets.bottom;
+  const top = insets.top + HEAD + Math.round(20 * (text - 1));
+  const peek = SURFACE + Math.round(64 * text) + insets.bottom;
   const half = Math.max(peek + 70, Math.round(height * (regular ? 0.42 : 0.46)));
   const full = Math.max(half + 40, height - top - 4);
   const cardWidth = Math.min(width - 16, 460);
@@ -81,6 +85,6 @@ export function layoutOf(room: Room, insets: Edges): Layout {
     margin: { top, right: tabs, bottom: half - SURFACE / 2, left: 0 },
     tabs,
     knobs: { right: tabs + 8, top: top + 8 },
-    card: { left: (width - cardWidth) / 2, width: cardWidth, bottom: insets.bottom + 8, maxHeight: Math.round(height * 0.62) },
+    card: { left: (width - cardWidth) / 2, width: cardWidth, bottom: insets.bottom + 8, maxHeight: Math.round(height * (text > 1 ? 0.72 : 0.62)) },
   };
 }

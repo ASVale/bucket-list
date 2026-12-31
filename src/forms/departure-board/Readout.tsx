@@ -13,9 +13,10 @@ import Animated, {
 
 import { pluralOf, type Collection, type ItemView, type Stats } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { LiveStrip } from './flaps/LiveStrip';
-import { REGULAR, type Board } from './metrics';
+import { moreReadout, REGULAR, type Board } from './metrics';
 import { colour } from './palette';
 import { haptic } from '../shared/haptics';
 
@@ -47,7 +48,9 @@ export function Readout({
   landable: ItemView | null;
   onLand: (id: string) => void;
 }) {
-  const { pad, width, status, readoutTop, words } = metrics;
+  const { pad, width, status, readoutTop, words, grown } = metrics;
+  /** Bigger words need more room above the track: the hint is on a line of its own there. */
+  const more = moreReadout(grown);
   const reduced = useReducedMotion();
   const complete = stats.total > 0 && stats.done === stats.total;
   const track = width - pad * 2;
@@ -81,6 +84,7 @@ export function Readout({
     transform: [{ translateX: chase.get() * (track + 80) - 80 }],
   }));
 
+  // The share goes up a little, to make room for the hint on the line below.
   const digits = Math.max(2, String(stats.total).length);
   const phrase = complete
     ? words.complete
@@ -89,7 +93,9 @@ export function Readout({
       : shareOf(collection, stats);
 
   const hintSize = width < 360 ? 10.5 : width >= REGULAR ? 13 : 11.5;
-  const hint = landable ? words.hint(landable.title, Math.floor((track - 128) / (hintSize * 0.52))) : '';
+  const room = Math.floor((track - 128 - (grown - 1) * 60) / (hintSize * grown * 0.52));
+  const asked = landable ? words.hint(landable.title, room) : '';
+  const hint = grown > 1 && asked.length > room ? 'Hold a row, or tap here' : asked;
 
   return (
     <>
@@ -99,23 +105,23 @@ export function Readout({
       accessibilityLabel={`${stats.done} of ${stats.total} ${words.landed}, ${shareOf(collection, stats)}`}
       accessibilityValue={{ min: 0, max: 100, now: stats.percent }}
       style={{ position: 'absolute', left: pad, top: readoutTop, width: track }}>
-      <View style={styles.line}>
+      <View style={[styles.line, { paddingTop: more }]}>
         <LiveStrip
           text={String(stats.done).padStart(digits, ' ')}
           tone={complete ? 'landed' : 'white'}
           size={status}
           scale="small"
           x={pad}
-          y={readoutTop}
+          y={readoutTop + more}
           delay={120}
         />
-        <Text maxFontSizeMultiplier={1.2} style={styles.total}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.total}>
           / {stats.total}
         </Text>
         <Text
-          maxFontSizeMultiplier={1.2}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={1}
-          style={[styles.share, complete && { color: colour.landed }, hint ? styles.above : null]}>
+          style={[styles.share, complete && { color: colour.landed }, hint ? { transform: [{ translateY: -8 - more * 0.75 }] } : null]}>
           {complete ? `100% · ${phrase}` : phrase}
         </Text>
       </View>
@@ -137,8 +143,8 @@ export function Readout({
           haptic.tap();
           onLand(landable.id);
         }}
-        style={({ pressed }) => [styles.hint, { right: pad, top: readoutTop - 5, opacity: pressed ? 0.6 : 1 }]}>
-        <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={[styles.hintText, { fontSize: hintSize }]}>
+        style={({ pressed }) => [styles.hint, { right: pad, top: readoutTop - 5, height: 44 + more, opacity: pressed ? 0.6 : 1 }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.hintText, { fontSize: hintSize }]}>
           {hint.replace(/tap here$/, '')}
           <Text style={styles.tapHere}>tap here</Text>
         </Text>
@@ -149,9 +155,7 @@ export function Readout({
 }
 
 const styles = StyleSheet.create({
-  /** Makes room for the hint on the line below. */
-  above: { transform: [{ translateY: -8 }] },
-  hint: { position: 'absolute', height: 44, minWidth: 140, alignItems: 'flex-end', justifyContent: 'flex-end', paddingBottom: 9 },
+  hint: { position: 'absolute', minWidth: 140, alignItems: 'flex-end', justifyContent: 'flex-end', paddingBottom: 9 },
   hintText: { fontFamily: font.inter.medium, lineHeight: 15, color: '#C9C9CE' },
   tapHere: { color: colour.yellow, textDecorationLine: 'underline' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8 },

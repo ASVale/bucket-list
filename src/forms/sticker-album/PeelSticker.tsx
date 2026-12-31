@@ -237,7 +237,8 @@ function Backing({ width: w, height: h }: { width: number; height: number }) {
 }
 
 const styles = StyleSheet.create({
-  holder: { position: 'absolute' },
+  // As high as Back, and after it, so a sticker held up there is over it.
+  holder: { position: 'absolute', zIndex: 1 },
   backing: { position: 'absolute', left: -5, top: -5 },
   paper: {
     backgroundColor: C.backing,

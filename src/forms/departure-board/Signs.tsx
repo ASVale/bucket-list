@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { colour } from './palette';
 
@@ -16,14 +17,16 @@ export interface SignProps {
   height: number;
   /** The detail is long: smaller, over two lines. */
   long?: boolean;
+  /** How much bigger than usual its words are; it is as much taller. */
+  grown: number;
 }
 
 /** An overhead airport sign. */
-export function Sign({ kind, title, detail, count, height, long = false }: SignProps) {
+export function Sign({ kind, title, detail, count, height, long = false, grown }: SignProps) {
   const lit = kind === 'departures';
   const ink = lit ? colour.ink : colour.yellow;
   const Icon = lit ? IconPlaneDeparture : IconPlaneArrival;
-  const small = height < 52;
+  const small = height < 52 * grown;
   return (
     <View style={[styles.sign, { height }, lit ? styles.lit : styles.outlined]}>
       {lit ? (
@@ -40,17 +43,18 @@ export function Sign({ kind, title, detail, count, height, long = false }: SignP
       <View style={styles.words}>
         <Text
           accessibilityRole="header"
-          maxFontSizeMultiplier={1.1}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={1}
+          adjustsFontSizeToFit={grown > 1}
           style={[styles.title, { color: ink, fontSize: small ? 20 : 23 }, long && { fontSize: small ? 16 : 18, lineHeight: small ? 19 : 22 }]}>
           {title}
         </Text>
-        <Text maxFontSizeMultiplier={1.1} numberOfLines={long ? 2 : 1} style={[styles.detail, { color: ink }, long && styles.long]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={long ? 2 : 1} style={[styles.detail, { color: ink }, long && styles.long]}>
           {detail}
         </Text>
       </View>
       {count ? (
-        <Text maxFontSizeMultiplier={1.1} style={[styles.count, { color: ink }]}>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.count, { color: ink }]}>
           {count}
         </Text>
       ) : null}

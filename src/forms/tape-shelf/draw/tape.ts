@@ -119,7 +119,7 @@ export function spineLabelSheet(w: number, h: number, what: Written, faces: Face
       const middle = edge.top + (label.h - edge.top - edge.foot) / 2;
       const base = middle + (look.hand === 'biro' ? 0.3 : 0.37) * size + (random() - 0.5) * 1.6 * s;
       dry(canvas, { x: 0, y: 0, w: label.w, h: label.h }, look.hand, seed, () => {
-        write(canvas, title, penOf(faces, look.hand, size, quiet), from, base, room, what.key);
+        write(canvas, title, penOf(faces, look.hand, size, quiet), from, base, room, what.key, s);
       });
     }
   }, { pad: 3, density: 2.5, rank: later ? LATER : 0, stand: { colour: quiet ? C.labelQuiet : C.label, radius: 1.5 } });
@@ -216,7 +216,7 @@ export function sleeveSheet(w: number, h: number, what: Sleeved, faces: Faces, w
       const size = 17 * s;
       const middle = edge.top + (label.h - edge.top - edge.foot) / 2;
       dry(canvas, { x: 0, y: 0, w: label.w, h: label.h }, look.hand, seed, () => {
-        write(canvas, what.title, penOf(faces, look.hand, size), edge.left, middle + (look.hand === 'biro' ? 0.3 : 0.37) * size, label.w - edge.left - edge.right, what.key);
+        write(canvas, what.title, penOf(faces, look.hand, size), edge.left, middle + (look.hand === 'biro' ? 0.3 : 0.37) * size, label.w - edge.left - edge.right, what.key, s);
       });
     }
     canvas.restore();

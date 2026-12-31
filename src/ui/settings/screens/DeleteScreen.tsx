@@ -40,7 +40,8 @@ export function DeleteScreen() {
             </Text>
             <Text style={[scrapText.quiet, styles.gap]}>
               Files you have exported, and lists you have sent to people, are wherever you put them. A backup your phone
-              made earlier may still hold a copy. Those are for you to delete.
+              made earlier may still hold a copy: pictures on an iPhone, or anything from an early version on Android.
+              Those are for you to delete.
             </Text>
             {flags.demoBackend && !guest ? (
               <Text style={[scrapText.quiet, styles.gap]}>

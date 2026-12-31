@@ -1,9 +1,10 @@
 import { memo, useState, type ComponentType, type ReactNode, useId } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { LEAF, POSTER, WOOD } from './palette';
 
@@ -114,7 +115,8 @@ export function LeafButton(props: {
   hint?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { label, onPress, icon, height = 48, disabled = false, hint, style } = props;
+  const { label, onPress, icon, disabled = false, hint, style } = props;
+  const height = Math.round((props.height ?? 48) * grown(useWindowDimensions().fontScale, PAINTED));
   const [width, setWidth] = useState(0);
   const measure = (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width));
   return (
@@ -140,7 +142,7 @@ export function LeafButton(props: {
             <LeafLabel width={width} height={height} lift={pressed ? 0.8 : 2.6} />
           </View>
           {icon ? <View style={{ transform: [{ translateY: pressed ? 1.5 : 0 }] }}>{icon}</View> : null}
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={[styles.leafText, { transform: [{ translateY: pressed ? 1.5 : 0 }] }]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={[styles.leafText, { transform: [{ translateY: pressed ? 1.5 : 0 }] }]}>
             {label.toUpperCase()}
           </Text>
         </>
@@ -163,7 +165,7 @@ export function LineButton(props: { label: string; onPress(): void; icon?: React
       }}
       style={({ pressed }) => [styles.lineButton, quiet && styles.lineQuiet, { opacity: pressed ? 0.6 : 1 }, style]}>
       {icon}
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={[styles.lineText, quiet && { color: POSTER.soft }]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.lineText, quiet && { color: POSTER.soft }]}>
         {label.toUpperCase()}
       </Text>
     </Pressable>
@@ -269,7 +271,7 @@ const styles = StyleSheet.create({
   leaf: { position: 'absolute', left: 0, top: 0 },
   rail: { boxShadow: '0px 3px 5px rgba(0,0,0,0.45)' },
   leafButton: { minWidth: 120, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },
-  leafText: { fontFamily: font.jost.bold, fontSize: 13.5, lineHeight: 18, letterSpacing: 2.1, color: POSTER.ink, paddingLeft: 2.1 },
+  leafText: { flexShrink: 1, fontFamily: font.jost.bold, fontSize: 13.5, lineHeight: 18, letterSpacing: 2.1, color: POSTER.ink, paddingLeft: 2.1 },
   lineButton: {
     minHeight: 44,
     paddingHorizontal: 14,

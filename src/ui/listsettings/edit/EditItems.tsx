@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { countOf, pluralOf, type ItemId, type ItemView } from '@/core';
@@ -11,6 +11,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { canEditItem, useStore } from '@/state/store';
 import { useList, useListMeta, type ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { DeskPaper } from '@/ui/launcher/DeskPaper';
 import { useLayout } from '@/ui/layout';
 
@@ -18,6 +19,8 @@ import { ConfirmSlip } from '../../sheets/ConfirmSlip';
 import { MissingCard } from '../../sheets/MissingCard';
 import { InkButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
+import { LiveView } from '../../a11y/Live';
+import { fitted, useWordSize } from '../../sketch/useWordSize';
 import { colors, space } from '../../tokens';
 import { editRows, finds, sectionsOf, tagsOf, toggleAll, withTag, type EditRow } from './bulk';
 import { ItemRow, MARGIN, SectionRow } from './EditRow';
@@ -56,7 +59,8 @@ interface Undo {
 function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { size, width, gutter } = useLayout();
+  const { size, width, height, gutter } = useLayout();
+  const { scale, large } = useWordSize();
   const beside = size === 'regular';
   const { collection, items } = list;
   const { id, wording } = collection;
@@ -148,10 +152,10 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
         standing={beside}
       />
       {undo ? (
-        <View style={styles.undo} accessibilityLiveRegion="polite">
-          <Text style={styles.undoText}>{undo.text}</Text>
+        <LiveView style={[styles.undo, large && styles.wrap]}>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.undoText}>{undo.text}</Text>
           <TextButton label="Undo" onPress={putBack} />
-        </View>
+        </LiveView>
       ) : null}
     </>
   );
@@ -198,12 +202,12 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
           <View style={[styles.card, beside && styles.raised]}>
             <View style={styles.bar}>
               <ChromeButton kind="back" color={colors.ink} onPress={onLeave} />
-              <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+              <Text maxFontSizeMultiplier={fitted(collection.title, 20, width - 70, scale)} style={styles.title} numberOfLines={1} accessibilityRole="header">
                 {collection.title}
               </Text>
             </View>
             {items.length > 0 ? (
-              <View style={styles.tools}>
+              <View style={[styles.tools, large && styles.wrap]}>
                 <PencilField
                   value={query}
                   onChangeText={setQuery}
@@ -212,7 +216,7 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
                   placeholderTextColor={colors.pencil}
                   autoCorrect={false}
                   clearButtonMode="while-editing"
-                  style={styles.find}
+                  style={[styles.find, large && styles.findLarge]}
                 />
                 {freeShown.length > 0 ? (
                   <TextButton
@@ -255,23 +259,23 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
                     </View>
                   ) : fixed ? (
                     <View style={styles.fixed}>
-                      <Text style={styles.fixedText}>
+                      <Text maxFontSizeMultiplier={PLAIN} style={styles.fixedText}>
                         This is a fixed set of {fixedCount}, so that you and your friends are ticking off the same{' '}
                         {pluralOf(wording.noun)}.
                       </Text>
                       <TextButton label="Make it my own" onPress={() => setMaking('asking')} />
                     </View>
                   ) : making === 'made' ? (
-                    <View style={styles.fixed} accessibilityLiveRegion="polite">
-                      <Text style={[styles.fixedText, styles.made]}>
+                    <LiveView style={styles.fixed}>
+                      <Text maxFontSizeMultiplier={PLAIN} style={[styles.fixedText, styles.made]}>
                         It’s yours now, with everything you had on it. Change whatever you like.
                       </Text>
-                    </View>
+                    </LiveView>
                   ) : undefined
                 }
                 ListEmptyComponent={
                   <View style={styles.empty}>
-                    <Text style={styles.emptyTitle}>
+                    <Text maxFontSizeMultiplier={PLAIN} style={styles.emptyTitle}>
                       {items.length === 0 ? 'Nothing on it yet' : `No ${wording.noun} like that`}
                     </Text>
                     {items.length === 0 ? (
@@ -291,7 +295,15 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
           {beside && free.size > 0 ? <View style={styles.sideTray}>{tray}</View> : null}
         </View>
         {!beside && trayWanted ? (
-          <View style={[styles.bottomTray, { paddingBottom: insets.bottom + space.md }]}>{tray}</View>
+          <View style={[styles.bottomTray, { paddingBottom: insets.bottom + space.md }]}>
+            {large ? (
+              <ScrollView style={[styles.held, { maxHeight: height * 0.5 }]} bounces={false} keyboardShouldPersistTaps="handled">
+                {tray}
+              </ScrollView>
+            ) : (
+              tray
+            )}
+          </View>
         ) : null}
       </KeyboardAvoidingView>
     </View>
@@ -304,7 +316,7 @@ const styles = StyleSheet.create({
   spread: { flex: 1, flexDirection: 'row', gap: 28 },
   card: { flex: 1, minWidth: 0, backgroundColor: colors.card },
   raised: { boxShadow: '2px 5px 14px rgba(40,28,10,0.24)' },
-  bar: { height: 52, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: space.lg },
+  bar: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingLeft: 4, paddingRight: space.lg },
   title: { flex: 1, fontFamily: font.inter.bold, fontSize: 20, letterSpacing: -0.4, color: colors.ink, marginLeft: 6 },
   tools: {
     flexDirection: 'row',
@@ -315,7 +327,11 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1.5,
     borderBottomColor: colors.ink,
   },
-  find: { flex: 1, minWidth: 0, height: 48, padding: 0, fontFamily: font.inter.regular, fontSize: 16, color: colors.ink },
+  find: { flex: 1, minWidth: 0, minHeight: 48, padding: 0, fontFamily: font.inter.regular, fontSize: 16, color: colors.ink },
+  // For words much bigger than usual.
+  wrap: { flexWrap: 'wrap', rowGap: 0 },
+  findLarge: { flexGrow: 1, flexShrink: 1, flexBasis: 100 },
+  held: { flexGrow: 0 },
   marginLine: { position: 'absolute', top: 0, bottom: 0, left: MARGIN, width: 1.5, backgroundColor: colors.margin, opacity: 0.55, zIndex: 1 },
   fixed: { paddingLeft: MARGIN + space.md, paddingRight: space.lg, paddingTop: space.md, backgroundColor: '#FFF6CE', borderBottomWidth: 1, borderBottomColor: colors.rule },
   fixedText: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.ink },

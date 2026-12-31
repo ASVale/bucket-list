@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { useFlow, type DeskThing, type Page } from './flow';
 import { cardHeight, KeeperCard } from './KeeperCard';
 import { Landing } from './Landing';
 import { exampleThing, formOf } from './looks';
+import { grown, PLAIN } from '../a11y/textScale';
 
 const GAP = 26;
 const TILTS = [-2.5, 3, 2, -3.5, 1.5, -1.5];
@@ -27,7 +28,7 @@ export function DeskPane({ page, width }: { page: Page; width: number }) {
   const inner = Math.min(width - 72, 430);
   const cardWidth = Math.min(inner, 372);
   const top = insets.top + Math.max(76, height * 0.11);
-  const room = height - top - cardHeight(cardWidth) - GAP * 2 - insets.bottom;
+  const room = height - top - cardHeight(cardWidth) - Math.round((grown(useWindowDimensions().fontScale, PLAIN) - 1) * 90) - GAP * 2 - insets.bottom;
   const half = (inner - GAP) / 2;
 
   // Whole rows only: nothing is cut off by the edge of the desk.

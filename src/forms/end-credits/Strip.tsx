@@ -14,10 +14,12 @@ export interface Lit { key: string; step: number }
  * the credits. Touch one, or run a finger down it; press the same one again for
  * the next that answers to it.
  */
-export const Strip = memo(function Strip({ marks, lit, height, by, onJump }: {
-  marks: readonly Mark[]; lit: Lit | null; height: number; by: 'letter' | 'year'; onJump(key: string, step: number): void;
+export const Strip = memo(function Strip({ marks, lit, height, by, scale, onJump }: {
+  marks: readonly Mark[]; lit: Lit | null; height: number; by: 'letter' | 'year'; scale: number; onJump(key: string, step: number): void;
 }) {
   const each = Math.min(by === 'year' ? 44 : 23, height / marks.length);
+  /** Larger letters where the phone asks for them, as far as one has room above the next. */
+  const sized = (usual: number) => ({ fontSize: Math.max(usual, Math.min(usual * scale, each * 0.8)) });
   const under = useRef<string | null>(null);
   const jump = (at: number, step: number) => {
     const mark = marks[at];
@@ -54,7 +56,7 @@ export const Strip = memo(function Strip({ marks, lit, height, by, onJump }: {
       style={[styles.strip, { height: each * marks.length }]}>
       {marks.map(({ key }) => (
         <View key={key} pointerEvents="none" style={[styles.mark, { height: each }]}>
-          <Text maxFontSizeMultiplier={1} style={[styles.letter, lit?.key === key && styles.lit, by === 'year' && styles.year]}>{by === 'year' ? `’${key.slice(2)}` : key}</Text>
+          <Text allowFontScaling={false} style={[styles.letter, lit?.key === key && styles.lit, sized(by === 'year' ? 12 : lit?.key === key ? 14 : 11)]}>{by === 'year' ? `’${key.slice(2)}` : key}</Text>
         </View>
       ))}
     </View>
@@ -64,7 +66,6 @@ export const Strip = memo(function Strip({ marks, lit, height, by, onJump }: {
 const styles = StyleSheet.create({
   strip: { width: STRIP, userSelect: 'none', cursor: 'pointer' },
   mark: { alignItems: 'center', justifyContent: 'center' },
-  letter: { fontFamily: face.role, fontSize: 11, color: C.dim },
-  year: { fontSize: 12 },
-  lit: { fontFamily: face.name, color: C.lit, fontSize: 14 },
+  letter: { fontFamily: face.role, color: C.dim },
+  lit: { fontFamily: face.name, color: C.lit },
 });

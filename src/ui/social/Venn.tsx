@@ -5,6 +5,7 @@ import type { Overlap } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import type { PersonCard } from '@/services/backend/types';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars/Avatar';
 import { roughRing } from '../sketch/paths';
@@ -68,7 +69,7 @@ export function Venn({ overlap, me, them, value, onChange, scale = 1 }: {
             onPress={() => choose(part.id)}
             style={({ pressed }) => [styles.part, { left: s(part.left), top: s(56), width: s(82), height: s(110), opacity: pressed ? 0.5 : 1 }]}>
             <Text style={[styles.count, { fontSize: s(30), lineHeight: s(36) }]} allowFontScaling={false}>{overlap[part.id].length}</Text>
-            <Text style={styles.label} numberOfLines={1} maxFontSizeMultiplier={1.15}>{part.label}</Text>
+            <Text style={styles.label} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>{part.label}</Text>
           </Pressable>
         ))}
       </View>

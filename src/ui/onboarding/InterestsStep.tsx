@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 
 import { INTERESTS } from '@/core';
@@ -22,6 +22,7 @@ import { communityLook, formOf } from './looks';
 import { spread } from './spread';
 import { pageWidth, Problem, StepPage, usePagePad } from './StepPage';
 import { generalProblem } from './words';
+import { grown, PAINTED, PLAIN } from '../a11y/textScale';
 
 const SETTLE_MS = 220;
 const NONE: string[] = [];
@@ -44,7 +45,8 @@ export function InterestsStep() {
   useEffect(() => () => useFlow.setState({ desk: null }), []);
 
   const inner = (wide ? pageWidth(layout) : layout.width) - pad * 2;
-  const columns = Math.max(3, Math.floor(inner / 112));
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const columns = Math.max(big > PAINTED ? 2 : 3, Math.floor(inner / (112 * big)));
 
   const toggle = (id: string) => {
     const on = chosen.includes(id);
@@ -141,7 +143,7 @@ function Preview(props: { things: DeskThing[]; chosen: number; waiting: boolean;
           : 'Nothing ready-made for that yet. You can start one yourself.';
   return (
     <View
-      style={[styles.preview, short && { height: 58 }]}
+      style={[styles.preview, short && { minHeight: 58 }]}
       accessible
       accessibilityLabel={
         words ?? `Lists you will be offered: ${things.map((thing) => thing.look.collection.title).join(', ')}`
@@ -180,7 +182,7 @@ const styles = StyleSheet.create({
   taken: { color: colors.pencil, textDecorationLine: 'line-through' },
   foot: { gap: space.sm },
   preview: {
-    height: 96,
+    minHeight: 96,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

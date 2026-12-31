@@ -40,6 +40,9 @@ export interface BoardMetrics {
   dockHeight: number;
   readoutTop: number;
   controlsTop: number;
+  controlsHeight: number;
+  /** How much bigger than usual the words are: the signs, the readout and the desk are as much taller. The flaps are figures of one size. */
+  grown: number;
 }
 
 /** What the rows and signs are drawn from: where everything is, and what it says. */
@@ -57,6 +60,8 @@ export const splitOf = (height: number) =>
 export const HEADER_HEIGHT = 44;
 export const READOUT_HEIGHT = 50;
 export const CONTROLS_HEIGHT = 54;
+/** What the line under the board needs over its usual height when its words are bigger. */
+export const moreReadout = (grown: number) => Math.round((grown - 1) * 28);
 
 const snap = (value: number) => PixelRatio.roundToNearestPixel(value);
 
@@ -78,6 +83,7 @@ function wideMetrics(
   height: number,
   insets: { top: number; bottom: number },
   regions: boolean,
+  grown: number,
 ): BoardMetrics {
   const pad = width < 700 ? 16 : 20;
   const between = 12;
@@ -93,11 +99,12 @@ function wideMetrics(
 
   const headerTop = insets.top + 4;
   const listTop = headerTop + HEADER_HEIGHT + 6;
-  const controlsTop = height - Math.max(insets.bottom, 14) - CONTROLS_HEIGHT - 4;
-  const readoutTop = controlsTop - READOUT_HEIGHT - 10;
+  const controlsHeight = Math.round(CONTROLS_HEIGHT * grown);
+  const controlsTop = height - Math.max(insets.bottom, 14) - controlsHeight - 4;
+  const readoutTop = controlsTop - READOUT_HEIGHT - moreReadout(grown) - 10;
   const listHeight = readoutTop - 10 - listTop;
   const rowHeight = 48;
-  const signHeight = 60;
+  const signHeight = Math.round(60 * grown);
   const signGap = 8;
   const dockRows = listHeight > 840 ? 5 : 3;
   const statusX = snap(width - pad - status.pitch * STATUS_CELLS + (status.pitch - status.width));
@@ -109,7 +116,7 @@ function wideMetrics(
     regionX: snap(statusX - between - status.pitch * regionCells),
     rowHeight, headerTop, headerHeight: HEADER_HEIGHT, listTop, listHeight, signHeight, signGap, dockRows,
     dockHeight: signHeight + signGap + dockRows * rowHeight,
-    readoutTop, controlsTop,
+    readoutTop, controlsTop, controlsHeight, grown,
   };
 }
 
@@ -120,8 +127,10 @@ export function boardMetrics(
   insets: { top: number; bottom: number },
   /** Whether the rows have regions to show, given the width for them. */
   regions = false,
+  /** How much bigger than usual the words are. */
+  grown = 1,
 ): BoardMetrics {
-  if (width >= REGULAR) return wideMetrics(width, height, insets, regions);
+  if (width >= REGULAR) return wideMetrics(width, height, insets, regions, grown);
   const roomy = height >= 700;
   const pad = width < 360 ? 10 : 14;
   const space = Math.min(width, 520) - pad * 2;
@@ -139,12 +148,13 @@ export function boardMetrics(
 
   const headerTop = insets.top + 2;
   const listTop = headerTop + HEADER_HEIGHT + 4;
-  const controlsTop = height - Math.max(insets.bottom, 12) - CONTROLS_HEIGHT - 4;
-  const readoutTop = controlsTop - READOUT_HEIGHT - 8;
+  const controlsHeight = Math.round(CONTROLS_HEIGHT * grown);
+  const controlsTop = height - Math.max(insets.bottom, 12) - controlsHeight - 4;
+  const readoutTop = controlsTop - READOUT_HEIGHT - moreReadout(grown) - 8;
   const listHeight = readoutTop - 8 - listTop;
 
   const rowHeight = 44;
-  const signHeight = roomy ? 54 : 48;
+  const signHeight = Math.round((roomy ? 54 : 48) * grown);
   const signGap = 6;
   const dockRows = listHeight >= 540 ? 2 : 1;
 
@@ -170,5 +180,7 @@ export function boardMetrics(
     dockHeight: signHeight + signGap + dockRows * rowHeight,
     readoutTop,
     controlsTop,
+    controlsHeight,
+    grown,
   };
 }

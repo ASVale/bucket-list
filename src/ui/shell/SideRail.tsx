@@ -11,6 +11,7 @@ import { font } from '@/theme/fonts';
 import { colors, space } from '../tokens';
 import type { TabBadges } from './badges';
 import { BadgeDot } from './BadgeDot';
+import { useLarger } from './larger';
 import { NewListPencil } from './NewListPencil';
 import { ProfileChip } from './ProfileChip';
 import { TabIcon, tabLabel, TABS, type TabInfo } from './tabs';
@@ -100,6 +101,9 @@ function Divider({
 }: TabTriggerSlotProps & { tab: TabInfo; wide: boolean; width: number; badge?: number }) {
   const reduced = useReducedMotion();
   const out = useSharedValue(isFocused ? 1 : 0);
+  // As large as goes on the divider in one line.
+  const usual = wide ? 16 : 12.5;
+  const size = Math.max(usual, Math.min(usual * useLarger().k, (width - (wide ? 64 : 6)) / 4.6));
   useEffect(() => {
     const to = isFocused ? 1 : 0;
     out.set(reduced ? to : withSpring(to, { damping: 15, stiffness: 200 }));
@@ -130,9 +134,9 @@ function Divider({
           {badge ? <BadgeDot count={badge} style={styles.badge} /> : null}
         </View>
         <Text
-          style={[styles.label, wide && styles.labelWide, isFocused && styles.labelOn]}
+          style={[styles.label, { fontSize: size, lineHeight: Math.round(size * 1.3) }, isFocused && styles.labelOn]}
           numberOfLines={1}
-          maxFontSizeMultiplier={1.3}>
+          allowFontScaling={false}>
           {tab.label}
         </Text>
       </Animated.View>
@@ -161,8 +165,7 @@ const styles = StyleSheet.create({
   dividerOn: { boxShadow: '2px 4px 9px rgba(20,16,6,0.36)' },
   dividerWide: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingLeft: 18 + OUT },
   dividerNarrow: { alignItems: 'center', justifyContent: 'center', gap: 3, paddingLeft: OUT },
-  label: { fontFamily: font.inter.medium, fontSize: 12.5, lineHeight: 16, color: '#3B362C' },
-  labelWide: { fontSize: 16, lineHeight: 21 },
+  label: { fontFamily: font.inter.medium, color: '#3B362C' },
   labelOn: { fontFamily: font.inter.bold, color: colors.ink },
   badge: { right: -9, top: -6 },
   rings: {

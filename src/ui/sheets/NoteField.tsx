@@ -4,7 +4,9 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import type { ItemView } from '@/core';
 import { getCollection, useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { useWordSize } from '../sketch/useWordSize';
 import { colors } from '../tokens';
 
 const LINE = 34;
@@ -30,6 +32,8 @@ export function NoteField({ listId, item }: { listId: string; item: ItemView }) 
   const [focused, setFocused] = useState(false);
   const unsaved = useRef<string | null>(null);
   const itemId = item.id;
+  // The ruling keeps up with the writing.
+  const line = LINE * useWordSize().scale;
 
   const flush = useCallback(() => {
     if (unsaved.current !== null) saveNote(listId, itemId, unsaved.current);
@@ -43,10 +47,10 @@ export function NoteField({ listId, item }: { listId: string; item: ItemView }) 
       {Array.from({ length: lines }, (_, index) => (
         <View
           key={index}
-          style={[styles.rule, focused && styles.ruleFocused, { top: (index + 1) * LINE - 1 }]}
+          style={[styles.rule, focused && styles.ruleFocused, { top: (index + 1) * line - 1 }]}
         />
       ))}
-      <TextInput
+      <TextInput maxFontSizeMultiplier={PLAIN}
         accessibilityLabel={`Your note about ${item.title}`}
         multiline
         scrollEnabled={false}
@@ -65,10 +69,10 @@ export function NoteField({ listId, item }: { listId: string; item: ItemView }) 
           setDraft(null);
         }}
         onContentSizeChange={(event) => {
-          const needed = Math.round(event.nativeEvent.contentSize.height / LINE);
+          const needed = Math.round(event.nativeEvent.contentSize.height / line);
           setLines(Math.max(MIN_LINES, needed));
         }}
-        style={[styles.input, { minHeight: lines * LINE }]}
+        style={[styles.input, { minHeight: lines * line }]}
       />
     </View>
   );

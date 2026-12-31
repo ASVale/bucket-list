@@ -6,7 +6,9 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import type { Metrics } from './metrics';
 import { C } from './palette';
@@ -23,6 +25,7 @@ export function Scrubber({ m, progress, label, whereAt, onSeek }: {
   onSeek(share: number): void;
 }) {
   const [told, setTold] = useState<{ title: string; at: string } | null>(null);
+  const slip = Math.min(210 * useGrown(), m.width - 60);
   const start = useSharedValue(0);
   const [top, run] = [m.listTop + 26, m.height - m.listTop - 26 - H - Math.max(m.bottom, 12)];
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: progress.value * run }] }));
@@ -72,9 +75,9 @@ export function Scrubber({ m, progress, label, whereAt, onSeek }: {
           <Path d="M33.5 23L37 19L40.5 23M33.5 33L37 37L40.5 33" stroke={C.cream} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </Svg>
         {told ? (
-          <View pointerEvents="none" style={styles.slip}>
-            <Text allowFontScaling={false} numberOfLines={1} style={styles.told}>{told.title}</Text>
-            <Text allowFontScaling={false} style={[styles.told, styles.at]}>{told.at}</Text>
+          <View pointerEvents="none" style={[styles.slip, { width: slip }]}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.told}>{told.title}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.told, styles.at]}>{told.at}</Text>
           </View>
         ) : null}
       </Animated.View>
@@ -84,7 +87,7 @@ export function Scrubber({ m, progress, label, whereAt, onSeek }: {
 
 const styles = StyleSheet.create({
   all: { position: 'absolute', left: 0, top: 0 },
-  slip: { position: 'absolute', right: 40, top: 4, width: 210, minHeight: 44, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', backgroundColor: C.paper, boxShadow: '0px 6px 14px rgba(0,0,0,0.5)', transform: [{ rotate: '-1deg' }] },
+  slip: { position: 'absolute', right: 40, top: 4, minHeight: 44, paddingHorizontal: 14, paddingVertical: 8, justifyContent: 'center', backgroundColor: C.paper, boxShadow: '0px 6px 14px rgba(0,0,0,0.5)', transform: [{ rotate: '-1deg' }] },
   told: { fontFamily: font.jost.medium, fontSize: 15, lineHeight: 19, color: C.print, userSelect: 'none' },
   at: { fontSize: 13, lineHeight: 17, color: '#6A5A43' },
 });

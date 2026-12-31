@@ -16,6 +16,8 @@ import { Sketch } from '../../sketch/Sketch';
 import { colors, space } from '../../tokens';
 import { useCanMeet } from '../Guest';
 import { counter, NAME_SHOWN, whyNot } from './words';
+import { Lined } from '../../Lined';
+import { LiveView } from '../../a11y/Live';
 
 /** Somewhere to write, and what became of it if it did not go in. */
 export function Composer({ label, onSend }: { label: string; onSend: (body: string) => Promise<Result<Comment>> }) {
@@ -60,17 +62,17 @@ export function Composer({ label, onSend }: { label: string; onSend: (body: stri
   return (
     <View>
       {unsent ? (
-        <View style={styles.unsent} accessibilityLiveRegion="polite">
+        <LiveView says={`This didn’t go in. ${whyNot(unsent.error)}`} style={styles.unsent}>
           <Sketch mark="box" dashed color="#B3282D" seed={5} />
           <Text style={styles.unsentTitle}>This didn’t go in</Text>
-          <Text style={styles.unsentBody} numberOfLines={3}>{unsent.body}</Text>
+          <Lined style={styles.unsentBody} numberOfLines={3}>{unsent.body}</Lined>
           <Text style={styles.quiet}>{whyNot(unsent.error)}</Text>
           <View style={styles.row}>
             <TextButton label="Try again" onPress={() => void send(unsent.body)} />
             <TextButton label="Change it" onPress={() => { setText(unsent.body); setUnsent(null); }} />
             <TextButton label="Throw it away" destructive onPress={() => setUnsent(null)} />
           </View>
-        </View>
+        </LiveView>
       ) : null}
       <PencilField
         multiline

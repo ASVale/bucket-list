@@ -7,12 +7,14 @@ import type { BackendError } from '@/services/backend/types';
 import { useMyAvatar } from '@/state/myLook';
 import { useRewards } from '@/state/rewards';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { Avatar } from '../avatars';
 import { useLayout } from '../layout';
 import { useWear } from '../rewards/wear';
 import { EDGE, Entry, INDENT, Sheet } from '../sheets/Sheet';
 import { ProblemLine, useBack } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, space } from '../tokens';
 
 /** Everybody who might sit for the photo on your card. */
@@ -45,6 +47,7 @@ export function AvatarSheet() {
     },
     [have, wear],
   );
+  const { big } = useLarger();
   const grid = (list: typeof AVATARS) => (
     <View style={styles.grid} accessibilityRole="radiogroup">
       {list.map(({ id, name, rule }) => (
@@ -55,13 +58,13 @@ export function AvatarSheet() {
   return (
     <Sheet eyebrow="The photo on your card" title="Your avatar" closeLabel="Done" onClose={close}>
       <Entry>
-        <View style={styles.preview} accessibilityLiveRegion="polite">
+        <LiveView style={[styles.preview, big && styles.previewTall]} arrives={false}>
           {shown ? <Avatar id={shown.id} size={118} ring locked={locked} /> : null}
-          <View style={styles.previewText}>
+          <View style={big ? undefined : styles.previewText}>
             <Text style={styles.name}>{locked ? 'Somebody you haven’t met' : shown?.name}</Text>
             <Text style={styles.rule}>{shown ? (locked ? ruleText(shown.rule) : 'On your card now.') : ''}</Text>
           </View>
-        </View>
+        </LiveView>
         <ProblemLine error={problem} />
       </Entry>
       <Entry label={`Yours, ${mine.length}`}>{grid(AVATARS.filter(({ id }) => have.has(id)))}</Entry>
@@ -92,6 +95,8 @@ const Choice = memo(function Choice({ id, label, size, locked, on, looking, onPi
 
 const styles = StyleSheet.create({
   preview: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+  // Larger: the words go under the picture.
+  previewTall: { flexDirection: 'column', alignItems: 'flex-start' },
   previewText: { flex: 1, minWidth: 0 },
   name: { fontFamily: font.inter.bold, fontSize: 19, lineHeight: 25, letterSpacing: -0.3, color: colors.ink },
   rule: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 21, color: colors.pencil, marginTop: 2 },

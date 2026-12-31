@@ -3,9 +3,10 @@ import { memo } from 'react';
 import { Pressable } from 'react-native';
 import { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
-import type { Collection } from '@/core';
+import { examplesOn, type Collection } from '@/core';
 import { preloadForm } from '@/forms/registry';
 import { haptic } from '@/forms/shared/haptics';
+import { useStore } from '@/state/store';
 import { useList } from '@/state/useList';
 
 import { progressLine } from './format';
@@ -15,8 +16,10 @@ import { miniatureFor } from './miniatures';
 /** What a list is called, how far along it is and what is next, spoken. */
 export function useSpokenList(collection: Collection): string {
   const list = useList(collection.id);
+  const example = useStore((state) => examplesOn(state.trackers[collection.id]) > 0);
   return [
     collection.title,
+    example ? 'example' : null,
     list ? progressLine(list.stats, collection.wording) : null,
     list?.next ? `next: ${list.next.title}` : null,
   ]
@@ -30,12 +33,15 @@ export const ListObject = memo(function ListObject({
   width,
   height,
   compact = false,
+  reach = 0,
   onLongPress,
 }: {
   collection: Collection;
   width: number;
   height: number;
   compact?: boolean;
+  /** How far below it a press still counts: over a caption, where it has one. */
+  reach?: number;
   onLongPress?: () => void;
 }) {
   const router = useRouter();
@@ -60,6 +66,7 @@ export const ListObject = memo(function ListObject({
       onPress={() => router.push(listPath(collection.id))}
       onLongPress={onLongPress}
       delayLongPress={420}
+      hitSlop={reach ? { bottom: reach } : undefined}
       style={({ pressed }) => ({ width, height, opacity: reduced && pressed ? 0.7 : 1 })}>
       <Component
         collection={collection}

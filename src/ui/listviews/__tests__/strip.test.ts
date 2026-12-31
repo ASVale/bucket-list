@@ -175,3 +175,30 @@ describe('paceWords', () => {
     expect(words('2026-12-17', all).rest).toBe('1 day over');
   });
 });
+
+it('gives a long title more of the tape when words are much bigger, and lets nothing overlap', () => {
+  const collection = list(2);
+  collection.items[0].title = 'The Assassination of Jesse James by the Coward Robert Ford';
+  const tracker = createTracker(collection, {
+    done: [
+      { itemId: 'i0', doneAt: at('2026-12-27') },
+      { itemId: 'i1', doneAt: at('2026-12-26') },
+    ],
+  });
+  const { pieces, height } = stripOf({
+    timeline: timelineOf(tracker, collection),
+    items: toViews(collection, tracker, { now }),
+    today,
+    openYears: new Set(),
+    scale: 2,
+    column: 340,
+  });
+  const tall = (key: string) => pieces.find((one) => one.key === key)!.height;
+  expect(tall('i0')).toBeGreaterThan(tall('i1'));
+  let top = 0;
+  for (const piece of pieces) {
+    expect(piece.top).toBe(top);
+    top += piece.height;
+  }
+  expect(height).toBe(top);
+});

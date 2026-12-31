@@ -20,10 +20,12 @@ import { colors, minTouch, space, type as size } from '../tokens';
 import { BackButton, Done, Heading, Pencilled, ProblemLine, ProblemSlip, SmallButton, Stuck, SugarPaper, useAct } from './bits';
 import { MiniChain } from './Chain';
 import { GroupListRow } from './GroupListRow';
+import { GroupYear } from './GroupYear';
 import { page } from './look';
 import type { PageProps } from './PersonPage';
 import { InviteCard } from './Requests';
 import { count, firstName, sentenceList } from './words';
+import { Lined } from '../Lined';
 
 /** A group: who is in it, the lists it keeps, and everything you can do about it. */
 export function GroupPage({ id, onBack, onPerson, onGone }: PageProps & { id: string; onGone: () => void }) {
@@ -89,6 +91,8 @@ function Inside({ group, onPerson, onGone }: { group: GroupSummary; onPerson: Pa
       {said ? <Done>{said}</Done> : null}
       <ProblemLine error={problem} />
 
+      <GroupYear group={group} where="over" />
+
       <View style={styles.block}>
         <Heading note={group.lists.length ? count(group.lists.length, 'list') : undefined}>What you keep together</Heading>
         {group.lists.length > 0 ? (
@@ -107,6 +111,8 @@ function Inside({ group, onPerson, onGone }: { group: GroupSummary; onPerson: Pa
           <PencilButton label="Put one of my lists in" onPress={() => start('add')} style={{ marginTop: space.lg }} />
         )}
       </View>
+
+      <GroupYear group={group} where="under" />
 
       <View style={styles.block}>
         <Heading note={count(joined.length, 'person', 'people')}>Who’s in it</Heading>
@@ -127,8 +133,8 @@ function Inside({ group, onPerson, onGone }: { group: GroupSummary; onPerson: Pa
                     style={({ pressed }) => [styles.memberWho, { opacity: pressed ? 0.6 : 1 }]}>
                     <Avatar id={member.person.avatarId} size={42} style={{ opacity: asked ? 0.5 : 1 }} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.memberName} numberOfLines={1}>{you ? 'You' : member.person.displayName}</Text>
-                      <Text style={styles.small} numberOfLines={1}>@{member.person.username}</Text>
+                      <Lined style={styles.memberName} numberOfLines={1}>{you ? 'You' : member.person.displayName}</Lined>
+                      <Lined style={styles.small} numberOfLines={1}>@{member.person.username}</Lined>
                       {role ? <Text style={styles.small}>{role}</Text> : null}
                     </View>
                   </Pressable>
@@ -244,8 +250,8 @@ function Invite({ group, members, onClose }: { group: GroupSummary; members: rea
         <View key={friend.id} style={[styles.member, styles.topRuled]}>
           <Avatar id={friend.avatarId} size={38} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.memberName} numberOfLines={1}>{friend.displayName}</Text>
-            <Text style={styles.small} numberOfLines={1}>@{friend.username}</Text>
+            <Lined style={styles.memberName} numberOfLines={1}>{friend.displayName}</Lined>
+            <Lined style={styles.small} numberOfLines={1}>@{friend.username}</Lined>
           </View>
           <SmallButton
             label={busy && asking === friend.id ? 'Asking…' : 'Ask in'} disabled={busy} accessibilityLabel={`Ask ${friend.displayName} into the group`}
@@ -309,7 +315,7 @@ function AddList({ group, onCancel, onAdded }: { group: GroupSummary; onCancel: 
           key={one.id} accessibilityRole="button" accessibilityLabel={`${one.title}. ${NOW[meta[one.id]?.visibility ?? 'private']}`}
           onPress={() => { haptic.tap(); setChosen(one.id); }}
           style={({ pressed }) => [styles.pick, styles.topRuled, { backgroundColor: pressed ? '#FFF3A8' : 'transparent' }]}>
-          <Text style={styles.memberName} numberOfLines={1}>{one.title}</Text>
+          <Lined style={styles.memberName} numberOfLines={1}>{one.title}</Lined>
           <Text style={styles.small}>{NOW[meta[one.id]?.visibility ?? 'private']}</Text>
         </Pressable>
       ))}
@@ -336,7 +342,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: font.inter.semibold, fontSize: 17.5, lineHeight: 24, color: colors.ink },
   text: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 21, color: page.pencil, marginTop: 2, marginBottom: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
-  grow: { flexGrow: 1 },
+  grow: { flexGrow: 1, flexShrink: 1 },
   quiet: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xl, justifyContent: 'center' },
   pick: { minHeight: Math.max(minTouch, 58), justifyContent: 'center' },
   nameInput: { minHeight: 48, fontFamily: font.inter.semibold, fontSize: 20, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink, paddingVertical: 6 },

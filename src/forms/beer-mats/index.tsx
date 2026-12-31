@@ -6,6 +6,7 @@ import Svg, { Defs, RadialGradient, Rect as Block, Stop } from 'react-native-svg
 import { scheduleOnRN } from 'react-native-worklets';
 
 import type { ItemId } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -43,7 +44,8 @@ export default function BeerMats(props: ListFormProps) {
   const tabs = useFormTab(props);
   const { tab } = tabs;
   const onDone = tab === 'done';
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
 
@@ -66,11 +68,11 @@ export default function BeerMats(props: ListFormProps) {
   const board = useBoard(props, { pageSize: 1, shuffleMs: reduced ? 0 : PICK_MS, shuffleSteps: RIFFLE_STEPS });
   const { sections, nextSlot, slotOf, pick } = board;
   const plaques = sections.length > 1 && (stats[tab] > 0 || fresh.size > 0);
-  const m = useMemo(() => measure(width, height, { top, bottom }, { plaques, next: !onDone }), [width, height, top, bottom, plaques, onDone]);
+  const m = useMemo(() => measure(width, height, { top, bottom }, { plaques, next: !onDone }, larger), [width, height, top, bottom, plaques, onDone, larger]);
 
   // ---- the two tabs ----------------------------------------------------------
   const lots = useLots(board, tab, fresh, words);
-  const lead = stats.done === 0 ? 40 : 6;
+  const lead = stats.done === 0 ? Math.round(40 * larger) : 6;
   const { rows, stops, end } = useMemo(() => layBar(lots, m, lead), [lead, lots, m]);
   const longest = Math.max(end, m.stage.h);
   /** Where the bar has to be for a row to be a little above the middle. */
@@ -264,6 +266,7 @@ export default function BeerMats(props: ListFormProps) {
   if (rows.length === 0) {
     return (
       <View style={styles.pub}>
+        {ledge}
         <BareBar
           metrics={m}
           why={stats.total === 0 ? 'empty' : onDone ? 'none-done' : 'all-done'}
@@ -272,7 +275,6 @@ export default function BeerMats(props: ListFormProps) {
           onTurnOver={actions.flip}
           onOther={() => tabs.setTab(onDone ? 'todo' : 'done')}
         />
-        {ledge}
       </View>
     );
   }
@@ -281,6 +283,7 @@ export default function BeerMats(props: ListFormProps) {
     <NextNote.Provider value={words.nextNote}>
     <BarMotionContext.Provider value={motion}>
       <View style={styles.pub}>
+        {ledge}
         <Bar
           key={tab}
           list={list}
@@ -293,14 +296,13 @@ export default function BeerMats(props: ListFormProps) {
           awayId={pick.phase === 'revealed' ? (picked?.id ?? null) : null}
           mats={mats}
           lead={lead}
-          chalked={stats.done === 0 ? <Words style={styles.chalked}>{words.chalked}</Words> : null}
+          chalked={stats.done === 0 ? <Words style={[styles.chalked, { fontSize: 21 * larger, lineHeight: 26 * larger }]}>{words.chalked}</Words> : null}
           first={turned ? undefined : first}
           near={!settled}
           held={shuffling || hand?.flying === true}
           onScroll={onScroll}
         />
         <PubLight metrics={m} />
-        {ledge}
         <Towel
           metrics={m}
           next={nextSlot}
@@ -313,7 +315,6 @@ export default function BeerMats(props: ListFormProps) {
         />
         {pick.phase !== 'idle' ? (
           <Round
-            key={roll}
             board={board}
             metrics={m}
             wording={words}
@@ -368,5 +369,5 @@ function PubLight({ metrics: m }: { metrics: Metrics }) {
 
 const styles = StyleSheet.create({
   pub: { flex: 1, backgroundColor: C.woodDeep, overflow: 'hidden' },
-  chalked: { fontFamily: font.caveat.bold, fontSize: 21, lineHeight: 26, paddingTop: 10, color: C.chalk, textAlign: 'center' },
+  chalked: { fontFamily: font.caveat.bold, paddingTop: 10, color: C.chalk, textAlign: 'center' },
 });

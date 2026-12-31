@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
@@ -28,7 +29,7 @@ export function Chip({ label, on, onPress, accessibilityLabel }: ChipProps) {
       {on ? (
         <Sketch mark="swipe" color={colors.highlighter} seed={label.length} style={styles.swipe} />
       ) : null}
-      <Text style={styles.text}>{label}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.text}>{label}</Text>
     </Pressable>
   );
 }

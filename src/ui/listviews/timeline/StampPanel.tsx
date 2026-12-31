@@ -7,6 +7,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { LATE } from '../../sheets/CalendarStub';
 import { CalendarPage } from '../../sheets/CalendarPage';
@@ -15,6 +16,7 @@ import { dayOf, longDay, monthOf, quickDays, spokenDay } from '../../sheets/futu
 import { MONTHS } from '../../sheets/dateMaths';
 import { useReminderOffer } from '../../sheets/reminderOffer';
 import { Sketch } from '../../sketch/Sketch';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, space } from '../../tokens';
 import { Panel } from '../Panel';
 
@@ -58,46 +60,53 @@ export function StampPanel({ list, onClose }: { list: ListState; onClose: () => 
     // Asked here, once the panel is out of the way, not over the stamping.
     if (stamped.current) void useReminderOffer.getState().dateSet('timeline');
   };
+  const { scale, large } = useWordSize();
   const unusual = !quick.some((day) => day.on === on);
 
-  return (
-    <Panel title="Stamp some dates" onClose={close}>
-      <View style={styles.setting}>
-        <View style={styles.stampRow}>
-          <Stamp on={on} />
-          <Text style={styles.set}>
-            Set to <Text style={styles.strong}>{longDay(on, today)}</Text>. Tap a line to stamp it.
-          </Text>
-        </View>
-        <View style={styles.chips}>
-          {quick.map(({ label, on: day }) => (
-            <Chip
-              key={label}
-              label={label}
-              on={on === day}
-              onPress={() => {
-                setOn(day);
-                setChoosing(false);
-              }}
-            />
-          ))}
-          <Chip label="Another day" on={unusual} onPress={() => setChoosing((open) => !open)} />
-        </View>
-        {choosing ? (
-          <CalendarPage
-            value={on}
-            onChange={(day) => {
+  const setting = (
+    <View style={[styles.setting, large && styles.settingLarge]}>
+      <View style={[styles.stampRow, large && styles.wrap]}>
+        <Stamp on={on} />
+        <Text maxFontSizeMultiplier={PLAIN} style={[styles.set, large && styles.beside]}>
+          Set to <Text style={styles.strong}>{longDay(on, today)}</Text>. Tap a line to stamp it.
+        </Text>
+      </View>
+      <View style={styles.chips}>
+        {quick.map(({ label, on: day }) => (
+          <Chip
+            key={label}
+            label={label}
+            on={on === day}
+            onPress={() => {
               setOn(day);
               setChoosing(false);
             }}
           />
-        ) : null}
+        ))}
+        <Chip label="Another day" on={unusual} onPress={() => setChoosing((open) => !open)} />
       </View>
+      {choosing ? (
+        <CalendarPage
+          value={on}
+          onChange={(day) => {
+            setOn(day);
+            setChoosing(false);
+          }}
+        />
+      ) : null}
+    </View>
+  );
+
+  return (
+    <Panel title="Stamp some dates" onClose={close}>
+      {/* In big words it takes most of the panel, so it goes up with the lines. */}
+      {large ? null : setting}
       <FlatList
         data={rows}
+        ListHeaderComponent={large ? setting : undefined}
         style={styles.list}
         keyExtractor={(item) => item.id}
-        getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
+        getItemLayout={large ? undefined : (_, index) => ({ length: ROW, offset: ROW * index, index })}
         initialNumToRender={12}
         renderItem={({ item }) => (
           <Pressable
@@ -107,11 +116,11 @@ export function StampPanel({ list, onClose }: { list: ListState; onClose: () => 
               item.dueOn ? `${item.title}, due ${spokenDay(item.dueOn, today)}. Take it off` : `Stamp ${item.title}`
             }
             onPress={() => press(item.id, Boolean(item.dueOn))}
-            style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.paper }]}>
-            <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.title}>
+            style={({ pressed }) => [styles.row, large && styles.rowLarge, pressed && { backgroundColor: colors.paper }]}>
+            <Text numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={PLAIN} style={[styles.title, large && styles.beside]}>
               {item.title}
             </Text>
-            {item.dueOn ? <Stamp key={item.dueOn} on={item.dueOn} lands /> : <View style={styles.place} />}
+            {item.dueOn ? <Stamp key={item.dueOn} on={item.dueOn} lands /> : <View style={[styles.place, stampSize(scale)]} />}
           </Pressable>
         )}
       />
@@ -119,17 +128,21 @@ export function StampPanel({ list, onClose }: { list: ListState; onClose: () => 
   );
 }
 
+/** As much bigger as its date needs. */
+const stampSize = (scale: number) => (scale > 1 ? { width: 112 + 72 * (scale - 1), height: 38 + 30 * (scale - 1) } : null);
+
 /** "14 FEB 27" in red ink, a little crooked. */
 function Stamp({ on, lands = false }: { on: CalendarDate; lands?: boolean }) {
   const reduced = useReducedMotion();
+  const { scale } = useWordSize();
   return (
     <Animated.View
       entering={lands && !reduced ? landing : undefined}
       aria-hidden>
       {/* Tilted in here: the landing has the outer view's transform to itself. */}
-      <View style={styles.stamp}>
+      <View style={[styles.stamp, stampSize(scale)]}>
         <Sketch mark="box" color={LATE} strokeWidth={2} seed={dayOf(on)} />
-        <Text allowFontScaling={false} style={styles.ink}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.ink}>
           {String(dayOf(on)).padStart(2, '0')} {MONTHS[monthOf(on)].toUpperCase()} {on.slice(2, 4)}
         </Text>
       </View>
@@ -139,6 +152,9 @@ function Stamp({ on, lands = false }: { on: CalendarDate; lands?: boolean }) {
 
 const styles = StyleSheet.create({
   setting: { paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.xs },
+  settingLarge: { paddingTop: space.sm, borderBottomWidth: 1, borderBottomColor: colors.rule },
+  wrap: { flexWrap: 'wrap', rowGap: space.sm },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
   stampRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   set: { flex: 1, fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },
   strong: { fontFamily: font.inter.semibold, color: colors.ink },
@@ -153,6 +169,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.rule,
   },
+  rowLarge: { height: 'auto', minHeight: ROW, flexWrap: 'wrap', paddingVertical: space.md },
   title: { flex: 1, fontFamily: font.inter.medium, fontSize: 16, lineHeight: 20, color: colors.ink },
   place: { width: 112, height: 36, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.faint, borderRadius: 3 },
   stamp: {

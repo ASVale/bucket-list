@@ -1,7 +1,7 @@
 import { createTracker, toViews, type Collection, type ItemView } from '@/core';
 import { collection, seed } from '@/data/sample/recipes';
 
-import { cookingTime, dietMark, dueNote, ems, fitLettering, handOf, specialLine, writeMenu } from '../hand';
+import { cookingTime, dietMark, dishFit, dueNote, ems, fitLettering, handOf, rowHeight, specialLine, writeMenu } from '../hand';
 import { layoutBoard } from '../layout';
 
 const views = (from: Collection, withSeed = {}) => toViews(from, createTracker(from, withSeed));
@@ -81,3 +81,17 @@ it.each([[320, 568, 20, 0], [393, 852, 59, 34], [440, 956, 62, 34], [520, 1100, 
     expect(slate.h - box.h).toBeGreaterThan(150);
   },
 );
+
+describe('bigger words', () => {
+  const long = dish({ title: 'Salt and pepper squid with chilli' });
+  it('take a second line for a long dish, and its row is taller for it', () => {
+    const [usual, bigger] = [1, 1.35].map((grown) => layoutBoard(393, 852, { top: 24, bottom: 20 }, grown));
+    expect(dishFit(long, false, usual).text).not.toContain('\n');
+    const two = dishFit(long, false, bigger);
+    expect(two.text.split('\n')).toHaveLength(2);
+    expect(two.size).toBeGreaterThanOrEqual(dishFit(long, false, usual).size);
+    const row = { kind: 'dish', key: 'a', item: long, first: false } as const;
+    expect(rowHeight(row, usual, false)).toBe(42);
+    expect(rowHeight(row, bigger, false)).toBeGreaterThan(two.leading! * 2);
+  });
+});

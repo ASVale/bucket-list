@@ -27,7 +27,7 @@ export const PlateRow = memo(function PlateRow({ items, first, layout, words, wa
   wait: Wait;
   onOpen(itemId: string): void;
 }) {
-  const { list, rack, side } = layout;
+  const { list, rack, side, grow } = layout;
   // The rack goes from wall to wall on a phone.
   const out = layout.wide ? 0 : side;
   const each = list.w / rack.columns;
@@ -38,9 +38,9 @@ export const PlateRow = memo(function PlateRow({ items, first, layout, words, wa
       </View>
       {items.length === 0 ? (
         <View style={{ height: rack.board, alignItems: 'center', justifyContent: 'center' }}>
-          <Tape w={Math.min(290, list.w - 20)} h={78} tilt={-1.6}>
-            <Letter as="pen" size={21} colour={C.tapeInk} align="center">{words.bareRack}</Letter>
-            <Letter as="pen" size={14.5} colour={C.tapeInk} align="center" style={{ paddingHorizontal: 12 }}>{words.bareRackWhy}</Letter>
+          <Tape w={Math.min(290 * grow, list.w - 20)} h={Math.round((grow > 1 && list.w < 330 ? 92 : 78) * grow)} tilt={-1.6}>
+            <Letter as="pen" size={21 * grow} colour={C.tapeInk} align="center">{words.bareRack}</Letter>
+            <Letter as="pen" size={14.5 * grow} colour={C.tapeInk} align="center" style={{ paddingHorizontal: 12 }}>{words.bareRackWhy}</Letter>
           </Tape>
         </View>
       ) : (
@@ -59,6 +59,7 @@ const Plate = memo(function Plate({ item, width, layout, words, wait, onOpen }: 
   const glaze = glazeOf(item.id);
   const size = rack.plate;
   const mark = score(item.score);
+  const disc = Math.round(32 * grow);
   const times = 1 + (item.visits?.length ?? 0);
   const last = item.visits?.at(-1)?.at ?? item.doneAt;
   const when = dayMonthYear(last);
@@ -83,14 +84,14 @@ const Plate = memo(function Plate({ item, width, layout, words, wait, onOpen }: 
         ) : null}
       </View>
       {mark ? (
-        <View style={{ position: 'absolute', top: rack.board - 27, left: width / 2 + size / 2 - 25, width: 32, height: 32, justifyContent: 'center' }}>
-          <Laid sheet={markSheet(32, loved)} wait={wait} />
-          <Letter as="figure" size={14} colour="#FFFFFF" align="center" track={-1}>{mark}</Letter>
+        <View style={{ position: 'absolute', top: rack.board + 5 - disc, left: width / 2 + size / 2 + 7 - disc, width: disc, height: disc, justifyContent: 'center' }}>
+          <Laid sheet={markSheet(disc, loved)} wait={wait} />
+          <Letter as="figure" size={14 * grow} colour="#FFFFFF" align="center" track={-1}>{mark}</Letter>
         </View>
       ) : null}
       <View style={{ position: 'absolute', top: rack.board + 6, left: 5, right: 5, height: rack.row - rack.board - 15 }}>
-        <Letter as="name" size={(width < 120 ? 13.5 : 15) * Math.min(grow, 1.25)} leading={1.16} colour={C.boardInk} align="center" numberOfLines={2}>{item.title}</Letter>
-        <Letter as="small" size={13 * Math.min(grow, 1.25)} colour={C.boardSoft} align="center" track={1} numberOfLines={1} style={{ marginTop: 1 }}>
+        <Letter as="name" size={(width < 120 ? 13.5 : 15) * grow} leading={1.16} colour={C.boardInk} align="center" numberOfLines={2}>{item.title}</Letter>
+        <Letter as="small" size={13 * grow} colour={C.boardSoft} align="center" track={1} numberOfLines={1} style={{ marginTop: 1 }}>
           {times > 1 ? `${times} times, last ${when}` : when}
         </Letter>
       </View>

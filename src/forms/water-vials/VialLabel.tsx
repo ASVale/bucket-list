@@ -1,7 +1,8 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import type { Metrics } from './layout';
 import { lookOf, shortName, tempOf } from './look';
@@ -25,7 +26,12 @@ export function VialLabel({
   // One size for the whole rack, set by the column; only a name that would not
   // fit on one line is set smaller, and past a point it is cut instead.
   const room = Math.min(m.pitch, 100) - 14;
-  const size = Math.min(12.5, room / 6, Math.max(9, room / (name.length * 0.57)));
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
+  const larger = text > 1;
+  // In larger letters the longest word decides, so that none is broken in two.
+  const longest = Math.max(...name.split(/[\s-]+/).map((word) => word.length));
+  const usual = Math.min(12.5, room / 6, Math.max(9, room / (name.length * 0.57)));
+  const size = larger ? Math.max(usual / text, Math.min(12.5, room / 6, (m.pitch - 13) / (longest * 0.66 * text))) : usual;
   const lean = (lookOf(item).seed - 0.5) * 2.6;
 
   if (!filled) {
@@ -33,7 +39,7 @@ export function VialLabel({
       <View style={styles.bare}>
         <Text
           numberOfLines={2}
-          maxFontSizeMultiplier={1.15}
+          maxFontSizeMultiplier={PAINTED}
           style={[styles.name, styles.waiting, { fontSize: size, lineHeight: size * 1.22 }]}>
           {name}
         </Text>
@@ -43,13 +49,13 @@ export function VialLabel({
   return (
     <View style={[styles.paper, { transform: [{ rotate: `${lean.toFixed(2)}deg` }] }]}>
       <Text
-        numberOfLines={temp ? 1 : 2}
-        maxFontSizeMultiplier={1.15}
+        numberOfLines={temp && !larger ? 1 : 2}
+        maxFontSizeMultiplier={PAINTED}
         style={[styles.name, { fontSize: size, lineHeight: size * 1.22 }]}>
         {name}
       </Text>
       {temp ? (
-        <Text maxFontSizeMultiplier={1.15} style={styles.temp}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.temp}>
           {temp}
         </Text>
       ) : null}
@@ -60,6 +66,7 @@ export function VialLabel({
 /** A manila tag tied round the neck of the vial at the top of the queue. */
 export function NextTag({ m }: { m: Metrics }) {
   const { radius, rimY, pitch } = m;
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const knotX = pitch / 2 + radius * 0.72;
   const knotY = rimY + radius * 0.46;
   return (
@@ -80,9 +87,9 @@ export function NextTag({ m }: { m: Metrics }) {
           { left: knotX, top: knotY, height: radius * 0.62, transformOrigin: 'top' },
         ]}
       />
-      <View style={[styles.tag, { left: knotX - 21, top: knotY + radius * 0.5 }]}>
+      <View style={[styles.tag, { left: knotX - 21 * text, top: knotY + radius * 0.5, width: 36 * text }]}>
         <View style={styles.eyelet} />
-        <Text allowFontScaling={false} style={styles.tagText}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.tagText}>
           next
         </Text>
       </View>
@@ -125,7 +132,6 @@ const styles = StyleSheet.create({
   },
   tag: {
     position: 'absolute',
-    width: 36,
     paddingTop: 6,
     paddingBottom: 1,
     alignItems: 'center',

@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import type { Interest } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { InterestSticker } from '../onboarding/InterestSticker';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { shop } from './look';
 import { inRows, topicsFor } from './words';
+import { Lined } from '../Lined';
 
 /** The haberdasher's cabinet: a drawer for every topic, yours at the top. */
 export function Cabinet({ width, mine, onOpen }: { width: number; mine: readonly string[]; onOpen: (topic: string) => void }) {
@@ -56,7 +58,7 @@ function Drawer({ topic, onOpen }: { topic: Interest; onOpen: (topic: string) =>
         <InterestSticker id={topic.id} size={42} />
         <View style={styles.holder}>
           <View style={styles.card}>
-            <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>{topic.name}</Text>
+            <Lined style={styles.name} numberOfLines={2} maxFontSizeMultiplier={PLAIN}>{topic.name}</Lined>
           </View>
         </View>
         <View style={styles.knob}><View style={styles.shine} /></View>

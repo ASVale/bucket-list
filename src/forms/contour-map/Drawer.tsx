@@ -7,6 +7,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { Grain } from '../shared/Grain';
 import type { FormTab, FormTabs } from '../shared/tabs';
@@ -51,7 +52,7 @@ export interface DrawerProps extends RowActions {
 function measured(lines: readonly Line[], open: string | null, picked: string | null, onMap: ReadonlySet<string>, scale: number) {
   let offset = 0;
   return lines.map((line) => {
-    const length = (line.kind === 'head' ? HEAD : line.kind === 'invite' ? INVITE : ROW + (line.item.id === open ? openedBy(line.item, line.item.id === picked, onMap.has(line.item.id)) : 0)) * scale;
+    const length = (line.kind === 'head' ? HEAD : line.kind === 'invite' ? INVITE : ROW + (line.item.id === open ? openedBy(line.item, line.item.id === picked, onMap.has(line.item.id), scale) : 0)) * scale;
     const at = { length, offset };
     offset += length;
     return at;
@@ -90,7 +91,7 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
   const slide = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - up.get()) * travel }] }));
 
   const todo = tabs.tab === 'todo';
-  const cut = cutTabs(tabs, drawer.w - (beside ? 20 : 64));
+  const cut = cutTabs(tabs, drawer.w - (beside ? 20 : 64), fontScale);
   const lines = useMemo<Line[]>(() => {
     const line = (item: ItemView): Line => ({ kind: 'item', key: item.id, item });
     if (!todo) return tabs.done.items.map(line);
@@ -142,8 +143,8 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
     if (line.kind === 'head') {
       return (
         <View style={[styles.head, { height: HEAD * fontScale }]}>
-          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={line.count === undefined ? styles.hint : styles.headText}>
-            {line.text}{line.count === undefined ? '' : <Text style={styles.headCount}>{`  ${line.count}`}</Text>}
+          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={line.count === undefined ? styles.hint : styles.headText}>
+            {line.text}{line.count === undefined ? '' : <Text maxFontSizeMultiplier={PAINTED} style={styles.headCount}>{`  ${line.count}`}</Text>}
           </Text>
           {line.count === undefined ? null : <View style={styles.headRule} />}
         </View>
@@ -155,7 +156,7 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
           <Svg width={34} height={34} viewBox="0 0 28 28">
             <Path d="M13 5C6 5.500 2.500 10 3 15.500C3.600 21.500 9 24.600 15 24C21.500 23.300 25.600 19 25 13.500C24.400 7.600 18.500 3.600 11.500 5.800" fill="none" stroke={colour.pencil} strokeWidth={1.4} strokeLinecap="round" strokeDasharray={[3, 2.4]} />
           </Svg>
-          <Text numberOfLines={2} style={styles.inviteText}>{line.text}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.inviteText}>{line.text}</Text>
         </View>
       );
     }
@@ -187,11 +188,11 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
           <View style={styles.noteArt}>
             {(['new-forest', 'cairngorms', 'eryri'] as const).map((id, i) => <Swatch key={id} nest={sheet.nests[id]} painted={total > 0 && todo} size={i === 1 ? 62 : 44} />)}
           </View>
-          <Text accessibilityRole="header" style={styles.noteHead}>{note.head}</Text>
-          <Text style={styles.noteBody}>{note.body}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.noteHead}>{note.head}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.noteBody}>{note.body}</Text>
           {note.add && note.press ? (
             <Pressable accessibilityRole="button" accessibilityLabel={note.add} onPress={note.press} style={({ pressed }) => [styles.add, pressed && { opacity: 0.6 }]}>
-              <Text style={styles.addText}>{note.add}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.addText}>{note.add}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -210,7 +211,7 @@ export const Drawer = memo(function Drawer(props: DrawerProps) {
           initialNumToRender={Math.ceil(room / (ROW * fontScale)) + 1}
           windowSize={7}
           extraData={open}
-          ListFooterComponent={<Text style={styles.honest}>{words.honest}</Text>}
+          ListFooterComponent={<Text maxFontSizeMultiplier={PAINTED} style={styles.honest}>{words.honest}</Text>}
           showsVerticalScrollIndicator
           style={styles.list}
           contentContainerStyle={{ paddingBottom: bottom + 18 + (tall || beside ? 0 : travel) }}
@@ -260,8 +261,8 @@ const sameTabs = (was: FormTabs, now: FormTabs) =>
   was.tab === now.tab && was.todo.count === now.todo.count && was.done.items === now.done.items && was.todo.items === now.todo.items && was.todo.label === now.todo.label && was.done.label === now.done.label;
 
 /** As wide as what is written on them; without their pictures where that would not go in. */
-function cutTabs({ todo, done }: FormTabs, room: number) {
-  const wide = ({ label, count }: FormTab, bare: boolean) => Math.round((bare ? 38 : 66) + label.length * 9 + String(count).length * 8.5);
+function cutTabs({ todo, done }: FormTabs, room: number, scale: number) {
+  const wide = ({ label, count }: FormTab, bare: boolean) => Math.round((bare ? 38 : 66) + (label.length * 9 + String(count).length * 8.5) * scale);
   const bare = wide(todo, false) + wide(done, false) + 4 > room;
   const [a, b] = [wide(todo, bare), wide(done, bare)];
   const fit = Math.min(1, (room - 4) / (a + b));
@@ -282,8 +283,8 @@ function Tab({ tab, painted, x, w, bare }: { tab: FormTab; painted: boolean; x: 
       </Svg>
       <View style={styles.tab}>
         {bare ? null : <Swatch nest={sheet.nests.dartmoor} painted={painted} size={22} />}
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, !tab.selected && { color: colour.small }]}>{tab.label}</Text>
-        <Text style={[styles.tabCount, !tab.selected && { color: colour.small }]}>{tab.count}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.tabText, !tab.selected && { color: colour.small }]}>{tab.label}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.tabCount, !tab.selected && { color: colour.small }]}>{tab.count}</Text>
       </View>
     </Pressable>
   );
@@ -319,6 +320,6 @@ const styles = StyleSheet.create({
   noteArt: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 62 },
   noteHead: { fontFamily: font.fell.smallCaps, fontSize: 23, lineHeight: 29, color: colour.ink, marginTop: 6 },
   noteBody: { fontFamily: font.fell.italic, fontSize: 16, lineHeight: 21, color: colour.small, textAlign: 'center', maxWidth: 420 },
-  add: { height: 46, justifyContent: 'center', paddingHorizontal: 14 },
+  add: { minHeight: 46, justifyContent: 'center', paddingHorizontal: 14 },
   addText: { fontFamily: font.fell.smallCaps, fontSize: 17, color: '#A32D21', textDecorationLine: 'underline' },
 });

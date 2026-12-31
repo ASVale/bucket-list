@@ -6,6 +6,9 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
@@ -20,6 +23,7 @@ import type { Look } from './pattern';
 import { Plate, Scrawl } from './Plate';
 import { FlatScarf } from './Scarf';
 import { seededFrom } from './seed';
+import { shortGroup } from './wording';
 
 /** How long the stand holds its scarves up before all but one come down. */
 const CROWD_MS = 1350;
@@ -67,6 +71,7 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
 }) {
   const { m, words, lookOf } = useClubhouse();
   const reduced = useReducedMotion();
+  const modal = useModal(onClose);
   const small = raisedSize(m);
   const fans = useMemo<Fan[]>(() => {
     const random = seededFrom(`stand-${roll}-${item.id}`);
@@ -96,6 +101,7 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
   const wave = useSharedValue(0);
   const [settledOn, setSettledOn] = useState<number | null>(null);
   const settled = settledOn === roll;
+  useLive(settled ? [item.title, item.subtitle].filter(Boolean).join('. ') : '');
   useEffect(() => {
     lights.set(withTiming(1, { duration: 180 }));
     roar.set(0);
@@ -114,7 +120,8 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
   }, [roll, fans.length, reduced, lights, roar, rise, wave]);
 
   const { w, length, sag } = winnerSize(m);
-  const y = Math.round(m.height * (m.height < 640 ? 0.17 : 0.26));
+  // Large, there is more to say under it.
+  const y = Math.round(m.height * (m.grown > 1 ? (m.height < 760 ? 0.07 : 0.2) : m.height < 640 ? 0.17 : 0.26));
   const dim = useAnimatedStyle(() => ({ opacity: lights.value }));
   const up = useAnimatedStyle(() => {
     const now = rise.value;
@@ -126,10 +133,8 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
   const panel = Math.min(m.width - 40, 380);
   return (
     <View
-      role="dialog"
-      aria-modal
+      {...modal}
       aria-label={settled ? `${item.title}. ${item.subtitle ?? ''}` : words.pick}
-      accessibilityViewIsModal
       style={[StyleSheet.absoluteFill, styles.over]}>
       <Animated.View style={[StyleSheet.absoluteFill, dim]}>
         <Night width={m.width} height={m.height} />
@@ -147,10 +152,10 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
         <Knuckles wool={woolOf(wool, wool)} size={mitt} x={length * 0.05} y={w * 0.3} />
         <Knuckles wool={woolOf(wool, wool)} size={mitt} x={length * 0.95 - mitt} y={w * 0.3} right />
       </Animated.View>
-      <Animated.View pointerEvents={settled ? 'box-none' : 'none'} style={[styles.said, { top: y + w + 8 + mitt * 1.45 }, said]}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} numberOfLines={2} adjustsFontSizeToFit style={[styles.title, { width: panel }]}>{item.title}</Text>
-        <Text maxFontSizeMultiplier={1.15} numberOfLines={2} style={[styles.where, { width: panel }]}>
-          {item.status === 'done' ? words.pickedDone : [item.subtitle, item.group].filter(Boolean).join(' · ')}
+      <Animated.View pointerEvents={settled ? 'box-none' : 'none'} style={[styles.said, { top: y + w + 8 + mitt * (m.grown > 1 && m.height < 760 ? 0.95 : 1.45) }, said]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} numberOfLines={2} adjustsFontSizeToFit style={[styles.title, { width: panel }]}>{item.title}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={[styles.where, { width: panel }]}>
+          {item.status === 'done' ? words.pickedDone : [item.subtitle, item.group && m.grown > 1 && m.width < 350 ? shortGroup(item.group) : item.group].filter(Boolean).join(' · ')}
         </Text>
         {item.status === 'done' ? (
           <Plate label="Open its card" tone="cream" w={panel} h={52} size={20} onPress={onOpen} style={{ marginTop: 16 }} />
@@ -158,7 +163,7 @@ export function ScarvesUp({ item, crowd, roll, onAccept, onAgain, onOpen, onClos
           <Plate label={words.accept} tone="cream" w={panel} h={52} size={20} onPress={onAccept} style={{ marginTop: 16 }} />
         )}
         <Plate label={words.again} spoken={`${words.pick} ${words.again}`} tone="green" w={panel} h={48} onPress={onAgain} style={{ marginTop: 11 }} />
-        <View style={[styles.row, { width: panel }]}>
+        <View style={[styles.row, m.grown > 1 && styles.wraps, { width: panel }]}>
           <Scrawl label={words.notNow} onPress={onClose} colour="#E9DFC4" />
           {onTogether ? <Scrawl label="Ask the others" onPress={onTogether} colour="#E9DFC4" /> : null}
           {item.status === 'done' ? null : <Scrawl label="Its card" spoken={`Open the card for ${item.title}`} onPress={onOpen} colour="#E9DFC4" />}
@@ -225,5 +230,6 @@ const styles = StyleSheet.create({
   said: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   title: { fontFamily: font.anton.regular, fontSize: 38, lineHeight: 47, letterSpacing: 1, textTransform: 'uppercase', textAlign: 'center', color: C.cream },
   where: { fontFamily: font.caveat.bold, fontSize: 25, lineHeight: 28, textAlign: 'center', color: C.goldPale },
+  wraps: { flexWrap: 'wrap', justifyContent: 'center', columnGap: 26 },
   row: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
 });

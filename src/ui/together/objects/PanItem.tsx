@@ -4,15 +4,16 @@ import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg'
 import { font } from '@/theme/fonts';
 
 import { FlameRing, PanArt, tapePath, TRIVET } from '../../launcher/art/Pan';
-import { useArtId, Words } from '../../launcher/art/Words';
+import { useArtId, useLettering, Words } from '../../launcher/art/Words';
 import { setName } from '../../launcher/format';
 import type { DressedItemProps } from './shared';
 
 /** A recipe: on its own ring, the gas lit, its name on a strip of tape. */
 export function PanItem({ item, width, height, small }: DressedItemProps) {
+  const t = useLettering();
   const id = useArtId('ring');
   const minutes = item.facts?.minutes;
-  const label = setName(item.title, { width: width * (small ? 0.86 : 0.8) - 16, height: small ? 36 : 64, ratio: 0.5, leading: 1.04, min: small ? 11 : 18, max: small ? 17 : 29, lines: 2 });
+  const label = setName(item.title, { width: width * (small ? 0.86 : 0.8) - 16, height: small ? 36 : 64 * t, ratio: 0.5, leading: 1.04, min: small ? 11 : 18, max: (small ? 17 : 29) * t, lines: 2 });
   const tapeW = width * (small ? 0.94 : 0.86);
   const tapeH = label.lines * label.size * 1.04 + (small ? 8 : 14);
   const ring = Math.min(width * 0.86, height - tapeH * 0.62 - (small ? 3 : 8));
@@ -46,10 +47,10 @@ export function PanItem({ item, width, height, small }: DressedItemProps) {
           <Path d={tapePath(tapeW, tapeH, 3)} fill="#000000" opacity={0.42} transform="translate(1.5 2.5)" />
           <Path d={tapePath(tapeW, tapeH, 3)} fill="#FFE14D" />
         </Svg>
-        <Words face={font.gochi.regular} size={label.size} colour="#2A2412" leading={1.04} lines={2} align="center" style={styles.name}>{label.text}</Words>
+        <Words set face={font.gochi.regular} size={label.size} colour="#2A2412" leading={1.04} lines={2} align="center" style={styles.name}>{label.text}</Words>
       </View>
       {!small && typeof minutes === 'number' ? (
-        <View style={styles.time}><Words face={font.mono.medium} size={13} colour="#C9D0D5">{`${minutes} min`}</Words></View>
+        <View style={styles.time}><Words set face={font.mono.medium} size={13 * Math.min(t, 1.2)} colour="#C9D0D5">{`${minutes} min`}</Words></View>
       ) : null}
     </View>
   );

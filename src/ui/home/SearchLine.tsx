@@ -4,7 +4,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { useLarger } from '../shell/larger';
 import { PencilField } from '../sketch/PencilField';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
@@ -20,6 +22,7 @@ export function SearchLine({ text, filter, onText, onFilter, wide }: {
   wide: boolean;
 }) {
   const input = useRef<TextInputInstance>(null);
+  const { big } = useLarger();
   return (
     <View style={[styles.all, wide && styles.wide]}>
       <View style={[styles.line, wide && styles.lineWide]}>
@@ -36,14 +39,15 @@ export function SearchLine({ text, filter, onText, onFilter, wide }: {
           ref={input}
           value={text}
           onChangeText={onText}
-          placeholder="Find a list, or anything on one"
+          // The whole of it does not go on the line in large type. It is still what is spoken.
+          placeholder={big ? 'Find anything' : 'Find a list, or anything on one'}
           placeholderTextColor={colors.pencil}
           accessibilityLabel="Find a list, or anything on one"
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
           maxLength={60}
-          maxFontSizeMultiplier={1.3}
+          maxFontSizeMultiplier={PLAIN}
           style={styles.input}
         />
         {text ? (
@@ -69,7 +73,8 @@ export function SearchLine({ text, filter, onText, onFilter, wide }: {
               accessibilityRole="radio"
               accessibilityLabel={`Show lists: ${label.toLowerCase()}`}
               aria-checked={on}
-              hitSlop={{ left: 3, right: 3 }}
+              // "All" is a short word at the edge of the paper: its reach goes out over the margin, to 44 across.
+              hitSlop={{ left: id === 'all' ? 12 : 3, right: 3 }}
               onPress={() => {
                 haptic.tap();
                 onFilter(id);
@@ -77,7 +82,7 @@ export function SearchLine({ text, filter, onText, onFilter, wide }: {
               style={styles.filter}>
               <View style={styles.word}>
                 {on ? <Sketch mark="swipe" color={colors.highlighter} seed={label.length} /> : null}
-                <Text style={[styles.filterText, on && styles.filterOn]} maxFontSizeMultiplier={1.2}>
+                <Text style={[styles.filterText, on && styles.filterOn]} maxFontSizeMultiplier={PLAIN}>
                   {label}
                 </Text>
               </View>

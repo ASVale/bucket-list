@@ -105,7 +105,11 @@ export type NotAllowedReason =
   /** Sign-up is finished: use `deleteAccount`. */
   | 'already-signed-up'
   /** You cannot report yourself or your own things. */
-  | 'your-own';
+  | 'your-own'
+  /** They turned down a request from you in the last 30 days, or you took one back in the last 7. */
+  | 'asked-recently'
+  /** As many as one person may have, or may put into groups. */
+  | 'too-many-lists';
 
 export type BackendError =
   | { kind: 'not-signed-in' }
@@ -265,6 +269,9 @@ export interface DataExport {
   lists: ExportedList[];
   friends: { username: string; displayName: string; since: string }[];
   friendRequests: { direction: 'sent' | 'received'; username: string; at: string }[];
+  /** Requests you said no to in the last 30 days, kept so that they are not sent straight back. */
+  friendRequestsTurnedDown: { username: string; at: string }[];
+  friendRequestsTakenBack: { username: string; at: string }[];
   blocked: { username: string; since: string }[];
   groups: {
     name: string;

@@ -127,6 +127,19 @@ export function fitLine(text: string, width: number, size: number, track: number
   return wide <= width ? size : Math.max(8, Math.floor((size * width * 2) / wide) / 2);
 }
 
+/** A label as it goes on its plate. Set larger than usual it may take two lines, where one would have to be shrunk to fit. */
+export function fitLabel(text: string, width: number, size: number, track: number, scale: number): { text: string; size: number; lines: 1 | 2 } {
+  const one = fitLine(text, width, size, track);
+  const words = text.trim().split(/\s+/);
+  if (scale > 1 && words.length > 1) {
+    for (let at = size; at > one; at -= 0.5) {
+      const breaks = evenly(words, 2, (from, to) => widthOf(words.slice(from, to).join(' '), 'name', at, track), width);
+      if (breaks) return { text: `${words.slice(0, breaks[1]).join(' ')}\n${words.slice(breaks[1]).join(' ')}`, size: at, lines: 2 };
+    }
+  }
+  return { text, size: one, lines: 1 };
+}
+
 /** Bodoni's point leans on what follows it, so it is given a little more on that side. */
 const POINT = '\u00a0·\u2009 ';
 

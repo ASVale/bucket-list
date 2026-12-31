@@ -4,6 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { runEraseHooks } from '@/services/backend';
 import { resetOtherStores } from '@/services/backend/local/otherStores';
 import type { Result } from '@/services/backend/types';
 import { useLetterboxd } from '@/state/letterboxd';
@@ -59,6 +60,8 @@ export async function eraseDevice(): Promise<Result<null>> {
  * Signing out switches reminders off and cancels those waiting.
  */
 export async function signOut(lists: 'keep' | 'remove'): Promise<Result<null>> {
+  // First, while there is still a page to say that it did not work.
+  if (lists === 'remove' && !(await keptIsGone())) return { ok: false, error: { kind: 'failed' } };
   const result = await useSession.getState().signOut();
   if (!result.ok) return result;
   // These go either way: a file holding the email address, other people's names
@@ -69,9 +72,16 @@ export async function signOut(lists: 'keep' | 'remove'): Promise<Result<null>> {
   useDraft.getState().clear();
   clearKitchen();
   useSheet.getState().clear();
-  if (lists === 'remove') await eraseLists();
+  if (lists === 'remove') {
+    await eraseLists();
+    // Again, for anything painted since.
+    if (!(await keptIsGone())) return { ok: false, error: { kind: 'failed' } };
+  }
   return result;
 }
+
+/** Artwork painted from the lists and kept for next time. */
+const keptIsGone = (): Promise<boolean> => runEraseHooks().then(() => true, () => false);
 
 /** The same as deletion, for what is on the device and not in the account. */
 async function eraseLists(): Promise<void> {

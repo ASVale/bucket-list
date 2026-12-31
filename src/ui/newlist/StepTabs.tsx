@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, minTouch } from '../tokens';
 import { STEPS, type Step } from './draft';
@@ -22,8 +23,10 @@ interface DividerTabsProps<S extends string> {
 
 export function DividerTabs<S extends string>({ steps, labels, step, onGo }: DividerTabsProps<S>) {
   const at = steps.indexOf(step);
+  // Larger words: each tab is as wide as its own, and they go to a second row if they must.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   return (
-    <View style={styles.tabs} accessibilityRole="tablist">
+    <View style={[styles.tabs, big && styles.wrapped]} accessibilityRole="tablist">
       {steps.map((one, index) => {
         const on = one === step;
         return (
@@ -39,9 +42,10 @@ export function DividerTabs<S extends string>({ steps, labels, step, onGo }: Div
             style={[
               styles.tab,
               on ? styles.on : { backgroundColor: index < at ? '#EFEAD9' : '#E4DECD' },
+              big && styles.own,
               { zIndex: on ? 9 : steps.length - Math.abs(index - at) },
             ]}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.label, on && styles.labelOn]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PLAIN} style={[styles.label, on && styles.labelOn]}>
               {labels[one]}
             </Text>
           </Pressable>
@@ -66,6 +70,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(90,72,40,0.2)',
     boxShadow: '1px -2px 5px rgba(40,28,10,0.12)',
   },
+  wrapped: { flexWrap: 'wrap' },
+  own: { flexBasis: 'auto', paddingHorizontal: 8 },
   on: { backgroundColor: colors.card, minHeight: minTouch + 5, marginTop: -5 },
   label: { fontFamily: font.inter.medium, fontSize: 14, color: '#5B564C' },
   labelOn: { fontFamily: font.inter.bold, color: colors.ink },

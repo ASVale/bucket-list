@@ -184,7 +184,7 @@ function Control({ icon, label, on = false, onPress }: {
 
 const styles = StyleSheet.create({
   how: { fontFamily: font.inter.medium, fontSize: 14, lineHeight: 20, color: colors.pencil, marginBottom: space.lg, maxWidth: 460 },
-  row: { flexDirection: 'row', alignItems: 'center', height: SPINE_HEIGHT },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: SPINE_HEIGHT },
   spine: { borderRadius: 4, boxShadow: '2px 4px 8px rgba(50,40,20,0.24)', cursor: 'grab' as never },
   // Light behind the dots, so they show on every material.
   grip: { backgroundColor: 'rgba(255,253,248,0.78)', borderRadius: 4, paddingVertical: 5, paddingHorizontal: 4 },

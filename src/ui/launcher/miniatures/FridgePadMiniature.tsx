@@ -4,8 +4,10 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { squiggle } from '../../sketch/paths';
+import { useLettering } from '../art/Words';
 import { BLANK, setName, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -14,6 +16,7 @@ const BLUE = '#2743B8';
 
 /** Shopping: a pad under a magnet, the last thing got struck off. Held down, its foot lifts. */
 export function FridgePadMiniature(props: MiniatureProps) {
+  const k = useLettering();
   const { collection, stats, next, latest, todo, compact, width, height, press } = props;
   // Its own id: the same pad can be drawn on a page hidden behind this one.
   const shine = `mini-magnet-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
@@ -21,8 +24,8 @@ export function FridgePadMiniature(props: MiniatureProps) {
   const h = height - 12;
   const text = compact ? 12 : 27;
   const name = setName(collection.title, {
-    width: w - text - 8, ratio: 0.56, leading: 1.14, min: compact ? 11 : 13, max: compact ? 18 : 20, lines: 3,
-    height: compact ? h - 38 : 46,
+    width: w - text - 8, ratio: k > 1 ? 0.68 : 0.56, leading: 1.14, min: compact ? 11 : 13, max: (compact ? 18 : 20) * k, lines: 3,
+    height: compact ? h - 38 * k : 46 * k,
   });
   const pad = useAnimatedStyle(() => ({ transform: [{ rotate: `${-1.6 + press.get() * 0.8}deg` }] }));
   const sheet = useAnimatedStyle(() => ({ transform: [{ perspective: 500 }, { rotateX: `${press.get() * 16}deg` }] }));
@@ -32,7 +35,7 @@ export function FridgePadMiniature(props: MiniatureProps) {
 
   // What was got last, struck out, then as many of the next as there are lines for.
   const top = compact ? 0 : 23 + name.lines * name.size * 1.14;
-  const lines = compact ? 0 : Math.max(0, Math.floor((h - top - LINE - 8) / LINE));
+  const lines = compact ? 0 : Math.max(0, Math.floor((h - top - LINE * k - 8) / (LINE * k)));
   const rows = [
     ...(latest ? [{ item: latest, got: true }] : []),
     ...(todo ?? (next ? [next] : [])).map((item) => ({ item, got: false })),
@@ -44,7 +47,7 @@ export function FridgePadMiniature(props: MiniatureProps) {
       <Animated.View style={[styles.sheet, { width: w, height: h, transformOrigin: `${w / 2}px 0px` }, sheet]}>
         <View style={[styles.binding, { height: compact ? 7 : 9 }]} />
         {compact ? null : <View style={[styles.margin, { left: text - 7, top }]} />}
-        <Text
+        <Text allowFontScaling={false}
           numberOfLines={3}
           style={[styles.title, { marginLeft: text, marginRight: 6, fontSize: name.size, lineHeight: name.size * 1.14, marginTop: compact ? 16 : 14 }]}>
           {name.text}
@@ -53,14 +56,14 @@ export function FridgePadMiniature(props: MiniatureProps) {
         {Array.from({ length: lines }, (_, at) => {
           const row = rows[at];
           return (
-            <View key={at} style={styles.line}>
-              <Text numberOfLines={1} style={[styles.item, { marginLeft: text }, row?.got && styles.got]}>
+            <View key={at} style={[styles.line, { height: LINE * k }]}>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.item, { marginLeft: text }, row?.got && styles.got]}>
                 {row ? shortTitle(row.item) : BLANK}
               </Text>
               {row?.got ? (
-                <Svg width={w - text - 14} height={12} style={{ position: 'absolute', left: text - 4, top: 8 }}>
+                <Svg width={w - text - 14} height={12} style={{ position: 'absolute', left: text - 4, top: 8 * k }}>
                   <Path
-                    d={squiggle(Math.min(w - text - 18, shortTitle(row.item).length * 7.6 + 8), 6)}
+                    d={squiggle(Math.min(w - text - 18, shortTitle(row.item).length * 7.6 * k + 8), 6)}
                     fill="none" stroke={BLUE} strokeWidth={1.8} strokeLinecap="round" transform="translate(0 2)"
                   />
                 </Svg>
@@ -68,7 +71,7 @@ export function FridgePadMiniature(props: MiniatureProps) {
             </View>
           );
         })}
-        <Text numberOfLines={1} style={[styles.count, compact ? { left: text, bottom: 6 } : { right: 12, bottom: 5 }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.count, compact ? { left: text, bottom: 6 } : { right: 12, bottom: 5 }]}>
           {count}
         </Text>
       </Animated.View>
@@ -97,7 +100,7 @@ const styles = StyleSheet.create({
   margin: { position: 'absolute', bottom: 0, width: 1, backgroundColor: '#E59A8F' },
   title: { fontFamily: font.yeseva.regular, color: '#B93A28' },
   double: { height: 3.5, marginRight: 8, marginTop: 3, borderTopWidth: 1.4, borderBottomWidth: 0.8, borderColor: '#B93A28' },
-  line: { height: LINE, borderBottomWidth: 1, borderBottomColor: '#C3D4E8' },
+  line: { borderBottomWidth: 1, borderBottomColor: '#C3D4E8' },
   item: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: LINE, color: '#1E2A4A' },
   got: { color: '#666C86' },
   count: { position: 'absolute', fontFamily: font.caveat.bold, fontSize: 18, lineHeight: 21, color: BLUE },

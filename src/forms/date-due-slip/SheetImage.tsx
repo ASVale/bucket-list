@@ -4,6 +4,10 @@ import { font } from '@/theme/fonts';
 
 export { SheetImage } from '../shared/SheetImage';
 
+/** A size at which small capitals go on one line, but never less than the usual one. */
+export const capsIn = (words: string, width: number, usual: number, text: number) =>
+  Math.max(usual, Math.min(usual * text, width / (words.length * 0.53)));
+
 /** Letterpress small capitals: full capitals where the words have them. */
 export function SmallCaps({ children, size, style }: { children: string; size: number; style?: StyleProp<TextStyle> }) {
   return (

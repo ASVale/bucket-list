@@ -174,7 +174,7 @@ function Relationship({ person, name, onTop }: { person: PersonProfile; name: st
   }
   const no = () => setAsking(null);
   const slips: Record<Exclude<Asking, null>, ReactNode> = {
-    cancel: <ConfirmSlip tone="offer" question={`Take back your request to ${who}?`} consequence={`${name} won’t be told. You can ask again another time.`} confirmLabel="Take it back" cancelLabel="Leave it" onCancel={no} onConfirm={() => void act(() => friendActions.cancelRequest(id), 'Request taken back.')} />,
+    cancel: <ConfirmSlip tone="offer" question={`Take back your request to ${who}?`} consequence={`${name} won’t be told. You can ask again in a week.`} confirmLabel="Take it back" cancelLabel="Leave it" onCancel={no} onConfirm={() => void act(() => friendActions.cancelRequest(id), 'Request taken back.')} />,
     remove: <ConfirmSlip question={`Stop being friends with ${who}?`} consequence={`You’ll no longer see each other’s friends-only lists, or each other’s news. Groups you are both in carry on. ${name} isn’t told.`} confirmLabel="Remove friend" cancelLabel="Stay friends" onCancel={no} onConfirm={() => void act(() => friendActions.remove(id), `You and ${name} are no longer friends.`)} />,
     block: <ConfirmSlip question={`Block ${who}?`} consequence={`Neither of you will see the other anywhere: not pages, lists, comments or news. If you are friends, that ends. ${name} isn’t told. You can unblock them later.`} confirmLabel="Block" cancelLabel="Don’t block" onCancel={no} onConfirm={() => void act(() => friendActions.block(id))} />,
     unblock: <ConfirmSlip tone="offer" question={`Unblock ${who}?`} consequence={`You’ll be able to find each other again. It doesn’t make you friends: one of you would have to ask.`} confirmLabel="Unblock" cancelLabel="Keep blocked" onCancel={no} onConfirm={() => void act(() => friendActions.unblock(id), `${name} is unblocked.`)} />,
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   standing: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 21, color: page.pencil, textAlign: 'center', marginTop: space.sm },
   centred: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 22, color: page.pencil, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md },
-  grow: { flexGrow: 1 },
+  grow: { flexGrow: 1, flexShrink: 1 },
   quiet: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, justifyContent: 'center' },
   block: { marginTop: space.xl },
   sheet: { backgroundColor: colors.card, borderRadius: 2, paddingHorizontal: space.md, paddingVertical: space.xs, boxShadow: `2px 5px 10px ${page.shadow}` },

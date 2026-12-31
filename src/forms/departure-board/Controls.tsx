@@ -9,10 +9,11 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 
 import type { PickPool } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { PickState } from '../engines/rows';
 import { haptic } from '../shared/haptics';
-import { CONTROLS_HEIGHT, type Board } from './metrics';
+import type { Board } from './metrics';
 import { colour } from './palette';
 
 const POOLS = ['todo', 'done', 'both'] as const satisfies readonly PickPool[];
@@ -37,7 +38,7 @@ export interface ControlsProps {
 /** The desk under the board: choose what to spin, spin, then decide. */
 export function Controls(props: ControlsProps) {
   const { metrics, pick, pool, poolSizes, busy } = props;
-  const { words } = metrics;
+  const { words, grown, controlsHeight: height } = metrics;
   const position = {
     position: 'absolute' as const,
     left: metrics.pad,
@@ -48,7 +49,7 @@ export function Controls(props: ControlsProps) {
   if (poolSizes.both === 0) {
     return (
       <View style={[position, styles.row]}>
-        <Key label="Turn over and add some" lit onPress={props.onFlip}>
+        <Key height={height} label="Turn over and add some" lit onPress={props.onFlip}>
           <IconListDetails size={20} color={colour.ink} />
         </Key>
       </View>
@@ -61,7 +62,8 @@ export function Controls(props: ControlsProps) {
       <>
       {props.onTogether ? (
         // Where the share of the list is given the rest of the time.
-        <Animated.View entering={FadeIn.duration(200)} style={[styles.together, { right: metrics.pad, top: metrics.readoutTop - 10 }]}>
+        <Animated.View entering={FadeIn.duration(200)} // Clear of the counter at the other end of the line.
+          style={[styles.together, { right: metrics.pad, top: metrics.readoutTop - 10, maxWidth: metrics.width - metrics.pad * 2 - metrics.status.pitch * 3 - 8 - 46 * grown }]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Choose it together instead"
@@ -71,18 +73,19 @@ export function Controls(props: ControlsProps) {
               props.onTogether?.();
             }}
             style={({ pressed }) => [styles.togetherKey, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text maxFontSizeMultiplier={1.15} style={styles.togetherText}>Choose it together instead</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.togetherText}>Choose it together instead</Text>
           </Pressable>
         </Animated.View>
       ) : null}
       <Animated.View entering={FadeIn.duration(200)} style={[position, styles.row]}>
         <Key
+          height={height}
           label={been ? 'Look back' : 'Make it next'}
           hint={been ? `Opens ${pick.item.title}` : `Moves ${pick.item.title} to the top`}
           lit
           onPress={been ? props.onOpen : props.onAccept}
         />
-        <Key label="Spin again" onPress={props.onAgain} />
+        <Key height={height} label="Spin again" onPress={props.onAgain} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to the full board"
@@ -90,7 +93,7 @@ export function Controls(props: ControlsProps) {
             haptic.tap();
             props.onDismiss();
           }}
-          style={({ pressed }) => [styles.key, styles.close, pressed && styles.pressed]}>
+          style={({ pressed }) => [styles.key, styles.close, { height }, pressed && styles.pressed]}>
           <IconX size={22} color={colour.white} />
         </Pressable>
       </Animated.View>
@@ -104,7 +107,7 @@ export function Controls(props: ControlsProps) {
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel="What to spin"
-        style={[styles.switch, spinning && styles.resting]}>
+        style={[styles.switch, { height }, spinning && styles.resting]}>
         {POOLS.map((value) => {
           const code = words.codes[value];
           const name = value === 'both' ? 'All' : value === 'todo' ? words.todoSign : words.doneSign;
@@ -133,7 +136,7 @@ export function Controls(props: ControlsProps) {
                   <IconPlaneArrival size={value === 'both' ? 15 : 18} color={ink} />
                 ) : null}
               </View>
-              <Text allowFontScaling={false} style={[styles.code, { color: ink }]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.code, { color: ink }]}>
                 {code}
               </Text>
             </Pressable>
@@ -141,6 +144,7 @@ export function Controls(props: ControlsProps) {
         })}
       </View>
       <Key
+        height={height}
         compact={metrics.width < 360}
         label={spinning ? 'Spinning' : 'Spin the board'}
         disabled={spinning || busy}
@@ -152,6 +156,7 @@ export function Controls(props: ControlsProps) {
 }
 
 interface KeyProps {
+  height: number;
   label: string;
   hint?: string;
   lit?: boolean;
@@ -163,7 +168,7 @@ interface KeyProps {
 }
 
 /** A desk key: a dark cap with a lit legend, or lit all over. */
-function Key({ label, hint, lit, compact, disabled, onPress, children }: KeyProps) {
+function Key({ height, label, hint, lit, compact, disabled, onPress, children }: KeyProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -178,13 +183,14 @@ function Key({ label, hint, lit, compact, disabled, onPress, children }: KeyProp
       style={({ pressed }) => [
         styles.key,
         styles.wide,
+        { height },
         lit && styles.keyLit,
         compact && styles.compact,
         pressed && styles.pressed,
       ]}>
       {children}
       <Text
-        maxFontSizeMultiplier={1.15}
+        maxFontSizeMultiplier={PAINTED}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[
@@ -201,7 +207,6 @@ function Key({ label, hint, lit, compact, disabled, onPress, children }: KeyProp
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   key: {
-    height: CONTROLS_HEIGHT,
     borderRadius: 7,
     backgroundColor: '#1E1E22',
     borderTopWidth: 1,
@@ -226,11 +231,10 @@ const styles = StyleSheet.create({
   close: { width: 50 },
   together: { position: 'absolute', backgroundColor: colour.board, paddingLeft: 12 },
   togetherKey: { minHeight: 44, justifyContent: 'center' },
-  togetherText: { fontFamily: font.inter.semibold, fontSize: 14, color: colour.yellow, textDecorationLine: 'underline' },
+  togetherText: { fontFamily: font.inter.semibold, fontSize: 14, color: colour.yellow, textDecorationLine: 'underline', textAlign: 'right' },
   label: { fontFamily: font.inter.semibold, fontSize: 16, flexShrink: 1 },
   switch: {
     flexDirection: 'row',
-    height: CONTROLS_HEIGHT,
     padding: 4,
     gap: 2,
     borderRadius: 7,

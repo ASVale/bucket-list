@@ -4,6 +4,8 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { dayMonthYear, score, stamp } from '@/forms/shared/dates';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { DressWords, MapDress } from '../dress';
 import { pinArt } from '../pins/art';
@@ -72,7 +74,7 @@ export const PlaceCard = memo(function PlaceCard(props: PlaceCardProps) {
         <View style={styles.banner}>
           <View style={[styles.bannerChip, { backgroundColor: chrome.accent, borderRadius: Math.min(chrome.radius, 6) }]}>
             <Icon name="pick" color={chrome.accentInk} size={14} />
-            <Text style={[styles.bannerText, { fontFamily: type.strong, color: chrome.accentInk }]}>{words.picked}</Text>
+            <LiveText says={`${words.picked} ${item.title}`} maxFontSizeMultiplier={PAINTED} style={[styles.bannerText, { fontFamily: type.strong, color: chrome.accentInk }]}>{words.picked}</LiveText>
           </View>
         </View>
       ) : null}
@@ -97,6 +99,7 @@ export const PlaceCard = memo(function PlaceCard(props: PlaceCardProps) {
         </View>
         <View style={styles.words}>
           <Text
+            maxFontSizeMultiplier={PAINTED}
             numberOfLines={2}
             accessibilityRole="header"
             style={[
@@ -107,19 +110,19 @@ export const PlaceCard = memo(function PlaceCard(props: PlaceCardProps) {
             {flap ? item.title.toUpperCase() : item.title}
           </Text>
           {item.subtitle ? (
-            <Text numberOfLines={1} style={[styles.where, { fontFamily: type.label, color: chrome.soft }]}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.where, { fontFamily: type.label, color: chrome.soft }]}>
               {item.subtitle}
             </Text>
           ) : null}
           <View style={styles.stateRow}>
             {done ? <Icon name="tick" color={stateInk} size={15} weight={2.6} /> : isNext ? <Icon name="flag" color={stateInk} size={15} /> : null}
-            <Text style={[styles.state, { fontFamily: type.strong, color: stateInk }]}>{state}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.state, { fontFamily: type.strong, color: stateInk }]}>{state}</Text>
             {when ? (
-              <Text style={[type.hand ? styles.hand : styles.when, { fontFamily: type.hand ?? type.mono, color: chrome.soft }]}>{when}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={[type.hand ? styles.hand : styles.when, { fontFamily: type.hand ?? type.mono, color: chrome.soft }]}>{when}</Text>
             ) : null}
             {rating ? (
               <View style={[styles.score, { borderColor: chrome.ink }]}>
-                <Text style={[styles.scoreText, { fontFamily: type.mono, color: chrome.ink }]}>{rating}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={[styles.scoreText, { fontFamily: type.mono, color: chrome.ink }]}>{rating}</Text>
               </View>
             ) : null}
           </View>

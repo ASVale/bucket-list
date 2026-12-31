@@ -1,7 +1,7 @@
 import IconSearch from '@tabler/icons-react-native/IconSearch';
 import IconX from '@tabler/icons-react-native/IconX';
 import { memo, useCallback, useMemo, type Ref } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
@@ -10,13 +10,14 @@ import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import type { FormTab, FormTabs } from '@/forms/shared/tabs';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import { waterColour } from './chart/colour';
 import { RING, WET } from './palette';
 import { BuoyMark, FloatMark, wavePath, type FloatState } from './parts';
 import { kindName, sizeOf } from './regions';
-import { offsetsOf, ROW, type DrawerRow, type Section } from './rows';
+import { offsetsOf, rowHeight, type DrawerRow, type Section } from './rows';
 import type { ChartWords } from './wording';
 
 export interface DrawerProps {
@@ -50,13 +51,17 @@ function factsOf(item: ItemView, home: boolean): string {
   return [item.subtitle, kindName(item.facts?.kind), sizeOf(item.facts?.areaKm2), temp].filter(Boolean).join('  ·  ');
 }
 
+/** How much larger the lettering is than usual: the rows, tabs and fields are as much taller. */
+const useText = () => grown(useWindowDimensions().fontScale, PAINTED);
+
 /** The two tabs, the finding of things, and under them everything on the tab that is up. */
 export function Drawer(props: DrawerProps) {
   const { tabs, words, rows, sections, only, query, columns, nextId, selectedId, canShortlist, listRef, onChoose, onFlag, onSection, onQuery, others, bottomInset, nothing } = props;
-  const offsets = useMemo(() => offsetsOf(rows), [rows]);
+  const text = useText();
+  const offsets = useMemo(() => offsetsOf(rows, text), [rows, text]);
   const getItemLayout = useCallback(
-    (_data: ArrayLike<DrawerRow> | null | undefined, index: number) => ({ length: ROW[rows[index]?.kind ?? 'todo'], offset: offsets[index] ?? 0, index }),
-    [rows, offsets],
+    (_data: ArrayLike<DrawerRow> | null | undefined, index: number) => ({ length: rowHeight(rows[index]?.kind ?? 'todo', text), offset: offsets[index] ?? 0, index }),
+    [rows, offsets, text],
   );
   const renderItem = useCallback(
     ({ item: row }: { item: DrawerRow }) => {
@@ -65,15 +70,15 @@ export function Drawer(props: DrawerProps) {
           return <Head title={row.title} note={row.note} quiet={row.quiet} />;
         case 'note':
           return (
-            <View style={styles.note}>
-              <Text maxFontSizeMultiplier={1.3} numberOfLines={3} style={styles.noteText}>
+            <View style={[styles.note, { height: rowHeight('note', text) }]}>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={3} style={styles.noteText}>
                 {row.text}
               </Text>
             </View>
           );
         default:
           return (
-            <View style={[styles.line, { height: ROW[row.kind] }]}>
+            <View style={[styles.line, { height: rowHeight(row.kind, text) }]}>
               {row.items.map((item) => (
                 <Cell
                   key={item.id}
@@ -92,12 +97,12 @@ export function Drawer(props: DrawerProps) {
           );
       }
     },
-    [words, nextId, selectedId, canShortlist, onChoose, onFlag, columns],
+    [words, nextId, selectedId, canShortlist, onChoose, onFlag, columns, text],
   );
   const foot =
     others.length > 0 ? (
       <View style={[styles.foot, { paddingBottom: bottomInset + 18 }]}>
-        <Text style={styles.footLead}>ALSO</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.footLead}>ALSO</Text>
         {others.map((view) => (
           <Pressable
             key={view.id}
@@ -109,7 +114,7 @@ export function Drawer(props: DrawerProps) {
             }}
             style={({ pressed }) => [styles.footLink, { opacity: pressed ? 0.6 : 1 }]}>
             <view.icon size={16} color={WET.sand} strokeWidth={1.8} />
-            <Text maxFontSizeMultiplier={1.25} style={styles.footText}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.footText}>
               {view.label.toUpperCase()}
             </Text>
           </Pressable>
@@ -127,7 +132,7 @@ export function Drawer(props: DrawerProps) {
         <Tab tab={tabs.done} mark="done" />
       </View>
       <View style={styles.tools}>
-        <View style={styles.find}>
+        <View style={[styles.find, { height: Math.round(44 * text) }]}>
           <IconSearch size={16} color={WET.sand} strokeWidth={2} />
           <TextInput
             value={query}
@@ -139,8 +144,8 @@ export function Drawer(props: DrawerProps) {
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
-            maxFontSizeMultiplier={1.2}
-            style={styles.findInput}
+            maxFontSizeMultiplier={PAINTED}
+            style={[styles.findInput, { height: Math.round(44 * text) }]}
           />
           {query ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Clear what was typed" onPress={() => onQuery('')} style={styles.findClear}>
@@ -179,8 +184,8 @@ export function Drawer(props: DrawerProps) {
         style={styles.fill}
         ListEmptyComponent={
           <View style={styles.nothing}>
-            <Text style={styles.nothingTitle}>{nothing.title}</Text>
-            <Text style={styles.nothingLine}>{nothing.line}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.nothingTitle}>{nothing.title}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.nothingLine}>{nothing.line}</Text>
           </View>
         }
         ListFooterComponent={foot}
@@ -195,13 +200,14 @@ export function Drawer(props: DrawerProps) {
  * one that is up rides a wave.
  */
 function Tab({ tab, mark }: { tab: FormTab; mark: FloatState }) {
+  const height = Math.round(46 * useText());
   return (
-    <Pressable {...tab.props} style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.7 : tab.selected ? 1 : 0.62 }]}>
+    <Pressable {...tab.props} style={({ pressed }) => [styles.tab, { height, opacity: pressed ? 0.7 : tab.selected ? 1 : 0.62 }]}>
       <FloatMark state={mark} colour="#2E8C96" size={22} />
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.tabText}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.tabText}>
         {tab.label.toUpperCase()}
       </Text>
-      <Text maxFontSizeMultiplier={1.2} style={styles.tabCount}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.tabCount}>
         {tab.count}
       </Text>
       {tab.selected ? (
@@ -214,6 +220,7 @@ function Tab({ tab, mark }: { tab: FormTab; mark: FloatState }) {
 }
 
 function Chip({ label, count, on, said, onPress }: { label: string; count: string; on: boolean; said: string; onPress(): void }) {
+  const height = Math.round(44 * useText());
   return (
     <Pressable
       accessibilityRole="button"
@@ -223,12 +230,12 @@ function Chip({ label, count, on, said, onPress }: { label: string; count: strin
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [styles.chip, on && styles.chipOn, { opacity: pressed ? 0.6 : 1 }]}>
-      <Text maxFontSizeMultiplier={1.2} style={[styles.chipName, on && styles.chipNameOn]}>
+      style={({ pressed }) => [styles.chip, on && styles.chipOn, { height, borderRadius: height / 2, opacity: pressed ? 0.6 : 1 }]}>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.chipName, on && styles.chipNameOn]}>
         {label.toUpperCase()}
       </Text>
       {count ? (
-        <Text maxFontSizeMultiplier={1.2} style={[styles.chipCount, on && styles.chipNameOn]}>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.chipCount, on && styles.chipNameOn]}>
           {count}
         </Text>
       ) : null}
@@ -238,12 +245,12 @@ function Chip({ label, count, on, said, onPress }: { label: string; count: strin
 
 const Head = memo(function Head({ title, note, quiet }: { title: string; note: string; quiet: boolean }) {
   return (
-    <View style={styles.head}>
-      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.25} style={[styles.headText, quiet && { color: WET.sand }]}>
+    <View style={[styles.head, { height: rowHeight('head', useText()) }]}>
+      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.headText, quiet && { color: WET.sand }]}>
         {title.toUpperCase()}
       </Text>
       <View style={styles.headRule} />
-      <Text maxFontSizeMultiplier={1.25} style={styles.headNote}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.headNote}>
         {note.toUpperCase()}
       </Text>
     </View>
@@ -290,29 +297,29 @@ const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag,
         <FloatMark state={state} colour={waterColour(item)} />
         <View style={styles.cellWords}>
           <View style={styles.nameLine}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.name, quiet && !isNext && styles.nameQuiet]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.name, quiet && !isNext && styles.nameQuiet]}>
               {item.title}
             </Text>
             {isNext ? (
-              <Text maxFontSizeMultiplier={1.2} style={styles.next}>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.next}>
                 NEXT
               </Text>
             ) : null}
           </View>
           {facts ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.facts}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.facts}>
               {facts.toUpperCase()}
             </Text>
           ) : null}
           {done && item.note ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={styles.said}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.said}>
               {item.note}
             </Text>
           ) : null}
         </View>
         {done && item.score !== undefined ? (
           <View style={styles.score} accessible accessibilityLabel={`Scored ${score(item.score)} out of ten`}>
-            <Text maxFontSizeMultiplier={1.2} style={styles.scoreText}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.scoreText}>
               {score(item.score)}
             </Text>
           </View>
@@ -343,26 +350,26 @@ const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag,
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   tabs: { flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingTop: 22 },
-  tab: { flex: 1, height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   tabText: { fontFamily: font.barlow.bold, fontSize: 15, lineHeight: 19, letterSpacing: 2.2, paddingLeft: 2.2, color: WET.cream, flexShrink: 1 },
   tabCount: { fontFamily: font.barlow.medium, fontSize: 15, lineHeight: 19, color: WET.sand },
   tabWave: { position: 'absolute', bottom: 0, alignSelf: 'center' },
   tools: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
-  find: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, borderRadius: 22, borderWidth: 1.2, borderColor: 'rgba(251,235,208,0.4)', backgroundColor: 'rgba(4,16,20,0.3)' },
-  findInput: { flex: 1, height: 44, fontFamily: font.cormorant.semiboldItalic, fontSize: 18, color: WET.cream, paddingVertical: 0, outlineStyle: 'none' } as object,
+  find: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 14, borderRadius: 30, borderWidth: 1.2, borderColor: 'rgba(251,235,208,0.4)', backgroundColor: 'rgba(4,16,20,0.3)' },
+  findInput: { flex: 1, fontFamily: font.cormorant.semiboldItalic, fontSize: 18, color: WET.cream, paddingVertical: 0, outlineStyle: 'none' } as object,
   findClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   index: { flexGrow: 0 },
   indexRow: { paddingHorizontal: 14, gap: 6, paddingBottom: 8 },
-  chip: { height: 44, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 22, borderWidth: 1, borderColor: WET.rule },
+  chip: { paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: WET.rule },
   chipOn: { backgroundColor: WET.cream, borderColor: WET.cream },
   chipName: { fontFamily: font.barlow.bold, fontSize: 12.5, lineHeight: 16, letterSpacing: 1.2, color: WET.cream },
   chipNameOn: { color: '#12333A' },
   chipCount: { fontFamily: font.barlow.medium, fontSize: 12.5, lineHeight: 16, color: WET.sand },
-  head: { height: ROW.head, flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingHorizontal: 16, paddingBottom: 8 },
   headText: { fontFamily: font.barlow.bold, fontSize: 12.5, lineHeight: 15, letterSpacing: 2.3, color: WET.cream, flexShrink: 1 },
   headRule: { flex: 1, minWidth: 12, height: StyleSheet.hairlineWidth, marginBottom: 5, backgroundColor: WET.rule },
   headNote: { fontFamily: font.barlow.semibold, fontSize: 12, lineHeight: 15, letterSpacing: 1.2, color: WET.sand },
-  note: { height: ROW.note, paddingHorizontal: 18, justifyContent: 'center' },
+  note: { paddingHorizontal: 18, justifyContent: 'center' },
   noteText: { fontFamily: font.cormorant.semiboldItalic, fontSize: 15.5, lineHeight: 18, color: WET.sand },
   line: { flexDirection: 'row', paddingHorizontal: 6, gap: 6 },
   cell: { flex: 1, flexDirection: 'row', alignItems: 'center' },
@@ -383,7 +390,7 @@ const styles = StyleSheet.create({
   flag: { width: 44, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingTop: 14 },
   footLead: { fontFamily: font.barlow.bold, fontSize: 11.5, letterSpacing: 2, color: WET.quiet, marginRight: 6 },
-  footLink: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 },
+  footLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10 },
   footText: { fontFamily: font.barlow.semibold, fontSize: 12.5, letterSpacing: 1.4, color: WET.cream },
   nothing: { paddingHorizontal: 22, paddingVertical: 22, gap: 4 },
   nothingTitle: { fontFamily: font.cormorant.boldItalic, fontSize: 24, lineHeight: 28, color: WET.cream },

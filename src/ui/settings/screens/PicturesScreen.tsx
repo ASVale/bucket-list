@@ -117,7 +117,7 @@ export function PicturesScreen() {
               uploaded. Where and when each was taken is removed before it is kept.
             </Text>
             <Text style={[scrapText.body, styles.gap]}>
-              They may be in your phone’s own backup. A copy of your data has them in it.
+              An iPhone’s own backup may include them; Android’s does not. A copy of your data has them in it.
             </Text>
             <RemoveAll count={held.length} />
           </Card>

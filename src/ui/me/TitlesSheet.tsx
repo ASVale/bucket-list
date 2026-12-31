@@ -7,6 +7,8 @@ import { useMyAvatar, useMyTitle } from '@/state/myLook';
 import { useRewards } from '@/state/rewards';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars';
 import { NameTape } from '../rewards/NameTape';
@@ -14,6 +16,7 @@ import { useWear } from '../rewards/wear';
 import { Entry, Sheet } from '../sheets/Sheet';
 import { Sketch } from '../sketch/Sketch';
 import { PencilTick, ProblemLine, useBack } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, minTouch, space } from '../tokens';
 
 /** A needle-case of name tapes: pick one and it is sewn to your card. */
@@ -24,6 +27,7 @@ export function TitlesSheet() {
   const avatar = useMyAvatar();
   const name = useSession((state) => state.profile?.displayName?.trim());
   const wear = useWear();
+  const { big, lines } = useLarger();
   const [problem, setProblem] = useState<BackendError | null>(null);
   const [yours, locked] = useMemo(() => {
     const have = new Set(mine);
@@ -32,13 +36,13 @@ export function TitlesSheet() {
   return (
     <Sheet eyebrow="Sewn to your card" title="Your title" closeLabel="Done" onClose={close}>
       <Entry>
-        <View style={styles.preview} accessibilityLiveRegion="polite" accessible accessibilityLabel={`Your title is ${titleById(worn)?.name ?? ''}`}>
+        <LiveView style={[styles.preview, big && styles.previewTall]} arrives={false} accessible accessibilityLabel={`Your title is ${titleById(worn)?.name ?? ''}`}>
           <Avatar id={avatar} size={62} ring />
-          <View style={styles.previewText}>
-            <Text style={styles.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>{name || 'You'}</Text>
+          <View style={big ? styles.previewUnder : styles.previewText}>
+            <Text style={styles.name} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{name || 'You'}</Text>
             <NameTape id={worn} size={17} sewn />
           </View>
-        </View>
+        </LiveView>
         <Text style={styles.note}>Shown under your name, wherever people can see it.</Text>
         <ProblemLine error={problem} />
       </Entry>
@@ -74,7 +78,7 @@ export function TitlesSheet() {
           <View style={styles.list}>
             {locked.map(({ id, name: title, rule }) => (
               <View key={id} style={styles.lockedRow} accessible accessibilityLabel={`${title}. ${ruleText(rule)}`}>
-                <View style={styles.blank}><Text style={styles.blankText} maxFontSizeMultiplier={1.3}>{title}</Text></View>
+                <View style={styles.blank}><Text style={styles.blankText} maxFontSizeMultiplier={PLAIN}>{title}</Text></View>
                 <Text style={styles.small}>{ruleText(rule)}</Text>
               </View>
             ))}
@@ -87,6 +91,9 @@ export function TitlesSheet() {
 
 const styles = StyleSheet.create({
   preview: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: '#F6E8C6', borderRadius: 9, paddingVertical: 14, paddingHorizontal: space.lg, boxShadow: '1px 4px 9px rgba(60,46,16,0.2)' },
+  // Larger: the words go under the picture.
+  previewTall: { flexDirection: 'column', alignItems: 'flex-start' },
+  previewUnder: { alignSelf: 'stretch', gap: 5, paddingLeft: 3 },
   previewText: { flex: 1, minWidth: 0, gap: 5, paddingLeft: 3 },
   name: { fontFamily: font.caveat.bold, fontSize: 27, lineHeight: 31, color: '#1F3F7A' },
   note: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil, marginTop: space.md },

@@ -24,7 +24,7 @@ export interface Layout {
   lens: Lens;
   /** Where the controls are kept (on an iPad the rest of the room lies under the view tabs). */
   column: { left: number; width: number };
-  header: { top: number };
+  header: { top: number; height: number };
   /** The log book, open. */
   book: { left: number; top: number; width: number; height: number };
   /** How far it sinks to leave the picture clear: only its tabs are left showing. */
@@ -44,11 +44,14 @@ export function layoutFor(
   height: number,
   insets: EdgeInsets,
   column?: { left: number; width: number },
+  /** How much larger the lettering is than usual. */
+  text = 1,
 ): Layout {
   const regular = width >= REGULAR;
   const lens: Lens = { width, height, focal: focalFor(width, height) };
   const top = insets.top + 4;
-  const under = top + HEADER_H;
+  const header = { top, height: HEADER_H + Math.round(20 * (text - 1)) };
+  const under = top + header.height;
 
   if (!regular) {
     const bookTop = Math.round(Math.max(under + 150, Math.min(height * 0.36, under + 250)));
@@ -57,7 +60,7 @@ export function layoutFor(
     return {
       width, height, regular, beside: false, lens,
       column: { left: 0, width },
-      header: { top },
+      header,
       book,
       sunk: book.height - TABS_H - Math.max(insets.bottom, 6),
       reading: { horizon, drop: bookTop - horizon - 64 },
@@ -76,7 +79,7 @@ export function layoutFor(
     return {
       width, height, regular, beside, lens,
       column: col,
-      header: { top },
+      header,
       book,
       sunk: book.height - TABS_H - Math.max(insets.bottom, 10),
       reading: { horizon: Math.round(height * 0.3), drop: Math.round(height * 0.46) },
@@ -93,7 +96,7 @@ export function layoutFor(
   return {
     width, height, regular, beside, lens,
     column: col,
-    header: { top },
+    header,
     book,
     sunk: book.height - TABS_H - Math.max(insets.bottom, 10),
     reading: { horizon, drop: bookTop - horizon - 90 },

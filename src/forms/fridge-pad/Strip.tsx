@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
 
 import { haptic } from '../shared/haptics';
 import { printedWidth } from './hand';
@@ -69,7 +70,8 @@ export function Strip({ words, layout, lift, canPull, disabled, armed, onArmed, 
       else lift.set(withSpring(0, { damping: 15, stiffness: 190 }));
     },
   });
-  const size = Math.min(17 * scale * (1 + (grow - 1) * 0.6), (pad.w - text - 46) / printedWidth(words.title, 1));
+  const size = Math.min(17 * scale * grow, (pad.w - text - 46) / printedWidth(words.title, 1));
+  const note = 16.5 * scale * grow;
   return (
     <GestureDetector gesture={pan} touchAction="none">
       <Pressable
@@ -84,7 +86,7 @@ export function Strip({ words, layout, lift, canPull, disabled, armed, onArmed, 
           <Text allowFontScaling={false} numberOfLines={1} style={[styles.title, { fontSize: size, lineHeight: size * 1.25 }]}>
             {armed ? 'Let go to tear it off' : words.title}
           </Text>
-          <Hand size={16.5 * scale * (1 + (grow - 1) * 0.6)} weight="semibold" tone={colour.note} numberOfLines={1}>
+          <Hand size={note} weight="semibold" tone={colour.note} numberOfLines={grow > 1 ? 2 : 1} style={grow > 1 && { lineHeight: note }}>
             {words.note}
           </Hand>
         </View>
@@ -133,22 +135,24 @@ export function AskSlip({ question, consequence, yes, layout, onYes, onNo }: {
   onNo: () => void;
 }) {
   const { grow, text } = layout;
-  const print = { fontSize: 18 * (1 + (grow - 1) * 0.6) };
+  const print = { fontSize: 18 * grow };
+  const answer = { fontSize: 16 * grow };
+  const live = useLive(`${question} ${consequence}`);
   return (
     <Animated.View
       entering={FadeIn.duration(150)}
       exiting={FadeOut.duration(120)}
-      accessibilityLiveRegion="polite"
+      {...live}
       style={[styles.ask, { paddingLeft: Math.min(text, 24) }]}>
       <Perforation width={layout.pad.w} />
       <Text allowFontScaling={false} accessibilityRole="header" style={[styles.title, print]}>{question}</Text>
       <Hand size={19 * grow} weight="semibold" tone={colour.note} style={{ marginTop: 2 }}>{consequence}</Hand>
       <View style={styles.answers}>
         <Pressable accessibilityRole="button" onPress={onYes} style={({ pressed }) => [styles.yes, pressed && styles.pressed]}>
-          <Text allowFontScaling={false} style={[styles.title, styles.yesText]}>{yes}</Text>
+          <Text allowFontScaling={false} style={[styles.title, styles.yesText, answer]}>{yes}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={onNo} style={({ pressed }) => [styles.no, pressed && styles.pressed]}>
-          <Text allowFontScaling={false} style={[styles.title, styles.noText]}>Not yet</Text>
+          <Text allowFontScaling={false} style={[styles.title, answer]}>Not yet</Text>
         </Pressable>
       </View>
     </Animated.View>
@@ -169,6 +173,5 @@ const styles = StyleSheet.create({
   yes: { flex: 1.4, minHeight: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: colour.print, borderRadius: 3 },
   no: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: colour.print, borderRadius: 3 },
   pressed: { opacity: 0.7 },
-  yesText: { fontSize: 16, color: '#FFFDF6' },
-  noText: { fontSize: 16 },
+  yesText: { color: '#FFFDF6' },
 });

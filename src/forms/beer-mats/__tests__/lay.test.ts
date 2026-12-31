@@ -101,3 +101,10 @@ describe('the lots', () => {
     expect(lotsOf({ sections: after }, 'todo', fresh, words)[0].tally).toBe('3');
   });
 });
+
+it.each([[320, 640], [393, 852], [820, 1180]])('has bigger mats, and fewer across, for bigger words at %i by %i', (width, height) => {
+  const [usual, bigger] = [1, 1.35].map((grown) => measure(width, height, { top: 24, bottom: 20 }, {}, grown));
+  expect(bigger.mat).toBeGreaterThanOrEqual(Math.floor(usual.mat * 1.3));
+  expect(bigger.columns * bigger.mat).toBeLessThanOrEqual(width);
+  expect(bigger.stage.h).toBeGreaterThan(bigger.mat);
+});

@@ -11,6 +11,7 @@ import { WordsSentence, WordSuggestions } from '../newlist/Words';
 import { TextButton } from '../sketch/buttons';
 import { space } from '../tokens';
 import { Scrap, scrapText } from './scraps';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 /** What sort of list it is and the words it uses: a summary that opens up. */
 export function SortCard({ collection }: { collection: Collection }) {
@@ -22,23 +23,23 @@ export function SortCard({ collection }: { collection: Collection }) {
       {open ? (
         <>
           <KindChoice value={kind} onChange={(next) => change(id, { kind: next })} />
-          <Text style={[scrapText.strong, styles.question]} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.strong, styles.question]} accessibilityRole="header">
             Does the order matter?
           </Text>
           <OrderChoice value={ranked} onChange={(next) => change(id, { ranked: next })} />
-          <Text style={[scrapText.strong, styles.question]} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.strong, styles.question]} accessibilityRole="header">
             Its words
           </Text>
           <WordsSentence value={wording} onChange={(next) => change(id, { wording: next })} />
           <WordSuggestions topic={readTopic(title)} value={wording} onChange={(next) => change(id, { wording: next })} />
-          <Text style={[scrapText.quiet, { marginTop: space.sm }]}>
+          <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, { marginTop: space.sm }]}>
             Nothing you have ticked is lost, whatever you change here.
           </Text>
         </>
       ) : (
         <View style={styles.summary}>
           <KindSketch kind={kind} />
-          <Text style={[scrapText.body, styles.words]}>
+          <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.body, styles.words]}>
             {kindTitle(kind)}. {ranked ? 'The order matters.' : 'In no particular order.'} It starts out as{' '}
             {withArticle(wording.noun)} {wording.todo}, and ends up {wording.done}.
           </Text>

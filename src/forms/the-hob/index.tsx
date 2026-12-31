@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { FlatList, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { easierFilters, type ItemView, type PickPool } from '@/core';
+import { opens } from '@/ui/a11y/useModal';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -37,8 +38,7 @@ import { Letter } from './Words';
  */
 export default function TheHob(props: ListFormProps) {
   const { collection, items, todo, done, actions } = props;
-  const { width, height } = useStageDimensions();
-  const { fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useStageDimensions();
   const insets = useSafeAreaInsets();
   const kitchen = useKitchen(props);
   const { tabs, filter, setFilter, canSort, asking, larder, sifted, queue, restIds, choices, next, still, nameOf, clear } = kitchen;
@@ -237,7 +237,7 @@ export default function TheHob(props: ListFormProps) {
           <View style={[{ height: h, justifyContent: 'center' }, wide && styles.top]}>
             <IronRow w={list.w} h={h} top={wide} />
             <Letter as="sign" size={13 * grow} caps track={9} colour={C.ironSoft} style={{ marginLeft: 15 }}>{words.nextOn}</Letter>
-            <Letter as="sign" size={12 * grow} caps track={6} colour={C.hot} align="center" numberOfLines={1} style={{ position: 'absolute', left: at.plate - 40, width: 72 }}>{words.asked}</Letter>
+            <Letter as="sign" size={12 * grow} caps track={6} colour={C.hot} align="center" numberOfLines={1} style={{ position: 'absolute', left: at.plate + 32 - 72 * grow, width: 72 * grow }}>{words.asked}</Letter>
           </View>
         );
       case 'dish':
@@ -276,7 +276,7 @@ export default function TheHob(props: ListFormProps) {
         return (
           <View style={{ height: h, alignItems: 'center', paddingTop: 14 }}>
             <Letter as="pen" size={18 * grow} colour={C.boardInk} align="center">{row.text}</Letter>
-            {row.add ? <TapeButton w={200} words={words.addAnother} size={17} tilt={-1.2} wait={wait} onPress={turnOver} style={{ marginTop: 4 }} /> : null}
+            {row.add ? <TapeButton w={Math.round(200 * (1 + (grow - 1) * 0.6))} words={words.addAnother} size={17} tilt={-1.2} wait={wait} onPress={turnOver} style={{ marginTop: 4 }} /> : null}
           </View>
         );
     }
@@ -306,8 +306,8 @@ export default function TheHob(props: ListFormProps) {
             jars={chosen.length === 0 ? words.anything : chosen.length === 1 ? chosen[0] : `${chosen[0]} +${chosen.length - 1}`}
             jar={filter.ingredients[0] ?? 'rice'}
             asking={asking}
-            onTime={() => { haptic.tap(); setCupboard(true); }}
-            onJars={() => { haptic.tap(); setCupboard(true); }}
+            onTime={(event) => { opens(event); haptic.tap(); setCupboard(true); }}
+            onJars={(event) => { opens(event); haptic.tap(); setCupboard(true); }}
             onClear={() => { haptic.tap(); clear(); }}
           />
         ) : null}

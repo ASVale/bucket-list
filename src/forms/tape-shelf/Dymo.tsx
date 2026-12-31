@@ -34,6 +34,13 @@ export function dymoSize(text: string, size: number, room: number, lines = 1) {
   return { rows, h, w: Math.max(...rows.map((row) => row.w)), tall: h * rows.length };
 }
 
+/** As big as was wanted times `grown`, or as near to it as says as much as the usual size does. */
+export function dymoGrown(text: string, usual: number, room: number, lines: number, grown: number): number {
+  const says = (size: number) => dymoSize(text, size, room, lines).rows.map((row) => row.text).join(' ');
+  for (let size = usual * grown; size > usual; size -= 0.5) if (!says(size).includes('…')) return size;
+  return usual;
+}
+
 /** A strip of embossed label tape. What it says is read out by whatever it is stuck on. */
 export const Dymo = memo(function Dymo({ text, colour, size, room, lines, tilt = 0 }: {
   text: string;

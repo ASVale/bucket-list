@@ -19,6 +19,7 @@ import { Done, ProblemLine, ProblemSlip } from '../social/bits';
 import { useCanMeet } from '../social/Guest';
 import { colors, minTouch, space } from '../tokens';
 import { publishHref } from './published';
+import { Lined } from '../Lined';
 
 /** Taking a list home: to keep alone, or with a group. */
 export function TakeHome({ list, formId, onStyle }: {
@@ -170,7 +171,7 @@ function Groups({ listId, have, busy, onChoose, onClose }: {
               else onChoose(group);
             }}
             style={({ pressed }) => [styles.group, pressed && { backgroundColor: '#FFF3A8' }]}>
-            <Text style={styles.groupName} numberOfLines={1}>{group.name}</Text>
+            <Lined style={styles.groupName} numberOfLines={1}>{group.name}</Lined>
             {busy ? <ActivityIndicator size="small" color={colors.pencil} /> : <Text style={styles.quiet}>{here ? 'has it already' : `${group.memberCount} people`}</Text>}
           </Pressable>
         );

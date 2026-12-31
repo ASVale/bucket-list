@@ -1,11 +1,12 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, useWindowDimensions } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { columnLetter, IGNORE, isBlank, textOf, type Plan, type Sheet, type SheetRow } from '@/core/import';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, minTouch, space } from '../tokens';
 import { labelOf } from './sheetStore';
@@ -46,8 +47,10 @@ export interface LedgerProps {
  */
 export const Ledger = memo(function Ledger(props: LedgerProps) {
   const { sheet, plan, height, width, selected = null, onColumn, skipped, troubled } = props;
-  const widths = useMemo(() => Array.from({ length: sheet.width }, (_, column) => widthOf(sheet, column)), [sheet]);
-  const total = NUMBER + widths.reduce((sum, one) => sum + one, 0);
+  // Rows and columns are ruled wider for larger words.
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const widths = useMemo(() => Array.from({ length: sheet.width }, (_, column) => Math.round(widthOf(sheet, column) * big)), [sheet, big]);
+  const total = NUMBER * big + widths.reduce((sum, one) => sum + one, 0);
   const spare = Math.max(0, width - total);
   const headings = plan.headings === null ? null : sheet.rows[plan.headings].number;
   const left = plan.columns.map(({ target }) => target === IGNORE);
@@ -56,31 +59,32 @@ export const Ledger = memo(function Ledger(props: LedgerProps) {
   const across = useRef<ScrollViewInstance>(null);
   useEffect(() => {
     if (selected === null) return;
-    const from = NUMBER + widths.slice(0, selected).reduce((sum, one) => sum + one, 0);
+    const from = NUMBER * big + widths.slice(0, selected).reduce((sum, one) => sum + one, 0);
     across.current?.scrollTo({ x: Math.max(0, from - width / 3), animated: !reduced });
-  }, [selected, widths, width, reduced]);
+  }, [selected, widths, width, reduced, big]);
 
   return (
     <View style={[styles.sheet, { height, width }]}>
       <ScrollView ref={across} horizontal showsHorizontalScrollIndicator contentContainerStyle={{ width: total + spare }}>
         <View style={{ width: total + spare, height }}>
-          <View style={styles.strips}>
-            <View style={{ width: NUMBER }} />
+          <View style={[styles.strips, { height: STRIP * big }]}>
+            <View style={{ width: NUMBER * big }} />
             {plan.columns.map(({ target }, column) => (
               <Strip
                 key={column}
                 letter={columnLetter(column)}
                 target={target}
                 width={widths[column]}
+                big={big}
                 selected={selected === column}
                 onPress={onColumn && (() => onColumn(column))}
               />
             ))}
           </View>
-          <View style={styles.letters} aria-hidden>
-            <View style={{ width: NUMBER }} />
+          <View style={[styles.letters, { height: LETTERS * big }]} aria-hidden>
+            <View style={{ width: NUMBER * big }} />
             {widths.map((one, column) => (
-              <Text key={column} maxFontSizeMultiplier={1.1} style={[styles.letter, { width: one }]}>
+              <Text key={column} maxFontSizeMultiplier={PLAIN} style={[styles.letter, { width: one }]}>
                 {columnLetter(column)}
               </Text>
             ))}
@@ -88,7 +92,7 @@ export const Ledger = memo(function Ledger(props: LedgerProps) {
           <FlatList
             data={sheet.rows}
             keyExtractor={(row) => String(row.number)}
-            getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
+            getItemLayout={(_, index) => ({ length: ROW * big, offset: ROW * big * index, index })}
             initialNumToRender={20}
             windowSize={5}
             style={styles.fill}
@@ -96,6 +100,7 @@ export const Ledger = memo(function Ledger(props: LedgerProps) {
               <Row
                 row={item}
                 widths={widths}
+                big={big}
                 left={left}
                 selected={selected}
                 kind={
@@ -107,7 +112,7 @@ export const Ledger = memo(function Ledger(props: LedgerProps) {
               />
             )}
           />
-          <View pointerEvents="none" style={styles.margin} />
+          <View pointerEvents="none" style={[styles.margin, { left: NUMBER * big - 4 }]} />
         </View>
       </ScrollView>
     </View>
@@ -116,9 +121,10 @@ export const Ledger = memo(function Ledger(props: LedgerProps) {
 
 type RowKind = 'headings' | 'above' | 'skipped' | 'in';
 
-const Row = memo(function Row({ row, widths, left, selected, kind, troubled }: {
+const Row = memo(function Row({ row, widths, big, left, selected, kind, troubled }: {
   row: SheetRow;
   widths: readonly number[];
+  big: number;
   left: readonly boolean[];
   selected: number | null;
   kind: RowKind;
@@ -127,19 +133,19 @@ const Row = memo(function Row({ row, widths, left, selected, kind, troubled }: {
   const out = kind === 'skipped' || kind === 'above';
   return (
     <View
-      style={[styles.row, kind === 'headings' && styles.headings]}
+      style={[styles.row, { height: ROW * big }, kind === 'headings' && styles.headings]}
       accessible
       accessibilityLabel={`Row ${row.number}${kind === 'headings' ? ', headings' : out ? ', left out' : ''}: ${row.cells
         .filter((cell) => !isBlank(cell)).map((cell) => textOf(cell).slice(0, 80)).join(', ')}`}>
-      <View style={styles.numberCell}>
+      <View style={[styles.numberCell, { width: NUMBER * big }]}>
         {troubled ? <View style={styles.trouble} /> : null}
-        <Text maxFontSizeMultiplier={1.1} style={styles.number}>{row.number}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.number}>{row.number}</Text>
       </View>
       {widths.map((width, column) => (
-        <View key={column} style={[styles.cell, { width }, selected === column && styles.selected]}>
+        <View key={column} style={[styles.cell, { width, height: ROW * big - 1 }, selected === column && styles.selected]}>
           <Text
             numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
+            maxFontSizeMultiplier={PLAIN}
             style={[
               styles.text,
               kind === 'headings' && styles.headingText,
@@ -155,10 +161,11 @@ const Row = memo(function Row({ row, widths, left, selected, kind, troubled }: {
 });
 
 /** What a column is, on a strip of gummed paper. Pressing it changes it. */
-function Strip({ letter, target, width, selected, onPress }: {
+function Strip({ letter, target, width, big, selected, onPress }: {
   letter: string;
   target: string;
   width: number;
+  big: number;
   selected: boolean;
   onPress?: () => void;
 }) {
@@ -174,7 +181,7 @@ function Strip({ letter, target, width, selected, onPress }: {
         haptic.step();
         onPress?.();
       }}
-      style={({ pressed }) => [styles.strip, { width, opacity: pressed ? 0.6 : 1 }]}>
+      style={({ pressed }) => [styles.strip, { width, height: STRIP * big, opacity: pressed ? 0.6 : 1 }]}>
       <View
         style={[
           styles.gummed,
@@ -182,7 +189,7 @@ function Strip({ letter, target, width, selected, onPress }: {
           target === 'title' && !selected && styles.gummedName,
           selected && styles.gummedOn,
         ]}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.gummedText, out && styles.gummedTextOut]}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={PLAIN} style={[styles.gummedText, out && styles.gummedTextOut]}>
           {label}
         </Text>
       </View>
@@ -199,32 +206,33 @@ const EXAMPLE = [
 
 /** A sheet with nothing on it yet but a pencilled example of what could be. */
 export function BlankLedger({ width, height, over }: { width: number; height: number; over: boolean }) {
-  const columns = Math.max(2, Math.min(4, Math.floor((width - NUMBER) / 112)));
-  const each = (width - NUMBER) / columns;
-  const rows = Math.ceil((height - LETTERS) / ROW);
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const columns = Math.max(2, Math.min(4, Math.floor((width - NUMBER * big) / (112 * big))));
+  const each = (width - NUMBER * big) / columns;
+  const rows = Math.ceil((height - LETTERS * big) / (ROW * big));
   return (
     <View style={[styles.sheet, { width, height }, over && styles.over]} aria-hidden>
-      <View style={styles.letters}>
-        <View style={{ width: NUMBER }} />
+      <View style={[styles.letters, { height: LETTERS * big }]}>
+        <View style={{ width: NUMBER * big }} />
         {Array.from({ length: columns }, (_, column) => (
-          <Text key={column} maxFontSizeMultiplier={1} style={[styles.letter, { width: each }]}>{columnLetter(column)}</Text>
+          <Text key={column} maxFontSizeMultiplier={PLAIN} style={[styles.letter, { width: each }]}>{columnLetter(column)}</Text>
         ))}
       </View>
       {Array.from({ length: rows }, (_, index) => (
-        <View key={index} style={styles.row}>
-          <View style={styles.numberCell}>
-            <Text maxFontSizeMultiplier={1} style={styles.number}>{index + 1}</Text>
+        <View key={index} style={[styles.row, { height: ROW * big }]}>
+          <View style={[styles.numberCell, { width: NUMBER * big }]}>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.number}>{index + 1}</Text>
           </View>
           {Array.from({ length: columns }, (_, column) => (
-            <View key={column} style={[styles.cell, { width: each }]}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.pencilled, index === 0 && styles.pencilledHeading]}>
+            <View key={column} style={[styles.cell, { width: each, height: ROW * big - 1 }]}>
+              <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={PLAIN} style={[styles.pencilled, index === 0 && styles.pencilledHeading]}>
                 {EXAMPLE[index]?.[column] ?? ''}
               </Text>
             </View>
           ))}
         </View>
       ))}
-      <View pointerEvents="none" style={styles.margin} />
+      <View pointerEvents="none" style={[styles.margin, { left: NUMBER * big - 4 }]} />
     </View>
   );
 }
@@ -245,13 +253,14 @@ export function Hatch() {
 
 /** One paper tab for each sheet in the workbook, along the bottom as in Excel. */
 export function SheetTabs({ sheets, at, onChange }: { sheets: readonly Sheet[]; at: number; onChange: (at: number) => void }) {
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
   if (sheets.length < 2) return null;
   return (
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.tabs}
-      contentContainerStyle={styles.tabsInner}
+      contentContainerStyle={[styles.tabsInner, { paddingLeft: NUMBER }]}
       accessibilityRole="tablist"
       accessibilityLabel="Sheets in the file">
       {sheets.map((sheet, index) => (
@@ -264,8 +273,8 @@ export function SheetTabs({ sheets, at, onChange }: { sheets: readonly Sheet[]; 
             haptic.step();
             onChange(index);
           }}
-          style={[styles.tab, index === at && styles.tabOn]}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.tabText, index === at && styles.tabTextOn]}>
+          style={[styles.tab, { maxWidth: 180 * big }, index === at && styles.tabOn]}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={PLAIN} style={[styles.tabText, index === at && styles.tabTextOn]}>
             {sheet.name || `Sheet ${index + 1}`}
           </Text>
         </Pressable>
@@ -281,7 +290,7 @@ const styles = StyleSheet.create({
   strips: { flexDirection: 'row', height: STRIP, backgroundColor: '#EEF3EA' },
   strip: { height: STRIP, justifyContent: 'center', paddingHorizontal: 5 },
   gummed: {
-    height: 32,
+    minHeight: 32,
     justifyContent: 'center',
     paddingHorizontal: space.sm,
     backgroundColor: '#FFFEFA',

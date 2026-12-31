@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming,
 } from 'react-native-reanimated';
@@ -12,6 +12,8 @@ import { haptic } from '@/forms/shared/haptics';
 import type { BackendError } from '@/services/backend/types';
 import { useRewardsStore } from '@/state/rewards';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
 import { useLayout } from '../../layout';
 import { InkButton, PencilButton } from '../../sketch/buttons';
@@ -123,33 +125,15 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
   );
   const press = useCallback(() => (over ? leave() : finish()), [over, leave, finish]);
 
-  // Back, or Escape, does what a tap would.
+  // Back, Escape, or VoiceOver's scrub, does what a tap would.
+  const modal = useModal(press);
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       press();
       return true;
     });
-    if (Platform.OS !== 'web') return () => back.remove();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      press();
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => {
-      back.remove();
-      window.removeEventListener('keydown', onKey, true);
-    };
+    return () => back.remove();
   }, [press]);
-  // In a browser the keyboard must not be left behind, under all this.
-  const room = useRef<ViewInstance>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const before = document.activeElement as HTMLElement | null;
-    (room.current as unknown as HTMLElement | null)?.focus?.();
-    return () => before?.focus?.();
-  }, []);
 
   const scrim = useAnimatedStyle(() => ({ opacity: seen.value * (behind.length > 0 ? 1 : 1 - leaving.value) }));
   const pageStyle = useAnimatedStyle(() => {
@@ -169,14 +153,9 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
 
   return (
     <View
-      ref={room}
-      tabIndex={-1}
+      {...modal}
       style={styles.room}
-      accessibilityViewIsModal
-      role="dialog"
-      aria-modal
-      aria-label={`${words.over}: ${words.name}`}
-      onAccessibilityEscape={() => leave()}>
+      aria-label={`${words.over}: ${words.name}`}>
       <Animated.View style={[styles.scrim, scrim]} />
       <Pressable accessible={false} tabIndex={-1} aria-hidden style={StyleSheet.absoluteFill} onPress={press} />
       <ScrollView
@@ -198,10 +177,10 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
                 {surprise ? <View style={styles.envelope}><Envelope size={heroSize} clock={clock} /></View> : null}
               </View>
               {/* On the card as it arrives, so that it is never a blank one. */}
-              <Text style={styles.over} maxFontSizeMultiplier={1.3}>{words.over}</Text>
+              <Text style={styles.over} maxFontSizeMultiplier={PLAIN}>{words.over}</Text>
               <Rise clock={clock} at={LAND + 60}>
-                <Text style={[styles.name, short && styles.nameShort]} accessibilityRole="header" accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.3}>{words.name.replace(/ (?=[IVX]+$)/, '\u00A0')}</Text>
-                <Text style={styles.line} maxFontSizeMultiplier={1.3}>{words.line}</Text>
+                <Text style={[styles.name, short && styles.nameShort]} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>{words.name.replace(/ (?=[IVX]+$)/, '\u00A0')}</Text>
+                <Text style={styles.line} maxFontSizeMultiplier={PLAIN}>{words.line}</Text>
               </Rise>
               <Below clock={clock} leaving={leaving} on={over}>
             {wearable ? (
@@ -235,7 +214,7 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
           <Below clock={clock} leaving={leaving} on={over}>
             {more > 0 ? (
               <Pressable accessibilityRole="button" accessibilityLabel={`${more} more to see. Put them all away`} onPress={() => leave(true)} style={({ pressed }) => [styles.rest, { opacity: pressed ? 0.6 : 1 }]}>
-                <Text style={styles.restText} maxFontSizeMultiplier={1.3}>{more} more to see. <Text style={styles.restLink}>Put them all away</Text></Text>
+                <Text style={styles.restText} maxFontSizeMultiplier={PLAIN}>{more} more to see. <Text style={styles.restLink}>Put them all away</Text></Text>
               </Pressable>
             ) : null}
           </Below>

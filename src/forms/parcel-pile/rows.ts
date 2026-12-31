@@ -68,6 +68,8 @@ export interface BoxSpec {
   /** The felt-tip: the name of it, and the pencil under that. */
   name: Fitted;
   under: string;
+  /** How tall the paper to wrap it in is painted: more than any parcel, so that one length does for all of them. */
+  sheet: number;
   /** What is on the stamp; empty when nobody has guessed. */
   price: string;
   flat?: true;
@@ -107,17 +109,22 @@ export const priceOf = (item: ItemView): string => {
 
 const KINDS = 3;
 
-function boxOf(item: ItemView, paper: number, x: number, room: number, under: string, flat: boolean, large: boolean, cut: number): BoxSpec {
+function boxOf(item: ItemView, paper: number, x: number, room: number, under: string, flat: boolean, large: boolean, cut: number, grown: number): BoxSpec {
   const hash = hashOf(item.id);
   // Three widths, so that a pile has steps in it and the paper need only be drawn three times.
   const w = Math.round(room - (hash % 3) * 7);
   const price = flat ? '' : priceOf(item);
   // Clear of the stamp, and of the string where there is none.
   const width = w - 14 - (flat ? 14 : TUCK + 8 + (price ? STAMP.w + 18 : 64));
-  const name = fitHand(item.title, flat ? { width, lines: 1, max: 19, min: 15 } : { width, lines: 2, max: large ? 27 : 25, min: 18 });
-  const h = flat ? 40 : name.lines.length > 1 ? (large ? 98 : 92) : large ? 78 : 70;
+  // Bigger words may take a line more, and the parcel is as much taller.
+  const more = grown > 1 ? 1 : 0;
+  const name = fitHand(item.title, flat
+    ? { width, lines: 1 + more, max: 19 * grown, min: 15 * grown }
+    : { width, lines: 2 + more, max: (large ? 27 : 25) * grown, min: 18 * grown });
+  const usual = flat ? 40 : name.lines.length > 1 ? (large ? 98 : 92) : large ? 78 : 70;
+  const h = Math.round(usual * grown + Math.max(0, name.lines.length - (flat ? 1 : 2)) * name.size);
   return {
-    item, paper, w, h, name, under, price,
+    item, paper, w, h, name, under, price, sheet: Math.round(104 * grown + more * 26),
     x: x + Math.round((hash >>> 5) % (room - w + 1)),
     tilt: flat ? leanOf(item.id, 0.35) : leanOf(item.id, 0.55),
     cut,
@@ -129,6 +136,8 @@ function boxOf(item: ItemView, paper: number, x: number, room: number, under: st
 export interface PileRoom {
   width: number;
   across: number;
+  /** How much bigger than usual the words are. */
+  grown?: number;
 }
 
 const GAP = 10;
@@ -165,18 +174,19 @@ export function pileRows({ people, shortlist, rest, justWrapped, done, only, roo
   const rows: Row[] = [];
   const paperOf = new Map(people.map(({ id, paper }) => [id, paper]));
   const large = room.width >= 420 && room.across === 1;
+  const { grown = 1 } = room;
   for (const person of people) {
     if (only !== null && person.id !== only) continue;
     const pile = pileOf(person.id, shortlist, done, justWrapped);
     if (pile.length === 0) continue;
-    rows.push({ kind: 'head', key: `head ${person.id}`, h: HEAD_H, person });
-    rows.push(...lay(pile, room, (item, x, w, cut) => boxOf(item, person.paper, x, w, under(item), false, large, cut), ''));
+    rows.push({ kind: 'head', key: `head ${person.id}`, h: Math.round(HEAD_H * grown), person });
+    rows.push(...lay(pile, room, (item, x, w, cut) => boxOf(item, person.paper, x, w, under(item), false, large, cut, grown), ''));
     rows.push({ kind: 'plank', key: `plank ${person.id}`, h: PLANK_H });
   }
   const others = only === null ? rest : rest.filter((item) => groupOf(item) === only);
   if (others.length > 0) {
-    rows.push({ kind: 'rest', key: 'rest', h: REST_H });
-    rows.push(...lay(others, room, (item, x, w, cut) => boxOf(item, paperOf.get(groupOf(item)) ?? 0, x, w, under(item), true, false, cut), 'flat '));
+    rows.push({ kind: 'rest', key: 'rest', h: Math.round(REST_H * grown) });
+    rows.push(...lay(others, room, (item, x, w, cut) => boxOf(item, paperOf.get(groupOf(item)) ?? 0, x, w, under(item), true, false, cut, grown), 'flat '));
     rows.push({ kind: 'plank', key: 'plank rest', h: PLANK_H });
   }
   return rows;

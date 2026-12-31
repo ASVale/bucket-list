@@ -4,12 +4,14 @@ import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { roughBox } from '../../sketch/paths';
 import { Sketch } from '../../sketch/Sketch';
 import { colors } from '../../tokens';
 import { cardLook } from '../cardLook';
 import { Doodle } from '../Doodle';
+import { useLettering } from '../art/Words';
 import { BLANK, progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -23,6 +25,7 @@ const TOP = { card: 11, pad: 22, sticky: 13, tag: 26 } as const;
  * flat under the finger.
  */
 export function IndexCardMiniature(props: MiniatureProps) {
+  const k = useLettering();
   const { collection, stats, next, todo, compact, width, height, press } = props;
   const { cut, stock, doodle, tilt } = cardLook(collection);
   const angle = compact ? tilt : tilt * 0.75;
@@ -31,7 +34,7 @@ export function IndexCardMiniature(props: MiniatureProps) {
   const doodleSize = compact ? 22 : 34;
   const textW = width - pad * 2 - (compact ? 0 : doodleSize + 4);
   const name = setName(collection.title, {
-    width: textW, ratio: 0.55, leading: 1.15, min: compact ? 11.5 : 13, max: compact ? 16 : 21, lines: 3, height: height - top - 38,
+    width: textW, ratio: 0.55, leading: 1.15, min: compact ? 11.5 : 13, max: (compact ? 16 : 21) * k, lines: 3, height: height - top - 38 * k,
   });
 
   const paper = useAnimatedStyle(() => ({
@@ -39,8 +42,8 @@ export function IndexCardMiniature(props: MiniatureProps) {
   }));
 
   // As many of the next few as there are lines for.
-  const room = height - top - name.lines * name.size * 1.15 - 34;
-  const lines = Math.max(0, Math.min(3, Math.floor(room / LINE)));
+  const room = height - top - name.lines * name.size * 1.15 - 34 * k;
+  const lines = Math.max(0, Math.min(3, Math.floor(room / (LINE * k))));
   const items = (todo ?? (next ? [next] : [])).slice(0, lines);
 
   return (
@@ -56,13 +59,13 @@ export function IndexCardMiniature(props: MiniatureProps) {
       {cut === 'pad' ? <Wire width={width} /> : null}
       {cut === 'sticky' ? <View style={styles.gum} /> : null}
 
-      <Text
+      <Text allowFontScaling={false}
         style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.15, width: textW }]}
         numberOfLines={3}>
         {name.text}
       </Text>
       {cut === 'card' ? <View style={[styles.red, { marginHorizontal: -pad }]} /> : null}
-      <Text style={[styles.progress, compact && styles.smallProgress]} numberOfLines={1}>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.progress, compact && styles.smallProgress]} numberOfLines={1}>
         {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
       </Text>
 
@@ -86,8 +89,9 @@ export function IndexCardMiniature(props: MiniatureProps) {
 
 /** One of the next few: a pencilled box and its name, the first highlighted. */
 function Line({ item, first, ruled }: { item?: ItemView; first: boolean; ruled: boolean }) {
+  const k = useLettering();
   return (
-    <View style={[styles.line, ruled && styles.ruled]}>
+    <View style={[styles.line, { height: LINE * k }, ruled && styles.ruled]}>
       {item ? (
         <>
           <Svg width={13} height={13} style={styles.box}>
@@ -95,13 +99,13 @@ function Line({ item, first, ruled }: { item?: ItemView; first: boolean; ruled: 
           </Svg>
           <View style={styles.words}>
             {first ? <Sketch mark="swipe" color={colors.highlighter} seed={2} style={styles.swipe} /> : null}
-            <Text style={styles.item} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.item} numberOfLines={1}>
               {item.title}
             </Text>
           </View>
         </>
       ) : (
-        <Text style={styles.item}>{BLANK}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.item}>{BLANK}</Text>
       )}
     </View>
   );
@@ -160,7 +164,7 @@ const styles = StyleSheet.create({
   red: { height: 1.5, backgroundColor: colors.margin, marginTop: 6 },
   progress: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 24, color: '#5E594F' },
   smallProgress: { fontSize: 11, lineHeight: 20 },
-  line: { height: LINE, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   ruled: { borderTopWidth: 1, borderTopColor: 'rgba(90,80,60,0.16)' },
   box: { flexShrink: 0 },
   words: { flexShrink: 1, paddingHorizontal: 3 },

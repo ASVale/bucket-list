@@ -13,9 +13,11 @@ import type { ItemView, Verdict } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, space } from '../tokens';
 import { INDENT } from './Sheet';
 import { capitalise } from './words';
@@ -37,6 +39,8 @@ export interface HeadToHeadProps {
  */
 export function HeadToHead({ subject, opponent, doneWord, onAnswer, onEnough }: HeadToHeadProps) {
   const reduced = useReducedMotion();
+  // Too big to stand side by side, so one lies above the other.
+  const { scale, large } = useWordSize();
   /** 1 = dealt on the table, 0 = off to the right. */
   const dealt = useSharedValue(0);
   const liftSubject = useSharedValue(0);
@@ -94,10 +98,19 @@ export function HeadToHead({ subject, opponent, doneWord, onAnswer, onEnough }: 
     };
   });
 
+  const size = 34 + 14 * (scale - 1);
+  const or = (
+    <View
+      pointerEvents="none"
+      style={[styles.or, { width: size, height: size, borderRadius: size / 2 }, large && styles.orBetween]}>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.orText}>or</Text>
+    </View>
+  );
+
   return (
     <View>
-      <View style={styles.table}>
-        <Animated.View style={[styles.slot, subjectStyle]}>
+      <View style={[styles.table, large && styles.tableLarge]}>
+        <Animated.View style={[large ? null : styles.slot, subjectStyle]}>
           <IndexCard
             item={subject}
             tag="This one"
@@ -106,7 +119,8 @@ export function HeadToHead({ subject, opponent, doneWord, onAnswer, onEnough }: 
             onPress={() => choose('better')}
           />
         </Animated.View>
-        <Animated.View style={[styles.slot, opponentStyle]}>
+        {large ? or : null}
+        <Animated.View style={[large ? null : styles.slot, opponentStyle]}>
           <IndexCard
             item={opponent}
             tag={capitalise(doneWord)}
@@ -114,9 +128,7 @@ export function HeadToHead({ subject, opponent, doneWord, onAnswer, onEnough }: 
             onPress={() => choose('worse')}
           />
         </Animated.View>
-        <View pointerEvents="none" style={styles.or}>
-          <Text style={styles.orText}>or</Text>
-        </View>
+        {large ? null : or}
       </View>
       <TextButton
         label="That’s enough"
@@ -136,25 +148,26 @@ function IndexCard(props: {
   onPress: () => void;
 }) {
   const { item, tag, line, highlighted = false, onPress } = props;
+  const { large } = useWordSize();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${item.title} was better`}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
+      style={({ pressed }) => [styles.card, large && styles.cardLarge, pressed && styles.cardPressed]}>
       <View style={styles.tagRow}>
         {highlighted ? (
           <Sketch mark="swipe" color={colors.highlighter} seed={6} style={styles.tagSwipe} />
         ) : null}
-        <Text style={styles.tag}>{tag}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.tag}>{tag}</Text>
       </View>
       <View style={styles.redLine} />
-      <Text style={styles.cardTitle} numberOfLines={4}>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.cardTitle} numberOfLines={large ? undefined : 4}>
         {item.title}
       </Text>
       <View style={styles.rules}>
         <View style={styles.rule} />
-        <Text style={styles.cardLine} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.cardLine} numberOfLines={large ? undefined : 1}>
           {line || ' '}
         </Text>
         <View style={styles.rule} />
@@ -166,6 +179,7 @@ function IndexCard(props: {
 const styles = StyleSheet.create({
   // The cards lie on top of the sheet, so they run across its margin.
   table: { flexDirection: 'row', gap: 14, marginLeft: 18 - INDENT, marginRight: -4, paddingVertical: 10 },
+  tableLarge: { flexDirection: 'column', gap: 0, marginRight: 0 },
   slot: { flex: 1 },
   card: {
     flex: 1,
@@ -179,6 +193,7 @@ const styles = StyleSheet.create({
     paddingBottom: 11,
     boxShadow: '2px 6px 14px rgba(60,48,24,0.18)',
   },
+  cardLarge: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 0 },
   cardPressed: { boxShadow: '1px 2px 5px rgba(60,48,24,0.25)', backgroundColor: colors.paper },
   tagRow: { alignSelf: 'flex-start', paddingHorizontal: 4, marginLeft: -4 },
   tagSwipe: { top: 1, bottom: 0 },
@@ -199,15 +214,13 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: '50%',
     top: '50%',
-    width: 34,
-    height: 34,
     marginLeft: -17,
     marginTop: -7,
-    borderRadius: 17,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  orBetween: { position: 'relative', left: 0, top: 0, marginLeft: 0, marginTop: 0, marginVertical: -13, alignSelf: 'center', zIndex: 2 },
   orText: { fontFamily: font.inter.semibold, fontSize: 13, color: colors.card },
   enough: { marginTop: space.xs },
 });

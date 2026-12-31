@@ -7,6 +7,7 @@ import { AVATARS } from '@/core/rewards/catalogue/avatars';
 import { haptic } from '@/forms/shared/haptics';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { preloadAvatars } from '../avatars';
 import { InkButton, TextButton } from '../sketch/buttons';
@@ -20,6 +21,7 @@ import { TickLine } from './TickLine';
 import { TooYoung } from './TooYoung';
 import { useAvailability, useIdeas } from './useUsername';
 import { generalProblem, nameProblem, usernameProblem } from './words';
+import { LiveText } from '../a11y/Live';
 
 const FREE_AVATARS = AVATARS.filter((avatar) => avatar.rule.by === 'free').map((avatar) => avatar.id);
 
@@ -136,15 +138,15 @@ export function UsernameStep() {
           ref={usernameField}
           label="Username"
           before={
-            <Text style={styles.at} aria-hidden maxFontSizeMultiplier={1.3}>
+            <Text style={styles.at} aria-hidden maxFontSizeMultiplier={PLAIN}>
               @
             </Text>
           }
           after={
             availability.is === 'free' ? (
-              <Text style={styles.free} accessibilityLiveRegion="polite">
+              <LiveText style={styles.free}>
                 yours
-              </Text>
+              </LiveText>
             ) : null
           }
           value={username}

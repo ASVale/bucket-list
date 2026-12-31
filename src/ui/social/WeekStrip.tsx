@@ -11,6 +11,7 @@ import { roughLine } from '../sketch/paths';
 import { colors, space } from '../tokens';
 import { Stuck } from './bits';
 import { daysAgo, firstName } from './words';
+import { Lined } from '../Lined';
 
 export interface WeekLine { id: string; name: string; count: number }
 
@@ -67,7 +68,7 @@ export function WeekStrip({ feed }: { feed: readonly Activity[] }) {
       </Text>
       {lines.map((line) => (
         <View key={line.id} style={styles.line} accessible accessibilityLabel={`${line.name}, ${line.count}`}>
-          <Text style={styles.name} numberOfLines={1}>{line.name}</Text>
+          <Lined style={styles.name} numberOfLines={1}>{line.name}</Lined>
           <Tally count={line.count} />
         </View>
       ))}

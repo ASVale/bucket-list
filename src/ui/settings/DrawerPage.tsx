@@ -85,7 +85,7 @@ export function DrawerPage({ title, parent, left, right, children }: {
           </View>
           <LabelHolder style={styles.holder}>
             <View accessible accessibilityRole="header" accessibilityLabel={title}>
-              <LabelText title={title} large />
+              <LabelText title={title} large room={width - minTouch * 2 - 50} />
             </View>
           </LabelHolder>
           <View style={styles.side} />

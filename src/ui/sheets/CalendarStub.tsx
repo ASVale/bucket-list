@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors } from '../tokens';
 import { MONTHS, WEEKDAYS } from './dateMaths';
 
@@ -19,20 +21,23 @@ interface CalendarStubProps {
 /** A leaf from a tear-off calendar. */
 export function CalendarStub({ date, size = 'small', tone = 'plain' }: CalendarStubProps) {
   const large = size === 'large';
+  const { scale } = useWordSize();
+  // The words grow all the way; the paper only as far as they need.
+  const width = large ? 132 + 24 * (scale - 1) : 92 + 42 * (scale - 1);
   return (
-    <View style={[styles.leaf, { width: large ? 132 : 92 }]}>
-      <View style={[styles.binding, { height: large ? 28 : 22 }, tone === 'late' && styles.late]}>
+    <View style={[styles.leaf, { width }]}>
+      <View style={[styles.binding, { height: (large ? 28 : 22) * scale }, tone === 'late' && styles.late]}>
         <View style={styles.hole} />
-        <Text style={[styles.month, { fontSize: large ? 13 : 11 }]}>
+        <Text maxFontSizeMultiplier={PLAIN} style={[styles.month, { fontSize: large ? 13 : 11 }]}>
           {MONTHS[date.getMonth()].toUpperCase()} {date.getFullYear()}
         </Text>
         <View style={styles.hole} />
       </View>
       {tone === 'today' ? (
-        <Sketch mark="swipe" color={colors.highlighter} seed={4} style={styles.swipe} />
+        <Sketch mark="swipe" color={colors.highlighter} seed={4} style={[styles.swipe, { top: 32 * scale, bottom: 32 * scale }]} />
       ) : null}
-      <Text style={[styles.day, large ? styles.dayLarge : styles.daySmall]}>{date.getDate()}</Text>
-      <Text style={styles.weekday}>{WEEKDAYS[date.getDay()]}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={[styles.day, large ? styles.dayLarge : styles.daySmall]}>{date.getDate()}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.weekday}>{WEEKDAYS[date.getDay()]}</Text>
       <View style={styles.leafUnder} />
     </View>
   );
@@ -57,7 +62,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
   },
   late: { backgroundColor: LATE },
-  swipe: { left: 12, right: 12, top: 32, bottom: 32 },
+  swipe: { left: 12, right: 12 },
   hole: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.card },
   month: { fontFamily: font.mono.bold, color: colors.card },
   day: { fontFamily: font.mono.bold, color: colors.ink, letterSpacing: -2 },

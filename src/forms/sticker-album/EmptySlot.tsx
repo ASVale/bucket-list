@@ -12,7 +12,9 @@ import Svg, { G, Path, Rect } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useGrown } from '../engines/useGrown';
 import { C, numberOf, shortName } from './palette';
 import { SHIELD_PATH } from './Sticker';
 
@@ -51,7 +53,9 @@ export const EmptySlot = memo(function EmptySlot({
   const glowStyle = useAnimatedStyle(() => ({ opacity: pulse.get() }));
 
   const line = wanted ? C.blue : C.slotLine;
-  const nameSize = Math.min(w * 0.148, w > 105 ? 18 : 13.5);
+  // Bigger writing comes with a bigger space, so it is worked in here and not scaled again.
+  const grown = useGrown();
+  const nameSize = Math.min(w * 0.148, (w > 105 * grown ? 18 : 13.5) * grown);
   const shield = Math.min(h * 0.74, w * 0.78) / 46;
 
   return (
@@ -75,10 +79,10 @@ export const EmptySlot = memo(function EmptySlot({
         </G>
       </Svg>
       <View style={styles.text}>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.number, { fontSize: Math.min(w * 0.22, w > 105 ? 25 : 19) }, wanted && { color: C.blue }]}>
+        <Text allowFontScaling={false} style={[styles.number, { fontSize: Math.min(w * 0.22, (w > 105 * grown ? 25 : 19) * grown) }, wanted && { color: C.blue }]}>
           {numberOf(item, position)}
         </Text>
-        <Text maxFontSizeMultiplier={1.15}
+        <Text allowFontScaling={false}
           numberOfLines={2}
           style={[styles.name, { fontSize: nameSize, lineHeight: nameSize * 1.06 }, wanted && { color: C.blueDeep }]}>
           {shortName(item)}
@@ -86,7 +90,7 @@ export const EmptySlot = memo(function EmptySlot({
       </View>
       {wanted ? (
         <View style={styles.tab}>
-          <Text maxFontSizeMultiplier={1.15} style={styles.tabText}>Wanted</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.tabText}>Wanted</Text>
         </View>
       ) : null}
     </Animated.View>

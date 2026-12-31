@@ -3,20 +3,27 @@ import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
 import { fitWords, textFact } from '../../launcher/format';
+import { largerName } from './larger';
 import type { ItemObjectProps } from './shared';
 
 const GLASS = '#8FA9AC';
 
 /** A swim: a corked vial of that water, with its label tied to the neck. */
 export function VialItem({ item, width, height, small }: ItemObjectProps) {
+  const t = useLettering();
   const vialW = Math.round(width * 0.34);
   const water = textFact(item, 'colour') ?? '#2BA6A0';
   const temp = item.facts?.tempC;
   const tagLeft = vialW * 0.92;
   const tagW = width - tagLeft;
   const pad = small ? 7 : 14;
-  const size = fitWords(item.title, tagW - pad * 2, 0.52, small ? 9 : 18, small ? 19 : 32, 3);
+  const usual = fitWords(item.title, tagW - pad * 2, 0.52, small ? 9 : 18, small ? 19 : 32, 3);
+  const across = tagW - pad * 2;
+  const below = small ? 0 : 17 + (item.subtitle ? 18 * t * (item.subtitle.length * 7 * t > across ? 2 : 1) : 0) + (temp === undefined ? 0 : 20 * t);
+  // The label hangs as far as the vial does.
+  const size = largerName(item.title, usual, t, small ? 19 : 32, { width: across, height: height * 0.74 - pad * 2 - 13 - below, ratio: 0.59, leading: 1.1, lines: 3 });
   const cork = vialW * 0.24;
   const glassH = height - cork - vialW * 0.08;
   return (
@@ -61,12 +68,12 @@ export function VialItem({ item, width, height, small }: ItemObjectProps) {
           <>
             <View style={styles.rule} />
             {item.subtitle ? (
-              <Text style={styles.print} allowFontScaling={false} numberOfLines={2}>
+              <Text style={[styles.print, { fontSize: 13 * t, lineHeight: 18 * t }]} allowFontScaling={false} numberOfLines={2}>
                 {item.subtitle}
               </Text>
             ) : null}
             {temp === undefined ? null : (
-              <Text style={styles.temp} allowFontScaling={false}>
+              <Text style={[styles.temp, { fontSize: 13 * t, lineHeight: 20 * t }]} allowFontScaling={false}>
                 {temp} °C
               </Text>
             )}
@@ -114,6 +121,6 @@ const styles = StyleSheet.create({
   },
   title: { fontFamily: font.fraunces.semiboldItalic, color: '#173B44' },
   rule: { height: 1, backgroundColor: '#C3D6D2', marginVertical: 8 },
-  print: { fontFamily: font.inter.medium, fontSize: 13, lineHeight: 18, color: '#173B44' },
-  temp: { fontFamily: font.mono.medium, fontSize: 13, lineHeight: 20, color: '#3E626A' },
+  print: { fontFamily: font.inter.medium, color: '#173B44' },
+  temp: { fontFamily: font.mono.medium, color: '#3E626A' },
 });

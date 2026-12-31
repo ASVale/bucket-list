@@ -3,7 +3,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useGrown } from '../engines/useGrown';
 import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import { bindingOf, pagesOf, yearOf } from './binding';
@@ -24,20 +26,23 @@ export interface FrontActions {
   together?(): void;
 }
 
+/** The solid button, and the row of plain ones under it. */
+const [MAIN, ROW] = [48, 44];
+
 /** What is written on the band, and how much room it needs. */
-function bandOf(item: ItemView, width: number, words: BedWords, dipped: boolean) {
+function bandOf(item: ItemView, width: number, words: BedWords, dipped: boolean, grown: number) {
   const done = item.status === 'done';
   const inner = width - 44;
   const seen = 1 + (item.visits?.length ?? 0);
-  const date = done ? setType(words.finished(dayMonthYear(item.doneAt)) + (seen > 1 ? `, ${words.times(seen)}` : ''), 'caveat', { width: inner, height: 26, lines: 1, max: 23, min: 15, lead: 1.08 }) : null;
-  const note = item.note ? setType(`“${item.note}”`, 'caveat', { width: inner, height: 42, lines: 2, max: 20, min: 15, lead: 1.02 }) : null;
+  const date = done ? setType(words.finished(dayMonthYear(item.doneAt)) + (seen > 1 ? `, ${words.times(seen)}` : ''), 'caveat', { width: inner, height: 26 * grown, lines: 1, max: 23 * grown, min: 15, lead: 1.08 }) : null;
+  const note = item.note ? setType(`“${item.note}”`, 'caveat', { width: inner, height: 42 * grown, lines: 2, max: 20 * grown, min: 15, lead: 1.02 }) : null;
   const pages = pagesOf(item);
   const due = !done && item.dueOn ? `by ${dayMonthYear(item.dueOn)}` : '';
   const facts = [due, yearOf(item), pages && `${pages} pages`, item.group].filter(Boolean).join('  ·  ');
-  const small = facts ? setType(facts, 'jostMedium', { width: inner, height: 32, lines: 1, max: 12.5, min: 9, track: 0.02 }) : null;
+  const small = facts ? setType(facts, 'jostMedium', { width: inner, height: 32 * grown, lines: grown > 1 ? 2 : 1, max: 12.5 * grown, min: 9, track: 0.02 }) : null;
   const noteY = 13 + (date ? date.height + 1 : 0);
   const smallY = noteY + (note ? note.height + 4 : 0);
-  const height = smallY + (small ? small.height + 6 : 0) + (done && !dipped ? 0 : 50) + 46 + 5;
+  const height = smallY + (small ? small.height + 6 : 0) + (done && !dipped ? 0 : Math.round(MAIN * grown) + 2) + Math.round(ROW * grown) + 2 + 5;
   return { done, date, note, small, dateY: 13, noteY, smallY, height };
 }
 
@@ -56,7 +61,8 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
   actions: FrontActions;
 }) {
   const b = bindingOf(item);
-  const band = bandOf(item, width, words, dipped);
+  const grown = useGrown();
+  const band = bandOf(item, width, words, dipped, grown);
   const { done, date, note, small, dateY, noteY, smallY } = band;
   const cloth = light(b.cloth) > 0.36 ? b.deep : b.cloth;
   const print = '#2A2017';
@@ -66,7 +72,7 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
   return (
     <View style={{ width, height }}>
       <Cover item={item} width={width} height={height} foot={foot} />
-      {marks ? <Seal text={marks} x={width - 82} y={height - foot - 76} colour={cloth} /> : null}
+      {marks ? <Seal text={marks} x={width - 82 - (grown - 1) * 36} y={height - foot - 76 - (grown - 1) * 36} colour={cloth} /> : null}
       <View style={{ position: 'absolute', left: 0, bottom: 14, width, height: band.height }}>
         <Svg width={width} height={band.height + 8} style={[styles.all, { top: -4 }]}>
           <Path d={`M0 7H${width}V${band.height + 7}H0Z`} fill="#0A0604" opacity={0.35} />
@@ -86,7 +92,7 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
           ) : done ? null : (
             <Main label={words.finish} title={item.title} cloth={cloth} onPress={() => actions.finish(item.id)} width={width - 34} />
           )}
-          <View style={styles.row}>
+          <View style={[styles.row, { height: Math.round(ROW * grown) }]}>
             {dipped ? (
               <>
                 <Quiet label={words.dipOnceMore} onPress={() => actions.dip?.()} colour={print} />
@@ -95,7 +101,7 @@ export function Front({ item, width, height, words, isNext, dipped, actions }: {
             ) : done ? (
               <Quiet label={words.undo} onPress={() => actions.undo(item.id)} colour={print} />
             ) : isNext ? (
-              <View style={styles.quiet}><Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.quietText, { color: '#6A5A43' }]}>{words.isNext}</Text></View>
+              <View style={styles.quiet}><Text maxFontSizeMultiplier={PAINTED} numberOfLines={grown > 1 ? 2 : 1} style={[styles.quietText, { color: '#6A5A43' }]}>{words.isNext}</Text></View>
             ) : (
               <Quiet label={words.next} onPress={() => actions.makeNext(item.id)} colour={print} />
             )}
@@ -114,6 +120,7 @@ function Lettered({ set, face, colour, y, width }: { set: SetType | null; face: 
 /** Printed solid, with a rule inside it, like the price panel on a jacket. */
 function Main({ label, title, cloth, width, onPress }: { label: string; title: string; cloth: string; width: number; onPress(): void }) {
   const ink = readable('#F6EAD0', cloth);
+  const h = Math.round(MAIN * useGrown());
   return (
     <Pressable
       accessibilityRole="button"
@@ -122,17 +129,18 @@ function Main({ label, title, cloth, width, onPress }: { label: string; title: s
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => ({ height: 48, marginBottom: 2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
-      <Svg width={width} height={48} style={styles.all}>
-        <Path d={`M1 2.5L${width * 0.5} 2L${width - 0.5} 2.8L${width} 45L${width * 0.3} 45.6L0.5 45Z`} fill={cloth} />
-        <Path d={`M9 6.5H${width - 9}Q${width - 9} 10.5 ${width - 5} 10.5V37Q${width - 9} 37 ${width - 9} 41H9Q9 37 5 37V10.5Q9 10.5 9 6.5Z`} fill="none" stroke={ink} strokeOpacity={0.55} strokeWidth={0.9} />
+      style={({ pressed }) => ({ height: h, marginBottom: 2, alignItems: 'center', justifyContent: 'center', transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <Svg width={width} height={h} style={styles.all}>
+        <Path d={`M1 2.5L${width * 0.5} 2L${width - 0.5} 2.8L${width} ${h - 3}L${width * 0.3} ${h - 2.4}L0.5 ${h - 3}Z`} fill={cloth} />
+        <Path d={`M9 6.5H${width - 9}Q${width - 9} 10.5 ${width - 5} 10.5V${h - 11}Q${width - 9} ${h - 11} ${width - 9} ${h - 7}H9Q9 ${h - 11} 5 ${h - 11}V10.5Q9 10.5 9 6.5Z`} fill="none" stroke={ink} strokeOpacity={0.55} strokeWidth={0.9} />
       </Svg>
-      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.main, { color: ink }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit style={[styles.main, { color: ink }]}>{label}</Text>
     </Pressable>
   );
 }
 
 function Quiet({ label, spoken, colour, onPress }: { label: string; spoken?: string; colour: string; onPress(): void }) {
+  const grown = useGrown();
   return (
     <Pressable
       accessibilityRole="button"
@@ -142,14 +150,15 @@ function Quiet({ label, spoken, colour, onPress }: { label: string; spoken?: str
         onPress();
       }}
       style={({ pressed }) => [styles.quiet, pressed && { opacity: 0.5 }]}>
-      <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.quietText, { color: colour }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={grown > 1 ? 2 : 1} style={[styles.quietText, { color: colour }]}>{label}</Text>
       <View style={[styles.under, { backgroundColor: mix(colour, '#F5ECD6', 0.55) }]} />
     </Pressable>
   );
 }
 
-/** A gummed seal with a pinked edge: what it was given. */
+/** A gummed seal with a pinked edge: what it was given. For bigger figures it is a bigger seal. */
 function Seal({ text, x, y, colour }: { text: string; x: number; y: number; colour: string }) {
+  const grown = useGrown();
   const run = runOf(Math.round(x * 7));
   const [r, points] = [32, 26];
   const d = `M${Array.from({ length: points * 2 }, (_, at) => {
@@ -158,7 +167,7 @@ function Seal({ text, x, y, colour }: { text: string; x: number; y: number; colo
     return `${(36 + Math.cos(angle) * far).toFixed(1)} ${(36 + Math.sin(angle) * far).toFixed(1)}`;
   }).join('L')}Z`;
   return (
-    <View accessible accessibilityLabel={`${text} out of 10`} style={{ position: 'absolute', left: x, top: y, width: 72, height: 72, transform: [{ rotate: '-9deg' }] }}>
+    <View accessible accessibilityLabel={`${text} out of 10`} style={{ position: 'absolute', left: x, top: y, width: 72, height: 72, transform: [{ rotate: '-9deg' }, { scale: grown }] }}>
       <Svg width={72} height={72} style={styles.all}>
         <Path d={d} fill="#0A0604" opacity={0.4} transform="translate(1.5 3)" />
         <Path d={d} fill="#E5B94E" />
@@ -174,10 +183,10 @@ function Seal({ text, x, y, colour }: { text: string; x: number; y: number; colo
 
 const styles = StyleSheet.create({
   all: { position: 'absolute', left: 0, top: 0 },
-  row: { flexDirection: 'row', height: 44 },
+  row: { flexDirection: 'row' },
   main: { fontFamily: font.jost.semibold, fontSize: 17, lineHeight: 22, letterSpacing: 0.5, paddingHorizontal: 14 },
-  quiet: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
-  quietText: { fontFamily: font.jost.medium, fontSize: 15, lineHeight: 20, letterSpacing: 0.2 },
+  quiet: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'center' },
+  quietText: { fontFamily: font.jost.medium, fontSize: 15, lineHeight: 20, letterSpacing: 0.2, textAlign: 'center' },
   under: { height: 1, width: 34, marginTop: 1 },
   seal: { position: 'absolute', left: 0, right: 0, top: 14, textAlign: 'center', fontFamily: font.playfair.bold, fontSize: 24, lineHeight: 30, fontVariant: ['lining-nums'] },
   outOf: { position: 'absolute', left: 0, right: 0, top: 45, textAlign: 'center', fontFamily: font.jost.semibold, fontSize: 8, lineHeight: 10, letterSpacing: 0.2, color: '#4E350A' },

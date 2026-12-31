@@ -3,10 +3,11 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { ItemView } from '@/core';
+import { useLive } from '@/ui/a11y/Live';
 
 import { haptic } from '../shared/haptics';
 import { Chalk, Mark } from './Drawn';
-import { ems } from './hand';
+import { ems, squeezed } from './hand';
 import type { BoardLayout } from './layout';
 import { doodleFor, doodleSheet, dotSheet, outlineSheet, patchSheet, ringSheet } from './marks';
 import { colour } from './palette';
@@ -20,7 +21,7 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
   /** The board is a menu, so there is a dish to draw. */
   dish: boolean; struck: boolean; layout: BoardLayout; onStrike: () => void;
 }) {
-  const { scale } = layout;
+  const { scale, grown } = layout;
   const held = useSharedValue(0);
   const [hint, setHint] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -30,11 +31,13 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
   }, [struck, held]);
 
   const dot = useAnimatedStyle(() => ({ opacity: Math.min(1, held.value * 3), transform: [{ scale: 0.25 + held.value * 0.75 }] }));
+  const words = struck ? `${verb[0].toUpperCase()}${verb.slice(1)}!` : hint ? `Hold it, or swipe the ${dish ? 'dish' : 'name'}` : `Swipe across once ${verb}`;
+  const live = useLive(words, { arrives: false });
   const letGo = () => {
     if (!struck) held.set(withTiming(0, { duration: 160 }));
   };
   return (
-    <Animated.View entering={FadeIn.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: 52 }}>
+    <Animated.View entering={FadeIn.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: Math.round(52 * grown) }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Chalk off: ${item.title}`}
@@ -67,9 +70,10 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
         size={20 * scale}
         weight="semibold"
         tone={hint ? colour.yellow : colour.dusty}
-        accessibilityLiveRegion="polite"
-        style={{ flex: 1 }}>
-        {struck ? `${verb[0].toUpperCase()}${verb.slice(1)}!` : hint ? `Hold it, or swipe the ${dish ? 'dish' : 'name'}` : `Swipe across once ${verb}`}
+        {...live}
+        numberOfLines={grown > 1 ? 2 : 1}
+        style={[{ flex: 1 }, grown > 1 && { lineHeight: Math.round(21 * scale) }]}>
+        {words}
       </Chalk>
       <Animated.View key={item.id} entering={FadeIn.delay(300).duration(300)} exiting={FadeOut.duration(1)} style={{ transform: [{ rotate: '4deg' }, { scale: 0.88 }], marginRight: -4, marginTop: -10 }}>
         <Mark sheet={doodleSheet(dish ? doodleFor(item) : 'star')} />
@@ -81,7 +85,9 @@ export function ChalkOff({ item, verb, dish, struck, layout, onStrike }: {
 function Choice({ label, kind, w, layout, onPress }: {
   label: string; kind: 'solid' | 'outline' | 'words'; w: number; layout: BoardLayout; onPress: () => void;
 }) {
-  const sheet = kind === 'solid' ? patchSheet(w, 38) : kind === 'outline' ? outlineSheet(w, 36) : null;
+  const { scale, grown } = layout;
+  const h = Math.round(44 * grown);
+  const sheet = kind === 'solid' ? patchSheet(w, Math.round(38 * grown)) : kind === 'outline' ? outlineSheet(w, Math.round(36 * grown)) : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -91,12 +97,12 @@ function Choice({ label, kind, w, layout, onPress }: {
         onPress();
       }}
       style={({ pressed }) => ({
-        width: w, height: 44, alignItems: 'center', justifyContent: 'center',
+        width: w, height: h, alignItems: 'center', justifyContent: 'center',
         opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.98 : 1 }],
       })}>
-      {sheet ? <Mark sheet={sheet} x={0} y={(44 - sheet.h) / 2} /> : null}
+      {sheet ? <Mark sheet={sheet} x={0} y={(h - sheet.h) / 2} /> : null}
       <Chalk
-        size={(kind === 'solid' ? 23 : 20) * layout.scale}
+        size={squeezed(label, (kind === 'solid' ? 23 : 20) * scale, w - 12, grown)}
         tone={kind === 'solid' ? colour.slateEdge : kind === 'outline' ? colour.white : colour.dusty}
         style={kind === 'words' ? { textDecorationLine: 'underline' } : kind === 'solid' ? { textShadowRadius: 0 } : undefined}>
         {label}
@@ -123,9 +129,15 @@ const RECIPE = 'See the recipe';
 
 /** The foot of the box when a pick is waiting for an answer. */
 export function Answers({ answer, layout }: { answer: Answer; layout: BoardLayout }) {
-  const { box, scale } = layout;
+  const { box, scale, grown } = layout;
   const room = box.w - 24;
-  const again = Math.round(ems('Wipe and pick again') * 20 * scale + 28);
+  /** Two side by side give way to each other when their words are bigger. */
+  const pair = (a: number, b: number) => {
+    const by = grown > 1 ? Math.min(1, (room - 6) / (a + b)) : 1;
+    return [Math.floor(a * by), Math.floor(b * by)];
+  };
+  const again = pair(Math.round(ems('Wipe and pick again') * 20 * scale + 28), Math.round(98 * scale + 6))[0];
+  const [recipeW, togetherW] = pair(Math.round(ems(RECIPE) * 20 * scale + 28), answer.onTogether ? Math.round(ems(TOGETHER_SHORT) * 20 * scale + 16) : 0);
   const widest = Math.round(Math.min(room, ems(answer.yes) * 23 * scale + 48));
   return (
     <Animated.View entering={FadeIn.delay(620).duration(240)} style={{ alignItems: 'center', marginTop: 4 }}>
@@ -136,9 +148,9 @@ export function Answers({ answer, layout }: { answer: Answer; layout: BoardLayou
       </View>
       {answer.onRecipe ? (
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-          <Choice kind="outline" label={RECIPE} w={Math.round(ems(RECIPE) * 20 * scale + 28)} layout={layout} onPress={answer.onRecipe} />
+          <Choice kind="outline" label={RECIPE} w={recipeW} layout={layout} onPress={answer.onRecipe} />
           {answer.onTogether ? (
-            <Choice kind="words" label={TOGETHER_SHORT} w={Math.round(ems(TOGETHER_SHORT) * 20 * scale + 16)} layout={layout} onPress={answer.onTogether} />
+            <Choice kind="words" label={TOGETHER_SHORT} w={togetherW} layout={layout} onPress={answer.onTogether} />
           ) : null}
         </View>
       ) : answer.onTogether ? (

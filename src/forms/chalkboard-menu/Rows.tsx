@@ -8,17 +8,13 @@ import { font } from '@/theme/fonts';
 import { dayMonth, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import { Chalk, Mark } from './Drawn';
-import { COOKED_TWO_LINES, cookingTime, dietMark, dueNote, ems, handOf, hash, ROW_HEIGHT, type MenuRow } from './hand';
+import { asideOf, cookedFit, cookingTime, dietMark, dishFit, dueNote, handOf, hash, rowHeight, squeezed, type Fit, type MenuRow } from './hand';
 import type { BoardLayout } from './layout';
 import { leaderSheet, pointerSheet, recipeSheet, ringSheet, tickSheet, underlineSheet } from './marks';
 import { colour } from './palette';
 
-/** Written a little smaller, as a hand would, when the dish is long for its line. */
-function sizeFor(title: string, wanted: number, room: number) {
-  const fits = room / (ems(title) * 1.03);
-  // Too long even so: better cut short than too small to read.
-  return fits < wanted * 0.64 ? wanted * 0.84 : Math.min(wanted, fits);
-}
+const linesOf = ({ leading }: Fit) => (leading ? 2 : 1);
+const closer = ({ leading }: Fit) => (leading ? { lineHeight: leading } : null);
 
 /** Dots from the dish to the end of the line, as many as there is room for. */
 function Leader({ item, layout, faint }: { item: ItemView; layout: BoardLayout; faint?: boolean }) {
@@ -53,31 +49,28 @@ function Line({ item, label, onPress, children, height }: {
   );
 }
 
-/** Room the little recipe card takes up in a line, its gap included. */
-const CARD = 20;
-
-function Dish({ item, first, layout, onOpen }: { item: ItemView; first: boolean; layout: BoardLayout; onOpen: (id: string) => void }) {
-  const { size, slant } = handOf(item.id);
+function Dish({ item, first, layout, height, onOpen }: { item: ItemView; first: boolean; layout: BoardLayout; height: number; onOpen: (id: string) => void }) {
+  const { slant } = handOf(item.id);
   const time = cookingTime(item.facts?.minutes);
   const due = dueNote(item);
   const soon = due && item.due !== 'later' ? due : '';
   const diet = dietMark(item);
-  const { scale, inner } = layout;
   const recipe = hasRecipe(item);
-  const aside = soon || (first ? 'up next' : time);
-  const taken = 17 + 14 + 32 + (ems(aside) * 20 + ems(diet) * 17) * scale + (diet ? 4 : 0) + (first ? 22 : 0) + (recipe ? CARD : 0);
+  const aside = asideOf(item, first);
+  const name = dishFit(item, first, layout);
   const said = [
     item.title, first && 'up next', item.group, time, due,
     diet && (diet === '(ve)' ? 'vegan' : 'vegetarian'), recipe && 'has a recipe',
   ];
   return (
-    <Line item={item} label={said.filter(Boolean).join(', ')} onPress={onOpen} height={ROW_HEIGHT.dish}>
+    <Line item={item} label={said.filter(Boolean).join(', ')} onPress={onOpen} height={height}>
       {first ? <Mark sheet={pointerSheet()} style={{ marginLeft: -4 }} /> : null}
       <Chalk
-        size={sizeFor(item.title, 26 * scale * size, inner - taken)}
+        size={name.size}
+        numberOfLines={linesOf(name)}
         tone={first ? colour.yellow : colour.white}
-        style={{ flexShrink: 1, transform: [{ skewX: `${-slant}deg` }] }}>
-        {item.title}
+        style={[{ flexShrink: 1, transform: [{ skewX: `${-slant}deg` }] }, closer(name)]}>
+        {name.text}
       </Chalk>
       {diet ? <Chalk size={17 * layout.scale} tone={colour.green} style={{ flexShrink: 0, marginLeft: -9 }}>{diet}</Chalk> : null}
       {recipe ? <Mark sheet={recipeSheet(first ? colour.yellow : colour.dusty)} /> : null}
@@ -93,7 +86,8 @@ function Dish({ item, first, layout, onOpen }: { item: ItemView; first: boolean;
 }
 
 /** Bright when it has just gone up, then settling into the rest. */
-function Drying({ text, size }: { text: string; size: number }) {
+function Drying({ name }: { name: Fit }) {
+  const { text, size } = name;
   const dry = useSharedValue(0);
   useEffect(() => {
     dry.value = withDelay(1800, withTiming(1, { duration: 4200 }));
@@ -102,39 +96,36 @@ function Drying({ text, size }: { text: string; size: number }) {
   return (
     <Animated.Text
       allowFontScaling={false}
-      numberOfLines={1}
-      style={[{ flexShrink: 1, fontFamily: font.caveat.semibold, fontSize: size, lineHeight: Math.round(size * 1.28) }, style]}>
+      numberOfLines={linesOf(name)}
+      style={[{ flexShrink: 1, fontFamily: font.caveat.semibold, fontSize: size, lineHeight: Math.round(size * 1.28) }, closer(name), style]}>
       {text}
     </Animated.Text>
   );
 }
 
-function Cooked({ item, word, fresh, layout, onOpen }: {
-  item: ItemView; word: string; fresh: boolean; layout: BoardLayout; onOpen: (id: string) => void;
+function Cooked({ item, word, fresh, layout, height, onOpen }: {
+  item: ItemView; word: string; fresh: boolean; layout: BoardLayout; height: number; onOpen: (id: string) => void;
 }) {
-  const { size, slant } = handOf(item.id);
+  const { slant } = handOf(item.id);
   const rated = score(item.score);
   const when = dayMonth(item.doneAt);
   const recipe = hasRecipe(item);
-  const letters = sizeFor(
-    item.title,
-    23 * layout.scale * size,
-    layout.inner - 22 - 14 - 38 - (recipe ? CARD : 0) - (ems(when) * 19 + 37) * layout.scale,
-  );
+  const name = cookedFit(item, layout, false);
   return (
     <Line
       item={item}
       label={[item.title, `${word} ${when}`.trim(), rated ? `scored ${rated}` : 'not rated', hasRecipe(item) && 'has a recipe'].filter(Boolean).join(', ')}
       onPress={onOpen}
-      height={ROW_HEIGHT.cooked}>
+      height={height}>
       <Mark sheet={tickSheet(hash(item.id) >>> 0)} style={{ opacity: fresh ? 1 : 0.78 }} />
-      {fresh ? <Drying text={item.title} size={letters} /> : (
+      {fresh ? <Drying name={name} /> : (
         <Chalk
-          size={letters}
+          size={name.size}
+          numberOfLines={linesOf(name)}
           weight="semibold"
           tone={colour.faint}
-          style={{ flexShrink: 1, transform: [{ skewX: `${-slant}deg` }] }}>
-          {item.title}
+          style={[{ flexShrink: 1, transform: [{ skewX: `${-slant}deg` }] }, closer(name)]}>
+          {name.text}
         </Chalk>
       )}
       {recipe ? <Mark sheet={recipeSheet(colour.faint)} /> : null}
@@ -146,19 +137,19 @@ function Cooked({ item, word, fresh, layout, onOpen }: {
 }
 
 /** The same in a narrower column: its name, and under it the day and the score. */
-function CookedInTwo({ item, word, fresh, layout, onOpen }: {
-  item: ItemView; word: string; fresh: boolean; layout: BoardLayout; onOpen: (id: string) => void;
+function CookedInTwo({ item, word, fresh, layout, height, onOpen }: {
+  item: ItemView; word: string; fresh: boolean; layout: BoardLayout; height: number; onOpen: (id: string) => void;
 }) {
-  const { size, slant } = handOf(item.id);
+  const { slant } = handOf(item.id);
   const rated = score(item.score);
   const when = dayMonth(item.doneAt);
-  const letters = sizeFor(item.title, 25 * layout.scale * size, layout.inner - 34);
+  const name = cookedFit(item, layout, true);
   return (
-    <Line item={item} label={[item.title, `${word} ${when}`.trim(), rated ? `scored ${rated}` : 'not rated', hasRecipe(item) && 'has a recipe'].filter(Boolean).join(', ')} onPress={onOpen} height={COOKED_TWO_LINES}>
+    <Line item={item} label={[item.title, `${word} ${when}`.trim(), rated ? `scored ${rated}` : 'not rated', hasRecipe(item) && 'has a recipe'].filter(Boolean).join(', ')} onPress={onOpen} height={height}>
       <Mark sheet={tickSheet(hash(item.id) >>> 0)} style={{ opacity: fresh ? 1 : 0.78, alignSelf: 'flex-start', marginTop: 10 }} />
       <View style={{ flex: 1 }}>
-        {fresh ? <Drying text={item.title} size={letters} /> : (
-          <Chalk size={letters} weight="semibold" tone={colour.dusty} style={{ transform: [{ skewX: `${-slant}deg` }] }}>{item.title}</Chalk>
+        {fresh ? <Drying name={name} /> : (
+          <Chalk size={name.size} numberOfLines={linesOf(name)} weight="semibold" tone={colour.dusty} style={[{ transform: [{ skewX: `${-slant}deg` }] }, closer(name)]}>{name.text}</Chalk>
         )}
         <View style={{ flexDirection: 'row', gap: 6, marginTop: -3 }}>
           <Chalk size={19 * layout.scale} weight="semibold" tone={colour.faint}>{when || word}</Chalk>
@@ -179,14 +170,15 @@ function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onFlip }: {
   onOpen: (id: string) => void;
   onFlip: () => void;
 }) {
-  const { scale, pad } = layout;
+  const { scale, pad, inner, grown } = layout;
+  const height = rowHeight(row, layout, twoLines);
   let body: ReactNode;
-  if (row.kind === 'dish') body = <Dish item={row.item} first={row.first} layout={layout} onOpen={onOpen} />;
-  else if (row.kind === 'cooked' && twoLines) body = <CookedInTwo item={row.item} word={word} fresh={fresh} layout={layout} onOpen={onOpen} />;
-  else if (row.kind === 'cooked') body = <Cooked item={row.item} word={word} fresh={fresh} layout={layout} onOpen={onOpen} />;
+  if (row.kind === 'dish') body = <Dish item={row.item} first={row.first} layout={layout} height={height} onOpen={onOpen} />;
+  else if (row.kind === 'cooked' && twoLines) body = <CookedInTwo item={row.item} word={word} fresh={fresh} layout={layout} height={height} onOpen={onOpen} />;
+  else if (row.kind === 'cooked') body = <Cooked item={row.item} word={word} fresh={fresh} layout={layout} height={height} onOpen={onOpen} />;
   else if (row.kind === 'course') {
     body = (
-      <Chalk accessibilityRole="header" size={31 * scale} tone={colour.pink} style={{ marginTop: 8, transform: [{ rotate: '-0.6deg' }] }}>
+      <Chalk accessibilityRole="header" size={squeezed(row.title, 31 * scale, inner, grown)} tone={colour.pink} style={{ marginTop: 8, transform: [{ rotate: '-0.6deg' }] }}>
         {row.title}
       </Chalk>
     );
@@ -206,14 +198,14 @@ function RowOf({ row, layout, word, fresh, twoLines = false, onOpen, onFlip }: {
         accessibilityRole={turn ? 'button' : 'text'}
         accessibilityLabel={row.kind === 'more' ? `${row.count} more ${word}. Turn over to see them all` : row.text}
         onPress={onFlip}
-        style={({ pressed }) => ({ height: ROW_HEIGHT[row.kind], justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
-        <Chalk size={21 * scale} weight="semibold" tone={turn ? colour.yellow : colour.faint}>
+        style={({ pressed }) => ({ height, justifyContent: 'center', opacity: pressed ? 0.55 : 1 })}>
+        <Chalk size={21 * scale} numberOfLines={grown > 1 ? 2 : 1} weight="semibold" tone={turn ? colour.yellow : colour.faint} style={grown > 1 ? { lineHeight: Math.round(21 * scale) } : null}>
           {row.kind === 'more' ? `+${row.count} more, over the page` : row.text}
         </Chalk>
       </Pressable>
     );
   }
-  return <View style={{ height: row.kind === 'cooked' && twoLines ? COOKED_TWO_LINES : ROW_HEIGHT[row.kind], marginHorizontal: pad }}>{body}</View>;
+  return <View style={{ height, marginHorizontal: pad }}>{body}</View>;
 }
 
 export const Row = memo(RowOf);

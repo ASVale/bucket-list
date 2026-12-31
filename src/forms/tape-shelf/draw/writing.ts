@@ -45,12 +45,12 @@ const sum = (list: readonly number[]) => list.reduce((all, one) => all + one, 0)
 export const widthOf = (font: SkFont, text: string) => sum(widthsOf(font, text));
 
 /** Cut to go into `room` at the smallest the pen will write. */
-function trimmed(font: SkFont, text: string, room: number): string {
+function trimmed(font: SkFont, text: string, room: number, least: number): string {
   let letters = [...text].slice(0, MOST_LETTERS);
-  if (letters.length === [...text].length && widthOf(font, text) * LEAST <= room) return text;
+  if (letters.length === [...text].length && widthOf(font, text) * least <= room) return text;
   for (let turn = 0; turn < MOST_LETTERS && letters.length > 1; turn++) {
     const now = `${letters.join('').trimEnd()}…`;
-    if (widthOf(font, now) * LEAST <= room) return now;
+    if (widthOf(font, now) * least <= room) return now;
     letters = letters.slice(0, -1);
   }
   return `${letters.join('')}…`;
@@ -82,12 +82,16 @@ export function broken(face: SkTypeface, text: string, size: number, room: numbe
   return { lines: [text], size };
 }
 
-/** Write one line, its letters standing on `y`. Returns where the pen stopped. */
-export function write(canvas: SkCanvas, text: string, pen: Pen, x: number, y: number, room: number, seed: string): number {
+/**
+ * Write one line, its letters standing on `y`. Returns where the pen stopped.
+ * On something `grown` to take bigger writing, a long name is still written as
+ * small as it would have been before any of it is left off.
+ */
+export function write(canvas: SkCanvas, text: string, pen: Pen, x: number, y: number, room: number, seed: string, grown = 1): number {
   const habit = HABITS[pen.hand];
   const { size } = pen;
   const font = fontOf(pen.face, size);
-  const words = trimmed(font, text, room);
+  const words = trimmed(font, text, room, LEAST / Math.max(1, grown));
   const glyphs = font.getGlyphIDs(words);
   const widths = font.getGlyphWidths(glyphs);
   const letters = [...words];

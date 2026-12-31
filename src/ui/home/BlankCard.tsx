@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
 import { colors } from '../tokens';
@@ -26,7 +27,7 @@ export function BlankCard({ width, height }: { width: number; height: number }) 
       <Text style={styles.plus} allowFontScaling={false}>
         +
       </Text>
-      <Text style={styles.text} maxFontSizeMultiplier={1.25}>
+      <Text style={styles.text} maxFontSizeMultiplier={PLAIN}>
         Another list
       </Text>
     </Pressable>

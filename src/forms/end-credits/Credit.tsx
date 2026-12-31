@@ -11,7 +11,7 @@ import { asideLeading, noteRoom, STILL, TRACK, type RollLine } from './bill';
 import { CueMark, seedOf, SwelledRule, Upward } from './Drawn';
 import type { CreditsLayout } from './layout';
 import { C } from './palette';
-import { evenText, face, leading } from './type';
+import { evenText, face, fitLine, leading } from './type';
 import type { Wording } from './wording';
 
 /** What a line can be asked to do. Must not change between renders. */
@@ -46,9 +46,9 @@ export const Coming = memo(function Coming({ line, layout, words, on, faint, gon
           style={({ pressed }) => [styles.left, { paddingRight: cols.gutter, opacity: pressed ? 0.55 : 1 }]}>
           <View style={[styles.number, { height: leading(name.size) }]}>
             {quiet ? null : <Upward single size={11} color={C.gold} />}
-            <Text style={[styles.role, { fontSize: type.role, color: C.gold }]} maxFontSizeMultiplier={1}>{quiet ? 'Bill it' : `No. ${no}`}</Text>
+            <Text style={[styles.role, { fontSize: type.role, color: C.gold }]} allowFontScaling={false}>{quiet ? 'Bill it' : `No. ${no}`}</Text>
           </View>
-          {line.role ? <Text style={[styles.role, { fontSize: type.role, lineHeight: asideLeading(type.aside), marginTop: 3 }]} maxFontSizeMultiplier={1}>{line.role}</Text> : null}
+          {line.role ? <Text style={[styles.role, { fontSize: type.role, lineHeight: asideLeading(type.aside), marginTop: 3 }]} allowFontScaling={false}>{line.role}</Text> : null}
         </Pressable>
         {standing === 'shortlisted' ? (
           <Pressable
@@ -56,7 +56,7 @@ export const Coming = memo(function Coming({ line, layout, words, on, faint, gon
             accessibilityLabel={`Take ${item.title} off the bill`}
             onPress={() => on.unshortlist(item)}
             style={({ pressed }) => [styles.off, { paddingRight: cols.gutter, opacity: pressed ? 0.5 : 1 }]}>
-            <Text style={[styles.asideText, { fontSize: 13.5, textDecorationLine: 'underline' }]} maxFontSizeMultiplier={1}>take it off</Text>
+            <Text style={[styles.asideText, { fontSize: 13.5 * layout.scale, textDecorationLine: 'underline' }]} allowFontScaling={false}>take it off</Text>
           </Pressable>
         ) : null}
       </View>
@@ -67,12 +67,12 @@ export const Coming = memo(function Coming({ line, layout, words, on, faint, gon
         onPress={() => on.open(item)}
         style={({ pressed }) => [styles.middle, { width: cols.right, opacity: pressed ? 0.6 : 1 }]}>
         <View ref={box} collapsable={false}>
-          <Text numberOfLines={name.cut} maxFontSizeMultiplier={1} style={[styles.name, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * TRACK }, quiet && styles.quiet]}>
+          <Text numberOfLines={name.cut} allowFontScaling={false} style={[styles.name, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * TRACK }, quiet && styles.quiet]}>
             {name.text}
           </Text>
         </View>
         {line.aside ? (
-          <Text numberOfLines={line.asideLines} maxFontSizeMultiplier={1} style={[styles.asideText, { fontSize: line.asideSize, lineHeight: asideLeading(type.aside), marginTop: 3 }]}>{line.aside}</Text>
+          <Text numberOfLines={line.asideLines} allowFontScaling={false} style={[styles.asideText, { fontSize: line.asideSize, lineHeight: asideLeading(type.aside), marginTop: 3 }]}>{line.aside}</Text>
         ) : null}
       </Pressable>
       <Pressable
@@ -91,25 +91,28 @@ export const Cast = memo(function Cast({ line, layout, words, on, faint }: Share
   const { item, name, times, note } = line;
   const { cols, type } = layout;
   const mark = score(item.score);
+  const day = dayMonthYear(item.doneAt);
+  // Set large, it is kept whole in its own column.
+  const daySize = layout.scale > 1 ? fitLine(day, cols.left, type.role, 0.08) : type.role;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[item.title, words.done, dayMonthYear(item.doneAt), mark && `${mark} out of 10`, times, note, item.picture && 'has a picture'].filter(Boolean).join(', ')}
+      accessibilityLabel={[item.title, words.done, day, mark && `${mark} out of 10`, times, note, item.picture && 'has a picture'].filter(Boolean).join(', ')}
       accessibilityHint="Opens its card"
       onPress={() => on.open(item)}
       style={({ pressed }) => [styles.cast, { height: line.height, paddingHorizontal: cols.pad, opacity: faint ? 0.26 : pressed ? 0.6 : 1 }]}>
       <View style={styles.castRow}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.role, { width: cols.left + cols.gutter, paddingRight: cols.gutter, fontSize: type.role, lineHeight: leading(name.size) }]}>
-          {dayMonthYear(item.doneAt)}
+        <Text numberOfLines={1} allowFontScaling={false} style={[styles.role, { width: cols.left + cols.gutter, paddingRight: cols.gutter, fontSize: daySize, lineHeight: leading(name.size) }]}>
+          {day}
         </Text>
         <View style={{ width: cols.right }}>
-          <Text numberOfLines={name.cut} maxFontSizeMultiplier={1} style={[styles.name, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * TRACK }]}>{name.text}</Text>
-          {times ? <Text numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.asideText, { fontSize: type.aside, lineHeight: asideLeading(type.aside) }]}>{times}</Text> : null}
+          <Text numberOfLines={name.cut} allowFontScaling={false} style={[styles.name, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * TRACK }]}>{name.text}</Text>
+          {times ? <Text numberOfLines={1} allowFontScaling={false} style={[styles.asideText, { fontSize: type.aside, lineHeight: asideLeading(type.aside) }]}>{times}</Text> : null}
         </View>
-        <Text maxFontSizeMultiplier={1} style={[styles.score, { fontSize: type.role + 2.5, lineHeight: leading(name.size) }]}>{mark}</Text>
+        <Text allowFontScaling={false} style={[styles.score, { fontSize: type.role + 2.5 * layout.scale, lineHeight: leading(name.size) }]}>{mark}</Text>
       </View>
       {note ? (
-        <Text numberOfLines={line.noteLines} maxFontSizeMultiplier={1} style={[styles.note, { width: noteRoom(layout), fontSize: type.aside + 1, lineHeight: asideLeading(type.aside + 1) }]}>{note}</Text>
+        <Text numberOfLines={line.noteLines} allowFontScaling={false} style={[styles.note, { width: noteRoom(layout), fontSize: type.aside + 1, lineHeight: asideLeading(type.aside + 1) }]}>{note}</Text>
       ) : null}
       {item.picture ? <Still item={item} /> : null}
     </Pressable>
@@ -130,8 +133,8 @@ export function Heading({ line, layout }: { line: Extract<RollLine, { kind: 'hea
   const { scale } = layout;
   return (
     <View style={[styles.head, { height: line.height }]}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.headTitle, { fontSize: 13.5 * scale, lineHeight: 19 * scale }]}>{line.title}</Text>
-      <Text numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={[styles.asideText, { fontSize: 15 * scale, lineHeight: 21 * scale }]}>{line.aside}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={[styles.headTitle, { fontSize: 13.5 * scale, lineHeight: 19 * scale }]}>{line.title}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit allowFontScaling={false} style={[styles.asideText, { fontSize: 15 * scale, lineHeight: 21 * scale }]}>{line.aside}</Text>
     </View>
   );
 }
@@ -140,9 +143,9 @@ export function Notice({ line, layout }: { line: Extract<RollLine, { kind: 'note
   const { scale } = layout;
   return (
     <View style={[styles.notice, { height: line.height }]}>
-      {line.title ? <Text style={[styles.noticeTitle, { fontSize: 21 * scale, lineHeight: 28 * scale }]}>{line.title}</Text> : null}
+      {line.title ? <Text allowFontScaling={false} style={[styles.noticeTitle, { fontSize: 21 * scale, lineHeight: 28 * scale }]}>{line.title}</Text> : null}
       {line.title ? <SwelledRule width={130} /> : null}
-      <Text style={[styles.asideText, styles.centred, { fontSize: 16 * scale, lineHeight: 22 * scale }]}>{evenText(line.text, layout.roll.w - 68, 16 * scale)}</Text>
+      <Text allowFontScaling={false} style={[styles.asideText, styles.centred, { fontSize: 16 * scale, lineHeight: 22 * scale }]}>{evenText(line.text, layout.roll.w - 68, 16 * scale)}</Text>
     </View>
   );
 }

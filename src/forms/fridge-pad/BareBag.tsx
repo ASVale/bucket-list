@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { haptic } from '../shared/haptics';
+import { fitted } from './hand';
 import { Hand } from './Ink';
 import type { PadLayout } from './layout';
 import { colour } from './palette';
@@ -19,8 +20,8 @@ export function BareBag({ layout, empty, onBack }: { layout: PadLayout; /** Ther
         />
         <Path d="M50 92C54 85 66 84 71 91M52 74V78M68 73V77" fill="none" stroke={colour.blue} strokeWidth={2.7} strokeLinecap="round" />
       </Svg>
-      <Hand size={pen.title} tone={colour.blue} numberOfLines={1} style={{ lineHeight: pen.line }}>nothing in here yet</Hand>
-      <Hand size={pen.small} weight="semibold" tone={colour.note} numberOfLines={1} style={{ lineHeight: pen.line * 0.8 }}>
+      <Hand size={pen.large ? fitted('nothing in here yet', pen.title, pen.width) : pen.title} tone={colour.blue} numberOfLines={1} style={{ lineHeight: pen.line }}>nothing in here yet</Hand>
+      <Hand size={pen.small} weight="semibold" tone={colour.note} numberOfLines={pen.large ? 2 : 1} style={{ lineHeight: pen.line * (pen.large ? 0.6 : 0.8) }}>
         {empty ? 'the list is empty too' : 'strike one off and it lands here'}
       </Hand>
       <Pressable

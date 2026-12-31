@@ -9,11 +9,13 @@ import { useCan, useEntitlements } from '@/state/entitlements';
 import { myTrackers, useMyTrackers } from '@/state/rewards';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { monthName } from '../rewards/words';
 import { PencilButton } from '../sketch/buttons';
 import { BackButton, useBack } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, space } from '../tokens';
 import { YearCover } from './YearCover';
 import { yearFromAddress } from './yearText';
@@ -52,6 +54,7 @@ function linesOf(year: number): (Heading | Line)[] {
 export function YearBook() {
   const { year: asked } = useLocalSearchParams<{ year?: string }>();
   const router = useRouter();
+  const { k } = useLarger();
   const insets = useSafeAreaInsets();
   const { width: screen, gutter } = useLayout();
   const hydrated = useStore((state) => state.hydrated);
@@ -59,7 +62,7 @@ export function YearBook() {
   const known = useEntitlements((state) => state.hydrated);
   const allowed = useCan('year.book');
   const year = hydrated ? yearFromAddress(asked, allowed) : new Date().getFullYear();
-  const back = useBack(`/me/year?year=${year}` as Href);
+  const back = useBack('/me' as Href);
   const rows = useMemo(() => (hydrated && trackers ? linesOf(year) : []), [hydrated, trackers, year]);
   const width = Math.min(screen - insets.left - insets.right - gutter * 2, 640);
 
@@ -93,13 +96,13 @@ export function YearBook() {
             </View>
           ) : (
             <View style={[styles.line, { width }]}>
-              <Text style={styles.day} maxFontSizeMultiplier={1.2}>{item.day}</Text>
+              <Text style={[styles.day, { width: 28 * k }]} maxFontSizeMultiplier={PLAIN}>{item.day}</Text>
               <View style={styles.text}>
                 <Text style={styles.title}>{item.title}</Text>
                 <Text style={styles.list}>{item.list}</Text>
                 {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
               </View>
-              {item.score === undefined ? null : <Text style={styles.score} maxFontSizeMultiplier={1.2}>{item.score.toFixed(1)}</Text>}
+              {item.score === undefined ? null : <Text style={styles.score} maxFontSizeMultiplier={PLAIN}>{item.score.toFixed(1)}</Text>}
             </View>
           )
         }
@@ -117,7 +120,7 @@ const styles = StyleSheet.create({
   monthName: { fontFamily: font.inter.bold, fontSize: 28, lineHeight: 35, letterSpacing: -0.7, color: colors.ink },
   monthCount: { fontFamily: font.mono.medium, fontSize: 15, color: colors.pencil },
   line: { flexDirection: 'row', gap: space.md, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#DFD6BE' },
-  day: { width: 28, fontFamily: font.mono.bold, fontSize: 16, lineHeight: 23, color: '#A33A2E' },
+  day: { fontFamily: font.mono.bold, fontSize: 16, lineHeight: 23, color: '#A33A2E' },
   text: { flex: 1, minWidth: 0 },
   title: { fontFamily: font.inter.semibold, fontSize: 16.5, lineHeight: 23, color: colors.ink },
   list: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 19, color: colors.pencil },

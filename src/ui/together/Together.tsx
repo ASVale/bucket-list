@@ -34,6 +34,7 @@ import { poolOf, SetUp, type Terms } from './SetUp';
 import { NEUTRAL, tintOf } from './tints';
 import { Voting } from './Voting';
 import { Winner } from './Winner';
+import { useModal } from '../a11y/useModal';
 
 /**
  * Pick together: one phone, two to four people. Each goes through the same hand
@@ -121,6 +122,7 @@ function Table({ list, names: firstNames, section }: { list: ListState; names: s
   /** What has come out of the hat for this hand. */
   const [drawn, setDrawn] = useState<ItemId[]>([]);
   const [asking, setAsking] = useState(false);
+  const modal = useModal(() => setAsking(false), { open: asking });
   const leaveHow = useRef<(() => void) | null>(null);
 
   const underWay = phase.at === 'vote' || phase.at === 'curtain' || phase.at === 'reveal';
@@ -263,7 +265,7 @@ function Table({ list, names: firstNames, section }: { list: ListState; names: s
         </View>
       </Blotter>
       {asking ? (
-        <View style={styles.shade} accessibilityViewIsModal>
+        <View {...modal} aria-label="Stop choosing?" style={styles.shade}>
           <View style={styles.slip}>
             <ConfirmSlip
               question="Stop choosing?"

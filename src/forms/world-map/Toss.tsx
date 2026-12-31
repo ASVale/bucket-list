@@ -82,7 +82,7 @@ export function Toss(props: { count: number; from: { x: number; y: number }; to:
 }
 
 const styles = StyleSheet.create({
-  coin: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE },
+  coin: { position: 'absolute', zIndex: 6, left: 0, top: 0, width: SIZE, height: SIZE },
   face: { position: 'absolute', left: 0, top: 0 },
-  shadow: { position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: '#000814' },
+  shadow: { position: 'absolute', zIndex: 6, left: 0, top: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: '#000814' },
 });

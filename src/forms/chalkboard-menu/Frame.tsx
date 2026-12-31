@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { ChromeButton } from '../shared/ChromeButton';
 import { Mark } from './Drawn';
@@ -52,10 +53,10 @@ export function Tooth({ layout, scroll }: { layout: BoardLayout; scroll: SharedV
 export function Frame({ layout, plate, onBack, onFlip }: {
   layout: BoardLayout; plate: string; onBack: () => void; onFlip: () => void;
 }) {
-  const { width, height, side, railH, slate, ledgeH, shelfH } = layout;
-  const brass = plateSheet(Math.min(width - 130, plate.length * 7.9 + 46));
+  const { width, height, side, railH, slate, ledgeH, shelfH, grown } = layout;
+  const brass = plateSheet(Math.min(width - 130, plate.length * 7.9 * grown + 46));
   return (
-    <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+    <View pointerEvents="box-none" style={styles.over}>
       <Mark sheet={stileSheet(side, slate.h, false)} x={0} y={railH} />
       <Mark sheet={stileSheet(side, slate.h, true)} x={width - side} y={railH} />
       <Mark sheet={railSheet(width, railH, side)} x={0} y={0} />
@@ -64,7 +65,7 @@ export function Frame({ layout, plate, onBack, onFlip }: {
         <ChromeButton kind="back" color={colour.white} onPress={onBack} />
         <View style={{ width: brass.w, height: brass.h, alignItems: 'center', justifyContent: 'center' }}>
           <Mark sheet={brass} x={0} y={0} />
-          <Text allowFontScaling={false} numberOfLines={1} style={styles.engraved}>{plate}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={grown > 1} style={styles.engraved}>{plate}</Text>
         </View>
         <ChromeButton kind="flip" color={colour.white} onPress={onFlip} />
       </View>
@@ -74,6 +75,7 @@ export function Frame({ layout, plate, onBack, onFlip }: {
 
 const styles = StyleSheet.create({
   edge: { position: 'absolute' },
+  over: { ...StyleSheet.absoluteFill, zIndex: 1 },
   engraved: {
     maxWidth: '78%',
     fontFamily: font.mono.bold,

@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { worldSpot } from '../art/shapes';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { PosterRail, ScratchWorld, Snap } from '../art/World';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
@@ -16,9 +16,10 @@ import type { MiniatureProps } from '../types';
  * Held down, the photograph swings on its pin.
  */
 export function WorldMapMiniature({ collection, stats, next, latest, done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const rail = compact ? 6 : 8;
   const inset = compact ? 5 : 6;
-  const head = compact ? 23 : 29;
+  const head = (compact ? 23 : 29) * k;
   const [paperW, paperH] = [width - inset * 2, height - rail * 2];
   const mapW = paperW - 10;
   const mapH = paperH - head - 6;
@@ -27,7 +28,7 @@ export function WorldMapMiniature({ collection, stats, next, latest, done = [], 
   const crop = { x: 18, y: Math.max(8, 150 - h / 2 - (h < 300 ? 12 : 0)), w: 690, h };
   const unit = mapW / crop.w;
   const count = compact ? shortProgress(stats) : progressLine(stats, collection.wording);
-  const name = setName(collection.title, { width: paperW - 24 - count.length * (compact ? 6.2 : 6.7), ratio: 0.8, min: compact ? 9 : 11, max: compact ? 14 : 18, lines: 1 });
+  const name = setName(collection.title, { width: paperW - 24 - count.length * (compact ? 6.2 : 6.7) * k, ratio: 0.8, min: compact ? 9 : 11, max: (compact ? 14 : 18) * k, lines: 1 });
   const snap = compact ? 25 : 34;
   const at = latest?.lat !== undefined && latest.lng !== undefined ? worldSpot(latest.lat, latest.lng) : null;
   const pin = at ? { x: (at.x - crop.x) * unit, y: (at.y - crop.y) * unit } : null;
@@ -42,7 +43,7 @@ export function WorldMapMiniature({ collection, stats, next, latest, done = [], 
           <Path d={`M0 0H${paperW}V9Q${paperW / 2} 3 0 9Z`} fill="#000000" opacity={0.2} />
         </Svg>
         <View style={[styles.head, { height: head, paddingHorizontal: compact ? 9 : 12 }]}>
-          <Words face={font.jost.bold} size={name.size} colour="#F1DC9A" track={name.size * 0.13} caps>{name.text}</Words>
+          <Words face={font.jost.bold} size={name.size} set colour="#F1DC9A" track={name.size * 0.13} caps>{name.text}</Words>
           <Words face={font.mono.medium} size={compact ? 10 : 11} colour="#C3CCE0">{count}</Words>
         </View>
         <View style={{ marginLeft: 5, width: mapW, height: mapH }}>

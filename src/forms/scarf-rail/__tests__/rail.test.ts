@@ -21,11 +21,11 @@ const league = (count: number): ItemView[] =>
     id: `g${at}`, title: `Town ${at}`, group: at % 11 === 10 ? undefined : `Division ${at % 4}`, status: at % 4 === 0 ? 'done' : 'todo',
     ...(at % 4 && at < 7 ? { shortlisted: true } : {}),
   }) as ItemView);
-const SIZES = [[320, 568], [393, 852], [760, 1180], [1180, 820]] as const;
+const SIZES = [[320, 568, 1], [393, 852, 1], [760, 1180, 1], [1180, 820, 1], [320, 640, 1.35], [393, 852, 1.35], [1180, 820, 1.35]] as const;
 const on = (rows: WallRow[]) => rows.flatMap((row) => (row.kind === 'held' ? [row.item.id] : 'items' in row ? row.items.map(({ id }) => id) : []));
 
-describe.each(SIZES)('the wall at %d by %d', (width, height) => {
-  const m = measure(width, height, { top: 47, bottom: 20 });
+describe.each(SIZES)('the wall at %d by %d, words at %d', (width, height, grown) => {
+  const m = measure(width, height, { top: 47, bottom: 20 }, grown);
   const items = league(200);
   const groups = standings(items, items);
   const todo = items.filter(({ status }) => status === 'todo');
@@ -63,6 +63,15 @@ describe.each(SIZES)('the wall at %d by %d', (width, height) => {
     rows.slice(1).forEach((row, at) => expect(row.top).toBe(rows[at].top + rows[at].h));
     expect(new Set(rows.map(({ key }) => key)).size).toBe(rows.length);
   });
+});
+
+it('gives larger words larger tags, and fewer of them across', () => {
+  const [usual, large] = [1, 1.35].map((grown) => measure(393, 852, { top: 47, bottom: 20 }, grown));
+  for (const kind of ['big', 'small'] as const) {
+    expect(large[kind].h).toBeGreaterThanOrEqual(Math.floor(usual[kind].h * 1.35));
+    expect(large[kind].w).toBeGreaterThan(usual[kind].w * 1.2);
+    expect(large[kind].across).toBeLessThan(usual[kind].across);
+  }
 });
 
 describe('the wool', () => {

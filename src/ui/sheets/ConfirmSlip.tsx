@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { useLive } from '@/ui/a11y/Live';
 
 import { InkButton, PencilButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
@@ -26,6 +28,7 @@ export function ConfirmSlip(props: ConfirmSlipProps) {
   const { question, consequence, confirmLabel, cancelLabel, onConfirm, onCancel, onShown } = props;
   const offer = props.tone === 'offer';
   const reduced = useReducedMotion();
+  const live = useLive(`${question} ${consequence}`);
   const shown = useRef(onShown);
   useEffect(() => {
     // A moment for the scroller to learn its new height.
@@ -35,11 +38,11 @@ export function ConfirmSlip(props: ConfirmSlipProps) {
   return (
     <Animated.View
       entering={reduced ? undefined : FadeInDown.duration(200)}
-      accessibilityLiveRegion="polite"
+      {...live}
       style={styles.slip}>
       <View style={[styles.edge, offer && { backgroundColor: colors.highlighter }]} />
-      <Text style={styles.question}>{question}</Text>
-      <Text style={styles.consequence}>{consequence}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.question}>{question}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.consequence}>{consequence}</Text>
       <View style={styles.row}>
         <PencilButton label={cancelLabel} onPress={onCancel} style={styles.button} />
         <InkButton label={confirmLabel} onPress={onConfirm} style={styles.button} />

@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import type { Wording } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { LiveView, useLive } from '@/ui/a11y/Live';
+import { useStageDimensions } from '@/ui/shell/stage';
 import { InkButton, PencilButton, TextButton } from '@/ui/sketch/buttons';
 import { colors, minTouch, space, type } from '@/ui/tokens';
 
@@ -30,7 +32,7 @@ interface RoundSlipProps {
 /** Asks before a round is ended, and says exactly what will happen. */
 export function RoundSlip({ round, wording, done, left, loses, onConfirm, onCancel }: RoundSlipProps) {
   return (
-    <View style={styles.slip} accessibilityLiveRegion="polite">
+    <LiveView style={styles.slip}>
       <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.question}>
         Start a new {round}?
       </Text>
@@ -45,7 +47,7 @@ export function RoundSlip({ round, wording, done, left, loses, onConfirm, onCanc
         <PencilButton label="Not yet" onPress={onCancel} style={styles.grow} />
         <InkButton label={`New ${round}`} onPress={onConfirm} style={styles.grow} />
       </View>
-    </View>
+    </LiveView>
   );
 }
 
@@ -67,11 +69,16 @@ const TOOTH = 8;
 export function Receipt(props: ReceiptProps) {
   const { round, wording, listTitle, completed, finishedAt, done, notTicked, onClose } = props;
   const reduced = useReducedMotion();
+  const { height, fontScale } = useStageDimensions();
   const [width, setWidth] = useState(0);
   const teeth = Math.max(1, Math.round(width / (TOOTH * 2)));
   const step = width / teeth;
   let edge = `M0 ${TOOTH}`;
   for (let i = 0; i < teeth; i++) edge += `L${((i + 0.5) * step).toFixed(1)} 0L${((i + 1) * step).toFixed(1)} ${TOOTH}`;
+
+  const total = `${round.charAt(0).toUpperCase() + round.slice(1)} ${completed} done.`;
+  const left = notTicked.length > 0 ? `Not ticked last time: ${shortRoll(notTicked)}.` : 'Every line was ticked.';
+  const live = useLive(`${total} ${left}`);
 
   const line = (label: string, value: string) => (
     <View style={styles.line} accessible accessibilityLabel={`${label}: ${value}`}>
@@ -91,36 +98,30 @@ export function Receipt(props: ReceiptProps) {
       exiting={reduced ? undefined : SlideOutDown.duration(220)}
       style={styles.till}
       pointerEvents="box-none"
-      accessibilityLiveRegion="polite">
+      {...live}>
       <View style={styles.roll} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
         {width > 0 ? (
           <Svg width={width} height={TOOTH + 1} style={styles.edge}>
             <Path d={`${edge}V${TOOTH + 1}H0Z`} fill={RECEIPT} />
           </Svg>
         ) : null}
-        <View style={styles.paper}>
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shopName} numberOfLines={1}>
+        <ScrollView style={[styles.long, { maxHeight: height * 0.78 }]} contentContainerStyle={styles.paper} bounces={false}>
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.shopName} numberOfLines={fontScale > 1.2 ? undefined : 1}>
             {listTitle}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} accessibilityRole="header" style={styles.total}>
-            {round.charAt(0).toUpperCase() + round.slice(1)} {completed} done.
+            {total}
           </Text>
           <View style={styles.dashes} />
           {finishedAt ? line('last tick', dayMonthYear(finishedAt)) : null}
           {done !== undefined ? line(wording.done, String(done)) : null}
           {line('not ticked', String(notTicked.length))}
-          {notTicked.length > 0 ? (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.left}>
-              Not ticked last time: {shortRoll(notTicked)}.
-            </Text>
-          ) : (
-            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.left}>
-              Every line was ticked.
-            </Text>
-          )}
+          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.left}>
+            {left}
+          </Text>
           <View style={styles.dashes} />
           <TextButton label="Fold it away" onPress={onClose} style={styles.fold} />
-        </View>
+        </ScrollView>
       </View>
     </Animated.View>
   );
@@ -128,13 +129,14 @@ export function Receipt(props: ReceiptProps) {
 
 /** For a few seconds after a tick: the way back, without hunting for the row. */
 export function PutBack({ title, wording, onUndo }: { title: string; wording: Wording; onUndo: () => void }) {
+  const { fontScale } = useStageDimensions();
   return (
-    <View style={styles.putBack} accessibilityLiveRegion="polite">
-      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={styles.putBackText}>
+    <LiveView style={styles.putBack}>
+      <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={fontScale > 1.2 ? undefined : 1} style={styles.putBackText}>
         {title} {wording.done}
       </Text>
       <TextButton label="Put it back" accessibilityLabel={`Put ${title} back on the list`} onPress={onUndo} />
-    </View>
+    </LiveView>
   );
 }
 
@@ -154,6 +156,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minHeight: minTouch, paddingVertical: space.sm },
   till: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', zIndex: 5 },
   roll: { width: '84%', maxWidth: 330, filter: 'drop-shadow(0px -3px 10px rgba(60,48,24,0.25))' },
+  long: { flexGrow: 0 },
   edge: { marginBottom: -1 },
   paper: { backgroundColor: RECEIPT, paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.md },
   shopName: { fontFamily: font.mono.medium, fontSize: 12, color: colors.pencil, textAlign: 'center' },
@@ -166,7 +169,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   dashes: { borderBottomWidth: 1.5, borderStyle: 'dashed', borderColor: colors.faint, marginVertical: space.sm },
-  line: { flexDirection: 'row', alignItems: 'baseline', gap: 6, paddingVertical: 2 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 6, paddingVertical: 2 },
   dots: { flex: 1, borderBottomWidth: 1, borderStyle: 'dotted', borderColor: colors.faint },
   print: { fontFamily: font.mono.medium, fontSize: type.label, lineHeight: 19, color: colors.ink },
   left: {

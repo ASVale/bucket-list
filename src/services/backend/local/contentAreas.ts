@@ -3,16 +3,10 @@ import {
   allItems,
   canSeeActivity,
   canSeeComment,
-  changesDirection,
-  checkText,
-  cleanLine,
+  CAPS,
   foldForSearch,
-  hasLink,
   INTERESTS,
-  LIMITS,
   paginate,
-  publicDetails,
-  RECIPE_LIMITS,
   validateComment,
   validateDescription,
   validateInterests,
@@ -20,11 +14,8 @@ import {
   validatePlainId,
   type Collection,
   type FormId,
-  type Item,
   type Page,
   type PageRequest,
-  type TextFilterRules,
-  type Wording,
 } from '@/core';
 
 import type {
@@ -35,7 +26,6 @@ import type {
   CommentTarget,
   CommunityArea,
   CommunityListSummary,
-  Field,
   ModerationArea,
 } from '../types';
 import { commentTargetKey } from '../targets';
@@ -46,6 +36,7 @@ import { demoCommentAuthor, demoCommentsOn } from './demoComments';
 import { invalid, need, notAllowed, notFound, type Engine } from './engine';
 import { friendsWithList } from './groupAreas';
 import { fraction } from './hash';
+import { checkSize, publicItem, publicWording } from './publicText';
 import type { Account, StoredComment } from './state';
 import type { World } from './world';
 
@@ -241,6 +232,12 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
     return list;
   }
 
+  /** One more list of my own, or one more published: together they have a most. */
+  function limitLists(me: Account): void {
+    const mine = lists.all().filter((own) => own.visibility !== 'group').length;
+    if (mine + me.published.length >= CAPS.lists_each) throw notAllowed('too-many-lists');
+  }
+
   const interestNames = new Map(INTERESTS.map(({ id, name }) => [id, name]));
 
   return {
@@ -292,6 +289,7 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
         if (added) {
           const collection = await world.original(id);
           if (!collection) throw notFound();
+          limitLists(me);
           const { sharedWith: _private, ...shared } = collection;
           lists.add({ ...shared, title: summary.title, formId: formId ?? shared.formId });
         }
@@ -313,9 +311,12 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
         const items = allItems(own.collection, own.tracker).map((item) => publicItem(item, rules));
         if (items.length === 0) throw invalid('items', 'empty');
         const wording = publicWording(own.collection.wording, rules);
+        // Notes and visits do not go out, so they do not count.
+        checkSize({ collection: { items }, tracker: { customItems: [], entries: {} } });
+        const before = me.published.find((list) => list.listId === listId);
+        if (!before) limitLists(me);
         engine.limit('publish', me.id);
 
-        const before = me.published.find((list) => list.listId === listId);
         const id = before?.id ?? engine.id('mine');
         const { kind, formId, ranked } = own.collection;
         const list = {
@@ -347,72 +348,6 @@ export function createCommunity(engine: Engine, world: World): CommunityArea {
         return friendsWithList(world, me, id);
       }),
   };
-}
-
-/** The most that goes out in each part of an item, as in the database. */
-const SMALL_PRINT = {
-  subtitle: 160, group: 80, tag: 40, tags: 20, fact: 120, factName: 40, facts: 20, word: 40,
-} as const;
-
-/** Text nobody expects to follow a link from: cleaned and cut, and refused if it has one. */
-function smallPrint(field: Field, text: string, max: number, rules: TextFilterRules): string {
-  if (changesDirection(text)) throw invalid(field, 'bad-characters');
-  const line = cleanLine(text, max);
-  if (hasLink(line)) throw invalid(field, 'too-many-links');
-  const verdict = checkText(line, rules);
-  if (!verdict.ok) throw invalid(field, verdict.rule);
-  return line;
-}
-
-function publicWording(wording: Wording, rules: TextFilterRules): Wording {
-  const word = (text: string) => {
-    const line = smallPrint('wording', text, SMALL_PRINT.word, rules);
-    if (!line) throw invalid('wording', 'empty');
-    return line;
-  };
-  return { done: word(wording.done), todo: word(wording.todo), noun: word(wording.noun) };
-}
-
-/** Field by field, so that nothing added to `Item` later is published by accident. */
-function publicItem(item: Item, rules: TextFilterRules): Item {
-  const small = (text: string, max: number) => smallPrint('items', text, max, rules);
-  if (changesDirection(item.title)) throw invalid('items', 'bad-characters');
-  const title = cleanLine(item.title, LIMITS.itemTitle);
-  if (!title) throw invalid('items', 'empty');
-  const verdict = checkText(title, rules);
-  if (!verdict.ok) throw invalid('items', verdict.rule);
-
-  const out: Item = { id: item.id, title };
-  const subtitle = small(item.subtitle ?? '', SMALL_PRINT.subtitle);
-  const group = small(item.group ?? '', SMALL_PRINT.group);
-  const tags = (item.tags ?? []).slice(0, SMALL_PRINT.tags).map((tag) => small(tag, SMALL_PRINT.tag)).filter(Boolean);
-  const facts = Object.entries(item.facts ?? {})
-    // Google's name for a place is no use cut short.
-    .filter(([name, fact]) => name !== 'placeId' || String(fact).length <= SMALL_PRINT.fact)
-    .slice(0, SMALL_PRINT.facts)
-    .map(([name, fact]) => [
-      small(name, SMALL_PRINT.factName),
-      typeof fact === 'string' ? small(fact, SMALL_PRINT.fact) : fact,
-    ] as const)
-    .filter(([name, fact]) => name !== '' && (typeof fact === 'string' || Number.isFinite(fact)));
-  if (subtitle) out.subtitle = subtitle;
-  if (group) out.group = group;
-  if (tags.length > 0) out.tags = tags;
-  if (facts.length > 0) out.facts = Object.fromEntries(facts);
-  const details = publicDetails(item.details);
-  if (details) {
-    out.details = {
-      ...details,
-      ingredients: details.ingredients.map(({ quantity, name }) => ({
-        ...(quantity && { quantity: small(quantity, RECIPE_LIMITS.quantity) }),
-        name: small(name, RECIPE_LIMITS.ingredient),
-      })),
-      method: details.method.map((step) => small(step, RECIPE_LIMITS.step)),
-    };
-  }
-  const { lat = NaN, lng = NaN } = item;
-  if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) Object.assign(out, { lat, lng });
-  return out;
 }
 
 // --- Activity -------------------------------------------------------------------------

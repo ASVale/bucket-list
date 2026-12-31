@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Platform, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, { FadeIn, SlideInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,13 +26,29 @@ function WebSheet({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const centred = size === 'regular';
 
+  // By hand and not `useModal`: whatever is laid over this card has to hear Escape first.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && router.canGoBack()) router.back();
+      if (event.key !== 'Escape' || event.defaultPrevented || !router.canGoBack()) return;
+      // One card at a time, where one was opened from another.
+      event.preventDefault();
+      router.back();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [router]);
+  const card = useRef<ViewInstance>(null);
+  useEffect(() => {
+    const page = card.current as unknown as HTMLElement | null;
+    const before = document.activeElement as HTMLElement | null;
+    if (page && !page.contains(before)) {
+      page.style.outline = 'none';
+      page.focus({ preventScroll: true });
+    }
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
 
   const entering = reduced
     ? FadeIn.duration(120)
@@ -50,7 +66,11 @@ function WebSheet({ children }: { children: ReactNode }) {
         style={StyleSheet.absoluteFill}
       />
       <Animated.View
+        ref={card}
         entering={entering}
+        role="dialog"
+        aria-modal
+        tabIndex={-1}
         accessibilityViewIsModal
         style={[
           styles.card,

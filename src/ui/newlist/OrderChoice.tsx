@@ -43,7 +43,7 @@ export function OrderChoice({ value, onChange }: { value: boolean; onChange: (ra
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.lg },
   answer: { flex: 1, minHeight: 64 },
-  word: { alignSelf: 'flex-start', minWidth: 62, height: 40, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
+  word: { alignSelf: 'flex-start', minWidth: 62, minHeight: 40, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
   title: { fontFamily: font.inter.bold, fontSize: 18, color: colors.ink },
   text: { fontFamily: font.inter.regular, fontSize: 13, lineHeight: 18, color: colors.pencil },
 });

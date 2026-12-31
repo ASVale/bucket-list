@@ -15,8 +15,9 @@ import { Stencil } from './Stencil';
 
 /** How far the leaf that is folded back drops from the hinge. */
 const DROP = 1.3;
-/** Deeper than the rule is, for a thumb. */
+/** A thumb's depth. The rule is shallower, so what holds it is deeper, by as much above as below. */
 const TOUCH = 44;
+const spare = (h: number) => Math.ceil(Math.max(0, TOUCH - h) / 2);
 
 /**
  * The two tabs: the leaves of a carpenter's folding rule. The one you are on is
@@ -26,11 +27,12 @@ export function Rule({ tabs, metrics: m, still }: { tabs: FormTabs; metrics: Met
   const { x, y, w, h } = m.rule;
   const leaf = w / 2;
   const hinge = Math.round(h * 0.98);
+  const over = spare(h);
   return (
-    <View {...tabs.listProps} pointerEvents="box-none" style={{ position: 'absolute', left: x, top: y, width: w, height: h }}>
+    <View {...tabs.listProps} pointerEvents="box-none" style={{ position: 'absolute', left: x, top: y - over, width: w, height: h + over * 2 }}>
       <Leaf tab={tabs.todo} side="left" w={leaf} h={h} hinge={hinge} text={m.text} still={still} />
       <Leaf tab={tabs.done} side="right" w={leaf} h={h} hinge={hinge} text={m.text} still={still} />
-      <View pointerEvents="none" style={{ position: 'absolute', left: leaf - hinge / 2, top: (h - hinge) / 2 }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: leaf - hinge / 2, top: over + (h - hinge) / 2 }}>
         <Drawn sheet={hingeSheet(hinge)} />
       </View>
     </View>
@@ -66,9 +68,10 @@ function Leaf({ tab, side, w, h, hinge, text, still }: LeafProps) {
   const capital = Math.min(13.5 * text, h * 0.36);
   const fit = fitStencil(tab.label, { width: room, max: capital, min: capital * 0.55 });
   const wordW = Math.min(room, fit ? fit.width : tab.label.length * capital * 0.62);
+  const over = spare(h);
   const line = Math.round((wordW + countW + 6) / 4) * 4;
   return (
-    <Animated.View style={[{ position: 'absolute', left: side === 'left' ? 0 : w, top: 0, width: w, height: h, transformOrigin: side === 'left' ? 'right center' : 'left center' }, turned]}>
+    <Animated.View style={[{ position: 'absolute', left: side === 'left' ? 0 : w, top: 0, width: w, height: h + over * 2, transformOrigin: side === 'left' ? 'right center' : 'left center' }, turned]}>
       <Pressable
         {...tab.props}
         onPress={() => {
@@ -76,12 +79,11 @@ function Leaf({ tab, side, w, h, hinge, text, still }: LeafProps) {
           haptic.tap();
           tab.props.onPress();
         }}
-        hitSlop={{ top: (TOUCH - h) / 2, bottom: (TOUCH - h) / 2 }}
         style={({ pressed }) => [StyleSheet.absoluteFill, { transform: [{ translateY: pressed && !up ? 1 : 0 }] }]}>
-        <Drawn sheet={leafSheet(w + LAP, h, side, up)} x={side === 'left' ? 0 : -LAP} />
+        <Drawn sheet={leafSheet(w + LAP, h, side, up)} x={side === 'left' ? 0 : -LAP} y={over} />
         <View
           pointerEvents="none"
-          style={[styles.words, { paddingTop: h * 0.17 }, side === 'left' ? { paddingLeft: h * 0.36, paddingRight: hinge / 2 } : { paddingLeft: hinge / 2, paddingRight: h * 0.36 }]}>
+          style={[styles.words, { marginVertical: over, paddingTop: h * 0.17 }, side === 'left' ? { paddingLeft: h * 0.36, paddingRight: hinge / 2 } : { paddingLeft: hinge / 2, paddingRight: h * 0.36 }]}>
           <View style={styles.line}>
             <Stencil text={tab.label} color={C.ink} width={room} size={capital} minSize={capital * 0.55} />
             <Words numberOfLines={1} style={[styles.count, { fontSize: size, lineHeight: size * 1.05, color: up ? '#99190F' : C.ink }]}>{count}</Words>

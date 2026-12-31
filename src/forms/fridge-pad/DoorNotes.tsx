@@ -16,8 +16,6 @@ import { LOOSE } from './page';
 import { colour } from './palette';
 import { Paper as PadPaper } from './Paper';
 
-const ROW = 44;
-const TOP = 58;
 
 /** How many are left under each heading, in the order the pad has them. */
 export function leftByAisle(items: readonly ItemView[]): [aisle: string, left: number][] {
@@ -34,6 +32,8 @@ export function leftByAisle(items: readonly ItemView[]): [aisle: string, left: n
 
 export interface DoorNotesProps {
   door: NonNullable<PadLayout['door']>;
+  /** How much bigger than usual the writing is. */
+  grow: number;
   items: readonly ItemView[];
   wording: Wording;
   /** What one sheet is for: "shop". */
@@ -46,19 +46,22 @@ export interface DoorNotesProps {
  * On an iPad there is door to spare beside the pad. Up on it are the last sheet
  * torn off, with the ones before it behind, and what is left in each aisle.
  */
-export const DoorNotes = memo(function DoorNotes({ door, items, wording, round, rounds, onAisle }: DoorNotesProps) {
+export const DoorNotes = memo(function DoorNotes({ door, grow, items, wording, round, rounds, onAisle }: DoorNotesProps) {
   const { x, y, w, h } = door;
+  const ROW = Math.round(44 * grow);
+  const TOP = Math.round(58 * grow);
+  const small = 19 * grow;
   const count = rounds?.completed ?? 0;
   // Standing up there is less door, and smaller writing on it.
   const narrow = w < 190;
-  const size = narrow ? 18.5 : 21;
+  const size = (narrow ? 18.5 : 21) * grow;
   const missed = rounds?.notTicked;
   const said = useMemo(() => {
     if (!missed?.length) return [];
-    return breakLines(missed.join(', '), 19, w - 32, 3);
-  }, [missed, w]);
+    return breakLines(missed.join(', '), small, w - 32, 3);
+  }, [missed, small, w]);
   const aisles = useMemo(() => leftByAisle(items), [items]);
-  const past = !rounds ? 0 : count > 0 ? 112 + said.length * 24 : narrow ? 116 : 92;
+  const past = !rounds ? 0 : Math.round((count > 0 ? 112 + said.length * 24 : narrow || grow > 1 ? 116 : 92) * grow);
   const room = h - (past ? past + 44 : 0) - TOP - 12;
   const fits = Math.max(1, Math.floor(room / ROW));
   const shown = aisles.length > fits ? aisles.slice(0, fits - 1) : aisles;
@@ -72,19 +75,19 @@ export const DoorNotes = memo(function DoorNotes({ door, items, wording, round, 
           ))}
           <Paper w={w} h={past} tilt={1.2} seed={count} tone="yellow">
             <View style={styles.words}>
-              <Hand size={26} tone={colour.print}>{count > 0 ? `Last ${round}` : `No ${round} yet`}</Hand>
+              <Hand size={26 * grow} tone={colour.print}>{count > 0 ? `Last ${round}` : `No ${round} yet`}</Hand>
               {count > 0 ? (
                 <>
-                  <Hand size={19} weight="semibold" tone={colour.note}>
+                  <Hand size={small} weight="semibold" tone={colour.note}>
                     {[dayMonth(rounds.lastFinishedAt), count > 1 ? `${count} so far` : ''].filter(Boolean).join(', ')}
                   </Hand>
-                  <Hand size={19} weight="semibold" tone={colour.blue} style={styles.gap}>
+                  <Hand size={small} weight="semibold" tone={colour.blue} style={styles.gap}>
                     {said.length > 0 ? `not ${wording.done}:` : 'got the lot'.replace('got', wording.done)}
                   </Hand>
-                  {said.map((line) => <Hand key={line} size={19} tone={colour.ink} numberOfLines={1}>{line}</Hand>)}
+                  {said.map((line) => <Hand key={line} size={small} tone={colour.ink} numberOfLines={1}>{line}</Hand>)}
                 </>
               ) : (
-                <Hand size={19} weight="semibold" tone={colour.note}>torn-off sheets go up here</Hand>
+                <Hand size={small} weight="semibold" tone={colour.note}>torn-off sheets go up here</Hand>
               )}
             </View>
           </Paper>
@@ -94,7 +97,7 @@ export const DoorNotes = memo(function DoorNotes({ door, items, wording, round, 
         <View style={{ marginTop: past ? 44 : 0, width: w, height: TOP + (shown.length + (more ? 1 : 0)) * ROW + 12 }}>
           <Paper w={w} h={TOP + (shown.length + (more ? 1 : 0)) * ROW + 12} tilt={-1.1} seed={7} tone="red">
             <View style={[styles.words, { top: 22 }]}>
-              <Hand size={26} tone={colour.print} numberOfLines={1}>{`Still ${wording.todo}`}</Hand>
+              <Hand size={26 * grow} tone={colour.print} numberOfLines={1}>{`Still ${wording.todo}`}</Hand>
             </View>
             {shown.map(([aisle, left], at) => (
               <Pressable
@@ -106,18 +109,18 @@ export const DoorNotes = memo(function DoorNotes({ door, items, wording, round, 
                   haptic.tap();
                   onAisle(aisle);
                 }}
-                style={({ pressed }) => [styles.row, { top: TOP + at * ROW, opacity: pressed ? 0.55 : 1 }]}>
+                style={({ pressed }) => [styles.row, { top: TOP + at * ROW, height: ROW, opacity: pressed ? 0.55 : 1 }]}>
                 <View style={{ flex: 1 }}>
-                  {(narrow ? breakLines(aisle, size, w - 50, 2) : [trimTo(aisle, size, w - 46)]).map((line) => (
-                    <Hand key={line} size={size} numberOfLines={1} style={narrow ? styles.close : undefined}>{line}</Hand>
+                  {(narrow ? breakLines(aisle, size, w - 14 - 36 * grow, 2) : [trimTo(aisle, size, w - 14 - 32 * grow)]).map((line) => (
+                    <Hand key={line} size={size} numberOfLines={1} style={narrow ? { lineHeight: 20 * grow } : undefined}>{line}</Hand>
                   ))}
                 </View>
-                <Hand size={23} tone={colour.blue}>{String(left)}</Hand>
+                <Hand size={23 * grow} tone={colour.blue}>{String(left)}</Hand>
               </Pressable>
             ))}
             {more ? (
-              <View style={[styles.row, { top: TOP + shown.length * ROW }]}>
-                <Hand size={19} weight="semibold" tone={colour.note}>{`and ${more} more`}</Hand>
+              <View style={[styles.row, { top: TOP + shown.length * ROW, height: ROW }]}>
+                <Hand size={small} weight="semibold" tone={colour.note}>{`and ${more} more`}</Hand>
               </View>
             ) : null}
           </Paper>
@@ -151,6 +154,5 @@ const styles = StyleSheet.create({
   torn: { position: 'absolute', left: 0, top: -7 },
   words: { position: 'absolute', left: 16, right: 12, top: 22 },
   gap: { marginTop: 4 },
-  close: { lineHeight: 20 },
-  row: { position: 'absolute', left: 14, right: 12, height: ROW, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colour.rule },
+  row: { position: 'absolute', left: 14, right: 12, flexDirection: 'row', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: colour.rule },
 });

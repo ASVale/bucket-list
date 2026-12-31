@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
@@ -39,7 +39,7 @@ export function FirstLine({
           haptic.tap();
           onPress();
         }}
-        style={[styles.rule, styles.line, { height: metrics.rowHeight }]}>
+        style={[styles.rule, styles.line, { minHeight: metrics.rowHeight }]}>
         <View style={[styles.box, { width: metrics.margin }]}>
           <PencilTick seed={3} ticked={false} fading />
         </View>
@@ -62,15 +62,18 @@ export function PageNote({
   text,
   action,
   onAction,
+  onLayout,
 }: {
   metrics: PageMetrics;
   title?: string;
   text?: string;
   action?: string;
   onAction?: () => void;
+  onLayout?: (event: LayoutChangeEvent) => void;
 }) {
   return (
     <View
+      onLayout={onLayout}
       style={[
         styles.rule,
         styles.note,
@@ -98,20 +101,27 @@ export function PartHeading({
   count,
   action,
   onAction,
+  onLayout,
 }: {
   metrics: PageMetrics;
   title: string;
   count: number;
   action?: string;
   onAction?: () => void;
+  onLayout: (event: LayoutChangeEvent) => void;
 }) {
   return (
     <View
-      style={[styles.doneHeading, { height: PART_HEADING, paddingLeft: metrics.margin + space.md }]}>
+      onLayout={onLayout}
+      style={[
+        styles.doneHeading,
+        { minHeight: PART_HEADING, paddingLeft: metrics.margin + space.md },
+        metrics.large && styles.doneLarge,
+      ]}>
       <Text
         accessibilityRole="header"
         maxFontSizeMultiplier={MAX_FONT_SCALE}
-        numberOfLines={1}
+        numberOfLines={metrics.large ? undefined : 1}
         style={styles.doneTitle}>
         {title}
       </Text>
@@ -125,13 +135,14 @@ export function PartHeading({
   );
 }
 
+/** How tall a heading is, unless bigger words make it taller. */
 export const PART_HEADING = 60;
 
 const styles = StyleSheet.create({
   rule: { borderBottomWidth: 1, borderBottomColor: colors.rule },
   line: { flexDirection: 'row', alignItems: 'center' },
   box: { alignItems: 'center' },
-  firstWords: { marginLeft: space.md },
+  firstWords: { flexShrink: 1, marginLeft: space.md, marginRight: space.md },
   first: { fontFamily: font.inter.semibold, fontSize: type.heading, color: colors.ink },
   swipe: { left: -8, right: -10, top: -1, bottom: -1 },
   note: { justifyContent: 'center', paddingRight: space.lg, paddingVertical: space.sm },
@@ -145,6 +156,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: colors.pencil,
   },
+  doneLarge: { flexWrap: 'wrap', paddingTop: space.md, paddingRight: space.lg },
   doneAction: { marginLeft: 'auto', marginRight: space.lg, marginBottom: -space.sm },
   doneTitle: { flexShrink: 1, fontFamily: font.inter.bold, fontSize: type.heading, color: colors.ink },
   doneCount: { fontFamily: font.mono.medium, fontSize: type.label, lineHeight: 22, color: colors.pencil },

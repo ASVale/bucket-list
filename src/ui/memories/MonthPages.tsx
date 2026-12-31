@@ -7,8 +7,11 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { countOf, monthInOtherYears, monthTitle, type CalendarDate, type MemoryLists } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
+import { useLarger, wholeWords } from '../shell/larger';
 import { album } from './album';
 import { Corners } from './Mounted';
 import { Picture } from './Picture';
@@ -26,6 +29,7 @@ export function MonthPages({ lists, today, width, columns }: {
   columns: number;
 }) {
   const reduced = useReducedMotion();
+  const { k } = useLarger();
   const thisMonth = Number(today.slice(5, 7));
   const [month, setMonth] = useState(thisMonth);
   const [most, setMost] = useState(PAGE);
@@ -48,6 +52,8 @@ export function MonthPages({ lists, today, width, columns }: {
   };
 
   const gap = 24;
+  // Between the two arrows, and never broken.
+  const name = k > 1 ? wholeWords(monthTitle(month), 40 * k, width - 92, 0.46) : 40;
   const cell = Math.floor((width - gap * (columns - 1)) / columns);
   const pages = years.map(({ year, memories }, at) => {
     const before = years.slice(0, at).reduce((sum, one) => sum + one.memories.length, 0);
@@ -58,14 +64,14 @@ export function MonthPages({ lists, today, width, columns }: {
     <View>
       <View style={styles.pager}>
         <Turn to={wrap(month - 1)} back onPress={turnTo} />
-        <View style={styles.heading} accessibilityLiveRegion="polite">
-          <Text style={styles.month} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+        <LiveView style={styles.heading} arrives={false}>
+          <Text style={[styles.month, { fontSize: name, lineHeight: name * 1.1 }]} accessibilityRole="header" allowFontScaling={false}>
             {monthTitle(month)}
           </Text>
-          <Text style={styles.sub} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.sub} maxFontSizeMultiplier={PLAIN}>
             in other years
           </Text>
-        </View>
+        </LiveView>
         <Turn to={wrap(month + 1)} onPress={turnTo} />
       </View>
 
@@ -74,7 +80,7 @@ export function MonthPages({ lists, today, width, columns }: {
           memories.length === 0 ? null : (
             <View key={year} style={styles.year}>
               <View style={styles.yearRow}>
-                <Text style={styles.yearText} accessibilityRole="header" accessibilityLabel={`${year}, ${countOf(count, 'thing')}`} maxFontSizeMultiplier={1.2}>
+                <Text style={styles.yearText} accessibilityRole="header" accessibilityLabel={`${year}, ${countOf(count, 'thing')}`} maxFontSizeMultiplier={PLAIN}>
                   {year}
                 </Text>
                 <View style={styles.line} />
@@ -95,7 +101,7 @@ export function MonthPages({ lists, today, width, columns }: {
             <View style={styles.gap}>
               <Corners width={150} height={104} />
             </View>
-            <Text style={styles.emptyText} maxFontSizeMultiplier={1.3}>
+            <Text style={styles.emptyText} maxFontSizeMultiplier={PLAIN}>
               Nothing ticked off in {monthTitle(month)} before this year.
             </Text>
             {somewhere ? <Quiet label={`Go back to ${monthTitle(somewhere)}`} onPress={() => turnTo(somewhere)} /> : null}
@@ -126,7 +132,7 @@ function Turn({ to, back = false, onPress }: { to: number; back?: boolean; onPre
 export function Quiet({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.quiet, { opacity: pressed ? 0.6 : 1 }]}>
-      <Text style={styles.quietText} maxFontSizeMultiplier={1.3}>
+      <Text style={styles.quietText} maxFontSizeMultiplier={PLAIN}>
         {label}
       </Text>
       <View style={styles.underline} />
@@ -137,9 +143,9 @@ export function Quiet({ label, onPress }: { label: string; onPress: () => void }
 const styles = StyleSheet.create({
   pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: -8 },
   turn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  heading: { alignItems: 'center' },
-  month: { fontFamily: font.caveat.bold, fontSize: 40, lineHeight: 44, color: album.pencil, paddingHorizontal: HAND_ROOM },
-  sub: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 20, color: album.soft },
+  heading: { flexShrink: 1, alignItems: 'center' },
+  month: { fontFamily: font.caveat.bold, color: album.pencil, paddingHorizontal: HAND_ROOM },
+  sub: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 20, color: album.soft, textAlign: 'center' },
   year: { marginTop: 22 },
   yearRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   yearText: { fontFamily: font.caveat.bold, fontSize: 27, lineHeight: 32, color: album.pencil, paddingRight: HAND_ROOM },

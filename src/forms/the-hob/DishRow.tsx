@@ -5,6 +5,7 @@ import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useShared
 import { hasRecipe, totalMinutes, type ItemView } from '@/core';
 
 import { dayMonth } from '../shared/dates';
+import { markAs } from '../words';
 import { haptic } from '../shared/haptics';
 import { PlateButton } from './Big';
 import { CARRY_MS, DISH_MS, LID_MS, REST_MS } from './Carry';
@@ -22,11 +23,11 @@ import { Letter } from './Words';
 /** Where things stand along a line, whatever it is drawn on, so that the page has columns. */
 export const PLATE = 34;
 export function columnsOf(layout: HobLayout) {
-  const { list, pan } = layout;
+  const { list, pan, grow } = layout;
   const narrow = list.w < 320;
-  const number = narrow ? 22 : 28;
+  const number = Math.round((narrow ? 22 : 28) * grow);
   const middle = 6 + number + (narrow ? 28 : 34);
-  return { number, pan: middle, name: middle + pan / 2 + (narrow ? 13 : 18), plate: list.w - 32, time: list.w >= 540 };
+  return { number, pan: middle, name: middle + pan / 2 + (narrow ? 13 : 18), plate: list.w - 32, time: list.w >= 540, clock: Math.round(84 * grow) };
 }
 
 export interface DishRowProps {
@@ -61,9 +62,13 @@ export const DishRow = memo(function DishRow({ item, rank, on, quiet, which, lay
     !at.time && time, item.group ?? item.subtitle, item.dueOn && `for ${dayMonth(item.dueOn)}`, !hasRecipe(item) && words.noRecipe,
   ].filter(Boolean);
   const [ink, soft] = hob ? [C.ironInk, C.ironSoft] : [C.boardInk, C.boardSoft];
-  const size = (quiet ? 16.5 : 18) * Math.min(grow, 1.3);
+  const size = (quiet ? 16.5 : 18) * grow;
   // The face is a little over half as wide as it is tall. One that would not fit is set smaller, on two lines.
-  const long = item.title.length * size * 0.545 > at.plate - 27 - (at.time ? 84 : 0) - at.name;
+  const long = item.title.length * size * 0.545 > at.plate - 27 - (at.time ? at.clock : 0) - at.name;
+  // As many lines as there is height for.
+  const most = grow > 1 ? Math.max(2, Math.floor((h - (facts.length > 0 ? 17 * grow : 0)) / (size * 0.89 * 1.2))) : 2;
+  // Large, it need not be smaller to go on two.
+  const full = grow > 1 && item.title.length * size * 0.545 < (at.plate - 27 - (at.time ? at.clock : 0) - at.name) * 1.6;
   // The ones below move up as the plate goes.
   const still = useReducedMotion();
   const left = useSharedValue(1);
@@ -76,7 +81,7 @@ export const DishRow = memo(function DishRow({ item, rank, on, quiet, which, lay
     <View ref={box} collapsable={false} style={{ width: list.w, height: h }}>
       {hob ? <IronRow w={list.w} h={h} from={which * 34} rings={[{ x: at.pan, y: h / 2, r: pan / 2 }]} /> : <Laid sheet={boardSheet(list.w, h, which)} w={list.w} wait={wait} />}
       <View pointerEvents="none" style={{ position: 'absolute', left: 6, width: at.number, top: 0, bottom: 0, justifyContent: 'center' }}>
-        <Letter as="figure" size={rank > 99 ? 13 : 16} colour={hob ? C.hot : C.red} align="center" style={styles.figures}>{rank || ''}</Letter>
+        <Letter as="figure" size={(rank > 99 ? 13 : 16) * grow} numberOfLines={1} colour={hob ? C.hot : C.redOnBoard} align="center" style={styles.figures}>{rank || ''}</Letter>
       </View>
       <Pressable
         accessibilityRole="button"
@@ -90,7 +95,7 @@ export const DishRow = memo(function DishRow({ item, rank, on, quiet, which, lay
         <Pan item={item} size={pan} open={serving} wait={wait} />
       </Pressable>
       {asked ? (
-        <Animated.View entering={FadeIn.duration(140)} style={{ position: 'absolute', left: at.name - 4, top: (h - 46) / 2 }}>
+        <Animated.View entering={FadeIn.duration(140)} style={{ position: 'absolute', left: at.name - 4, top: (h - 46 * grow) / 2 }}>
           <TapeButton w={Math.min(210, at.plate - 28 - at.name)} h={46} strong words={words.makeNext} label={`${words.makeNext}: ${item.title}, now`} tilt={-1} onPress={() => onNext(item.id)} />
         </Animated.View>
       ) : (
@@ -99,14 +104,14 @@ export const DishRow = memo(function DishRow({ item, rank, on, quiet, which, lay
           accessibilityLabel={[`${rank ? `${rank}. ` : ''}${item.title}`, minutes && timeAloud(minutes), item.group, item.dueOn && `for ${dayMonth(item.dueOn)}`, hasRecipe(item) ? 'has a recipe' : words.noRecipe].filter(Boolean).join(', ')}
           onPress={() => onOpen(item.id)}
           style={({ pressed }) => ({
-            position: 'absolute', left: at.name, right: list.w - at.plate + 27 + (at.time ? 84 : 0), top: 0, height: h, justifyContent: 'center', opacity: serving ? 0.4 : pressed ? 0.6 : 1,
+            position: 'absolute', left: at.name, right: list.w - at.plate + 27 + (at.time ? at.clock : 0), top: 0, height: h, justifyContent: 'center', opacity: serving ? 0.4 : pressed ? 0.6 : 1,
           })}>
-          <Letter as="name" size={long ? size * 0.89 : size} leading={long ? 1.2 : 1.26} colour={ink} numberOfLines={long || facts.length === 0 ? 2 : 1} style={{ marginBottom: -2 }}>
+          <Letter as="name" size={long && !full ? size * 0.89 : size} leading={long ? (full ? 1.1 : 1.2) : 1.26} colour={ink} numberOfLines={long || facts.length === 0 ? most : 1} style={{ marginBottom: -2 }}>
             {item.title}
           </Letter>
           {facts.length > 0 ? (
-            <Letter as="small" size={14.5 * Math.min(grow, 1.3)} colour={soft} track={1} leading={1.22} numberOfLines={1} style={styles.figures}>
-              {!at.time && time ? <Letter as="sign" size={14.5 * Math.min(grow, 1.3)} colour={ink} track={1}>{time}</Letter> : null}
+            <Letter as="small" size={14.5 * grow} colour={soft} track={1} leading={1.22} numberOfLines={1} style={styles.figures}>
+              {!at.time && time ? <Letter as="sign" size={14.5 * grow} colour={ink} track={1}>{time}</Letter> : null}
               {!at.time && time && facts.length > 1 ? '  ·  ' : null}
               {facts.filter((one) => one !== time).join('  ·  ')}
             </Letter>
@@ -114,12 +119,12 @@ export const DishRow = memo(function DishRow({ item, rank, on, quiet, which, lay
         </Pressable>
       )}
       {at.time && time ? (
-        <View pointerEvents="none" style={{ position: 'absolute', left: at.plate - 27 - 84, width: 78, top: 0, bottom: 0, justifyContent: 'center' }}>
-          <Letter as="sign" size={17} colour={ink} align="right" style={styles.figures}>{time}</Letter>
+        <View pointerEvents="none" style={{ position: 'absolute', left: at.plate - 27 - at.clock, width: at.clock - 6, top: 0, bottom: 0, justifyContent: 'center' }}>
+          <Letter as="sign" size={17 * grow} numberOfLines={1} colour={ink} align="right" style={styles.figures}>{time}</Letter>
         </View>
       ) : null}
       <View style={{ position: 'absolute', left: at.plate - 25, top: (h - 50) / 2 }}>
-        <PlateButton size={PLATE} hidden={serving} label={`${item.title}: ${words.done}`} onPress={() => onServe(item, box.current)} />
+        <PlateButton size={PLATE} hidden={serving} label={markAs(item.title, words.done)} onPress={() => onServe(item, box.current)} />
       </View>
     </View>
     </Animated.View>

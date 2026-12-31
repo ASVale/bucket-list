@@ -11,6 +11,8 @@ export const personPath = (id: string) => `/user/${safe(id)}` as Href;
 export const comparePath = (id: string, listId: string) => `/user/${safe(id)}/compare/${safe(listId)}` as Href;
 export const groupPath = (id: string) => `/group/${safe(id)}` as Href;
 export const ledgerPath = (id: string, listId: string) => `/group/${safe(id)}/list/${safe(listId)}` as Href;
+/** A group's year as a story: the newest there is to open, unless a year is given. */
+export const groupYearPath = (id: string, year?: number) => `/group/${safe(id)}/wrapped${year === undefined ? '' : `?year=${year}`}` as Href;
 export const publishedPath = (id: string) => `/community/${safe(id)}` as Href;
 
 export type Selected = { person: string } | { group: string };

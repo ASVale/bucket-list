@@ -6,7 +6,7 @@ import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 
 import { ScarfArt, scarfOf } from '../art/Scarf';
-import { useArtId, Words } from '../art/Words';
+import { useArtId, useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -44,11 +44,12 @@ function HookTag({ item, width, height }: { item: ItemView; width: number; heigh
 
 /** Football grounds: the clubhouse rail, with the last few scarves and an empty hook. */
 export function ScarfRailMiniature({ collection, stats, next, done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const id = useArtId('club');
   const name = setName(collection.title, {
-    width: width - (compact ? 14 : 20), height: compact ? 30 : 38, ratio: 0.48, leading: 1.12, min: compact ? 12 : 15, max: compact ? 25 : 32, lines: 2,
+    width: width - (compact ? 14 : 20), height: (compact ? 30 : 38) * k, ratio: 0.48, leading: 1.12, min: compact ? 12 : 15, max: (compact ? 25 : 32) * k, lines: 2,
   });
-  const board = Math.round(name.lines * name.size * 1.12 + (compact ? 19 : 22));
+  const board = Math.round(name.lines * name.size * 1.12 + (compact ? 19 : 22) * k);
   const rail = compact ? 6 : 8;
   const hooks = compact ? 4 : 5;
   const pitch = (width - (compact ? 8 : 12)) / hooks;
@@ -89,7 +90,7 @@ export function ScarfRailMiniature({ collection, stats, next, done = [], compact
         </Svg>
       </View>
       <View style={[styles.sign, { height: board - 2, paddingHorizontal: compact ? 8 : 11 }]}>
-        <Words face={font.anton.regular} size={name.size} colour="#F4ECD6" leading={1.12} lines={2} caps track={0.5}>{name.text}</Words>
+        <Words face={font.anton.regular} size={name.size} set colour="#F4ECD6" leading={1.12} lines={2} caps track={0.5}>{name.text}</Words>
         <Words face={font.mono.medium} size={compact ? 10 : 11} colour="#F0D58A" leading={1.3}>{compact ? shortProgress(stats) : progressLine(stats, collection.wording)}</Words>
       </View>
       {Array.from({ length: hooks }, (_, i) => {

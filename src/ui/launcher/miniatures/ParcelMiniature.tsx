@@ -5,7 +5,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { BrownParcel, WrappedGift } from '../art/Parcel';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -14,18 +14,20 @@ import type { MiniatureProps } from '../types';
  * and two that are wrapped sitting on it. Held down, it gets a shake.
  */
 export function ParcelMiniature({ collection, stats, next, done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const giftH = compact ? 34 : 50;
   const boxTop = giftH - (compact ? 7 : 9);
   const boxH = height - boxTop;
   const labelW = width * (compact ? 0.88 : 0.83);
   const name = setName(collection.title, {
-    width: labelW - (compact ? 24 : 32), height: compact ? 32 : 46, ratio: 0.5, leading: 1.02, min: compact ? 13 : 16, max: compact ? 20 : 27, lines: 2,
+    width: labelW - (compact ? 24 : 32), height: (compact ? 32 : 46) * k, ratio: 0.5, leading: 1.02, min: compact ? 13 : 16, max: (compact ? 20 : 27) * k, lines: 2,
   });
-  const labelH = Math.min(boxH - 18, name.lines * name.size * 1.02 + (compact ? 21 : 44));
+  const labelH = Math.min(boxH - 18, name.lines * name.size * 1.02 + (compact ? 21 : 44) * k);
   const shake = useAnimatedStyle(() => ({ transform: [{ rotate: `${Math.sin(press.get() * 9.42) * 2.2}deg` }] }));
   // Nothing wrapped yet, nothing on top: the pile says how it stands.
   const wrapped = Math.min(2, done.length);
   const cut = compact ? 9 : 12;
+  const line = progressLine(stats, collection.wording);
   return (
     <Animated.View style={[{ width, height, transformOrigin: 'bottom' }, shake]}>
       <View style={{ position: 'absolute', left: 0, top: boxTop }}><BrownParcel width={width} height={boxH} side={compact ? 7 : 11} stringAt={0.86} /></View>
@@ -48,9 +50,9 @@ export function ParcelMiniature({ collection, stats, next, done = [], compact, w
           <Circle cx={cut + 0.5} cy={labelH / 2} r={1.7} fill="#8D6635" />
         </Svg>
         <View style={[styles.words, { paddingLeft: cut + (compact ? 8 : 11) }]}>
-          <Words face={font.gochi.regular} size={name.size} colour="#2A1807" leading={1.02} lines={2}>{name.text}</Words>
-          <Words face={font.mono.medium} size={compact ? 9.5 : 10.5} colour="#6B4A22" leading={1.35}>{compact ? shortProgress(stats) : progressLine(stats, collection.wording)}</Words>
-          {compact || !next ? null : <Words face={font.gochi.regular} size={Math.max(11, Math.min(14.5, 280 / shortTitle(next).length))} colour="#B3261E" leading={1.15}>{shortTitle(next)}</Words>}
+          <Words face={font.gochi.regular} size={name.size} set colour="#2A1807" leading={1.02} lines={2}>{name.text}</Words>
+          <Words face={font.mono.medium} size={compact ? 9.5 : 10.5} colour="#6B4A22" leading={1.35}>{compact || (k > 1 && line.length * 6.4 * k > labelW - cut - 20) ? shortProgress(stats) : line}</Words>
+          {compact || !next ? null : <Words face={font.gochi.regular} size={Math.max(k > 1 ? 8 : 11, Math.min(14.5 * k, 280 / shortTitle(next).length, ...(k > 1 ? [(labelW - cut - 24) / (shortTitle(next).length * 0.44)] : [])))} set colour="#B3261E" leading={1.15}>{shortTitle(next)}</Words>}
         </View>
       </View>
     </Animated.View>

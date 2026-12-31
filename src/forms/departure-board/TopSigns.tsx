@@ -29,7 +29,7 @@ export interface TopSignsProps {
 export function TopSigns(props: TopSignsProps) {
   const { collection, todo, done, pick, arrivalsTop, metrics, onTop } = props;
   const { scrollY } = useFlaps();
-  const { listTop, signHeight, signGap, pad, width, words } = metrics;
+  const { listTop, signHeight, signGap, pad, width, words, grown } = metrics;
   const full = signHeight + signGap;
   const picking = pick.phase !== 'idle';
 
@@ -48,7 +48,7 @@ export function TopSigns(props: TopSignsProps) {
 
   // The list's name goes on the sign in full: without the wording, or on two lines, if it has to.
   const count = `${todo} left`;
-  const room = Math.floor((width - pad * 2 - 80 - count.length * 7.9) / 7);
+  const room = Math.floor((width - pad * 2 - 80 - count.length * 7.9 * grown) / (7 * grown));
   const same = words.todoSign.toLowerCase() === collection.wording.todo.toLowerCase();
   const worded = same ? collection.title : `${collection.title} · ${collection.wording.todo}`;
   const detail = worded.length <= room ? worded : collection.title;
@@ -64,6 +64,7 @@ export function TopSigns(props: TopSignsProps) {
               title={pick.item.status === 'done' ? words.againSign : words.pickedSign}
               detail={pick.item.title}
               height={signHeight}
+              grown={grown}
             />
           </Animated.View>
         ) : (
@@ -74,6 +75,7 @@ export function TopSigns(props: TopSignsProps) {
             long={detail.length > room}
             count={count}
             height={signHeight}
+              grown={grown}
           />
         )}
         <LinearGradient
@@ -94,7 +96,8 @@ export function TopSigns(props: TopSignsProps) {
 }
 
 const styles = StyleSheet.create({
-  window: { position: 'absolute', left: 0, overflow: 'hidden' },
+  /** Over the flaps, though it comes before the list. */
+  window: { position: 'absolute', left: 0, overflow: 'hidden', zIndex: 1 },
   sign: { position: 'absolute', left: 0, top: 0, backgroundColor: colour.board },
   /** Light from the sign falling on the first row of flaps. */
   spill: { position: 'absolute', left: 0, height: 32, pointerEvents: 'none' },

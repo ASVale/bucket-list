@@ -6,8 +6,10 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { useItem } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
+import { useLarger } from '../shell/larger';
 import { openOnList } from '../shell/openOnList';
 import { album, dayWords, feltWords } from './album';
 import { Mounted, mountedSize } from './Mounted';
@@ -22,6 +24,7 @@ export const Picture = memo(function Picture({ memory, width, index, saysWhen = 
 }) {
   const collection = useStore((state) => state.lists[memory.collectionId]);
   const item = useItem(memory.collectionId, memory.itemId)?.item;
+  const { lines } = useLarger();
   if (!collection || !item) return null;
   const words = memoryWords(memory, collection);
   const felt = feltWords(memory, item);
@@ -41,17 +44,17 @@ export const Picture = memo(function Picture({ memory, width, index, saysWhen = 
         <Mounted collection={collection} item={item} room={room} />
       </View>
       <View style={styles.words}>
-        <Text style={[styles.title, width > 230 && styles.titleLarge]} numberOfLines={3} maxFontSizeMultiplier={1.25}>
+        <Text style={[styles.title, width > 230 && styles.titleLarge]} numberOfLines={lines(3)} maxFontSizeMultiplier={PLAIN}>
           {saysWhen ? `${words.when}${words.verb ? ` ${words.verb}` : ':'} ` : ''}
           {memory.title}
         </Text>
-        <Text style={styles.small} maxFontSizeMultiplier={1.3}>
+        <Text style={styles.small} maxFontSizeMultiplier={PLAIN}>
           {dayWords(memory.on)}
           {/* Under it rather than after it where it would break in the middle. */}
           {felt ? `${width > 230 ? '. ' : '\n'}${felt}` : ''}
         </Text>
         {memory.note ? (
-          <Text style={styles.note} numberOfLines={5} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.note} numberOfLines={lines(5)} maxFontSizeMultiplier={PLAIN}>
             “{memory.note}”
           </Text>
         ) : null}

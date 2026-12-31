@@ -25,6 +25,9 @@ function load(source: Source): Promise<SkTypeface | null> {
   return face;
 }
 
+/** The same shared typeface for code that is not a component: a picture painted off screen. Null if it could not be read. */
+export const sharedTypeface = (source: Source): Promise<SkTypeface | null> => load(source);
+
 /** Null while it loads, or if it could not be. */
 export function useSharedTypeface(source: Source): SkTypeface | null {
   const [loaded, setLoaded] = useState<{ source: Source; face: SkTypeface | null } | null>(null);

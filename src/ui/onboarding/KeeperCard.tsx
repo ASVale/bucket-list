@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 
 import { DEFAULT_TITLE, TITLES } from '@/core/rewards/catalogue/titles';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../avatars';
 import { Sketch } from '../sketch/Sketch';
@@ -58,7 +59,9 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
   const sticker = small ? 31 : 46;
   const most = small ? 4 : 7;
   const shown = interests.slice(-most);
-  const height = small ? 116 : cardHeight(width);
+  // Deeper for larger words: the lines written on it are all still there.
+  const bigger = grown(useWindowDimensions().fontScale, PLAIN) - 1;
+  const height = small ? 116 + Math.round(bigger * 62) : cardHeight(width) + Math.round(bigger * 90);
   // Long names are written smaller, as one would on a real card.
   const room = width - pad * 2 - face - 26;
   const hand = Math.max(small ? 17 : 22, Math.min(small ? 23 : 36, room / (Math.max(name?.length ?? 0, 1) * 0.42)));
@@ -78,22 +81,22 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
       <View style={[styles.keyline, small && { top: 5, left: 5, right: 5, bottom: 5 }]} />
       <View style={styles.row}>
         <View style={styles.writing}>
-          <Text style={[styles.print, small && { fontSize: 11, lineHeight: 14 }]} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+          <Text style={[styles.print, small && { fontSize: 11, lineHeight: 14 }]} maxFontSizeMultiplier={PLAIN} numberOfLines={1}>
             Keeper’s card
           </Text>
           <View style={[styles.nameLine, { minHeight: small ? 28 : 46, marginTop: small ? 1 : space.sm }]}>
             <Text
               style={[styles.name, { fontSize: hand, lineHeight: hand * 1.19 }, !name && styles.unwritten]}
-              maxFontSizeMultiplier={1.1}
+              maxFontSizeMultiplier={PLAIN}
               numberOfLines={1}>
               {name || 'name'}
             </Text>
           </View>
-          <Text style={[styles.username, !small && { fontSize: 14, lineHeight: 22 }]} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+          <Text style={[styles.username, !small && { fontSize: 14, lineHeight: 22 }]} maxFontSizeMultiplier={PLAIN} numberOfLines={1}>
             {username ? `@${username}` : '@'}
           </Text>
           {small ? null : (
-            <Text style={styles.title} maxFontSizeMultiplier={1.1} numberOfLines={1}>
+            <Text style={styles.title} maxFontSizeMultiplier={PLAIN} numberOfLines={1}>
               {title}
             </Text>
           )}
@@ -105,7 +108,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
               <Avatar id={avatarId} size={face} ring />
             </Landing>
           ) : (
-            <Text style={styles.affix} maxFontSizeMultiplier={1}>
+            <Text style={styles.affix} maxFontSizeMultiplier={PLAIN}>
               {small ? '' : 'picture\nhere'}
             </Text>
           )}
@@ -121,19 +124,25 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
               {boxes[index] === 'done' ? <PencilTick size={small ? 20 : 29} /> : null}
               {boxes[index] === 'passed' ? <View style={styles.dash} /> : null}
             </View>
-            {small ? null : (
-              <Text style={styles.boxLabel} maxFontSizeMultiplier={1}>
+            {small || bigger > 0 ? null : (
+              <Text style={styles.boxLabel} maxFontSizeMultiplier={PLAIN}>
                 {label}
               </Text>
             )}
           </View>
         ))}
+        {/* Five words will not fit side by side once they are larger: the one being filled in is named. */}
+        {small || bigger === 0 ? null : (
+          <Text style={[styles.boxLabel, { alignSelf: 'center' }]} maxFontSizeMultiplier={PLAIN}>
+            {BOXES[current]}
+          </Text>
+        )}
       </View>
 
       {/* Stuck on along the edge, the newest on top. */}
       <View style={[styles.stickers, small ? { right: 6, bottom: -7 } : { right: -14, bottom: -20 }]}>
         {interests.length > most ? (
-          <Text style={styles.more} maxFontSizeMultiplier={1}>
+          <Text style={styles.more} maxFontSizeMultiplier={PLAIN}>
             +{interests.length - most}
           </Text>
         ) : null}

@@ -8,6 +8,7 @@ import { pending, type RewardsState, type Unlock } from '@/core/rewards';
 import type { Collection, Tracker } from '@/core';
 import type { Arrival } from '@/core/import';
 import { refreshRewards, useRewardsStore, withoutRewards } from '@/state/rewards';
+import { useSaving } from '@/state/saving';
 import { useStore, type NewList } from '@/state/store';
 
 export interface Brought {
@@ -42,9 +43,15 @@ export function bringWith(onto: Onto, put: (listId: string) => string[]): Brough
   const events = new Set(eventsNow());
   let listId: string | null = null;
   let itemIds: string[] = [];
+  useSaving.setState({ over: null });
   withoutRewards(() => {
     listId = 'list' in onto ? useStore.getState().createList(onto.list) : onto.listId;
     if (listId) itemIds = put(listId);
+    // Turned away for its size, and a slip says so: no empty list is left behind for it.
+    if (listId && useSaving.getState().over) {
+      if ('list' in onto) useStore.getState().deleteList(listId);
+      listId = null;
+    }
   });
   const id = listId as string | null;
   if (id && 'list' in onto) {

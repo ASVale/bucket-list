@@ -52,6 +52,18 @@ describe.each(PHONES)('foyer on %s', (_, width, height, top, bottom) => {
     }
   });
 
+  it('gives larger words their room and still has a pile', () => {
+    const larger = layoutFoyer(width, height, { top, bottom, left: 0, right: 0 }, undefined, 1.35);
+    expect(larger.dock.buttonH).toBeGreaterThan(dock.buttonH);
+    expect(larger.labelH).toBeGreaterThan(labelH);
+    expect(larger.pile.y + larger.pile.h).toBeLessThanOrEqual(larger.dock.y);
+    expect(larger.pile.capacity).toBeGreaterThanOrEqual(2);
+    // Shrunk to lie in the pile, a stub is still printed as much larger as the rest.
+    expect(larger.pile.scale).toBeGreaterThan(0.6);
+    expect(larger.pile.words * larger.pile.scale).toBeCloseTo(1.35 * pile.scale);
+    expect(larger.ticket.stubW).toBeGreaterThanOrEqual(44);
+  });
+
   it('keeps the stub a comfortable touch target', () => {
     expect(ticket.stubW).toBeGreaterThanOrEqual(44);
   });

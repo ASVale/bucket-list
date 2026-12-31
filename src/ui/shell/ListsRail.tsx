@@ -7,12 +7,14 @@ import { preloadForm } from '@/forms/registry';
 import { haptic } from '@/forms/shared/haptics';
 import { useCollections } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
-import { Spine, SPINE_HEIGHT } from '../home/Spine';
+import { Spine, spineHeight } from '../home/Spine';
 import { DeskPaper } from '../launcher/DeskPaper';
 import { useSpokenList } from '../launcher/ListObject';
 import { TextButton } from '../sketch/buttons';
 import { colors, minTouch, space } from '../tokens';
+import { useLarger } from './larger';
 import { NewListPencil } from './NewListPencil';
 
 export const LISTS_RAIL = { narrow: 124, wide: 268 } as const;
@@ -49,7 +51,8 @@ export const ListsRail = memo(function ListsRail({ current, wide, onChoose, onDe
   const collections = useCollections();
   const list = useRef<FlatListInstance>(null);
   const width = wide ? LISTS_RAIL.wide : LISTS_RAIL.narrow;
-  const rowHeight = (wide ? SPINE_HEIGHT : 74) + GAP;
+  const { k } = useLarger();
+  const rowHeight = spineHeight(!wide, k) + GAP;
 
   // On arrival, put it where it was, or where the open list can be seen. After
   // that the rail is the reader's to scroll.
@@ -111,6 +114,7 @@ const Row = memo(function Row({ collection, on, wide, width, onChoose }: {
   onChoose: (id: string) => void;
 }) {
   const label = useSpokenList(collection);
+  const { k, big } = useLarger();
   return (
     <Pressable
       accessibilityRole="button"
@@ -127,10 +131,10 @@ const Row = memo(function Row({ collection, on, wide, width, onChoose }: {
         { transform: [{ translateX: on ? OUT : pressed ? 6 : 0 }] },
         on && styles.rowOn,
       ]}>
-      <Spine collection={collection} width={width - OUT} tile={!wide} />
+      <Spine collection={collection} width={width - OUT} tile={!wide} height={spineHeight(!wide, k)} fixed />
       {on ? (
-        <View style={styles.marker}>
-          <Text style={styles.markerText} allowFontScaling={false}>
+        <View style={[styles.marker, big && (wide ? styles.markerLow : styles.markerHigh)]}>
+          <Text style={styles.markerText} maxFontSizeMultiplier={PLAIN}>
             Open
           </Text>
         </View>
@@ -158,6 +162,9 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '3deg' }],
     boxShadow: '1px 2px 3px rgba(50,40,20,0.3)',
   },
+  // Larger, it keeps off the name.
+  markerLow: { top: undefined, bottom: -5 },
+  markerHigh: { top: -16 },
   markerText: { fontFamily: font.inter.bold, fontSize: 10, lineHeight: 13, color: colors.ink },
   foot: { alignItems: 'center', paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.rule },
 });

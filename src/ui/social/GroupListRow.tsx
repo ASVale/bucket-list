@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import type { GroupSummary } from '@/services/backend/types';
 import { useSession } from '@/state/session';
@@ -12,6 +12,7 @@ import { colors } from '../tokens';
 import { ledgerPath } from './paths';
 import { ListRow, RowText, RowTitle } from './Mini';
 import { tallyLine } from './words';
+import { grown, PLAIN } from '../a11y/textScale';
 
 /** Is your own copy of this list the group's? Then its normal page can be used. */
 export function useLinked(groupId: string, listId: string): boolean {
@@ -24,6 +25,8 @@ export function GroupListRow({ groupId, list, last }: {
   groupId: string; list: GroupSummary['lists'][number]; last?: boolean;
 }) {
   const router = useRouter();
+  // Larger words make the line above deeper, so the link stops tucking up into it.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > 1;
   const myId = useSession((state) => state.profile?.id) ?? '';
   const linked = useLinked(groupId, list.listId);
   const { data } = useGroupProgress(groupId, list.listId);
@@ -45,7 +48,7 @@ export function GroupListRow({ groupId, list, last }: {
       </ListRow>
       <TextButton
         label="Who ticked what" accessibilityLabel={`Who ticked what on ${list.title}`}
-        onPress={() => router.push(ledger)} style={styles.link}
+        onPress={() => router.push(ledger)} style={[styles.link, big && styles.linkBelow]}
       />
     </View>
   );
@@ -54,4 +57,5 @@ export function GroupListRow({ groupId, list, last }: {
 const styles = StyleSheet.create({
   row: { borderBottomWidth: 1, borderBottomColor: colors.rule, paddingBottom: 2 },
   link: { marginLeft: 160, marginTop: -26 },
+  linkBelow: { marginTop: 0 },
 });

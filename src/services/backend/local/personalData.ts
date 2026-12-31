@@ -1,5 +1,5 @@
 /** "Give me everything" and "forget everything". */
-import { hasShortlist, isExamplePicture, pictureFile, toViews, visitsOf, type Entry, type ItemPicture, type RecipeDetails } from '@/core';
+import { ASK_AGAIN_AFTER_TAKING_BACK_MS, ASK_AGAIN_MS, hasShortlist, isExamplePicture, pictureFile, toViews, visitsOf, type Entry, type ItemPicture, type RecipeDetails } from '@/core';
 
 import { WEB_NAMES as MAP_NAMES } from '@/forms/table-map/keyRules';
 import { NO_CHOICES, readChoices as readMapChoices } from '@/forms/table-map/keyStore';
@@ -28,23 +28,48 @@ export function onErase(hook: EraseHook): () => void {
   return () => eraseHooks.delete(hook);
 }
 
+/**
+ * Clear what is kept outside the saved keys: painted artwork, which is a copy of what
+ * the lists say. Every one is tried, and then a failure is passed on, because nobody
+ * may be told that everything has gone when it has not.
+ */
+export async function runEraseHooks(): Promise<void> {
+  const failures: unknown[] = [];
+  for (const hook of eraseHooks) {
+    try {
+      await hook();
+    } catch (error) {
+      failures.push(error);
+    }
+  }
+  if (failures.length > 0) throw failures[0];
+}
+
 async function ourKeys(engine: Engine): Promise<string[]> {
   return (await engine.options.storage.getAllKeys()).filter((key) => key.startsWith(KEY_PREFIX));
 }
 
 /**
  * Leave the device as if the app had just been installed. With `evenIfDamaged`,
- * a store that cannot be reset does not stop what is saved from being removed.
+ * a store that cannot be reset does not stop what is saved from being removed, and
+ * neither does something kept elsewhere that will not go: that is reported at the end.
  */
 export async function eraseEverything(engine: Engine, { evenIfDamaged = false } = {}): Promise<void> {
   const { lists, storage, session } = engine.options;
+  let left: { error: unknown } | null = null;
   // Stores first: resetting one saves its empty state, which then goes too.
-  for (const reset of [() => lists.erase(), () => engine.options.resetOtherStores(), ...eraseHooks]) {
+  for (const reset of [() => lists.erase(), () => engine.options.resetOtherStores()]) {
     try {
       await reset();
     } catch (error) {
       if (!evenIfDamaged) throw error;
     }
+  }
+  try {
+    await runEraseHooks();
+  } catch (error) {
+    if (!evenIfDamaged) throw error;
+    left = { error };
   }
   for (let pass = 0; pass < 3; pass++) {
     const keys = await ourKeys(engine);
@@ -55,6 +80,7 @@ export async function eraseEverything(engine: Engine, { evenIfDamaged = false } 
   // The session goes last, so that if anything above failed it can be retried.
   await session.clear();
   engine.reset();
+  if (left) throw left.error;
 }
 
 /** Only their own: a drawing that came with an example is the app's, and there is no file of it to send. */
@@ -235,6 +261,12 @@ export async function exportEverything(engine: Engine, world: World, me: Account
         username: username(id),
         at: link.createdAt,
       })),
+    friendRequestsTurnedDown: (me.turnedDown ?? [])
+      .filter((one) => one.addresseeId === me.id && Date.parse(one.at) > engine.now() - ASK_AGAIN_MS)
+      .map((one) => ({ username: username(one.requesterId), at: one.at })),
+    friendRequestsTakenBack: (me.tookBack ?? [])
+      .filter((one) => Date.parse(one.at) > engine.now() - ASK_AGAIN_AFTER_TAKING_BACK_MS)
+      .map((one) => ({ username: username(one.addresseeId), at: one.at })),
     blocked: links
       .filter(([, link]) => link.blockedBy?.includes(me.id))
       .map(([id, link]) => ({ username: username(id), since: link.createdAt })),

@@ -11,6 +11,8 @@ No account is needed. Choose "Have a look round first" and start ticking things 
   <img src="readme-images/films.jpg" width="260" alt="A list of films set out as closing credits" />
 </p>
 
+At the end of the year, the lists take a bow: open "Me" for a story made from what you ticked. It only counts what you ticked yourself during that year, not the example lists, so a new visitor's is nearly empty.
+
 ## Put it on your phone
 
 - **iPhone or iPad:** open the link in Safari, tap Share, then "Add to Home Screen".

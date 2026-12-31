@@ -8,6 +8,7 @@ import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
 import { haptic } from '@/forms/shared/haptics';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { DeskPaper } from '../launcher/DeskPaper';
 import { useLayout } from '../layout';
@@ -78,7 +79,7 @@ export function CabinetColumn({ onLeave, ...cabinet }: CabinetProps & { onLeave:
           style={({ pressed }) => [styles.back, { opacity: pressed ? 0.5 : 1 }]}>
           <IconChevronLeft size={24} color={colors.ink} strokeWidth={2} />
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
+        <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
           Settings
         </Text>
       </View>

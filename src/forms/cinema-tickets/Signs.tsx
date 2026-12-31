@@ -26,20 +26,21 @@ export function Label({
   /** Where it stands, if not over tonight's ticket. */
   at?: { left: number; width: number };
 }) {
+  const usual = Math.round(layout.labelH / layout.text);
   return (
     <View
       style={[styles.label, { left: layout.ticket.x, top: y, width: layout.ticket.w, height: layout.labelH }, at]}>
-      <Print accessibilityRole="header" style={[styles.labelText, { fontSize: layout.labelH > 24 ? 19 : layout.labelH > 20 ? 17 : 15 }]}>
+      <Print grows accessibilityRole="header" style={[styles.labelText, { fontSize: usual > 24 ? 19 : usual > 20 ? 17 : 15 }]}>
         {children}
       </Print>
       {note && onNote ? (
         <Pressable accessibilityRole="button" accessibilityLabel={noteLabel} onPress={onNote} style={styles.noteTarget}>
           <View style={{ height: layout.labelH, justifyContent: 'center' }}>
-            <Print style={[styles.note, styles.noteLink]}>{note}</Print>
+            <Print grows style={[styles.note, styles.noteLink]}>{note}</Print>
           </View>
         </Pressable>
       ) : note ? (
-        <Print style={styles.note}>{note}</Print>
+        <Print grows style={styles.note}>{note}</Print>
       ) : null}
     </View>
   );
@@ -51,14 +52,15 @@ export function EmptyFoyer({ layout, noun, home }: { layout: FoyerLayout; noun: 
   const under = ticket.y + ticket.h;
   const place = strip.down
     ? { left: strip.x, width: strip.itemW, top: ticket.y + 14 }
-    : { left: ticket.x, width: ticket.w, top: under + (hemY - under) * 0.22 };
+    : { left: ticket.x, width: ticket.w, top: under + (hemY - under) * (layout.text > 1 ? 0.06 : 0.22) };
   const ropeH = Math.min(150, (dock.y - hemY) * 0.62);
   return (
     <>
       <Print
+        grows
         style={[
           styles.invite,
-          layout.labelH < 21 && { fontSize: 15.5, lineHeight: 18.5 },
+          layout.labelH / layout.text < 20.5 && { fontSize: 15.5, lineHeight: 18.5 },
           place,
         ]}>
         {home

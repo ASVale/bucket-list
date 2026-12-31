@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { badgeById, type Moment, type YearReview } from '@/core/rewards';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { Award, Badge } from '../rewards/art';
@@ -13,6 +14,7 @@ import { CellLabel, FELT, Tray } from '../rewards/Tray';
 import { count, inWords, longDate, monthName, shortDate } from '../rewards/words';
 import { Sketch } from '../sketch/Sketch';
 import { PencilTick } from '../social/bits';
+import { useLarger, wholeWords } from '../shell/larger';
 import { colors, space } from '../tokens';
 import { YearCover } from './YearCover';
 
@@ -39,9 +41,12 @@ const appear = (delay: number) => FadeIn.delay(delay).duration(400).reduceMotion
 const dayOnly = (at: number) => longDate(at).replace(/ \d+$/, '');
 
 function Big({ children }: { children: string }) {
-  const size = useLayout().size === 'regular' ? 54 : 38;
+  const { size: layout, width } = useLayout();
+  const { k } = useLarger();
+  const usual = layout === 'regular' ? 54 : 38;
+  const size = k > 1 ? Math.max(usual, wholeWords(children, usual * k, Math.min(760, width - (layout === 'regular' ? 232 : 44)), 0.58)) : usual;
   return (
-    <Animated.Text entering={rise(60)} accessibilityRole="header" maxFontSizeMultiplier={1.2} style={[styles.big, { fontSize: size, lineHeight: size * 1.12 }]}>
+    <Animated.Text entering={rise(60)} accessibilityRole="header" allowFontScaling={false} style={[styles.big, { fontSize: size, lineHeight: size * 1.12 }]}>
       {children}
     </Animated.Text>
   );
@@ -111,6 +116,7 @@ const DOTS = ['#C93A3F', '#2F5D9B', '#2F7D5B', '#E0793A', '#7E3560'] as const;
 
 function Months({ review, width, height }: PageProps) {
   const { byMonth, busiestMonth } = review;
+  const more = 18 * (useLarger().k - 1);
   const across = width > 520 ? 4 : 3;
   const gap = 10;
   const cell = Math.floor((width - gap * (across - 1)) / across);
@@ -133,10 +139,10 @@ function Months({ review, width, height }: PageProps) {
             entering={rise(160 + index * 45)}
             accessible
             accessibilityLabel={`${monthName(index + 1)}: ${done}`}
-            style={[styles.month, { width: cell, height: tall }, !steady && done === most && styles.monthTop]}>
+            style={[styles.month, { width: cell, height: tall + more }, !steady && done === most && styles.monthTop]}>
             <View style={styles.monthHead}>
-              <Text style={styles.monthName} maxFontSizeMultiplier={1.15}>{monthName(index + 1).slice(0, 3)}</Text>
-              <Text style={styles.monthCount} maxFontSizeMultiplier={1.15}>{done || ''}</Text>
+              <Text style={styles.monthName} maxFontSizeMultiplier={PLAIN}>{monthName(index + 1).slice(0, 3)}</Text>
+              <Text style={styles.monthCount} maxFontSizeMultiplier={PLAIN}>{done || ''}</Text>
             </View>
             <View style={styles.dots}>
               {Array.from({ length: Math.min(done, Math.max(1, holds(dot))) }, (_, k) => (
@@ -151,29 +157,36 @@ function Months({ review, width, height }: PageProps) {
 }
 
 function Best({ review, height }: PageProps) {
+  const { k, big, lines } = useLarger();
   const list = review.bestRated.slice(0, height < 480 ? 4 : 5);
   return (
     <View style={styles.page}>
       <Text style={styles.lead}>The best of it was</Text>
       <Big>{list[0].title}</Big>
       <View style={styles.tickets}>
-        {list.map((moment, index) => (
-          <Animated.View key={`${moment.collectionId}${moment.itemId}`} entering={rise(280 + index * 110)}>
-            <View style={[styles.ticket, { transform: [{ rotate: `${[-0.8, 0.6, -0.4, 0.7, -0.5][index]}deg` }] }]}>
-              <Text style={styles.place} maxFontSizeMultiplier={1.2}>{index + 1}</Text>
-              <View style={styles.ticketText}>
-                <Text style={styles.ticketTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>{moment.title}</Text>
-                <Text style={styles.ticketList} numberOfLines={1} maxFontSizeMultiplier={1.2}>{moment.listTitle}, {shortDate(moment.at, new Date(review.year, 6))}</Text>
+        {list.map((moment, index) => {
+          const text = (
+              <View style={big ? styles.ticketFull : styles.ticketText}>
+                <Text style={styles.ticketTitle} numberOfLines={lines(2)} maxFontSizeMultiplier={PLAIN}>{moment.title}</Text>
+                <Text style={styles.ticketList} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{moment.listTitle}, {shortDate(moment.at, new Date(review.year, 6))}</Text>
               </View>
+          );
+          return (
+          <Animated.View key={`${moment.collectionId}${moment.itemId}`} entering={rise(280 + index * 110)}>
+            <View style={[styles.ticket, big && styles.ticketTall, { transform: [{ rotate: `${[-0.8, 0.6, -0.4, 0.7, -0.5][index]}deg` }] }]}>
+              <Text style={[styles.place, { width: 18 * k }]} maxFontSizeMultiplier={PLAIN}>{index + 1}</Text>
+              {big ? null : text}
               {moment.score === undefined ? null : (
-                <View style={styles.score}>
+                <View style={[styles.score, { width: 46 * k, height: 40 * k }]}>
                   <Sketch mark="ring" color="#C93A3F" seed={index + 3} strokeWidth={2} drawAfter={500 + index * 110} />
-                  <Text style={styles.scoreText} allowFontScaling={false}>{moment.score === 10 ? '10' : moment.score.toFixed(1)}</Text>
+                  <Text style={styles.scoreText} maxFontSizeMultiplier={PLAIN}>{moment.score === 10 ? '10' : moment.score.toFixed(1)}</Text>
                 </View>
               )}
+              {big ? text : null}
             </View>
           </Animated.View>
-        ))}
+          );
+        })}
       </View>
       {review.loved > 0 ? <Animated.Text entering={rise(900)} style={styles.after}>You loved {review.loved} of the {review.rated} you rated.</Animated.Text> : null}
     </View>
@@ -188,6 +201,7 @@ function listsHeading({ byList }: YearReview): string {
 }
 
 function Lists({ review, height }: PageProps) {
+  const { lines } = useLarger();
   const shown = review.byList.slice(0, Math.max(3, Math.min(8, Math.floor((height - 170) / 58))));
   const rest = review.byList.length - shown.length;
   return (
@@ -197,13 +211,13 @@ function Lists({ review, height }: PageProps) {
         {shown.map(({ collectionId, title, done, startedThisYear, finishedThisYear }, index) => (
           <Animated.View key={collectionId} entering={rise(180 + index * 70)} style={styles.listRow}>
             <View style={styles.listText}>
-              <Text style={styles.listTitle} numberOfLines={1} maxFontSizeMultiplier={1.2}>{title}</Text>
+              <Text style={styles.listTitle} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{title}</Text>
               {finishedThisYear || startedThisYear ? (
-                <Text style={[styles.listNote, finishedThisYear && styles.finished]} maxFontSizeMultiplier={1.2}>{finishedThisYear ? 'finished' : 'new this year'}</Text>
+                <Text style={[styles.listNote, finishedThisYear && styles.finished]} maxFontSizeMultiplier={PLAIN}>{finishedThisYear ? 'finished' : 'new this year'}</Text>
               ) : null}
             </View>
             {finishedThisYear ? <PencilTick size={26} /> : null}
-            <Text style={styles.listDone} maxFontSizeMultiplier={1.2}>{done}</Text>
+            <Text style={styles.listDone} maxFontSizeMultiplier={PLAIN}>{done}</Text>
           </Animated.View>
         ))}
       </View>
@@ -214,18 +228,19 @@ function Lists({ review, height }: PageProps) {
 
 function Records({ review, width, height }: PageProps) {
   const two = width > 560;
+  const { big, lines } = useLarger();
   const most = two ? 8 : Math.max(3, Math.min(6, Math.floor((height - 130) / 92)));
   return (
     <View style={styles.page}>
       <Big>For the record</Big>
       <View style={[styles.records, two && styles.recordsTwo]}>
         {review.superlatives.slice(0, most).map((one, index) => (
-          <Animated.View key={one.id} entering={rise(180 + index * 90)} style={[styles.record, two && { width: (width - 16) / 2 }]}>
-            <View style={styles.recordText}>
-              <Text style={styles.recordLabel} maxFontSizeMultiplier={1.2}>{one.label}</Text>
-              <Text style={styles.recordTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>{one.title}</Text>
+          <Animated.View key={one.id} entering={rise(180 + index * 90)} style={[styles.record, big && styles.recordTall, two && { width: (width - 16) / 2 }]}>
+            <View style={big ? styles.recordOver : styles.recordText}>
+              <Text style={styles.recordLabel} maxFontSizeMultiplier={PLAIN}>{one.label}</Text>
+              <Text style={styles.recordTitle} numberOfLines={lines(2)} maxFontSizeMultiplier={PLAIN}>{one.title}</Text>
             </View>
-            <Text style={styles.recordValue} maxFontSizeMultiplier={1.1}>{one.display}</Text>
+            <Text style={styles.recordValue} maxFontSizeMultiplier={PLAIN}>{one.display}</Text>
           </Animated.View>
         ))}
       </View>
@@ -234,14 +249,15 @@ function Records({ review, width, height }: PageProps) {
 }
 
 function Luggage({ heading, moment, tilt, delay }: { heading: string; moment: Moment; tilt: number; delay: number }) {
+  const { lines } = useLarger();
   return (
     <Animated.View entering={rise(delay)} style={styles.luggageRoom}>
       <View style={[styles.luggage, { transform: [{ rotate: `${tilt}deg` }] }]}>
         <View style={styles.eyelet}><View style={styles.hole} /></View>
         <View style={styles.luggageText}>
-          <Text style={styles.luggageHead} maxFontSizeMultiplier={1.2}>{heading}, {dayOnly(moment.at)}</Text>
-          <Text style={styles.luggageTitle} numberOfLines={3} maxFontSizeMultiplier={1.2}>{moment.title}</Text>
-          <Text style={styles.luggageList} numberOfLines={1} maxFontSizeMultiplier={1.2}>{moment.listTitle}</Text>
+          <Text style={styles.luggageHead} maxFontSizeMultiplier={PLAIN}>{heading}, {dayOnly(moment.at)}</Text>
+          <Text style={styles.luggageTitle} numberOfLines={lines(3)} maxFontSizeMultiplier={PLAIN}>{moment.title}</Text>
+          <Text style={styles.luggageList} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>{moment.listTitle}</Text>
         </View>
       </View>
     </Animated.View>
@@ -265,7 +281,8 @@ function Ends({ review, width }: PageProps) {
 }
 
 function Badges({ review, width, height }: PageProps) {
-  const across = width > 620 ? 6 : width > 440 ? 4 : 3;
+  const { big } = useLarger();
+  const across = (width > 620 ? 6 : width > 440 ? 4 : 3) - (big ? (width > 620 ? 3 : 1) : 0);
   const rows = Math.max(1, Math.min(4, Math.floor((height - 170) / 142)));
   const shown = review.unlocks.slice(0, across * rows);
   const rest = review.unlocks.length - shown.length;
@@ -285,7 +302,7 @@ function Badges({ review, width, height }: PageProps) {
                       <Animated.View entering={land(240 + (row * across + index) * 80)}>
                         {unlock.kind === 'award' ? <Award id={unlock.refId} size={74} /> : <Badge id={unlock.refId} tier={unlock.tier ?? 1} size={74} />}
                       </Animated.View>
-                      <CellLabel>{badgeById(unlock.refId)?.name ?? unlock.name}</CellLabel>
+                      <CellLabel room={(width - 20) / across - 10}>{badgeById(unlock.refId)?.name ?? unlock.name}</CellLabel>
                     </>
                   ) : null}
                 </View>
@@ -334,9 +351,9 @@ export function pagesFor(review: YearReview): StoryPage[] {
 }
 
 const styles = StyleSheet.create({
-  middle: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
+  middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg },
   belongs: { fontFamily: font.caveat.semibold, fontSize: 30, lineHeight: 38, color: '#1F4D43', textAlign: 'center' },
-  page: { flex: 1, justifyContent: 'center' },
+  page: { flexGrow: 1, justifyContent: 'center' },
   lead: { fontFamily: font.inter.medium, fontSize: 20, lineHeight: 27, color: colors.ink },
   big: { fontFamily: font.inter.bold, letterSpacing: -1.2, color: colors.ink },
   number: { fontFamily: font.inter.bold, letterSpacing: -7, color: colors.ink, marginLeft: -4 },
@@ -353,11 +370,14 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', flexWrap: 'wrap', gap: 3 },
   tickets: { marginTop: space.xl, gap: 9 },
   ticket: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: 3, paddingVertical: 10, paddingHorizontal: space.md, boxShadow: '1px 3px 7px rgba(90,40,30,0.2)' },
-  place: { width: 18, fontFamily: font.mono.bold, fontSize: 17, color: '#A33A2E' },
+  place: { fontFamily: font.mono.bold, fontSize: 17, color: '#A33A2E' },
+  // Larger: the title has a line of its own, under the place and the score.
+  ticketTall: { flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 2 },
+  ticketFull: { width: '100%' },
   ticketText: { flex: 1, minWidth: 0 },
   ticketTitle: { fontFamily: font.inter.semibold, fontSize: 16.5, lineHeight: 21, color: colors.ink },
   ticketList: { fontFamily: font.inter.regular, fontSize: 13.5, lineHeight: 19, color: colors.pencil },
-  score: { width: 46, height: 40, alignItems: 'center', justifyContent: 'center' },
+  score: { alignItems: 'center', justifyContent: 'center' },
   scoreText: { fontFamily: font.mono.bold, fontSize: 16, color: colors.ink },
   lists: { marginTop: space.lg },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 52, paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: 'rgba(60,40,80,0.22)' },
@@ -369,6 +389,9 @@ const styles = StyleSheet.create({
   records: { marginTop: space.xl, gap: 10 },
   recordsTwo: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   record: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.card, borderRadius: 2, paddingVertical: 11, paddingHorizontal: space.md, boxShadow: '1px 3px 7px rgba(90,60,10,0.2)' },
+  // Larger: the figure under the words.
+  recordTall: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
+  recordOver: { alignSelf: 'stretch' },
   recordText: { flex: 1, minWidth: 0 },
   recordLabel: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 19, color: colors.pencil },
   recordTitle: { fontFamily: font.inter.semibold, fontSize: 16.5, lineHeight: 22, color: colors.ink },

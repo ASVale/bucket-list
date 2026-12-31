@@ -16,6 +16,7 @@ import { accentOf, HungTool, Pegs } from './HungTool';
 import { placeInSlot, type Metrics } from './metrics';
 import { useBoardMotion } from './motion';
 import { C } from './palette';
+import { QUIET } from './quiet';
 import { SwingTag } from './SwingTag';
 import { TapeLabel, workOf } from './TapeLabel';
 import { toolFor } from './tools/match';
@@ -28,6 +29,13 @@ import { BoardWordsContext } from './wording';
  * whenever the gesture is set again (Gesture Handler 3), and with it all scrolling from a row.
  */
 const SCROLLS = Platform.OS === 'web' ? 'pan-y' : undefined;
+
+/**
+ * One job is one stop for a screen reader: its card is opened from the actions on its checkbox.
+ * A browser has no such actions, so there the tape is a button as well.
+ */
+const ACTS = Platform.OS !== 'web';
+const OPEN = [{ name: 'open', label: 'Open its card' }];
 
 /** A finger resting this long has picked the tool up. */
 const HOLD_MS = 190;
@@ -110,6 +118,8 @@ export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, la
             accessibilityRole="checkbox"
             aria-checked={got}
             accessibilityLabel={says}
+            accessibilityActions={got ? undefined : OPEN}
+            onAccessibilityAction={open}
             accessibilityHint={got ? 'Opens it, where it can be undone' : words.hangs(TOOLS[tool].name)}
             onPressIn={() => {
               spent.current = false;
@@ -141,20 +151,19 @@ export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, la
         <SwingTag
           id={item.id}
           tag={tag}
-          title={item.title}
           x={tagX}
           y={9}
           w={m.tag.w}
           h={m.tag.h}
           boardX={x}
           boardY={boardY}
+          over={m.text > 1}
           falling={landed}
           onPress={open}
         />
       ) : null}
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Open ${item.title}`}
+        {...(ACTS ? QUIET : { accessibilityRole: 'button', accessibilityLabel: `Open ${item.title}` })}
         onPress={open}
         style={({ pressed }) => ({
           position: 'absolute',

@@ -171,6 +171,8 @@ export function DockSign({
           width,
           height: signHeight + signGap,
           paddingHorizontal: pad,
+          // Over the flaps, though it comes before the list.
+          zIndex: 1,
         },
         shownStyle,
       ]}>
@@ -202,6 +204,7 @@ export function ArrivalsSign({
       detail={doneSign === Done ? collection.title : Done}
       count={`${count} ${landed}`}
       height={metrics.signHeight}
+      grown={metrics.grown}
     />
   );
 }

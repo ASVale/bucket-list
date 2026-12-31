@@ -12,25 +12,30 @@ beforeEach(async () => {
 afterAll(() => db.close());
 
 const LIST_TABLES = {
-  trackers: 'id = $1',
-  collections: 'id = (select collection_id from trackers where id = $1)',
-  items: 'collection_id = (select collection_id from trackers where id = $1)',
-  entries: 'tracker_id = $1',
-  entry_notes: 'tracker_id = $1',
+  trackers: 'id = $1 and $2::uuid is not null',
+  collections: '$1::uuid is not null and id = $2',
+  items: '$1::uuid is not null and collection_id = $2',
+  entries: 'tracker_id = $1 and $2::uuid is not null',
+  entry_notes: 'tracker_id = $1 and $2::uuid is not null',
 };
 
 /** How many rows of each table about one list this person can read. */
 async function canRead(who: Actor, list: string) {
   const seen: Record<string, number> = {};
+  const collection = await db.admin.value('select collection_id from trackers where id = $1', [list]);
   for (const [table, where] of Object.entries(LIST_TABLES)) {
-    seen[table] = (await who.rows(`select * from ${table} where ${where}`, [list])).length;
+    seen[table] = (await who.rows(`select * from ${table} where ${where}`, [list, collection])).length;
   }
+  seen.shared_items = (await who.rows('select * from shared_items($1)', [list])).length;
+  seen.shared_progress = (await who.rows('select * from shared_progress($1)', [[list]])).length;
   return seen;
 }
-const NOTHING = { trackers: 0, collections: 0, items: 0, entries: 0, entry_notes: 0 };
-/** A shared list: what is done (1 of 2 entries), never the note. */
-const SHARED = { trackers: 1, collections: 1, items: 3, entries: 1, entry_notes: 0 };
-const OWN = { trackers: 1, collections: 1, items: 3, entries: 2, entry_notes: 1 };
+const NOTHING = { trackers: 0, collections: 0, items: 0, entries: 0, entry_notes: 0, shared_items: 0, shared_progress: 0 };
+/** A friend's list: what is done (1 of 2 entries), and only through the function for it. Never the note. */
+const SHARED = { ...NOTHING, collections: 1, items: 3, shared_items: 3, shared_progress: 1 };
+/** A stranger's public list: its items too only through theirs, which leaves out where a recipe came from. */
+const PUBLIC = { ...SHARED, items: 0 };
+const OWN = { trackers: 1, collections: 1, items: 3, entries: 2, entry_notes: 1, shared_items: 3, shared_progress: 1 };
 
 /** Every way the person could write to the list; each must change nothing. */
 async function expectCannotWrite(who: Actor, list: string) {
@@ -80,7 +85,8 @@ describe('who can read a list', () => {
   });
 
   test('public: anyone signed in, except across a block', async () => {
-    for (const who of [w.fern, w.sid, w.gemma]) expect(await canRead(who, w.lists.public)).toEqual(SHARED);
+    expect(await canRead(w.fern, w.lists.public)).toEqual(SHARED);
+    for (const who of [w.sid, w.gemma]) expect(await canRead(who, w.lists.public)).toEqual(PUBLIC);
     expect(await canRead(w.blake, w.lists.public)).toEqual(NOTHING);
     await w.sid.run('select block_user($1)', [w.olive.id]);
     expect(await canRead(w.sid, w.lists.public)).toEqual(NOTHING);
@@ -179,8 +185,8 @@ describe('who can write to a list', () => {
   test('items cannot be moved into a list that is not yours', async () => {
     const theirs = await db.admin.value('select collection_id from trackers where id = $1', [w.lists.public]);
     await createList(w.sid, 'Mine');
-    await refused(w.sid.run('update items set collection_id = $1', [theirs]));
-    await refused(w.sid.run('update items set collection_id = $1', [w.community]));
+    await refused(w.sid.run('update items set collection_id = $1', [theirs]), 'item_cannot_move');
+    await refused(w.sid.run('update items set collection_id = $1', [w.community]), 'item_cannot_move');
   });
 
   test('length and shape limits hold', async () => {

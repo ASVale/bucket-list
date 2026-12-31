@@ -22,6 +22,7 @@ import { hasCamera, openPhoneSettings } from '@/services/pictures';
 import { getCollection, useStore } from '@/state/store';
 import { useItem, type ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
@@ -37,6 +38,8 @@ import { HOLE, Stage } from './Stage';
 import { TryOut, type Artwork } from './useArtwork';
 import { usePictureJob, type PictureJob } from './usePictureJob';
 import { cutShape, pictureWords, VISIT_WORDS, type CutShape } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 /** Give something a picture: choose it, cut it to shape, and see it printed before it is kept. */
 export default function PictureScreen() {
@@ -186,8 +189,8 @@ function Bench({ list, item, visit, onClose }: { list: ListState; item: ItemView
           <IconX size={24} color={paint.print} strokeWidth={2.2} />
         </Pressable>
         <View style={styles.titles}>
-          <Text style={styles.eyebrow} numberOfLines={1} maxFontSizeMultiplier={1.4}>{collection.title}</Text>
-          <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">{item.title}</Text>
+          <Lined style={styles.eyebrow} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>{collection.title}</Lined>
+          <Lined style={styles.title} numberOfLines={1} maxFontSizeMultiplier={PLAIN} accessibilityRole="header">{item.title}</Lined>
         </View>
       </View>
       <ScrollView
@@ -205,17 +208,16 @@ function Bench({ list, item, visit, onClose }: { list: ListState; item: ItemView
 function Waiting({ stage, shape, busy }: { stage: number; shape: CutShape; busy: boolean }) {
   const size = stage * HOLE;
   return (
-    <View
+    <LiveView arrives={false}
       style={[styles.waiting, { width: stage, height: stage }]}
       accessible
-      accessibilityLiveRegion="polite"
       accessibilityLabel={busy ? 'Getting the picture ready' : 'No picture yet'}>
       <Svg width={stage} height={stage} style={StyleSheet.absoluteFill}>
         <Path d={cutPath(shape, size, (stage - size) / 2)} fill="#0C2C23" fillOpacity={0.28} stroke={paint.print} strokeWidth={2.4} strokeDasharray="11 8" strokeLinecap="round" />
       </Svg>
       {busy ? <ActivityIndicator size="large" color={paint.print} /> : <IconPhoto size={stage * 0.17} color={paint.print} strokeWidth={1.3} />}
       {busy ? <Text style={styles.waitingText}>Getting it ready…</Text> : null}
-    </View>
+    </LiveView>
   );
 }
 
@@ -301,9 +303,9 @@ function Troubles({ job }: { job: PictureJob }) {
   if (!trouble) return null;
   if (trouble.kind === 'said') {
     return (
-      <View style={[styles.slip, styles.trouble]} accessibilityLiveRegion="assertive">
+      <LiveView how="assertive" style={[styles.slip, styles.trouble]}>
         <Text style={styles.troubleText}>{trouble.text}</Text>
-      </View>
+      </LiveView>
     );
   }
   return (

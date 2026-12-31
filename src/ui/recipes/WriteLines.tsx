@@ -11,6 +11,7 @@ import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
 import { isHeading, readIngredient, RECIPE_LIMITS } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { PencilField } from '../sketch/PencilField';
 import { Sketch } from '../sketch/Sketch';
@@ -141,7 +142,7 @@ export function IngredientLines(props: LinesProps<IngredientRow>) {
                 autoCapitalize="none"
                 autoCorrect={false}
                 maxLength={RECIPE_LIMITS.quantity}
-                maxFontSizeMultiplier={1.3}
+                maxFontSizeMultiplier={PLAIN}
                 style={styles.quantity}
               />
             )}
@@ -188,7 +189,7 @@ export function StepLines(props: LinesProps<StepRow>) {
           <Grip />
           <View style={styles.number}>
             <Sketch mark="ring" color={kitchen.redLine} strokeWidth={1.7} seed={index + 3} />
-            <Text maxFontSizeMultiplier={1.2} style={styles.numeral}>{index + 1}</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.numeral}>{index + 1}</Text>
           </View>
           <PencilField
             value={row.text}

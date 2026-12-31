@@ -30,6 +30,7 @@ import { checkBeforePublishing, MAX_TOPICS, type PublishProblems } from './publi
 import { Shelves } from './Shelf';
 import { Wall } from './Wall';
 import { countLine } from './words';
+import { Lined } from '../Lined';
 
 /** Putting one of your lists out for anyone to take, changing it, or taking it down. */
 export function PublishPage({ listId }: { listId: string }) {
@@ -231,9 +232,9 @@ function GoesOut({ items, count, done }: { items: readonly Item[]; count: string
       {reading ? (
         <View style={styles.reading}>
           {items.slice(0, shown).map((item) => (
-            <Text key={item.id} style={styles.line} numberOfLines={2}>
+            <Lined key={item.id} style={styles.line} numberOfLines={2}>
               {[item.title, item.subtitle, item.group, ...(item.tags ?? [])].filter(Boolean).join(' · ')}
-            </Text>
+            </Lined>
           ))}
           {items.length > shown ? <TextButton label={`Show the other ${items.length - shown}`} onPress={() => setShown(items.length)} /> : null}
         </View>

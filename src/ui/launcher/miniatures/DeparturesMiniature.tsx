@@ -3,8 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
-import { fitSize, flapLines, progressLine, shortProgress, textFact } from '../format';
+import { useLettering } from '../art/Words';
+import { fitSize, fitWords, flapLines, progressLine, shortProgress, textFact } from '../format';
 import type { MiniatureProps } from '../types';
 
 const PAD = 12;
@@ -22,18 +24,20 @@ const NAME = { max: 18, min: 14, two: 13.5 };
  * next, has the name itself on the flaps. Held down, the flaps ripple.
  */
 export function DeparturesMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const named = compact || !next;
   const narrow = compact && width < 200;
   const pad = compact ? 9 : PAD;
   const gap = compact ? 1.5 : GAP;
-  const inner = width - pad * 2 - (named ? 0 : STATUS);
+  const inner = width - pad * 2 - (named ? 0 : STATUS * k);
   const words = named ? collection.title : (textFact(next, 'board') ?? next.title);
 
   const progress = compact ? shortProgress(stats) : progressLine(stats, collection.wording);
-  const signRoom = width - pad * 2 - 18 - 28 - progress.length * 7.1 - 8;
-  const oneLine = fitSize(collection.title, signRoom, 0.56, 1, NAME.max);
+  const signRoom = width - pad * 2 - 18 - 28 - progress.length * 7.1 * k - 8;
+  const oneLine = fitSize(collection.title, signRoom, 0.56, 1, NAME.max * k);
   const two = !named && oneLine < NAME.min;
-  const signH = two ? 40 : narrow ? 24 : 30;
+  const signH = (two ? 40 : narrow ? 24 : 30) * k;
+  const twoSize = two ? fitWords(collection.title, signRoom, 0.56, NAME.two, NAME.two * k) : 0;
 
   const room = height - pad * 2 - signH - 7;
   const most = Math.max(9, Math.min(Math.floor(inner / (NARROWEST + gap)), Math.floor(inner / 13) + 4));
@@ -53,11 +57,13 @@ export function DeparturesMiniature({ collection, stats, next, compact, width, h
       <View style={[styles.sign, { height: signH }, narrow && styles.smallSign]}>
         <IconPlaneDeparture size={narrow ? 16 : 20} color="#0B0B0C" strokeWidth={2} />
         <Text
-          style={[styles.title, named ? styles.departures : { fontSize: two ? NAME.two : oneLine, lineHeight: two ? 16 : 23 }]}
+          style={[styles.title, named ? styles.departures : { fontSize: two ? twoSize : oneLine, lineHeight: two ? (twoSize / NAME.two) * 16 : 23 * k }]}
+          allowFontScaling={named}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={two ? 2 : 1}>
           {named ? (narrow ? '' : 'Departures') : collection.title}
         </Text>
-        <Text style={styles.progress} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
           {progress}
         </Text>
       </View>
@@ -81,8 +87,8 @@ export function DeparturesMiniature({ collection, stats, next, compact, width, h
           ))}
         </View>
         {named ? null : (
-          <View style={styles.status}>
-            <Text style={styles.statusText}>NEXT UP</Text>
+          <View style={[styles.status, { width: (STATUS - 8) * k }]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.statusText}>NEXT UP</Text>
           </View>
         )}
       </View>

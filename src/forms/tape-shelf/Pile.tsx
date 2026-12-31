@@ -4,11 +4,12 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import type { ItemId, ItemView } from '@/core';
 
+import { useGrown } from '../engines/useGrown';
 import { SheetImage } from '../shared/SheetImage';
 import { useCabinet } from './cabinet';
 import { readyFace } from './Cassette';
 import { boardSheet } from './draw/furniture';
-import { Dymo } from './Dymo';
+import { Dymo, dymoGrown } from './Dymo';
 import { lookOf } from './look';
 import { ROW, type Metrics } from './metrics';
 import { Moving, type Move } from './Moving';
@@ -21,15 +22,16 @@ import { said } from './wording';
 const BOARD = 52;
 const TOP = 10;
 
-const heightOf = (row: PileRow) => (row.kind === 'board' ? BOARD : ROW);
+/** `tall` is how tall a tape is. */
+const heightOf = (row: PileRow, tall: number) => (row.kind === 'board' ? Math.round((BOARD * tall) / ROW) : tall);
 
 /** How far down each row begins. */
-function topsOf(rows: readonly PileRow[]): number[] {
+function topsOf(rows: readonly PileRow[], tall: number): number[] {
   const tops: number[] = [];
   let y = TOP;
   for (const row of rows) {
     tops.push(y);
-    y += heightOf(row);
+    y += heightOf(row, tall);
   }
   return tops;
 }
@@ -61,9 +63,9 @@ export function Pile({ m, rows, sleeved, move, out, hand, onPull, onGone, held, 
 }) {
   const list = useRef<FlatList<PileRow>>(null);
   const offset = useRef(0);
-  const { h } = m.pile;
-  const tops = useMemo(() => topsOf(rows), [rows]);
-  const all = rows.length === 0 ? TOP : tops[tops.length - 1] + heightOf(rows[rows.length - 1]);
+  const { row: tall, pile: { h } } = m;
+  const tops = useMemo(() => topsOf(rows, tall), [rows, tall]);
+  const all = rows.length === 0 ? TOP : tops[tops.length - 1] + heightOf(rows[rows.length - 1], tall);
 
   useImperativeHandle(ref, () => ({
     show(id, still) {
@@ -72,15 +74,15 @@ export function Pile({ m, rows, sleeved, move, out, hand, onPull, onGone, held, 
       const most = Math.max(0, all - h);
       const y = tops[row];
       let to = Math.min(most, offset.current);
-      if (y < to + ROW || y > to + h - ROW * 2) {
+      if (y < to + tall || y > to + h - tall * 2) {
         to = Math.min(most, Math.max(0, y - h * 0.45));
         // A long way is not worth watching.
         list.current?.scrollToOffset({ offset: to, animated: !still && Math.abs(to - offset.current) < 1600 });
       }
       const first = Math.max(0, tops.findIndex((top) => top >= to));
-      return { row, first, last: Math.min(rows.length - 1, first + Math.floor(h / ROW) - 1) };
+      return { row, first, last: Math.min(rows.length - 1, first + Math.floor(h / tall) - 1) };
     },
-  }), [rows, tops, all, h]);
+  }), [rows, tops, all, h, tall]);
 
   const draw = useCallback(
     ({ item: row, index }: { item: PileRow; index: number }) =>
@@ -99,7 +101,7 @@ export function Pile({ m, rows, sleeved, move, out, hand, onPull, onGone, held, 
       renderItem={draw}
       keyExtractor={(row) => row.key}
       extraData={draw}
-      getItemLayout={(_, index) => ({ index, offset: tops[index] ?? 0, length: rows[index] ? heightOf(rows[index]) : ROW })}
+      getItemLayout={(_, index) => ({ index, offset: tops[index] ?? 0, length: rows[index] ? heightOf(rows[index], tall) : tall })}
       onScroll={({ nativeEvent }) => {
         offset.current = nativeEvent.contentOffset.y;
       }}
@@ -116,11 +118,12 @@ export function Pile({ m, rows, sleeved, move, out, hand, onPull, onGone, held, 
 }
 
 function Between({ text, width }: { text: string; width: number }) {
+  const grown = useGrown();
   return (
-    <View style={{ width, height: BOARD, justifyContent: 'center' }}>
-      <View style={styles.board}><SheetImage sheet={boardSheet(width, 32, 'between')} /></View>
+    <View style={{ width, height: Math.round(BOARD * grown), justifyContent: 'center' }}>
+      <View style={styles.board}><SheetImage sheet={boardSheet(width, Math.round(32 * grown), 'between')} /></View>
       <View accessible accessibilityRole="header" accessibilityLabel={text.toLowerCase()} style={styles.between}>
-        <Dymo text={text} colour={C.dymoBrown} size={10} room={width - 40} tilt={0.5} />
+        <Dymo text={text} colour={C.dymoBrown} size={dymoGrown(text, 10, width - 40, 1, grown)} room={width - 40} tilt={0.5} />
       </View>
     </View>
   );
@@ -143,7 +146,7 @@ const Tapes = memo(function Tapes({ row, index, m, sleeved, move, out, hand, onP
   const { words, reduced } = cabinet;
   const each = m.pile.w / m.columns;
   // Put up with the list, but out of sight until it is scrolled: what is on show is painted first.
-  const later = index * ROW > m.pile.h && index * ROW < m.pile.h * 2;
+  const later = index * m.row > m.pile.h && index * m.row < m.pile.h * 2;
   const spare = Math.max(2, (each - m.tape) / 2 - 9);
   const tapes = (
     <>
@@ -162,7 +165,7 @@ const Tapes = memo(function Tapes({ row, index, m, sleeved, move, out, hand, onP
             accessibilityLabel={`${said(item, words)}. Pull it out`}
             onPressIn={() => readyFace(item, m.front.width, cabinet, row.quiet)}
             onPress={(event) => onPull(item, event, look.tilt)}
-            style={[style, { height: ROW, opacity: out === item.id ? 0 : 1 }]}>
+            style={[style, { height: m.row, opacity: out === item.id ? 0 : 1 }]}>
             {sleeved ? <SleevedSpine item={item} width={m.tape} later={later} /> : <TapeSpine item={item} width={m.tape} quiet={row.quiet} later={later} />}
           </Pressable>
         );

@@ -3,6 +3,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { SheetImage } from '../shared/SheetImage';
 import { swing, useClubhouse } from './clubhouse';
@@ -37,9 +38,10 @@ export function Held({ item, chosen, out }: { item: ItemView; chosen: boolean; o
   const { m, words, lookOf, ready, take, hang } = useClubhouse();
   const { w, length, sag } = m.held;
   const title = chosen ? words.heldUp(shortDay(item.dueOn)) : words.suggested;
+  const large = m.grown > 1;
   return (
     <View style={styles.held}>
-      <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit style={[styles.over, m.width < 360 && { fontSize: 14, letterSpacing: 0.9 }]}>{title}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large && !chosen ? 2 : 1} adjustsFontSizeToFit style={[styles.over, m.width < 360 && { fontSize: 14, letterSpacing: 0.9 }]}>{title}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[title, item.title, item.subtitle].filter(Boolean).join('. ')}
@@ -50,10 +52,10 @@ export function Held({ item, chosen, out }: { item: ItemView; chosen: boolean; o
       </Pressable>
       <View style={[styles.under, { width: length }]}>
         <View style={styles.where}>
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.ground}>{item.subtitle ?? item.title}</Text>
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.group}>{[item.subtitle ? item.title : null, item.group && m.width < 360 ? shortGroup(item.group) : item.group].filter(Boolean).join(' · ')}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large ? 2 : 1} style={styles.ground}>{item.subtitle ?? item.title}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={large && m.width < 350 ? 2 : 1} style={styles.group}>{[item.subtitle ? item.title : null, item.group && (m.width < 360 || (large && !m.wide)) ? shortGroup(item.group) : item.group].filter(Boolean).join(' · ')}</Text>
         </View>
-        <Plate label={words.went} spoken={`${words.went}: ${item.title}`} tone="green" w={m.wide ? 168 : 124} h={46} size={18} onPress={() => hang(item)} />
+        <Plate label={words.went} spoken={`${words.went}: ${item.title}`} tone="green" w={Math.round((m.wide ? 168 : 124) * (1 + (m.grown - 1) * 0.4))} h={46} size={18} onPress={() => hang(item)} />
       </View>
     </View>
   );
@@ -66,14 +68,14 @@ export function FullHouse({ total }: { total: number }) {
   return (
     <View style={[styles.held, { paddingTop: 34 }]}>
       <PinnedScarf look={ownScarf(words.woven(total), 'zigzag')} length={length} w={w} sag={sag} />
-      <Text maxFontSizeMultiplier={1.15} style={[styles.ground, { textAlign: 'center', marginTop: 26, fontSize: 25, lineHeight: 28 }]}>{words.allDone}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.ground, { textAlign: 'center', marginTop: 26, fontSize: 25, lineHeight: 28 }]}>{words.allDone}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   held: { alignItems: 'center', paddingTop: 14 },
-  over: { fontFamily: font.barlow.bold, fontSize: 16, lineHeight: 21, letterSpacing: 1.7, textTransform: 'uppercase', color: C.claretInk, paddingHorizontal: 12 },
+  over: { fontFamily: font.barlow.bold, fontSize: 16, lineHeight: 21, letterSpacing: 1.7, textTransform: 'uppercase', color: C.claretInk, paddingHorizontal: 12, textAlign: 'center' },
   under: { flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 12, paddingHorizontal: 4 },
   where: { flex: 1 },
   ground: { fontFamily: font.caveat.bold, fontSize: 27, lineHeight: 30, color: C.biro, paddingRight: 6 },

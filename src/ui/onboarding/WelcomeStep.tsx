@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -9,6 +9,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { useSession } from '@/state/session';
 import { font, type FontName } from '@/theme/fonts';
 import { useFontsReady } from '@/theme/loading';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { filmPath, LAMP } from '../launcher/art/FilmStrip';
 import { useLayout } from '../layout';
@@ -20,6 +21,8 @@ import { Landing } from './Landing';
 import { exampleThing, formOf } from './looks';
 import { Problem } from './StepPage';
 import { generalProblem } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 /**
  * Where each thing comes to rest, as shares of the desk: its left edge, top
@@ -101,17 +104,17 @@ export function WelcomeStep() {
   const words = (
     <View style={{ width: copyWidth }}>
       <Headline size={big ? 46 : short ? 26 : width < 360 ? 28 : 32} />
-      <View style={[styles.said, short && { minHeight: 44 }]} accessibilityLiveRegion="polite">
+      <LiveView says={said ?? ''} arrives={false} style={[styles.said, short && { minHeight: 44 }]}>
         {said ? (
-          <Text style={styles.saying} numberOfLines={3}>
+          <Lined style={styles.saying} numberOfLines={3}>
             {said}
-          </Text>
+          </Lined>
         ) : (
           <Text style={styles.lead}>
             So here it doesn’t. Things you’ve done, things you mean to, each kept its own way.
           </Text>
         )}
-      </View>
+      </LiveView>
       {problem ? <Problem>{problem}</Problem> : null}
       <InkButton label="Get started" onPress={() => router.push(pathTo('age'))} />
       <TextButton
@@ -189,9 +192,11 @@ function Lie({
 /** The one line that says it, with its two subjects dressed as themselves. */
 function Headline({ size }: { size: number }) {
   const line = size * 1.2;
+  // The mat and the frame are cut to the size their words have grown to.
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
   const text = [styles.headline, { fontSize: size, lineHeight: line }];
   const word = (value: string, index: number) => (
-    <Text key={index} style={text} maxFontSizeMultiplier={1.2}>
+    <Text key={index} style={text} maxFontSizeMultiplier={PLAIN}>
       {value}
     </Text>
   );
@@ -202,15 +207,15 @@ function Headline({ size }: { size: number }) {
       accessibilityLabel="A list of pubs shouldn’t look like a list of films."
       style={[styles.words, { columnGap: size * 0.24 }]}>
       {['A', 'list', 'of'].map(word)}
-      <View style={[styles.mat, { height: line, paddingHorizontal: size * 0.32 }]}>
+      <View style={[styles.mat, { height: line * big, paddingHorizontal: size * 0.32 }]}>
         <View style={styles.matRing} />
-        <Text style={[styles.dressed, { fontSize: size * 0.94, lineHeight: line, color: '#F6E9C9' }]} maxFontSizeMultiplier={1.2}>
+        <Text style={[styles.dressed, { fontSize: size * 0.94, lineHeight: line, color: '#F6E9C9' }]} maxFontSizeMultiplier={PLAIN}>
           Pubs
         </Text>
       </View>
       {['shouldn’t', 'look', 'like', 'a', 'list', 'of'].map(word)}
-      <View style={{ height: line, justifyContent: 'center' }}>
-        <FilmWord size={size} height={line} />
+      <View style={{ height: line * big, justifyContent: 'center' }}>
+        <FilmWord size={size * big} height={line * big} />
       </View>
     </View>
   );
@@ -226,7 +231,7 @@ function FilmWord({ size, height }: { size: number; height: number }) {
         <Path d={filmPath(w, height, edge)} fillRule="evenodd" fill="#3C2814" opacity={0.24} transform="translate(1.5 3)" />
         <Path d={filmPath(w, height, edge)} fillRule="evenodd" fill="#17120E" />
       </Svg>
-      <Text style={[styles.title, { fontSize: size * 0.7, lineHeight: height }]} maxFontSizeMultiplier={1}>
+      <Text style={[styles.title, { fontSize: size * 0.7, lineHeight: height }]} allowFontScaling={false}>
         Films
       </Text>
     </View>

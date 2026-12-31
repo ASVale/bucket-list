@@ -33,6 +33,8 @@ import { PersonPage } from './PersonPage';
 import { InviteCard, RequestCard } from './Requests';
 import { suggestionReason } from './words';
 import { WeekStrip } from './WeekStrip';
+import { Lined } from '../Lined';
+import { LiveText } from '../a11y/Live';
 
 type Part = 'lately' | 'people' | 'groups';
 
@@ -305,9 +307,9 @@ function Earlier({ hasMore, loading, oldest, onMore }: { hasMore: boolean; loadi
           <Text style={styles.end}>That’s the first page of the book.</Text>
         </View>
       )}
-      <Text style={styles.earlierNote} accessibilityLiveRegion="polite">
+      <LiveText arrives={false} style={styles.earlierNote}>
         {failed ? 'That page would not turn. Try again.' : pressed && !loading ? `Back as far as ${dayMonthYear(oldest)}` : ' '}
-      </Text>
+      </LiveText>
     </View>
   );
 }
@@ -329,8 +331,8 @@ function Inviting() {
       {(suggestions.data ?? []).slice(0, 3).map(({ person, mutualFriends, sharedInterests }) => (
         <View key={person.id} style={styles.suggestion}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.suggestionName} numberOfLines={1}>{person.displayName}</Text>
-            <Text style={styles.suggestionWhy} numberOfLines={3}>@{person.username}. {suggestionReason(mutualFriends.map((one) => one.displayName), sharedInterests)}</Text>
+            <Lined style={styles.suggestionName} numberOfLines={1}>{person.displayName}</Lined>
+            <Lined style={styles.suggestionWhy} numberOfLines={3}>@{person.username}. {suggestionReason(mutualFriends.map((one) => one.displayName), sharedInterests)}</Lined>
           </View>
           <Ask person={person} />
         </View>

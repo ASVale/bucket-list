@@ -14,6 +14,7 @@ import type { ListLook } from './previewData';
 import { StyleCatalogue, type SuggestedStyle } from './StyleCatalogue';
 import { StylePreview } from './StylePreview';
 import { useStyleGate } from './useStyleGate';
+import { useModal } from '../a11y/useModal';
 
 export interface StylePickerProps {
   look: ListLook;
@@ -36,6 +37,8 @@ export function StylePicker({ look, sampleId, current, suggested, onUse, onClose
   const gate = useStyleGate(onUse);
   const ids = orderStyles(suggested?.formId ?? null, null);
   const leftWidth = beside ? Math.min(440, Math.round(width * 0.42)) : Math.min(width, 560);
+  // Out of one style and back to the drawer of them, before out altogether.
+  const modal = useModal(() => (!beside && open ? setOpen(null) : onClose()));
   const showing = open ?? (beside ? current : null);
 
   const preview = showing ? (
@@ -52,7 +55,7 @@ export function StylePicker({ look, sampleId, current, suggested, onUse, onClose
   ) : null;
 
   return (
-    <View style={styles.screen} accessibilityViewIsModal>
+    <View {...modal} aria-label="Choose a style" style={styles.screen}>
       <DeskPaper />
       {gate.slip}
       <View style={[styles.spread, { paddingTop: insets.top }]}>

@@ -13,6 +13,8 @@ import { InkButton, TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import type { Brought } from './bring';
 import { number, things } from './words';
+import { Lined } from '../Lined';
+import { useLive } from '../a11y/Live';
 
 /** Named and drawn; any more are counted. */
 const SHOWN = 6;
@@ -32,8 +34,10 @@ export function Summary({ brought, reading, wording, title, onOpen, onTakeBack }
   const rated = rows.filter((row) => row.score !== undefined).length;
   const days = rows.flatMap((row) => row.doneAt ?? []).sort();
 
+  const live = useLive(`${things(rows.length, wording.noun)} ${rows.length === 1 ? 'is' : 'are'} in`);
+
   return (
-    <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} accessibilityLiveRegion="polite">
+    <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} {...live}>
       <Text style={styles.title} accessibilityRole="header">
         {things(rows.length, wording.noun)} {rows.length === 1 ? 'is' : 'are'} in
       </Text>
@@ -95,7 +99,7 @@ export function Earned({ brought }: { brought: Brought }) {
             {earned.slice(0, SHOWN).map(({ id, kind, refId, tier, name }) => (
               <View key={id} style={styles.trophy} accessible accessibilityLabel={name}>
                 <Trophy kind={kind} refId={refId} tier={tier} size={62} />
-                <Text style={styles.trophyName} numberOfLines={2}>{name}</Text>
+                <Lined style={styles.trophyName} numberOfLines={2}>{name}</Lined>
               </View>
             ))}
           </View>

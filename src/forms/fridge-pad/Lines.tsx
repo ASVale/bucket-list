@@ -5,10 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { pluralOf, type Wording } from '@/core';
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
 
 import { oneOf } from '../words';
 import { strikePath, tickPath } from './biro';
-import { hash } from './hand';
+import { fitted, hash } from './hand';
 import { Hand, Strike } from './Ink';
 import type { PadLayout } from './layout';
 import type { PageInput, PageLine } from './page';
@@ -54,7 +55,7 @@ export const HeadingRow = memo(function HeadingRow({ line, tab, layout, wording 
         )}
       </Animated.View>
       <Strike width={width} look={{ seed, way: 1, lean: 0 }} twice={false} x={text} y={pen.line * 0.62} shown={shown} />
-      <View style={[styles.count, { height: pen.line }]}>
+      <View style={[styles.count, { height: pen.line, top: line.under ? pen.line : 0 }]}>
         <Hand size={pen.small} weight="semibold" tone={all ? colour.blue : colour.note} style={{ lineHeight: pen.line, top: 5 }}>
           {count}
         </Hand>
@@ -84,12 +85,14 @@ export function LotRow({ total, layout, wording }: { total: number; layout: PadL
   const size = Math.min(pen.title * 1.55, pen.width / 5.4);
   const wide = size * 4.9;
   const window = useAnimatedStyle(() => ({ width: wide * shown.value }));
+  const says = `That’s the lot. ${total} ${total === 1 ? wording.noun : pluralOf(wording.noun)} ${wording.done}`;
+  const live = useLive(says);
   return (
     <Animated.View
       entering={still ? undefined : FadeIn.delay(140).duration(260)}
       accessible
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={`That’s the lot. ${total} ${total === 1 ? wording.noun : pluralOf(wording.noun)} ${wording.done}`}
+      {...live}
+      accessibilityLabel={says}
       style={{ width: pad.w, height: pen.line * 3 }}>
       <View style={{ position: 'absolute', left: text, top: pen.line * 0.42, transform: [{ rotate: '-3deg' }], transformOrigin: 'left' }}>
         <Hand size={size} tone={colour.blue} numberOfLines={1} style={{ lineHeight: pen.line * 1.4 }}>
@@ -126,6 +129,8 @@ export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, o
 }) {
   const { pen, text, pad } = layout;
   const prompt = empty ? `write the first ${noun}` : 'add something';
+  // Large, what is printed here is written to fit its line.
+  const sized = (words: string, size: number) => (pen.large ? fitted(words, size, pen.width) : size);
   const box = { marginLeft: text, width: pen.width + 8, height: pen.line };
   if (onTurnOver) {
     return (
@@ -134,7 +139,7 @@ export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, o
         accessibilityLabel={`Turn over to add ${oneOf(noun)}`}
         onPress={onTurnOver}
         style={{ width: pad.w, height: pen.line, paddingLeft: text }}>
-        <Hand size={pen.struck} weight="medium" tone={colour.pencil} style={{ lineHeight: pen.line, top: 4 }}>
+        <Hand size={sized('turn over to add things', pen.struck)} weight="medium" tone={colour.pencil} style={{ lineHeight: pen.line, top: 4 }}>
           turn over to add things
         </Hand>
       </Pressable>
@@ -160,10 +165,10 @@ export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, o
         placeholder={`${prompt}…`}
         placeholderTextColor={colour.pencil}
         selectionColor={colour.blue}
-        style={[styles.field, box, { fontSize: pen.title * 0.93 }]}
+        style={[styles.field, box, { fontSize: value ? pen.title * 0.93 : sized(`${prompt}…`, pen.title * 0.93) }]}
       />
       {empty ? (
-        <Hand size={pen.small} weight="semibold" tone={colour.note} style={{ marginLeft: text, lineHeight: pen.line }}>
+        <Hand size={sized('press Return after each one', pen.small)} weight="semibold" tone={colour.note} style={{ marginLeft: text, lineHeight: pen.line }}>
           press Return after each one
         </Hand>
       ) : null}
@@ -172,7 +177,7 @@ export function WriteRow({ field, value, empty, layout, noun, onChange, onAdd, o
 }
 
 const styles = StyleSheet.create({
-  count: { position: 'absolute', right: 13, top: 0, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  count: { position: 'absolute', right: 13, flexDirection: 'row', alignItems: 'center', gap: 3 },
   field: {
     fontFamily: font.caveat.bold,
     color: colour.ink,

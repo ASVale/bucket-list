@@ -12,6 +12,7 @@ import { font } from '@/theme/fonts';
 
 import { MissingCard } from '../sheets/MissingCard';
 import { useCloseSheet } from '../sheets/Sheet';
+import { fitted, useWordSize } from '../sketch/useWordSize';
 import { colors, space, type } from '../tokens';
 import { hasMap } from '@/maps/kind';
 
@@ -68,6 +69,7 @@ interface CardProps {
 function Card({ list, view, paper, children }: CardProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { scale, large, width } = useWordSize();
   const { collection, items, tracker } = list;
   const views = useListViews(collection.id, view, hasMap({ id: collection.id, items }));
   return (
@@ -84,11 +86,12 @@ function Card({ list, view, paper, children }: CardProps) {
               else router.replace(`/list/${collection.id}`);
             }}
           />
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.title}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={fitted(collection.title, type.body, width - 74, scale)} style={styles.title}>
             {collection.title}
           </Text>
         </View>
-        {view === 'stats' || view === 'timeline' ? <ExampleNote tracker={tracker} /> : null}
+        {/* In big words it would take half the screen, so the page carries it along instead. */}
+        {(view === 'stats' || view === 'timeline') && !large ? <ExampleNote tracker={tracker} /> : null}
         {children}
       </View>
     </View>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 
@@ -7,6 +7,9 @@ import type { ItemView } from '@/core';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 import { Print } from '@/ui/pictures/Print';
 
 import type { ListFormActions } from '../contract';
@@ -102,6 +105,7 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
   };
   const link = useMemo(() => ({ title: item.title, area: item.subtitle, where: placed.where }), [item.title, item.subtitle, placed.where]);
 
+  const larger = useWindowDimensions().fontScale > 1;
   const cost = price(item.facts?.price);
   const about = [item.group, item.subtitle].filter(Boolean).join(' · ');
   const tags = item.tags ?? [];
@@ -113,14 +117,14 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
       <TornEdge width={width} />
       <View style={styles.head}>
         <View style={styles.titles}>
-          <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
+          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={larger ? 4 : 2} style={styles.title}>
             {item.title}
           </Text>
-          {about ? <Text style={styles.about}>{about}</Text> : null}
+          {about ? <Text maxFontSizeMultiplier={PAINTED} style={styles.about}>{about}</Text> : null}
         </View>
         <View style={styles.right}>
-          <Text style={styles.serial}>{serialOf(item.id)}</Text>
-          {cost ? <Text style={styles.price}>{cost}</Text> : null}
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.serial}>{serialOf(item.id)}</Text>
+          {cost ? <Text maxFontSizeMultiplier={PAINTED} style={styles.price}>{cost}</Text> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Put the card away" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
           <Svg width={18} height={18} viewBox="0 0 18 18">
@@ -131,10 +135,10 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
       <DoubleRule style={styles.rule} />
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 18 + bottomInset }]} showsVerticalScrollIndicator={false}>
         {bell ? (
-          <View style={styles.bell}>
-            <Text style={styles.bellSaid}>{bell.said}</Text>
+          <LiveView says={`${bell.said} ${item.title}`} style={styles.bell}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.bellSaid}>{bell.said}</Text>
             <InkButton kind="quiet" label={bell.again} onPress={bell.onAgain} />
-          </View>
+          </LiveView>
         ) : null}
         <View style={styles.setting}>
           <View style={styles.cloth} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -150,20 +154,20 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
             </Animated.View>
           </View>
           <View style={styles.beside}>
-            <Text style={styles.state}>{state}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.state}>{state}</Text>
             {item.score !== undefined ? (
               <View style={styles.scoreRow}>
                 <Circled text={score(item.score)} size={34} />
-                <Text style={styles.outOf}>out of ten</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={styles.outOf}>out of ten</Text>
               </View>
             ) : null}
-            {visits.length > 0 ? <Text style={styles.hand}>{timesWord(visits.length)}</Text> : null}
+            {visits.length > 0 ? <Text maxFontSizeMultiplier={PAINTED} style={styles.hand}>{timesWord(visits.length)}</Text> : null}
           </View>
         </View>
 
-        {item.note ? <Text style={styles.note}>{`“${item.note}”`}</Text> : null}
+        {item.note ? <Text maxFontSizeMultiplier={PAINTED} style={styles.note}>{`“${item.note}”`}</Text> : null}
         {visits.map((visit) => (
-          <Text key={visit.at} style={styles.visit}>
+          <Text maxFontSizeMultiplier={PAINTED} key={visit.at} style={styles.visit}>
             {[dayMonthYear(visit.at), visit.note].filter(Boolean).join(': ')}
           </Text>
         ))}
@@ -179,12 +183,13 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Change the tags on ${item.title}`}
-              onPress={() => {
+              onPress={(event) => {
+                opens(event);
                 haptic.tap();
                 onEditTags();
               }}
               style={({ pressed }) => [styles.editTags, pressed && styles.pressed]}>
-              <Text style={styles.editTagsText}>{tags.length ? 'CHANGE' : 'ADD ONE'}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.editTagsText}>{tags.length ? 'CHANGE' : 'ADD ONE'}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -195,12 +200,12 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
             ))}
           </View>
         ) : (
-          <Text style={styles.noTags}>None yet. A tag is anything you would look for: “date night”, “takes a crowd”.</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.noTags}>None yet. A tag is anything you would look for: “date night”, “takes a crowd”.</Text>
         )}
 
         {why ? (
           <View style={styles.whyBox}>
-            <Text style={styles.why}>{`${whyNotWords(why)}.`}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.why}>{`${whyNotWords(why)}.`}</Text>
             {why === 'nowhere' && canEdit ? <InkButton label="Put it on the map" onPress={onPutOnMap} style={styles.whyButton} /> : null}
           </View>
         ) : null}
@@ -225,7 +230,7 @@ export default function Check({ item, placed, why, mark, isNext, words, actions,
           <InkButton label="Open in Google Maps" onPress={() => open(googleLink(link))} style={styles.wideButton} />
           <InkButton label="Open in Apple Maps" onPress={() => open(appleLink(link))} style={styles.wideButton} />
         </View>
-        <Text style={styles.small}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.small}>
           {placed.where?.by === 'google'
             ? 'Pressing one sends that map the name you gave this place, and Google’s own number for it. Nothing else.'
             : 'Pressing one sends that map the name and area of this place (Apple’s is also sent where its pin is). Nothing else.'}

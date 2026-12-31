@@ -12,6 +12,7 @@ const shown = (rows: HobRow[]) => rows.flatMap((row) => (row.kind === 'dish' ? [
 
 const SIZES: [string, number, number, number][] = [
   ['small phone', 320, 568, 1], ['phone', 393, 852, 1], ['phone, large type', 393, 852, 1.6], ['tablet standing', 620, 1180, 1], ['tablet lying', 760, 820, 1],
+  ['small phone, large type', 320, 640, 1.35], ['tablet standing, large type', 620, 1180, 1.35], ['tablet lying, large type', 1180, 820, 1.35],
 ];
 
 describe('where everything goes', () => {

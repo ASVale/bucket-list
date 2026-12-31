@@ -9,12 +9,14 @@ import { Grain } from '@/forms/shared/Grain';
 import { haptic } from '@/forms/shared/haptics';
 import type { BackendError, Result } from '@/services/backend/types';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space, type } from '../tokens';
 import { page } from './look';
 import { problemOf, type Problem } from './words';
+import { LiveView, useLive, wordsIn } from '../a11y/Live';
 
 /** The rose sugar paper everything is stuck to. */
 export function SugarPaper() {
@@ -139,20 +141,21 @@ export function ProblemLine({ error }: { error: BackendError | null }) {
   if (!error) return null;
   const { text }: Problem = problemOf(error);
   return (
-    <View style={styles.line} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <LiveView style={styles.line} accessibilityRole="alert">
       <Text style={styles.bang} aria-hidden>!</Text>
       <Text style={styles.lineText}>{text}</Text>
-    </View>
+    </LiveView>
   );
 }
 
 /** What has just happened, said once. */
 export function Done({ children }: { children: string }) {
+  const live = useLive(wordsIn(children));
   return (
     <Animated.View
       entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(140)}
-      accessibilityLiveRegion="polite"
+      {...live}
       style={styles.line}>
       <PencilTick />
       <Text style={styles.lineText}>{children}</Text>
@@ -209,7 +212,7 @@ export function Words<T extends string>({ options, value, onChange, label }: {
             {on ? <Sketch mark="swipe" color={colors.highlighter} seed={option.id.length} style={styles.swipe} /> : null}
             <Text style={[styles.wordText, on && styles.wordOn]}>{option.label}</Text>
             {option.count ? (
-              <View style={styles.pip}><Text style={styles.pipText} maxFontSizeMultiplier={1.2}>{option.count}</Text></View>
+              <View style={styles.pip}><Text style={styles.pipText} maxFontSizeMultiplier={PLAIN}>{option.count}</Text></View>
             ) : null}
           </Pressable>
         );

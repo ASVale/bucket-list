@@ -9,6 +9,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hasRecipe, type ItemView } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -18,9 +19,9 @@ import { haptic } from '../shared/haptics';
 import { Chalk, Mark } from './Drawn';
 import { Answers, ChalkOff } from './Footer';
 import { Frame, Slate, Tooth } from './Frame';
-import { COOKED_TWO_LINES, ROW_HEIGHT, specialLine, writeMenu, type MenuRow } from './hand';
+import { rowHeight, specialLine, squeezed, writeMenu, type MenuRow } from './hand';
 import { Heading, headingOf } from './Heading';
-import { layoutBoard } from './layout';
+import { layoutBoard, type BoardLayout } from './layout';
 import { Ledge, PoolStrip, type Bell } from './Ledge';
 import { arrowSheet, dividerSheet } from './marks';
 import { colour } from './palette';
@@ -33,12 +34,15 @@ const WIPE_FIRST_MS = 400;
 const COOKED_SHOWN = 8;
 const COOKED_SHOWN_WIDE = 14;
 
+const CLOSED = 'Ring the bell for an old favourite';
+
 /** Recipes as the specials board: chalk tonight's off once you have cooked it. */
 export default function ChalkboardMenu(props: ListFormProps) {
   const { collection, stats, actions, next, todo } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const { top, bottom } = useSafeAreaInsets();
-  const layout = useMemo(() => layoutBoard(width, height, { top, bottom }), [width, height, top, bottom]);
+  const layout = useMemo(() => layoutBoard(width, height, { top, bottom }, larger), [width, height, top, bottom, larger]);
   const { slate, spread } = layout;
   /** Where the special is written: the whole board on a phone. */
   const specialPart = spread?.special ?? layout;
@@ -89,8 +93,11 @@ export default function ChalkboardMenu(props: ListFormProps) {
   const mainRows = useMemo(() => (spread ? rows.slice(Math.max(0, cookedAt)) : rows), [spread, rows, cookedAt]);
   const courseRows = useMemo(() => (spread ? rows.slice(0, Math.max(0, cookedAt)) : []), [spread, rows, cookedAt]);
   const twoLines = spread !== null && !spread.low;
-  const tops = useMemo(() => topsOf(mainRows, twoLines ? 0 : headerH, twoLines), [mainRows, headerH, twoLines]);
-  const courseTops = useMemo(() => topsOf(courseRows, 0, false), [courseRows]);
+  const mainPart = spread?.cooked ?? layout;
+  const tops = useMemo(() => topsOf(mainRows, twoLines ? 0 : headerH, mainPart, twoLines), [mainRows, headerH, mainPart, twoLines]);
+  const courseTops = useMemo(() => topsOf(courseRows, 0, spread?.courses ?? layout, false), [courseRows, spread, layout]);
+  /** The end of a list clears the bell and its sign. */
+  const clear = Math.round(92 * larger);
   const toCooked = () => {
     const index = mainRows.findIndex((row) => row.kind === 'cookedHead');
     if (index >= 0) list.current?.scrollToOffset({ offset: Math.max(0, tops[index] - 4), animated: !still });
@@ -171,8 +178,8 @@ export default function ChalkboardMenu(props: ListFormProps) {
     if (!face) return null;
     if (face.item) return <ChalkOff item={face.item} verb={word} dish={home} struck={struck} layout={specialPart} onStrike={strike} />;
     return (
-      <Animated.View entering={FadeIn.delay(700)} style={styles.closed}>
-        <Chalk size={20 * specialPart.scale} weight="semibold" tone={colour.yellow}>Ring the bell for an old favourite</Chalk>
+      <Animated.View entering={FadeIn.delay(700)} style={[styles.closed, { height: Math.round(50 * larger) }]}>
+        <Chalk size={squeezed(CLOSED, 20 * specialPart.scale, box.w - 36, larger)} weight="semibold" tone={colour.yellow}>{CLOSED}</Chalk>
       </Animated.View>
     );
   };
@@ -193,7 +200,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
           accessibilityLabel={`Turn the board over to chalk up your first ${noun}`}
           onPress={actions.flip}
           style={{ marginHorizontal: pad, marginTop: slate.h * 0.12, alignItems: 'center' }}>
-          <Chalk size={33 * specialPart.scale} numberOfLines={3} style={{ textAlign: 'center', transform: [{ rotate: '-2deg' }] }}>
+          <Chalk size={squeezed('Turn the board over and', 33 * specialPart.scale, specialPart.inner - 16, larger)} numberOfLines={3} style={{ textAlign: 'center', transform: [{ rotate: '-2deg' }] }}>
             {`Turn the board over and\nchalk up your first ${noun}`}
           </Chalk>
           <Mark sheet={arrowSheet()} style={{ marginTop: 10, marginLeft: 60 }} />
@@ -224,12 +231,12 @@ export default function ChalkboardMenu(props: ListFormProps) {
         renderItem={({ item: row }) => (
           <Row row={row} layout={spread.courses} word={word} fresh={false} onOpen={openItem} onFlip={actions.flip} />
         )}
-        getItemLayout={(_, index) => ({ index, offset: courseTops[index] ?? 0, length: courseRows[index] ? ROW_HEIGHT[courseRows[index].kind] : 0 })}
+        getItemLayout={(_, index) => ({ index, offset: courseTops[index] ?? 0, length: (courseTops[index + 1] ?? 0) - (courseTops[index] ?? 0) })}
         initialNumToRender={16}
         maxToRenderPerBatch={12}
         windowSize={5}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: spread.low ? 14 : 0, paddingBottom: 92 }}
+        contentContainerStyle={{ paddingTop: spread.low ? 14 : 0, paddingBottom: clear }}
       />
       <Mark sheet={dividerSheet(spread.low ? slate.h - 84 : slate.h - headerH - 96)} x={spread.low ? -4 : spread.courses.w - 4} y={spread.low ? 26 : 14} style={{ opacity: 0.7 }} />
     </View>
@@ -237,6 +244,13 @@ export default function ChalkboardMenu(props: ListFormProps) {
 
   return (
     <View style={styles.wall}>
+      {/* Read before what is written on the board, and kept over the edges of it. */}
+      <Frame
+        layout={layout}
+        plate={collection.sharedWith ? `WITH ${collection.sharedWith.toUpperCase()}` : home ? 'THE MENU' : 'THE BOARD'}
+        onBack={leaveBy(actions.back)}
+        onFlip={flip}
+      />
       <View style={{ position: 'absolute', left: slate.x, top: slate.y, width: slate.w, height: slate.h, overflow: 'hidden', backgroundColor: colour.slate }}>
         <Slate layout={layout} scroll={scroll} />
         <View style={StyleSheet.absoluteFill}>
@@ -250,7 +264,7 @@ export default function ChalkboardMenu(props: ListFormProps) {
               renderItem={({ item: row }) => (
                 <Row
                   row={row}
-                  layout={spread?.cooked ?? layout}
+                  layout={mainPart}
                   word={word}
                   fresh={row.kind === 'cooked' && row.item.id === freshId}
                   twoLines={twoLines}
@@ -258,14 +272,14 @@ export default function ChalkboardMenu(props: ListFormProps) {
                   onFlip={actions.flip}
                 />
               )}
-              getItemLayout={(_, index) => ({ index, offset: tops[index] ?? 0, length: mainRows[index] ? heightOf(mainRows[index], twoLines) : 0 })}
+              getItemLayout={(_, index) => ({ index, offset: tops[index] ?? 0, length: (tops[index + 1] ?? 0) - (tops[index] ?? 0) })}
               initialNumToRender={10}
               maxToRenderPerBatch={12}
               windowSize={5}
               onScroll={spread ? undefined : onScroll}
               scrollEventThrottle={16}
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 92 }}
+              contentContainerStyle={{ paddingBottom: clear }}
               ListHeaderComponent={twoLines ? undefined : header}
             />
             {spread?.low && !empty ? courses : null}
@@ -273,16 +287,12 @@ export default function ChalkboardMenu(props: ListFormProps) {
         </View>
         <Tooth layout={layout} scroll={scroll} />
       </View>
-      <Frame
-        layout={layout}
-        plate={collection.sharedWith ? `WITH ${collection.sharedWith.toUpperCase()}` : home ? 'THE MENU' : 'THE BOARD'}
-        onBack={leaveBy(actions.back)}
-        onFlip={flip}
-      />
       <Ledge layout={layout} eraserAway={eraserAway} bell={empty ? null : bell} />
       {empty ? null : (
         <PoolStrip
           layout={layout}
+          // Said in fewer words where the bigger ones would not go in.
+          shorter={`New ${home ? 'dishes' : 'ones'}|Old ones too`.split('|')}
           options={allDone ? ['Old favourites only'] : stats.done === 0 ? [`New ${home ? 'dishes' : 'ones'} only`] : [`New ${home ? 'dishes' : 'ones'}`, 'Old favourites too']}
           chosen={favourites ? 1 : 0}
           onChoose={(index) => setFavourites(index === 1)}
@@ -292,17 +302,15 @@ export default function ChalkboardMenu(props: ListFormProps) {
   );
 }
 
-const heightOf = (row: MenuRow, twoLines: boolean) =>
-  row.kind === 'cooked' && twoLines ? COOKED_TWO_LINES : ROW_HEIGHT[row.kind];
-
-function topsOf(rows: MenuRow[], from: number, twoLines: boolean): number[] {
+/** Where each row begins, and where the last one ends. */
+function topsOf(rows: MenuRow[], from: number, layout: BoardLayout, twoLines: boolean): number[] {
   const edges = [from];
-  for (const row of rows) edges.push(edges[edges.length - 1] + heightOf(row, twoLines));
+  for (const row of rows) edges.push(edges[edges.length - 1] + rowHeight(row, layout, twoLines));
   return edges;
 }
 
 const styles = StyleSheet.create({
   columns: { flex: 1, flexDirection: 'row' },
   wall: { flex: 1, backgroundColor: colour.oak, overflow: 'hidden' },
-  closed: { height: 50, alignItems: 'center', justifyContent: 'center' },
+  closed: { alignItems: 'center', justifyContent: 'center' },
 });

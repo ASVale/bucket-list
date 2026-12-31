@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ItemId, ItemView } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -20,7 +21,7 @@ import { LightsOut } from './LightsOut';
 import { layPile, lying, measure, standing, thickness, type Metrics } from './metrics';
 import { C } from './palette';
 import { Pile, type ListHandle } from './Pile';
-import { Cord } from './room/Cord';
+import { Cord, TAG } from './room/Cord';
 import { Hand } from './room/Hand';
 import { Heading } from './room/Heading';
 import { Brow, Light, Wall } from './room/Room';
@@ -46,9 +47,10 @@ const TURN_MS = 260;
  */
 export default function BedsideBooks(props: ListFormProps) {
   const { collection, items, todo, done, next, actions, views } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const { top, bottom } = useSafeAreaInsets();
-  const m = useMemo(() => measure(width, height, { top, bottom }), [width, height, top, bottom]);
+  const m = useMemo(() => measure(width, height, { top, bottom }, larger), [width, height, top, bottom, larger]);
   const reduced = useReducedMotion();
   const tabs = useFormTab(props);
   const { tab, setTab } = tabs;
@@ -70,7 +72,7 @@ export default function BedsideBooks(props: ListFormProps) {
     () => (flying && flying.status === 'todo' && !done.some(({ id }) => id === flying.id) ? [{ ...flying, doneAt: stamp }, ...done] : done),
     [flying, stamp, done],
   );
-  const plinth = 74 + Math.max(m.bottom, 10);
+  const plinth = 18 + Math.round(56 * m.grown) + Math.max(m.bottom, 10);
   const shelfHead = m.head + 14;
   const rows = useMemo(() => {
     const full = fillShelves(shelved, m);
@@ -277,7 +279,7 @@ export default function BedsideBooks(props: ListFormProps) {
   const cord = items.length > 0 ? (
     <Cord m={m} lines={again ? words.dipAgain : words.dip} label={again ? words.dipAgainLabel : words.dipLabel} disabled={again && done.length === 0} onPull={draw} />
   ) : null;
-  const beside = m.lamp.x + 92 * m.lamp.scale + 90;
+  const beside = m.lamp.x + 92 * m.lamp.scale - 22 + TAG.w * m.grown;
   const best = done.reduce<ItemView | null>((top, one) => ((one.score ?? 0) > (top?.score ?? 0) ? one : top), null);
   const links = m.wide ? [] : (views ?? []);
   const listProps = { m, outId, nudge, nodes, onScroll };
@@ -285,6 +287,7 @@ export default function BedsideBooks(props: ListFormProps) {
 
   return (
     <View style={styles.room}>
+      <Heading m={m} title={title} tabs={tabs} onTab={showTab} onBack={actions.back} onFlip={actions.flip} />
       <Wall m={m} />
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, turn]}>
         {tab === 'todo' ? (
@@ -295,7 +298,7 @@ export default function BedsideBooks(props: ListFormProps) {
               <>
                 {cord}
                 {todo.length > 0 ? (
-                  <Hand lines={words.hint.join(' ')} x={beside} y={pileHead - 92} width={wall} arrow="down" size={m.wide ? 25 : 22} />
+                  <Hand lines={words.hint.join(' ')} x={beside} y={pileHead - 92 * m.grown} height={m.grown > 1 ? 62 : 50} width={wall} arrow="down" size={m.wide ? 25 : 22} />
                 ) : (
                   <Bare m={m} head={pileHead} words={words} any={items.length > 0} onWrite={actions.flip} />
                 )}
@@ -323,7 +326,7 @@ export default function BedsideBooks(props: ListFormProps) {
             }
             footer={
               <View style={{ marginLeft: m.shelf.x, width: m.shelf.width, height: plinth, backgroundColor: C.oakDark, paddingTop: 6, paddingLeft: 10 }}>
-                <Drawers width={m.shelf.width - 20} height={56} views={links} seed={53} />
+                <Drawers width={m.shelf.width - 20} height={Math.round(56 * m.grown)} views={links} seed={53} />
               </View>
             }
           />
@@ -333,7 +336,8 @@ export default function BedsideBooks(props: ListFormProps) {
       <Brow m={m} />
       <Light m={m} />
       <View pointerEvents="none" style={{ position: 'absolute', left: m.lamp.x, top: m.lamp.y }}><Lamp scale={m.lamp.scale} /></View>
-      <Heading m={m} title={title} tabs={tabs} onTab={showTab} onBack={actions.back} onFlip={actions.flip} />
+      {/* As high as the heading, and after it, so over it. */}
+      <View pointerEvents="box-none" style={styles.over}>
       {tabs.items.length > LONG ? (
         <Scrubber
           m={m} progress={progress} label={`Move through all ${tabs.items.length}`}
@@ -358,13 +362,14 @@ export default function BedsideBooks(props: ListFormProps) {
           <Front item={item} width={how.width} height={how.height} words={words} isNext={item.id === next?.id} dipped={dipped} actions={front} />
         )}
       />
+      </View>
     </View>
   );
 }
 
 /** The very book that was in the pile, or on the shelf. */
 function Edge({ item, m }: { item: ItemView; m: Metrics }) {
-  if (item.status === 'done') return <Upright item={item} width={thickness(item, m.wide)} height={standing(item, m)} worn />;
+  if (item.status === 'done') return <Upright item={item} width={thickness(item, m.wide, m.grown)} height={standing(item, m)} worn />;
   const { length, thick } = lying(item, m);
   return <Spine item={item} length={length} thick={thick} />;
 }
@@ -372,27 +377,29 @@ function Edge({ item, m }: { item: ItemView; m: Metrics }) {
 /** No pile: a word about why, and what to do about it. */
 function Bare({ m, head, words, any, onWrite }: { m: Metrics; head: number; words: BedWords; any: boolean; onWrite(): void }) {
   const { title, text } = any ? words.clear : words.bare;
-  const wide = Math.min(320, m.pile.width - 20);
+  const { grown: f } = m;
+  const wide = Math.min(320 * f, m.pile.width - 20);
+  const h = Math.round(50 * f);
   const x = m.pile.x + (m.pile.width - wide) / 2;
-  const button = setType(words.bare.button, 'jostSemi', { width: wide, height: 24, lines: 1, max: 17, min: 12, track: 0.02 });
+  const button = setType(words.bare.button, 'jostSemi', { width: wide - 52 * (f > 1 ? 1 : 0), height: 24 * f, lines: 1, max: 17 * f, min: 12, track: 0.02 });
   const w = button.width + 52;
   return (
-    <View style={{ position: 'absolute', left: x, top: Math.max(m.head + 16, head - 236), width: wide }}>
-      <View accessible accessibilityLabel={`${title}. ${text}`} style={{ height: 112 }}>
+    <View style={{ position: 'absolute', left: x, top: Math.max(m.head + 16, head - 236 * f), width: wide }}>
+      <View accessible accessibilityLabel={`${title}. ${text}`} style={{ height: 112 * f }}>
         <Hand lines={title} x={0} y={0} width={wide} height={50} size={36} tilt={-2} />
-        <Hand lines={text} x={0} y={48} width={wide} size={24} tilt={-2} />
+        <Hand lines={text} x={0} y={48 * f} width={wide} size={24} tilt={-2} />
       </View>
       {any ? null : (
-        <Pressable accessibilityRole="button" accessibilityLabel={words.bare.button} onPress={onWrite} style={({ pressed }) => ({ width: w, height: 50, opacity: pressed ? 0.8 : 1 })}>
-          <Svg width={w} height={54} style={{ position: 'absolute' }}>
-            <Path d={`M2 4L${w - 1} 6L${w} 51L3 52Z`} fill="#050302" opacity={0.4} />
-            <Path d={`M0 1.2L${w * 0.6} 0L${w - 1.4} 1.6L${w - 0.4} 47L${w * 0.3} 48.4L1.4 47.600Z`} fill={C.paper} />
+        <Pressable accessibilityRole="button" accessibilityLabel={words.bare.button} onPress={onWrite} style={({ pressed }) => ({ width: w, height: h, opacity: pressed ? 0.8 : 1 })}>
+          <Svg width={w} height={h + 4} style={{ position: 'absolute' }}>
+            <Path d={`M2 4L${w - 1} 6L${w} ${h + 1}L3 ${h + 2}Z`} fill="#050302" opacity={0.4} />
+            <Path d={`M0 1.2L${w * 0.6} 0L${w - 1.4} 1.6L${w - 0.4} ${h - 3}L${w * 0.3} ${h - 1.6}L1.4 ${h - 2.4}Z`} fill={C.paper} />
           </Svg>
-          <Lettering set={button} face="jostSemi" colour={C.print} x={26} y={(48 - button.height) / 2} width={w - 52} />
+          <Lettering set={button} face="jostSemi" colour={C.print} x={26} y={(h - 2 - button.height) / 2} width={w - 52} />
         </Pressable>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({ room: { flex: 1, backgroundColor: C.wall, overflow: 'hidden' } });
+const styles = StyleSheet.create({ room: { flex: 1, backgroundColor: C.wall, overflow: 'hidden' }, over: { ...StyleSheet.absoluteFill, zIndex: 1 } });

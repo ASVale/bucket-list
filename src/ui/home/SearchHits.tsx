@@ -4,12 +4,14 @@ import { catalogue } from '@/forms/catalogue';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
+import { useLarger } from '../shell/larger';
 import { openOnList } from '../shell/openOnList';
 import { colors, space } from '../tokens';
 import type { ItemHit } from './search';
 
 /** Things found on your lists, written out on a ruled card. */
 export function SearchHits({ hits, more }: { hits: readonly ItemHit[]; more: number }) {
+  const { lines } = useLarger();
   if (hits.length === 0) return null;
   return (
     <View style={styles.card}>
@@ -30,10 +32,10 @@ export function SearchHits({ hits, more }: { hits: readonly ItemHit[]; more: num
             }}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.paper }]}>
             <View style={[styles.pip, { backgroundColor: catalogue[collection.formId]?.backdrop }]} />
-            <Text style={[styles.title, done && styles.done]} numberOfLines={2}>
+            <Text style={[styles.title, done && styles.done]} numberOfLines={lines(2)}>
               {item.title}
             </Text>
-            <Text style={styles.from} numberOfLines={1}>
+            <Text style={styles.from} numberOfLines={lines(1)}>
               {collection.title}, {state}
             </Text>
           </Pressable>

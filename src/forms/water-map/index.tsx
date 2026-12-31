@@ -11,6 +11,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { hasShortlist, type ItemView } from '@/core';
 import type { Size } from '@/maps/geo/projections';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -273,7 +276,9 @@ export default function WaterMap(props: ListFormProps) {
 
   // ── A water of your own ───────────────────────────────────────────────────
   const target = chart.middle(heights ? 20 : layout.margin.bottom);
-  const targetY = heights ? Math.max(target.y, layout.top + 250) : target.y;
+  // Clear of the slip over it, which is taller in larger letters.
+  const [slipHeight, setSlipHeight] = useState(0);
+  const targetY = heights ? Math.max(target.y, layout.top + 250, stage.fontScale > 1 ? layout.top + slipHeight + 44 : 0) : target.y;
   const drop = useCallback(
     (title: string, kind: string | null) => {
       const at = chart.locate(target.x, targetY);
@@ -321,7 +326,7 @@ export default function WaterMap(props: ListFormProps) {
     return all > 0 ? words.share(percentOf(swum / all)) : '';
   }, [items, words]);
   const count = `${stats.done} of ${stats.total} ${words.done}`;
-  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - 104) / 6.4);
+  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - 104) / (6.4 * grown(stage.fontScale, PAINTED)));
   const progress = empty ? '' : finished ? words.finished : share && `${count}  ·  ${share}`.length <= room ? `${count}  ·  ${share}` : count;
 
   const tideHeight = useSharedValue(heights ? heights.half : 0);
@@ -339,7 +344,7 @@ export default function WaterMap(props: ListFormProps) {
           <Lifebuoy size={50} under={0.46} water={WET.surface} id="pick" />
         </View>
         <View style={styles.ringWords}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.ringText}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.ringText}>
             {words.pick}
           </Text>
         </View>
@@ -397,11 +402,11 @@ export default function WaterMap(props: ListFormProps) {
 
   const title = (
     <View style={styles.titles}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={styles.title}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={styles.title}>
         {collection.title.toUpperCase()}
       </Text>
       {progress ? (
-        <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.progress}>
+        <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.progress}>
           {progress.toUpperCase()}
         </Text>
       ) : null}
@@ -414,10 +419,10 @@ export default function WaterMap(props: ListFormProps) {
       <View style={styles.map} onLayout={onLayout}>
         {chart.status === 'failed' ? (
           <View style={styles.waiting}>
-            <Text style={styles.waitingTitle}>{words.failed}</Text>
-            <Text style={styles.waitingText}>Its outlines could not be fetched. The list underneath is all there.</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingTitle}>{words.failed}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>Its outlines could not be fetched. The list underneath is all there.</Text>
             <Pressable accessibilityRole="button" onPress={chart.retry} style={styles.retry}>
-              <Text style={styles.retryText}>TRY AGAIN</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.retryText}>TRY AGAIN</Text>
             </Pressable>
           </View>
         ) : ready && size ? (
@@ -449,7 +454,7 @@ export default function WaterMap(props: ListFormProps) {
         ) : (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
             <Lifebuoy size={46} id="wait" />
-            <Text style={styles.waitingText}>{words.loading}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>{words.loading}</Text>
           </View>
         )}
       </View>
@@ -475,7 +480,8 @@ export default function WaterMap(props: ListFormProps) {
             <Knob
               icon={IconMapPinPlus}
               label={words.add}
-              onPress={() => {
+              onPress={(event) => {
+                opens(event);
                 setSelectedId(null);
                 setPlacing(true);
               }}
@@ -485,7 +491,7 @@ export default function WaterMap(props: ListFormProps) {
       ) : null}
 
       {chart.offMap > 0 && ready && !selected && !placing && heights && level === 'peek' ? (
-        <Text style={[styles.offMap, { bottom: heights.peek + 40 }]}>{chart.offMap} with no place on the chart: they are in the list</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.offMap, { bottom: heights.peek + 40 }]}>{chart.offMap} with no place on the chart: they are in the list</Text>
       ) : null}
 
       {heights ? (
@@ -495,9 +501,9 @@ export default function WaterMap(props: ListFormProps) {
           </Tide>
           {selected || placing || !notice ? null : (
             <Animated.View pointerEvents="none" style={[styles.ride, riding]}>
-              <Text accessibilityLiveRegion="polite" style={styles.notice}>
+              <LiveText maxFontSizeMultiplier={PAINTED} style={styles.notice}>
                 {notice}
-              </Text>
+              </LiveText>
             </Animated.View>
           )}
         </>
@@ -513,9 +519,9 @@ export default function WaterMap(props: ListFormProps) {
             <Shafts />
             <View style={styles.panelRing}>{ring}</View>
             {notice ? (
-              <Text accessibilityLiveRegion="polite" style={[styles.notice, styles.panelNotice]}>
+              <LiveText maxFontSizeMultiplier={PAINTED} style={[styles.notice, styles.panelNotice]}>
                 {notice}
-              </Text>
+              </LiveText>
             ) : null}
             {drawer}
           </View>
@@ -529,7 +535,7 @@ export default function WaterMap(props: ListFormProps) {
             <View style={styles.cross} />
             <View style={[styles.cross, styles.crossUp]} />
           </View>
-          <Animated.View entering={reduced ? FadeIn : FadeInDown.duration(220)} style={[styles.slip, panel ? { left: layout.card.left, width: layout.card.width, top: insets.top + 16 } : { left: 10, right: 10 + layout.tabs, top: layout.top + 4 }]}>
+          <Animated.View onLayout={(event) => setSlipHeight(Math.round(event.nativeEvent.layout.height))} entering={reduced ? FadeIn : FadeInDown.duration(220)} style={[styles.slip, panel ? { left: layout.card.left, width: layout.card.width, top: insets.top + 16 } : { left: 10, right: 10 + layout.tabs, top: layout.top + 4 }]}>
             <Placing words={words} where={where} onDrop={drop} onCancel={() => setPlacing(false)} />
           </Animated.View>
         </>

@@ -37,12 +37,16 @@ interface WriteLineProps {
   onTogether?: () => void;
   /** Room for everything on the one line. */
   wide: boolean;
+  /** Bigger words than usual: the buttons go above the line, and lose their pictures. */
+  large: boolean;
 }
 
-export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onTogether, wide }: WriteLineProps) {
+export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onTogether, wide, large }: WriteLineProps) {
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);
   const writing = focused || text.length > 0;
+  const above = !wide && Boolean(onTogether || large);
+  const icons = wide || !large;
 
   const add = () => {
     const title = text.trim();
@@ -58,8 +62,8 @@ export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onToget
       label="Pick for me"
       disabled={!canPick}
       onPress={onPick}
-      icon={<IconDice5 size={20} color={canPick ? colors.ink : colors.faint} strokeWidth={1.8} />}
-      style={onTogether && !wide ? styles.half : styles.short}
+      icon={icons ? <IconDice5 size={20} color={canPick ? colors.ink : colors.faint} strokeWidth={1.8} /> : undefined}
+      style={above ? [styles.half, !icons && styles.words] : styles.short}
     />
   );
   const togetherButton = onTogether ? (
@@ -67,8 +71,8 @@ export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onToget
       label="Pick together"
       accessibilityLabel="Pick together: everyone votes in secret, on this one phone"
       onPress={onTogether}
-      icon={<IconMail size={20} color={colors.ink} strokeWidth={1.8} />}
-      style={wide ? styles.short : styles.half}
+      icon={icons ? <IconMail size={20} color={colors.ink} strokeWidth={1.8} /> : undefined}
+      style={wide ? styles.short : [styles.half, !icons && styles.words]}
     />
   ) : null;
 
@@ -102,7 +106,7 @@ export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onToget
           onStartShouldSetResponder={() => true}>
           <InkButton label="Add" accessibilityLabel="Add this line" onPress={add} style={styles.short} />
         </View>
-      ) : wide || !togetherButton ? (
+      ) : !above ? (
         <View style={styles.beside}>
           {togetherButton}
           {pickButton}
@@ -110,7 +114,7 @@ export function WriteLine({ field, margin, noun, canPick, onAdd, onPick, onToget
       ) : null}
     </View>
   );
-  if (wide || !togetherButton) return line;
+  if (!above) return line;
   // Above the line you write on, so that it stays put when the pencil comes out.
   return (
     <>
@@ -156,10 +160,11 @@ interface PickSlipProps {
   onOpen: (item: ItemView) => void;
   onClose: () => void;
   onTogether?: () => void;
+  large: boolean;
 }
 
 export function PickSlip(props: PickSlipProps) {
-  const { state, item, stats, chosen, wording, ranked, onRoll, onMakeNext, onOpen, onClose, onTogether } = props;
+  const { state, item, stats, chosen, wording, ranked, onRoll, onMakeNext, onOpen, onClose, onTogether, large } = props;
   const pools: { pool: PickPool; label: string; count: number }[] = [
     ...(chosen === undefined
       ? [{ pool: 'todo' as const, label: wording.todo, count: stats.todo }]
@@ -212,8 +217,8 @@ export function PickSlip(props: PickSlipProps) {
       ) : (
         <>
           <Text
-            numberOfLines={2}
-            adjustsFontSizeToFit
+            numberOfLines={large ? undefined : 2}
+            adjustsFontSizeToFit={!large}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
             style={[styles.picked, state.phase === 'shuffling' && styles.passing]}>
             {state.title || ' '}
@@ -268,11 +273,12 @@ interface RowSlipProps {
   onMove: (by: -1 | 1) => void;
   onRemove: () => void;
   onClose: () => void;
+  large: boolean;
 }
 
 export function RowSlip(props: RowSlipProps) {
   const { item, ranked, canMove, first, last, custom, onMakeNext, onMove, onRemove, onClose } = props;
-  const { onDue, onPickDay } = props;
+  const { onDue, onPickDay, large } = props;
   const [asking, setAsking] = useState(false);
   const [dating, setDating] = useState(false);
   const due: Due | null = item.dueOn ? { on: item.dueOn, at: item.dueAt } : null;
@@ -283,7 +289,7 @@ export function RowSlip(props: RowSlipProps) {
     return (
       <View style={styles.slip}>
         <Heading onClose={onClose} closeLabel="Close">
-          <Text numberOfLines={2} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
+          <Text numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
             Rub out “{item.title}”?
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.small}>
@@ -313,7 +319,7 @@ export function RowSlip(props: RowSlipProps) {
     return (
       <View style={styles.slip}>
         <Heading onClose={onClose} closeLabel="Close">
-          <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
+          <Text numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
             {item.title}
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.small}>
@@ -332,7 +338,7 @@ export function RowSlip(props: RowSlipProps) {
   return (
     <View style={styles.slip}>
       <Heading onClose={onClose} closeLabel="Close">
-        <Text numberOfLines={1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
+        <Text numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rowTitle}>
           {item.title}
         </Text>
       </Heading>
@@ -400,7 +406,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
-    height: 48,
+    minHeight: 48,
     marginLeft: space.md,
     marginRight: space.sm,
     padding: 0,
@@ -415,6 +421,7 @@ const styles = StyleSheet.create({
   beside: { flexDirection: 'row', gap: space.sm },
   pickRow: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm },
   half: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: minTouch, paddingVertical: space.sm, paddingHorizontal: 2, gap: 6 },
+  words: { paddingHorizontal: space.sm },
   instead: { alignSelf: 'center', marginBottom: -space.sm },
   slip: { paddingHorizontal: space.lg, paddingBottom: space.md },
   heading: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: space.sm },

@@ -65,9 +65,12 @@ function filled(rows: Loose[], m: Metrics, deep: number): Loose[] {
   return more.length > 0 ? [...rows, ...more] : [...rows, { key: 'end', kind: 'end', h: 40 }];
 }
 
-const SIGN = 50;
+/** A sign on the brick. Large, a long line under it goes on two on a narrow phone. */
+const signHeight = ({ grown, width }: Metrics, note = '') => Math.round(50 * grown) + (grown > 1 && width < 350 && note.length > 36 ? Math.round(17 * grown) : 0);
 export const TABLE_ROW = 44;
-export const tableHeight = (groups: number) => 74 + groups * TABLE_ROW;
+/** The words over the table. */
+export const tableHead = (grown: number) => Math.round(74 * grown);
+export const tableHeight = (groups: number, grown = 1) => tableHead(grown) + groups * TABLE_ROW;
 
 export interface WallWords {
   shortlist: string;
@@ -97,7 +100,13 @@ export function toGoRows({ m, words, groups, only, deep }: Given, given: { short
   const rows: Loose[] = [];
   if (given.total === 0) return placed(filled([{ key: 'empty', kind: 'say', text: words.empty, bare: true, h: m.scarf.row }], m, deep));
   const next = given.next && ours(given.next) ? given.next : null;
-  if (next) rows.push({ key: `held-${next.id}`, kind: 'held', item: next, chosen: given.shortlist.some(({ id }) => id === next.id), h: m.held.row });
+  if (next) {
+    const chosen = given.shortlist.some(({ id }) => id === next.id);
+    // Large, what is over it when nothing is chosen takes two lines, and so may the ground under it.
+    const over = m.grown === 1 || m.wide || chosen ? 0 : Math.round(21 * m.grown);
+    const under = m.grown === 1 || m.wide || (m.width >= 350 && (next.subtitle ?? next.title).length < 15) ? 0 : Math.round(26 * m.grown);
+    rows.push({ key: `held-${next.id}`, kind: 'held', item: next, chosen, h: m.held.row + over + under });
+  }
   else if ((!only && !given.next) || shortlist.length + rest.length === 0) {
     const total = only ? (groups.find(({ group }) => group === only)?.total ?? 0) : given.total;
     rows.push({ key: 'full', kind: 'full', total, h: m.held.row + 40 });
@@ -110,17 +119,17 @@ export function toGoRows({ m, words, groups, only, deep }: Given, given: { short
     inRows(items, (big ? m.big : m.small).across).forEach((own, at) =>
       rows.push({ key: `${name}-${at}`, kind: 'tags', items: own, big, h: (big ? m.big : m.small).row }));
   if (wanted.length > 0) {
-    rows.push({ key: 'shortlist', kind: 'sign', title: words.shortlist, note: words.hint, h: SIGN });
+    rows.push({ key: 'shortlist', kind: 'sign', title: words.shortlist, note: words.hint, h: signHeight(m, words.hint) });
     hang(wanted, true, 'short');
   }
   if (unlisted && !only) {
-    rows.push({ key: 'shortlist', kind: 'sign', title: words.shortlist, note: '', h: SIGN });
-    rows.push({ key: 'invite', kind: 'invite', item: next, h: m.big.row });
+    rows.push({ key: 'shortlist', kind: 'sign', title: words.shortlist, note: '', h: signHeight(m) });
+    rows.push({ key: 'invite', kind: 'invite', item: next, h: m.big.row + (m.grown > 1 && !m.wide ? 56 : 0) });
   }
   if (others.length > 0) {
-    if (given.shortlist.length > 0 || (unlisted && !only)) rows.push({ key: 'rest', kind: 'sign', big: true, title: words.rest, note: words.restNote, h: SIGN + 14 });
+    if (given.shortlist.length > 0 || (unlisted && !only)) rows.push({ key: 'rest', kind: 'sign', big: true, title: words.rest, note: words.restNote, h: signHeight(m, words.restNote) + 14 });
     byGroup(others, groups).forEach(([group, own]) => {
-      if (group || groups.length > 0) rows.push({ key: `sign-${group}`, kind: 'sign', title: group ?? 'And the rest', note: words.bare(own.length), h: SIGN });
+      if (group || groups.length > 0) rows.push({ key: `sign-${group}`, kind: 'sign', title: group ?? 'And the rest', note: words.bare(own.length), h: signHeight(m) });
       hang(own, false, `rest-${group}`);
     });
   }
@@ -136,10 +145,10 @@ export function beenRows({ m, words, groups, only, deep }: Given, done: readonly
   byGroup(ours, groups).forEach(([group, own]) => {
     if (group || groups.length > 0) {
       const total = groups.find((one) => one.group === group)?.total ?? own.length;
-      rows.push({ key: `sign-${group}`, kind: 'sign', title: group ?? 'And the rest', note: words.hung(own.length, total), h: SIGN });
+      rows.push({ key: `sign-${group}`, kind: 'sign', title: group ?? 'And the rest', note: words.hung(own.length, total), h: signHeight(m) });
     }
     inRows(own, m.scarf.across).forEach((items, at) => rows.push({ key: `rail-${group}-${at}`, kind: 'scarves', items, h: m.scarf.row }));
   });
-  if (!m.side && groups.length > 1 && !only && done.length > 0) rows.push({ key: 'table', kind: 'table', h: tableHeight(groups.length) + 40 });
+  if (!m.side && groups.length > 1 && !only && done.length > 0) rows.push({ key: 'table', kind: 'table', h: tableHeight(groups.length, m.grown) + 40 });
   return placed(filled(rows, m, deep));
 }

@@ -1,11 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, FlatList, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { SlideInDown, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { siftRecipes, type ItemView, type KnownIngredient, type RecipeFilter } from '@/core';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import { capital } from '../words';
@@ -32,6 +35,7 @@ export const stopOf = ({ maxMinutes }: RecipeFilter) => Math.max(0, TIMES.findIn
 
 /** The timer over the jars: how long there is, and what there is to use up. */
 export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
+  const grown = useGrown();
   const [looking, setLooking] = useState('');
   const { ingredients, any } = filter;
   const jars = useMemo(() => {
@@ -51,9 +55,9 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
     haptic.tap();
     onChange({ ...filter, ingredients: ingredients.includes(key) ? ingredients.filter((one) => one !== key) : [...ingredients, key] });
   }, [filter, ingredients, onChange]);
-  const columns = Math.max(3, Math.floor((w - 16) / 82));
+  const columns = Math.max(3, Math.floor((w - 16) / (82 * grown)));
   const each = Math.floor((w - 16) / columns);
-  const jarW = Math.min(76, each - 9);
+  const jarW = Math.min(Math.round(76 * grown), each - 9);
   const jarH = Math.round(jarW * 1.2);
   const nameOf = (key: string) => larder.find((one) => one.key === key)?.label ?? key;
 
@@ -70,7 +74,7 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
           onChangeText={setLooking}
           maxLength={40}
           autoCorrect={false}
-          maxFontSizeMultiplier={1.2}
+          maxFontSizeMultiplier={PAINTED}
           style={styles.input}
         />
         {ingredients.length > 1 ? (
@@ -83,7 +87,7 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
               onChange({ ...filter, any: !any });
             }}
             style={styles.any}>
-            <Tape w={92} h={30} tone={C.tape} tilt={-1.5}><Letter as="pen" size={16} colour={C.tapeInk} align="center">{any ? 'any of them' : 'all of them'}</Letter></Tape>
+            <Tape w={Math.round(92 * grown)} h={Math.round(30 * grown)} tone={C.tape} tilt={-1.5}><Letter as="pen" size={16 * grown} colour={C.tapeInk} align="center">{any ? 'any of them' : 'all of them'}</Letter></Tape>
           </Pressable>
         ) : null}
       </View>
@@ -91,12 +95,12 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
         <View style={styles.chosen}>
           {ingredients.slice(0, 6).map((key, at) => {
             const label = nameOf(key);
-            const wide = Math.round(Math.min(150, label.length * 8.2 + 38));
+            const wide = Math.round(Math.min(150, label.length * 8.2 + 38) * grown);
             return (
               <Pressable key={key} accessibilityRole="button" accessibilityLabel={`Put back ${label}`} onPress={() => toggle(key)} style={styles.chip}>
-                <Tape w={wide} h={28} tone={C.tape} tilt={at % 2 ? 1 : -1} which={at}>
-                  <Letter as="pen" size={16} colour={C.tapeInk} numberOfLines={1} style={{ paddingLeft: 9, paddingRight: 22 }}>{label}</Letter>
-                  <Letter as="pen" size={16} colour={C.red} style={{ position: 'absolute', right: 8 }}>×</Letter>
+                <Tape w={wide} h={Math.round(28 * grown)} tone={C.tape} tilt={at % 2 ? 1 : -1} which={at}>
+                  <Letter as="pen" size={16 * grown} colour={C.tapeInk} numberOfLines={1} style={{ paddingLeft: 9, paddingRight: 22 * grown }}>{label}</Letter>
+                  <Letter as="pen" size={16 * grown} colour={C.red} style={{ position: 'absolute', right: 8 }}>×</Letter>
                 </Tape>
               </Pressable>
             );
@@ -115,7 +119,7 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
             <Jar one={item} width={each} jarW={jarW} jarH={jarH} onToggle={toggle} />
           </View>
         )}
-        ListEmptyComponent={<Letter as="pen" size={18} colour={C.wallInk} align="center" style={{ marginTop: 26, paddingHorizontal: 20 }}>{larder.length === 0 ? 'Bare. Write a recipe down and its jars appear.' : 'None of that on these shelves.'}</Letter>}
+        ListEmptyComponent={<Letter as="pen" size={18 * grown} colour={C.wallInk} align="center" style={{ marginTop: 26, paddingHorizontal: 20 }}>{larder.length === 0 ? 'Bare. Write a recipe down and its jars appear.' : 'None of that on these shelves.'}</Letter>}
         initialNumToRender={5}
         maxToRenderPerBatch={4}
         windowSize={5}
@@ -129,6 +133,7 @@ export function Larder({ w, h, items, larder, filter, onChange }: LarderProps) {
 
 const Jar = memo(function Jar({ one, width, jarW, jarH, onToggle }: { one: KnownIngredient & { on: boolean }; width: number; jarW: number; jarH: number; onToggle(key: string): void }) {
   const { key, label, count, on } = one;
+  const grown = useGrown();
   const none = count === 0 && !on;
   return (
     <Pressable
@@ -140,10 +145,10 @@ const Jar = memo(function Jar({ one, width, jarW, jarH, onToggle }: { one: Known
       <View style={{ position: 'absolute', top: 9, width: jarW, height: jarH }}>
         <SheetImage sheet={jarSheet(key, jarW, jarH, on)} />
         <View pointerEvents="none" style={{ position: 'absolute', left: jarW * 0.09, right: jarW * 0.09, top: jarH * 0.45, height: jarH * 0.4, justifyContent: 'center' }}>
-          <Letter as="label" size={label.length > 16 ? 11.5 : label.length > 9 ? 13 : 15} leading={0.98} colour={C.boardInk} align="center" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{capital(label)}</Letter>
+          <Letter as="label" size={(label.length > 16 ? 11.5 : label.length > 9 ? 13 : 15) * grown} leading={0.98} colour={C.boardInk} align="center" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{capital(label)}</Letter>
         </View>
-        <View pointerEvents="none" style={[styles.count, { backgroundColor: on ? C.red : 'rgba(34,48,42,0.86)' }]}>
-          <Letter as="figure" size={11} colour="#FFFFFF" align="center">{count}</Letter>
+        <View pointerEvents="none" style={[styles.count, grown > 1 && { minWidth: 18 * grown, height: 18 * grown, borderRadius: 9 * grown }, { backgroundColor: on ? C.red : 'rgba(34,48,42,0.86)' }]}>
+          <Letter as="figure" size={11 * grown} colour="#FFFFFF" align="center">{count}</Letter>
         </View>
       </View>
     </Pressable>
@@ -151,7 +156,10 @@ const Jar = memo(function Jar({ one, width, jarW, jarH, onToggle }: { one: Known
 });
 
 function Timer({ w, items, filter, onChange }: Pick<LarderProps, 'w' | 'items' | 'filter' | 'onChange'>) {
-  const size = 112;
+  const grown = useGrown();
+  // Smaller on a narrow phone, for the sake of the words beside it.
+  const size = grown > 1 && w < 350 ? 96 : Math.round(112 * (1 + (grown - 1) * 0.5));
+  const dial = Math.round((42 * size) / 112);
   const stop = stopOf(filter);
   const still = useReducedMotion();
   const turn = useSharedValue(STOPS[stop]);
@@ -179,6 +187,7 @@ function Timer({ w, items, filter, onChange }: Pick<LarderProps, 'w' | 'items' |
   });
   const winding = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value}deg` }] }));
   const card = Math.floor((w - size - 40) / 2);
+  const said = (label: string) => (grown > 1 ? Math.min(16.5 * grown, (card - 10) / (label.length * 0.5)) : 16.5);
   return (
     <View style={styles.timer}>
       <GestureDetector gesture={wind}>
@@ -187,29 +196,32 @@ function Timer({ w, items, filter, onChange }: Pick<LarderProps, 'w' | 'items' |
           {TIMES.map(({ figure }, at) => {
             const angle = (STOPS[at] * Math.PI) / 180;
             return (
-              <View key={figure} pointerEvents="none" style={{ position: 'absolute', left: size / 2 + Math.sin(angle) * size * 0.27 - 16, top: size / 2 - Math.cos(angle) * size * 0.27 - 9, width: 32 }}>
-                <Letter as="figure" size={14} colour={at === stop ? C.red : C.boardInk} align="center">{figure}</Letter>
+              <View key={figure} pointerEvents="none" style={{ position: 'absolute', left: size / 2 + Math.sin(angle) * size * 0.27 - 16 * grown, top: size / 2 - Math.cos(angle) * size * 0.27 - 9 * grown, width: 32 * grown }}>
+                <Letter as="figure" size={14 * grown} colour={at === stop ? C.red : C.boardInk} align="center">{figure}</Letter>
               </View>
             );
           })}
-          <Animated.View style={[{ position: 'absolute', left: size / 2 - 21, top: size / 2 - 21, width: 42, height: 42 }, winding]}><SheetImage sheet={pointerSheet(42)} /></Animated.View>
+          <Animated.View style={[{ position: 'absolute', left: (size - dial) / 2, top: (size - dial) / 2, width: dial, height: dial }, winding]}><SheetImage sheet={pointerSheet(dial)} /></Animated.View>
         </View>
       </GestureDetector>
       <View accessibilityRole="radiogroup" accessibilityLabel="Time to cook" style={styles.times}>
-        {TIMES.map(({ label, tag }, at) => (
-          <Pressable
-            key={label}
-            accessibilityRole="radio"
-            aria-checked={at === stop}
-            accessibilityLabel={`${label}, ${counts[at]}`}
-            onPress={() => set(at)}
-            style={{ width: card, height: 50, justifyContent: 'center' }}>
-            <Tape w={card} h={42} tone={at === stop ? C.tape : C.masking} tilt={[-0.8, 0.9, 0.7, -0.9][at]} which={at}>
-              <Letter as="pen" size={16.5} colour={C.tapeInk} align="center" leading={1.05} numberOfLines={1} adjustsFontSizeToFit style={{ paddingHorizontal: 5 }}>{card < 104 ? tag : label}</Letter>
-              <Letter as="small" size={12} colour="#5E4E22" align="center" leading={1.05}>{counts[at] === 1 ? '1 fits' : `${counts[at]} fit`}</Letter>
-            </Tape>
-          </Pressable>
-        ))}
+        {TIMES.map(({ label, tag }, at) => {
+          const words = card < 104 * grown ? tag : label;
+          return (
+            <Pressable
+              key={label}
+              accessibilityRole="radio"
+              aria-checked={at === stop}
+              accessibilityLabel={`${label}, ${counts[at]}`}
+              onPress={() => set(at)}
+              style={{ width: card, height: 50 * grown, justifyContent: 'center' }}>
+              <Tape w={card} h={42 * grown} tone={at === stop ? C.tape : C.masking} tilt={[-0.8, 0.9, 0.7, -0.9][at]} which={at}>
+                <Letter as="pen" size={said(words)} colour={C.tapeInk} align="center" leading={1.05} numberOfLines={1} adjustsFontSizeToFit style={{ paddingHorizontal: 5 }}>{words}</Letter>
+                <Letter as="small" size={12 * grown} colour="#5E4E22" align="center" leading={1.05}>{counts[at] === 1 ? '1 fits' : `${counts[at]} fit`}</Letter>
+              </Tape>
+            </Pressable>
+          );
+        })}
       </View>
     </View>
   );
@@ -226,31 +238,28 @@ export function Cupboard({ width, height, bottom, showing, thing, onClose, ...la
   onClose(): void;
 }) {
   const h = Math.min(Math.round(height * 0.86), 720);
-  const foot = 62 + bottom;
+  const grown = useGrown();
+  const modal = useModal(onClose);
+  const foot = Math.round(62 * grown) + bottom;
+  const sign = Math.round(48 * grown);
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
       return true;
     });
-    if (Platform.OS !== 'web') return () => back.remove();
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && onClose();
-    document.addEventListener('keydown', onKey);
-    return () => {
-      back.remove();
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => back.remove();
   }, [onClose]);
   return (
-    <View role="dialog" aria-modal aria-label="Sort by time and by what’s in it" accessibilityViewIsModal onAccessibilityEscape={onClose} style={StyleSheet.absoluteFill}>
+    <View {...modal} aria-label="Sort by time and by what’s in it" style={StyleSheet.absoluteFill}>
       <Animated.View entering={FadeIn.duration(180)} style={StyleSheet.absoluteFill}>
         <Pressable accessibilityRole="button" accessibilityLabel="Close the cupboard" onPress={onClose} style={styles.dim} />
       </Animated.View>
       <Animated.View entering={SlideInDown.duration(300)} style={{ position: 'absolute', left: 0, bottom: 0, width, height: h }}>
         <Larder {...larder} w={width} h={h - foot} />
         <View style={[styles.foot, { height: foot, paddingBottom: bottom }]}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Show ${showing} ${showing === 1 ? thing.one : thing.many}`} onPress={onClose} style={{ width: width - 28, height: 48, justifyContent: 'center' }}>
-            <SheetImage sheet={signSheet(width - 28, 48, true)} />
-            <Letter as="sign" size={18} caps track={8} colour="#FBF7E9" align="center">{showing === 0 ? `Nothing fits: see what would` : `Show ${showing} ${showing === 1 ? thing.one : thing.many}`}</Letter>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Show ${showing} ${showing === 1 ? thing.one : thing.many}`} onPress={onClose} style={{ width: width - 28, height: sign, justifyContent: 'center' }}>
+            <SheetImage sheet={signSheet(width - 28, sign, true)} />
+            <Letter as="sign" size={18 * grown} leading={grown > 1 ? 1.1 : undefined} caps track={8} colour="#FBF7E9" align="center">{showing === 0 ? `Nothing fits: see what would` : `Show ${showing} ${showing === 1 ? thing.one : thing.many}`}</Letter>
           </Pressable>
         </View>
       </Animated.View>

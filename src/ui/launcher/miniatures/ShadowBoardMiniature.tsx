@@ -4,7 +4,9 @@ import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, fitWords, HAND_ROOM, progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -24,11 +26,12 @@ const DRIVER = {
 
 /** Jobs: a square of pegboard with tools on it. Held down, the hammer swings on its hook. */
 export function ShadowBoardMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const name = setName(collection.title, {
-    width: width - 30, ratio: 0.72, leading: 1.08, min: compact ? 8.5 : 10, max: compact ? 13 : 16, lines: 3, height: compact ? 34 : 38,
+    width: width - 30, ratio: 0.72, leading: 1.08, min: compact ? 8.5 : 10, max: (compact ? 13 : 16) * k, lines: 3, height: (compact ? 34 : 38) * k,
   });
-  const signH = Math.max(compact ? 44 : 50, name.lines * name.size * 1.08 + 21);
-  const tapeH = compact ? 0 : 36;
+  const signH = Math.max(compact ? 44 : 50, name.lines * name.size * 1.08 + 21 * k);
+  const tapeH = compact ? 0 : 36 * k;
   const room = height - signH - tapeH - 22;
   const toolH = Math.min(76, room);
   const toolW = (toolH * 2) / 3;
@@ -54,10 +57,10 @@ export function ShadowBoardMiniature({ collection, stats, next, compact, width, 
       </View>
 
       <View style={[styles.sign, { height: signH }]}>
-        <Text numberOfLines={3} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.08 }]}>
+        <Text allowFontScaling={false} numberOfLines={3} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.08 }]}>
           {name.text}
         </Text>
-        <Text numberOfLines={1} style={styles.progress}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.progress}>
           {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
         </Text>
       </View>
@@ -95,7 +98,7 @@ export function ShadowBoardMiniature({ collection, stats, next, compact, width, 
 
       {compact ? null : (
         <View style={[styles.tape, { height: tapeH - 6 }]}>
-          <Text numberOfLines={1} style={[styles.next, { fontSize: fitWords(next ? shortTitle(next) : '', width - 44, 0.4, 13, 16, 1) }]}>
+          <Text allowFontScaling={false} numberOfLines={1} style={[styles.next, { fontSize: fitWords(next ? shortTitle(next) : '', width - 44, 0.4, k > 1 ? 9 : 13, 16 * k, 1) }]}>
             {next ? shortTitle(next) : BLANK}
           </Text>
         </View>

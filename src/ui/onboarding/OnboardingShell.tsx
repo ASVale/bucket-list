@@ -1,6 +1,6 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,6 +17,7 @@ import { detour, resetFlow, type Page } from './flow';
 import { KeeperCard } from './KeeperCard';
 import { pageWidth } from './StepPage';
 import { generalProblem } from './words';
+import { LiveText } from '../a11y/Live';
 
 let leaving: ReturnType<typeof setTimeout> | undefined;
 
@@ -67,9 +68,9 @@ export function OnboardingShell() {
         <DeskPaper />
         {startError ? (
           <View style={styles.stuck}>
-            <Text style={styles.stuckText} accessibilityLiveRegion="polite">
+            <LiveText style={styles.stuckText}>
               {generalProblem(startError)}
-            </Text>
+            </LiveText>
             <InkButton label="Try again" onPress={() => void useSession.getState().start()} />
           </View>
         ) : null}

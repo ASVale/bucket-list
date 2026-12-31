@@ -99,8 +99,8 @@ function Kept({ guest }: { guest: boolean }) {
       <Fact label="Where" last>
         <Text style={[scrapText.body, styles.said]}>
           {flags.demoBackend
-            ? 'On this device. This preview has no server. It may be included in your phone’s own backup, notes and pictures and all, unless you turn that off in the phone’s settings.'
-            : 'Your lists are on this device, and may be included in your phone’s own backup, notes and pictures and all, unless you turn that off in the phone’s settings.'}
+            ? 'On this device. This preview has no server. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'
+            : 'Your lists are on this device. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'}
         </Text>
       </Fact>
     </Card>

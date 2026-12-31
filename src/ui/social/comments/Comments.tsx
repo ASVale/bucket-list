@@ -16,6 +16,7 @@ import { firstName } from '../words';
 import { Composer } from './Composer';
 import { CommentEntry, type Asked } from './Entry';
 import { reportThing } from './words';
+import { LiveText } from '../../a11y/Live';
 
 export interface CommentsProps {
   target: CommentTarget;
@@ -105,9 +106,9 @@ export function Comments({ target, first, label }: CommentsProps) {
         </View>
       ))}
       {thread.status === 'empty' && !gone ? <Text style={[styles.inset, styles.first]}>{first}</Text> : null}
-      <Text style={styles.hidden} accessibilityLiveRegion="polite">
+      <LiveText style={styles.hidden}>
         {newcomer ? `${newcomer.author.displayName} has written something` : ''}
-      </Text>
+      </LiveText>
       <View style={styles.inset}>
         {said ? <Done>{said}</Done> : null}
         <ProblemLine error={problem} />

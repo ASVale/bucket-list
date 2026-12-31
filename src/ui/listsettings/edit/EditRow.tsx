@@ -6,9 +6,11 @@ import { type ItemId, type ItemView } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { TEXT_LIMITS } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, minTouch, space } from '../../tokens';
 
 /** Where the red margin line runs. */
@@ -39,6 +41,7 @@ export interface ItemRowProps {
 
 export const ItemRow = memo(function ItemRow(props: ItemRowProps) {
   const { item, doneWord, chosen, fixed, open, onChoose, onOpen, onSave } = props;
+  const { large } = useWordSize();
   const under = [item.subtitle, item.status === 'done' ? doneWord : null, ...(item.tags ?? []).map((tag) => `#${tag}`)]
     .filter(Boolean)
     .join('  ·  ');
@@ -69,9 +72,9 @@ export const ItemRow = memo(function ItemRow(props: ItemRowProps) {
           disabled={fixed}
           onPress={() => onOpen(item.id)}
           style={styles.words}>
-          <Text style={[styles.title, fixed && styles.fixed]}>{item.title}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.title, fixed && styles.fixed]}>{item.title}</Text>
           {under ? (
-            <Text style={styles.under} numberOfLines={2}>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.under} numberOfLines={large ? undefined : 2}>
               {under}
             </Text>
           ) : null}
@@ -117,7 +120,7 @@ function Rename({ item, onSave, onDone }: { item: ItemView; onSave: ItemRowProps
         onSubmitEditing={onDone}
         style={[styles.detail, styles.field]}
       />
-      {title.trim() ? null : <Text style={styles.warn}>Left blank, it keeps its old name</Text>}
+      {title.trim() ? null : <Text maxFontSizeMultiplier={PLAIN} style={styles.warn}>Left blank, it keeps its old name</Text>}
       <TextButton label="That’s it" accessibilityLabel={`Finish changing ${item.title}`} onPress={onDone} />
     </View>
   );
@@ -131,6 +134,7 @@ export const SectionRow = memo(function SectionRow(props: {
   onToggle: () => void;
 }) {
   const { name, count, allChosen, canChoose, onToggle } = props;
+  const { large } = useWordSize();
   const label = name || 'No section';
   return (
     <Pressable
@@ -144,10 +148,10 @@ export const SectionRow = memo(function SectionRow(props: {
       }}
       style={styles.section}>
       <View style={styles.margin}>{canChoose ? <ChooseBox on={allChosen} /> : null}</View>
-      <Text style={[styles.sectionName, !name && { color: colors.pencil }]} numberOfLines={2}>
+      <Text maxFontSizeMultiplier={PLAIN} style={[styles.sectionName, !name && { color: colors.pencil }]} numberOfLines={large ? undefined : 2}>
         {label}
       </Text>
-      <Text style={styles.count}>{count}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.count}>{count}</Text>
     </Pressable>
   );
 });

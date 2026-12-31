@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { Collection, Stats } from '@/core';
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
 
 import { ringPath, strikePath } from './biro';
 import { printedWidth, widthOf } from './hand';
@@ -18,13 +19,17 @@ export function Heading({ layout, tab, collection, stats }: { layout: PadLayout;
   const { wording, sharedWith, title } = collection;
   const { todo, done, total } = stats;
   const count = total === 0 ? '' : todo === 0 ? `all ${wording.done}` : tab === 'todo' ? `${todo} ${wording.todo}` : `${done} ${wording.done}`;
-  const size = 25 * scale * (1 + (grow - 1) * 0.5);
+  // The name over the rest, which is as tall as the ring.
+  const large = grow > 1;
+  const size = 25 * scale * grow;
   const words = widthOf(count, size);
   const ring = count ? { w: words + 32, h: size * 1.6 } : { w: 0, h: 0 };
-  const room = pad.w - text - ring.w - 18;
+  const room = pad.w - text - (large ? 0 : ring.w) - 18;
   // The size at which it fills the room on one line, with a little to spare.
   const one = room / Math.max(1.5, printedWidth(title, 1.03));
-  const print = Math.min(26 * scale, one >= 15 ? one : Math.max(13, one * 1.7));
+  const single = one >= (large ? 20 * scale : 15);
+  const print = Math.min(26 * scale * grow, single ? one : large ? Math.min(21.5 * scale, one * 1.7) : Math.max(13, one * 1.7));
+  const live = useLive(count, { arrives: false });
 
   const still = useReducedMotion();
   const pop = useSharedValue(1);
@@ -32,31 +37,36 @@ export function Heading({ layout, tab, collection, stats }: { layout: PadLayout;
     if (!still) pop.set(withSequence(withTiming(1.13, { duration: 90 }), withSpring(1, { damping: 9, stiffness: 240 })));
   }, [todo, pop, still]);
   const popping = useAnimatedStyle(() => ({ transform: [{ rotate: '-5deg' }, { scale: pop.value }] }));
-  const key = 15 * scale;
+  const key = 15 * scale * grow;
+  const name = 50 * scale;
 
   return (
     <View style={{ position: 'absolute', left: 0, top: bind, width: pad.w, height: head }}>
-      <View style={{ position: 'absolute', left: text, top: 7, bottom: 8, width: room, justifyContent: 'center' }}>
+      <View style={{ position: 'absolute', left: text, top: 7, bottom: 8, width: room, justifyContent: large ? undefined : 'center' }}>
         <Text
           accessibilityRole="header"
           allowFontScaling={false}
-          numberOfLines={one >= 15 ? 1 : 2}
+          numberOfLines={single ? 1 : 2}
           style={[styles.title, { fontSize: print, lineHeight: print * 1.16 }]}>
           {title}
         </Text>
         {sharedWith ? (
-          <View style={styles.key} accessible accessibilityLabel={`Your strikes are blue, ${sharedWith}’s are red`}>
-            <Hand size={key} weight="semibold" tone={colour.blue}>you</Hand>
-            <Svg width={34} height={14} viewBox="0 6 34 14"><Path d={strikePath(20, 3)} fill={colour.blue} /></Svg>
-            {/* Reenie Beanie is small for its size. */}
-            <Hand
-              size={key * 1.22}
-              tone={colour.red}
-              numberOfLines={1}
-              style={{ fontFamily: font.reenie.regular, lineHeight: key * 1.25, marginLeft: 6, paddingRight: 3, flexShrink: 1 }}>
-              {sharedWith}
-            </Hand>
-            <Svg width={34} height={14} viewBox="0 6 34 14"><Path d={strikePath(20, 9, true)} fill={colour.red} /></Svg>
+          <View style={[styles.key, large && { position: 'absolute', left: 0, top: name, width: pad.w - text - ring.w - 18, flexDirection: 'column', alignItems: 'flex-start', gap: 0 }]} accessible accessibilityLabel={`Your strikes are blue, ${sharedWith}’s are red`}>
+            <View style={styles.whose}>
+              <Hand size={key} weight="semibold" tone={colour.blue}>you</Hand>
+              <Svg width={34} height={14} viewBox="0 6 34 14"><Path d={strikePath(20, 3)} fill={colour.blue} /></Svg>
+            </View>
+            <View style={styles.whose}>
+              {/* Reenie Beanie is small for its size. */}
+              <Hand
+                size={key * 1.22}
+                tone={colour.red}
+                numberOfLines={1}
+                style={{ fontFamily: font.reenie.regular, lineHeight: key * 1.25, marginLeft: large ? 0 : 6, paddingRight: 3, flexShrink: 1 }}>
+                {sharedWith}
+              </Hand>
+              <Svg width={34} height={14} viewBox="0 6 34 14"><Path d={strikePath(20, 9, true)} fill={colour.red} /></Svg>
+            </View>
           </View>
         ) : null}
       </View>
@@ -64,8 +74,8 @@ export function Heading({ layout, tab, collection, stats }: { layout: PadLayout;
         <Animated.View
           accessible
           accessibilityLabel={count}
-          accessibilityLiveRegion="polite"
-          style={[{ position: 'absolute', right: 9, top: (head - ring.h) / 2 + 1, width: ring.w, height: ring.h }, popping]}>
+          {...live}
+          style={[{ position: 'absolute', right: 9, top: large ? 7 + name - 2 * scale : (head - ring.h) / 2 + 1, width: ring.w, height: ring.h }, popping]}>
           <Svg width={ring.w} height={ring.h} style={StyleSheet.absoluteFill}>
             <Path d={ringPath(ring.w, ring.h, total)} fill={colour.blue} />
           </Svg>
@@ -83,5 +93,6 @@ export function Heading({ layout, tab, collection, stats }: { layout: PadLayout;
 const styles = StyleSheet.create({
   title: { fontFamily: font.yeseva.regular, color: colour.print, includeFontPadding: false },
   key: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: -1 },
+  whose: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
   rule: { position: 'absolute', right: 12, backgroundColor: colour.print },
 });

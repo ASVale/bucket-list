@@ -1,5 +1,7 @@
 /** Profiles, friends, blocking and reporting. */
 import {
+  ASK_AGAIN_AFTER_TAKING_BACK_MS,
+  ASK_AGAIN_MS,
   canBeDiscovered,
   canSeeProfile,
   INTERESTS,
@@ -29,7 +31,7 @@ import type {
   Standing,
 } from '../types';
 import { bestBadges } from './badges';
-import { onRequestSent } from './behaviour';
+import { onRequestSent, wasTurnedDown } from './behaviour';
 import { invalid, need, notAllowed, notFound, Refusal, type Engine } from './engine';
 import { demoFriendsOf, demoPerson, PEOPLE, type DemoPerson } from './people';
 import { myProfile, ownValue, type Account, type StoredProfile } from './state';
@@ -226,7 +228,21 @@ export function createFriends(engine: Engine, world: World): FriendsArea {
       if (id !== me.id && !demoPerson(id)) throw notFound();
       const step = stepFriendship(ownValue(me.friendships, id) ?? null, action, me.id, id, new Date(engine.now()));
       if (!step.ok) throw step.reason === 'hidden' ? notFound() : notAllowed(step.reason);
+      const now = engine.now();
+      const lately = (me.tookBack ?? []).filter((one) => Date.parse(one.at) > now - ASK_AGAIN_AFTER_TAKING_BACK_MS);
+      const tooSoon = wasTurnedDown(me, me.id, id, now) || lately.some((one) => one.addresseeId === id);
+      if (action === 'send' && step.link?.status === 'pending' && tooSoon) throw notAllowed('asked-recently');
       if (action === 'send') engine.limit('friendRequest', me.id);
+      // Kept only for as long as it counts. Asking somebody oneself ends their wait.
+      me.turnedDown = (me.turnedDown ?? []).filter((one) =>
+        Date.parse(one.at) > now - ASK_AGAIN_MS && !(action === 'send' && one.requesterId === id));
+      me.tookBack = lately;
+      // A request that ends without a yes, by blocking them too: mine was taken back, theirs turned down.
+      const asked = ownValue(me.friendships, id);
+      if (asked?.status === 'pending' && (!step.link || action === 'block')) {
+        if (asked.requesterId === me.id) me.tookBack.push({ addresseeId: id, at: engine.iso() });
+        else me.turnedDown.push({ requesterId: id, addresseeId: me.id, at: engine.iso() });
+      }
       if (step.link) me.friendships[id] = step.link;
       else delete me.friendships[id];
       if (action === 'block') dropInvitations(me, id);

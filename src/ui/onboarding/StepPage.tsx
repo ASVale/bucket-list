@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, type ScrollViewInstance, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,6 +7,8 @@ import { font } from '@/theme/fonts';
 
 import { useLayout, type Layout } from '../layout';
 import { colors, space, type } from '../tokens';
+import { LiveView } from '../a11y/Live';
+import { grown, PLAIN } from '../a11y/textScale';
 
 /** The unused lines at the foot of the card. */
 const BLANK = Array.from({ length: 24 }, (_, index) => index);
@@ -42,12 +44,16 @@ export function StepPage({
   const { size, height } = useLayout();
   const pad = usePagePad();
   const wide = size === 'regular';
+  // With very large words on a phone there is no room to keep the foot in view and still
+  // see the question, so it follows the answer and is scrolled to.
+  const large = grown(useWindowDimensions().fontScale, PLAIN) > 1.6;
+  const inline = wide || (large && height < 700);
   // Beside the desk the foot follows the answer, so a tall screen is not a
   // question at the top and a button half a metre below it.
   const foot = footer ? (
     <View
       style={
-        wide
+        inline
           ? { paddingHorizontal: pad, paddingTop: space.xl }
           : [styles.foot, { paddingHorizontal: pad, paddingBottom: Math.max(insets.bottom, space.md) }]
       }>
@@ -79,7 +85,7 @@ export function StepPage({
           <View style={styles.rule} />
           {lead ? <Text style={[styles.lead, { marginHorizontal: pad }]}>{lead}</Text> : null}
           <View style={{ paddingHorizontal: pad, paddingTop: space.lg }}>{children}</View>
-          {wide ? foot : null}
+          {inline ? foot : null}
         </Animated.View>
         <View style={styles.blank} aria-hidden>
           {BLANK.map((line) => (
@@ -87,7 +93,7 @@ export function StepPage({
           ))}
         </View>
       </ScrollView>
-      {wide ? null : foot}
+      {inline ? null : foot}
     </KeyboardAvoidingView>
   );
 }
@@ -95,12 +101,12 @@ export function StepPage({
 /** A line about something that went wrong, with a mark in the margin. */
 export function Problem({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.problem} accessibilityLiveRegion="assertive" role="alert">
+    <LiveView how="assertive" style={styles.problem} role="alert">
       <Text aria-hidden style={styles.bang}>
         !
       </Text>
       <Text style={styles.problemText}>{children}</Text>
-    </View>
+    </LiveView>
   );
 }
 

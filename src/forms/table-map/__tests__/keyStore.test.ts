@@ -11,11 +11,12 @@ const FAKE_KEY = 'AIzaFAKE_FAKE_FAKE_FAKE_FAKE_FAKE_FAKE_x';
 const mockKeychain = new Map<string, string>();
 let mockBroken = false;
 jest.mock('expo-secure-store', () => ({
+  WHEN_UNLOCKED_THIS_DEVICE_ONLY: 'this device, unlocked',
   getItemAsync: jest.fn(async (name: string) => {
     if (mockBroken) throw new Error('keychain locked');
     return mockKeychain.get(name) ?? null;
   }),
-  setItemAsync: jest.fn(async (name: string, value: string) => {
+  setItemAsync: jest.fn(async (name: string, value: string, _options?: { keychainAccessible?: unknown }) => {
     if (mockBroken) throw new Error('keychain locked');
     if (!/^[A-Za-z0-9._-]+$/.test(name)) throw new Error(`Invalid key: ${name}`);
     mockKeychain.set(name, value);
@@ -162,6 +163,13 @@ describe.each(STORES)('the key store %s', (_, store, open) => {
     await store.saveChoices({ prefer: 'bing', agreed: { google: 1 } } as never);
     expect(await store.readChoices()).toEqual({ prefer: 'auto', agreed: {} });
   });
+});
+
+test('on a phone the key stays on that phone, and is read only while it is unlocked', async () => {
+  const { setItemAsync } = jest.requireMock<{ setItemAsync: jest.Mock }>('expo-secure-store');
+  setItemAsync.mockClear();
+  await phone.saveKey(FAKE_KEY);
+  expect(setItemAsync).toHaveBeenCalledWith(PHONE_NAMES.key, FAKE_KEY, { keychainAccessible: 'this device, unlocked' });
 });
 
 describe('a phone that will not open its keychain', () => {

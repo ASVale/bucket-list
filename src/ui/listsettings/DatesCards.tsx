@@ -14,9 +14,12 @@ import { CalendarStub } from '../sheets/CalendarStub';
 import { Chip } from '../sheets/Chip';
 import { asDate, howFar, quickTargets } from '../sheets/futureDates';
 import { PencilButton, TextButton } from '../sketch/buttons';
+import { useWordSize } from '../sketch/useWordSize';
+import { LiveView } from '../a11y/Live';
 import { space } from '../tokens';
 import { PaperClip, Scrap, scrapText, Tag } from './scraps';
 import { paceSentence, reminderSentence } from './words';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 /** The note clipped in: when the whole list is to be finished by. */
 export function FinishByNote({
@@ -33,24 +36,25 @@ export function FinishByNote({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [today] = useState(() => dateIn(new Date()));
+  const { large } = useWordSize();
   const { setTarget, clearTarget } = useStore.getState();
   return (
     <View>
       <PaperClip />
       <Scrap colour="#FFF1A8" tilt={open ? 0 : -0.8} style={styles.note}>
-        <Text style={[scrapText.strong, styles.noteTitle]} accessibilityRole="header">
+        <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.strong, styles.noteTitle]} accessibilityRole="header">
           Finish it by
         </Text>
         {finishBy ? (
-          <View style={styles.dated}>
+          <View style={[styles.dated, large && styles.wrap]}>
             <CalendarStub date={asDate(finishBy)} />
-            <View style={styles.words} accessibilityLiveRegion="polite">
-              <Text style={scrapText.strong}>{howFar(finishBy, today)}</Text>
-              {pace ? <Text style={scrapText.body}>{paceSentence(pace, wording)}</Text> : null}
-            </View>
+            <LiveView arrives={false} style={large ? styles.beside : styles.words}>
+              <Text maxFontSizeMultiplier={PLAIN} style={scrapText.strong}>{howFar(finishBy, today)}</Text>
+              {pace ? <Text maxFontSizeMultiplier={PLAIN} style={scrapText.body}>{paceSentence(pace, wording)}</Text> : null}
+            </LiveView>
           </View>
         ) : (
-          <Text style={scrapText.body}>
+          <Text maxFontSizeMultiplier={PLAIN} style={scrapText.body}>
             No date set. Give it one and you will see how many a month that means.
           </Text>
         )}
@@ -104,9 +108,9 @@ export function ReminderTag({ listId }: { listId: string }) {
         }}
         style={styles.toggle}>
         <PencilTick seed={9} ticked={!muted} />
-        <Text style={[scrapText.strong, styles.words]}>Let this list remind me</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.strong, styles.words]}>Let this list remind me</Text>
       </Pressable>
-      <Text style={[scrapText.quiet, { color: '#4A3A1D' }]}>{reminderSentence(reminders, muted)}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, { color: '#4A3A1D' }]}>{reminderSentence(reminders, muted)}</Text>
       <TextButton label="Reminders for the whole app" onPress={() => router.push('/settings/notifications' as never)} />
     </Tag>
   );
@@ -118,7 +122,7 @@ export function ItemsStrip({ listId, count, noun, films }: { listId: string; cou
   const fixed = useListMeta(listId)?.fixed;
   return (
     <Scrap title={count} tilt={-0.4}>
-      <Text style={scrapText.body}>
+      <Text maxFontSizeMultiplier={PLAIN} style={scrapText.body}>
         {fixed
           ? 'A fixed set, the same for everybody who keeps it. You can make it your own and change what is on it.'
           : 'Rename them, sort them into sections, tag them or clear some out, several at a time.'}
@@ -140,6 +144,8 @@ const styles = StyleSheet.create({
   noteTitle: { fontSize: 18, marginLeft: 38, marginBottom: space.sm },
   dated: { flexDirection: 'row', gap: space.lg, alignItems: 'center', marginBottom: space.sm },
   words: { flex: 1 },
+  wrap: { flexWrap: 'wrap' },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 170 },
   picker: { marginTop: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -space.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl },

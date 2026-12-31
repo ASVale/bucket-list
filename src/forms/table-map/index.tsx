@@ -10,6 +10,8 @@ import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { useFormTab } from '@/forms/shared/tabs';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { opens, useModal } from '@/ui/a11y/useModal';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -20,7 +22,7 @@ import DrawnMap from './drawn/DrawnMap';
 import { CHARING_CROSS, MAT, nearestArea } from './drawn/london';
 import { fileName, MIME, tally as exportTally, toCsv, toKml, type ExportPlace } from './exportFiles';
 import { applyFilters, describe, isFiltering, NO_FILTERS, prune, valuesOf, type Facet, type Filters } from './filter';
-import { FilterPanel, FilterStrip } from './Filters';
+import { FilterPanel, FilterStrip, stripHeight } from './Filters';
 import { clamp, inBox, seenCentre } from './geo';
 import Menu, { type MenuRow } from './Menu';
 import { missingWords, pinsOf, placedOn, whyNot, type Placed } from './model';
@@ -98,7 +100,10 @@ export default function TableMap(props: ListFormProps) {
   const { pins, tally } = useMemo(() => pinsOf(shown, placed, next?.id), [shown, placed, next?.id]);
 
   // ── The room ───────────────────────────────────────────────────────────────
-  const headerH = insets.top + 50 + 46 + 3;
+  /** How much larger the lettering is than usual: the header, and what stands on the map, are as much bigger. */
+  const text = grown(stage.fontScale, PAINTED);
+  const [titleH, stripH] = [50 + Math.round(40 * (text - 1)), stripHeight(text)];
+  const headerH = insets.top + titleH + stripH + 3;
   const lowH = clamp(Math.round(H * 0.36), 236, 440) + insets.bottom;
   const raisedH = Math.max(lowH, H - headerH - 56);
   const cardH = Math.min(clamp(Math.round(H * 0.6), 300, 540), H - headerH - 70);
@@ -133,7 +138,8 @@ export default function TableMap(props: ListFormProps) {
     [under, W, H, base],
   );
   /** While a pin is being placed, a bar of words lies along the top of the map: the keys and the cross keep clear of it. */
-  const bar = dropping ? DROP_BAR : 0;
+  // In larger letters its words take a second line.
+  const bar = dropping ? DROP_BAR + (text > 1 ? Math.round(44 * text) - 22 : 0) : 0;
   const covered = useMemo<Covered>(
     () => (under ? { ...base, top: base.top + bar, bottom: base.bottom + extra } : { ...NOWHERE_COVERED, top: bar, bottom: extra }),
     [under, base, extra, bar],
@@ -405,11 +411,12 @@ export default function TableMap(props: ListFormProps) {
   const keepClear = useMemo<Rect[]>(() => {
     if (!furniture) return [];
     const corner = !atTop && seenH < 330 ? { width: 120, height: 80 } : { width: 68, height: 142 };
+    const tag = { width: 144 * text, height: 58 + Math.round(33 * (text - 1)) };
     return [
-      { left: seenLeft + 4, top: atTop ? seenTop + 4 : seenTop + seenH - 62, width: 144, height: 58 },
+      { left: seenLeft + 4, top: atTop ? seenTop + 4 : seenTop + seenH - tag.height - 4, ...tag },
       { left: seenLeft + seenW - corner.width - 2, top: atTop ? seenTop + 2 : seenTop + seenH - corner.height - 2, ...corner },
     ];
-  }, [furniture, atTop, seenLeft, seenTop, seenW, seenH]);
+  }, [furniture, atTop, seenLeft, seenTop, seenW, seenH, text]);
 
   const onFailed = useCallback((why: string) => choice.failed(provider, why), [choice, provider]);
   const surface: MapSurfaceProps = {
@@ -433,6 +440,7 @@ export default function TableMap(props: ListFormProps) {
     keepClear,
   };
 
+  const panelModal = useModal(() => setOpenFacet(null), { open: !!openFacet });
   const drawer = useSharedValue(lowH);
   // Where a card is narrower than the menu (an upright iPad) the menu drops out of sight while the card is out, so the card lies on the map and not on half-covered lines.
   const slip = !beside && !!selected && !dropping && cardW < column.width;
@@ -486,6 +494,148 @@ export default function TableMap(props: ListFormProps) {
 
   return (
     <View style={[styles.room, { width: W, height: H }]}>
+      {/* The top of the menu folder: the list's name, and the index tabs that narrow it. */}
+      <View style={[styles.header, { width: W, height: headerH, paddingTop: insets.top }]}>
+        <View style={[styles.headRow, { height: titleH, marginLeft: column.left, width: column.width }]}>
+          <ChromeButton kind="back" color={ink.card} onPress={actions.back} />
+          <View style={styles.titles}>
+            <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={1} style={styles.title}>
+              {collection.title}
+            </Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.counts}>
+              {`${todo.length} ${words.todo} · ${done.length} ${words.done}`.toUpperCase()}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="More: a file to take away, which map, the plain list"
+            onPress={(event) => {
+              opens(event);
+              haptic.tap();
+              setSheet({ kind: 'more' });
+            }}
+            style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.moreText}>MORE</Text>
+          </Pressable>
+          {wide ? null : <ChromeButton kind="flip" color={ink.card} onPress={actions.flip} />}
+        </View>
+        <View style={{ marginLeft: column.left, width: column.width, height: stripH }}>
+          <FilterStrip filters={filters} open={openFacet} onOpen={setOpenFacet} onChange={setFilters} words={words} />
+        </View>
+        <View style={styles.headRule} />
+      </View>
+      {openFacet ? (
+        // The map and the menu go on changing behind as options are ringed, but a press on them only puts the filters away.
+        <View style={[styles.facetRoom, { top: headerH }]} pointerEvents="box-none">
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none" {...panelModal} aria-label={words.facet[openFacet]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Put the filters away" onPress={() => setOpenFacet(null)} style={StyleSheet.absoluteFill} />
+            <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)} style={[styles.facet, { left: column.left, width: column.width, top: 0 }]}>
+              <FilterPanel
+                facet={openFacet}
+                items={items}
+                filters={filters}
+                marks={marks}
+                onChange={setFilters}
+                onClose={() => setOpenFacet(null)}
+                words={words}
+                maxHeight={Math.min(360, H - headerH - 120)}
+              />
+            </Animated.View>
+          </View>
+        </View>
+      ) : null}
+
+      {dropping ? (
+        <View style={[styles.dropBar, { left: seen.left + 10, width: seen.width - 20, top: seen.top - bar + 10 }]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.dropText}>Move the map until the cross is on the spot.</Text>
+          <View style={styles.dropKeys}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Never mind" onPress={() => setDropping(null)} style={({ pressed }) => [styles.dropKey, pressed && styles.pressed]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.dropKeyText}>NEVER MIND</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Put it here" onPress={putHere} style={({ pressed }) => [styles.dropKey, styles.dropGo, pressed && styles.pressed]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.dropKeyText, styles.dropGoText]}>PUT IT HERE</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : null}
+
+      {/* The menu card: under the map on a phone, beside it on an iPad. */}
+      {beside ? (
+        <View style={[styles.panel, { left: column.left, top: headerH, width: panelW, height: H - headerH }]}>
+          <View style={styles.fill} aria-hidden={!!check} pointerEvents={check ? 'none' : 'auto'}>
+            {menu}
+          </View>
+          {check ? (
+            <Animated.View key={selected?.id} entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.fill}>
+              {check}
+            </Animated.View>
+          ) : null}
+        </View>
+      ) : (
+        <>
+          <Animated.View
+            style={[styles.drawer, { left: column.left, width: column.width, height: drawerTo }, drawerStyle]}
+            aria-hidden={!!check || !!dropping}
+            pointerEvents={check || dropping ? 'none' : 'auto'}>
+            {menu}
+          </Animated.View>
+          {check ? (
+            <Animated.View
+              entering={reduced ? FadeIn.duration(120) : SlideInDown.duration(240)}
+              exiting={reduced ? FadeOut.duration(100) : SlideOutDown.duration(180)}
+              style={[styles.card, { left: column.left + (column.width - cardW) / 2, width: cardW }]}>
+              {check}
+            </Animated.View>
+          ) : null}
+        </>
+      )}
+
+      {/* What stands on the map: which map it is, the plus, the bell. */}
+      {furniture ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Which map is this? ${choice.decision.because}`}
+            onPress={(event) => {
+              opens(event);
+              haptic.tap();
+              if (choice.decision.ask) setWantNotice(true);
+              else setSheet({ kind: 'which' });
+            }}
+            style={({ pressed }) => [
+              styles.mapTag,
+              { left: seen.left + 10 },
+              atTop ? { top: seen.top + 10 } : { bottom: H - seen.top - seen.height + 10 },
+              pressed && styles.pressed,
+            ]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.mapTagName}>{MAP_NAMES[provider].toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.mapTagWhy}>{tagSays}</Text>
+          </Pressable>
+          <View
+            pointerEvents="box-none"
+            style={[
+              styles.corner,
+              { right: W - seen.left - seen.width + 6 },
+              atTop ? { top: seen.top + 6, flexDirection: 'column-reverse' } : { bottom: H - seen.top - seen.height + 6 },
+              // Where the map is short, side by side: the keys above need the room.
+              !atTop && seen.height < 330 && styles.cornerRow,
+            ]}>
+            {places ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={words.add} onPress={(event) => {
+                  opens(event);
+                  startAdding();
+                }}
+                style={({ pressed }) => [styles.plus, pressed && styles.plusDown]}>
+                <Svg width={20} height={20} viewBox="0 0 20 20">
+                  <Path d="M10 2.6c-.2 5 .2 10 0 14.8M2.6 10c5-.2 10 .2 14.8 0" stroke={ink.sepia} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+                </Svg>
+              </Pressable>
+            ) : null}
+            <Bell label={words.bell} hint={words.bellHint} rung={rung} disabled={todo.length === 0} onPress={ring} />
+          </View>
+        </>
+      ) : null}
+
       <View style={[styles.map, mapBox]}>
         {provider === 'google' && choice.apiKey ? (
           <Suspense fallback={<View style={styles.waiting} />}>
@@ -507,142 +657,6 @@ export default function TableMap(props: ListFormProps) {
             <Path d="M22 4v14M22 26v14M4 22h14M26 22h14" stroke={ink.tomato} strokeWidth={2.2} strokeLinecap="round" />
             <Path d="M22 20.6v2.8M20.6 22h2.8" stroke={ink.sepia} strokeWidth={1.4} strokeLinecap="round" />
           </Svg>
-        </View>
-      ) : null}
-
-      {/* The menu card: under the map on a phone, beside it on an iPad. */}
-      {beside ? (
-        <View style={[styles.panel, { left: column.left, top: headerH, width: panelW, height: H - headerH }]}>
-          <View style={styles.fill} aria-hidden={!!check} pointerEvents={check ? 'none' : 'auto'}>
-            {menu}
-          </View>
-          {check ? (
-            <Animated.View key={selected?.id} entering={FadeIn.duration(160)} exiting={FadeOut.duration(120)} style={styles.fill}>
-              {check}
-            </Animated.View>
-          ) : null}
-        </View>
-      ) : (
-        <>
-          <Animated.View
-            style={[styles.drawer, { left: column.left, width: column.width, height: drawerTo }, drawerStyle]}
-            aria-hidden={!!check}
-            pointerEvents={check || dropping ? 'none' : 'auto'}>
-            {menu}
-          </Animated.View>
-          {check ? (
-            <Animated.View
-              entering={reduced ? FadeIn.duration(120) : SlideInDown.duration(240)}
-              exiting={reduced ? FadeOut.duration(100) : SlideOutDown.duration(180)}
-              style={[styles.card, { left: column.left + (column.width - cardW) / 2, width: cardW }]}>
-              {check}
-            </Animated.View>
-          ) : null}
-        </>
-      )}
-
-      {/* What stands on the map: which map it is, the plus, the bell. */}
-      {furniture ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Which map is this? ${choice.decision.because}`}
-            onPress={() => {
-              haptic.tap();
-              if (choice.decision.ask) setWantNotice(true);
-              else setSheet({ kind: 'which' });
-            }}
-            style={({ pressed }) => [
-              styles.mapTag,
-              { left: seen.left + 10 },
-              atTop ? { top: seen.top + 10 } : { bottom: H - seen.top - seen.height + 10 },
-              pressed && styles.pressed,
-            ]}>
-            <Text style={styles.mapTagName}>{MAP_NAMES[provider].toUpperCase()}</Text>
-            <Text style={styles.mapTagWhy}>{tagSays}</Text>
-          </Pressable>
-          <View
-            pointerEvents="box-none"
-            style={[
-              styles.corner,
-              { right: W - seen.left - seen.width + 6 },
-              atTop ? { top: seen.top + 6, flexDirection: 'column-reverse' } : { bottom: H - seen.top - seen.height + 6 },
-              // Where the map is short, side by side: the keys above need the room.
-              !atTop && seen.height < 330 && styles.cornerRow,
-            ]}>
-            {places ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={words.add} onPress={startAdding} style={({ pressed }) => [styles.plus, pressed && styles.plusDown]}>
-                <Svg width={20} height={20} viewBox="0 0 20 20">
-                  <Path d="M10 2.6c-.2 5 .2 10 0 14.8M2.6 10c5-.2 10 .2 14.8 0" stroke={ink.sepia} strokeWidth={2.4} strokeLinecap="round" fill="none" />
-                </Svg>
-              </Pressable>
-            ) : null}
-            <Bell label={words.bell} hint={words.bellHint} rung={rung} disabled={todo.length === 0} onPress={ring} />
-          </View>
-        </>
-      ) : null}
-
-      {dropping ? (
-        <View style={[styles.dropBar, { left: seen.left + 10, width: seen.width - 20, top: seen.top - bar + 10 }]}>
-          <Text style={styles.dropText}>Move the map until the cross is on the spot.</Text>
-          <View style={styles.dropKeys}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Never mind" onPress={() => setDropping(null)} style={({ pressed }) => [styles.dropKey, pressed && styles.pressed]}>
-              <Text style={styles.dropKeyText}>NEVER MIND</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Put it here" onPress={putHere} style={({ pressed }) => [styles.dropKey, styles.dropGo, pressed && styles.pressed]}>
-              <Text style={[styles.dropKeyText, styles.dropGoText]}>PUT IT HERE</Text>
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
-
-      {/* The top of the menu folder: the list's name, and the index tabs that narrow it. */}
-      <View style={[styles.header, { width: W, height: headerH, paddingTop: insets.top }]}>
-        <View style={[styles.headRow, { marginLeft: column.left, width: column.width }]}>
-          <ChromeButton kind="back" color={ink.card} onPress={actions.back} />
-          <View style={styles.titles}>
-            <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-              {collection.title}
-            </Text>
-            <Text numberOfLines={1} style={styles.counts}>
-              {`${todo.length} ${words.todo} · ${done.length} ${words.done}`.toUpperCase()}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="More: a file to take away, which map, the plain list"
-            onPress={() => {
-              haptic.tap();
-              setSheet({ kind: 'more' });
-            }}
-            style={({ pressed }) => [styles.more, pressed && styles.pressed]}>
-            <Text style={styles.moreText}>MORE</Text>
-          </Pressable>
-          {wide ? null : <ChromeButton kind="flip" color={ink.card} onPress={actions.flip} />}
-        </View>
-        <View style={{ marginLeft: column.left, width: column.width, height: 46 }}>
-          <FilterStrip filters={filters} open={openFacet} onOpen={setOpenFacet} onChange={setFilters} words={words} />
-        </View>
-        <View style={styles.headRule} />
-      </View>
-      {openFacet ? (
-        // The map and the menu go on changing behind as options are ringed, but a press on them only puts the filters away.
-        <View style={[styles.facetRoom, { top: headerH }]} pointerEvents="box-none">
-          <View style={StyleSheet.absoluteFill} pointerEvents="box-none" accessibilityViewIsModal aria-modal>
-            <Pressable accessibilityRole="button" accessibilityLabel="Put the filters away" onPress={() => setOpenFacet(null)} style={StyleSheet.absoluteFill} />
-            <Animated.View entering={FadeIn.duration(140)} exiting={FadeOut.duration(100)} style={[styles.facet, { left: column.left, width: column.width, top: 0 }]}>
-              <FilterPanel
-                facet={openFacet}
-                items={items}
-                filters={filters}
-                marks={marks}
-                onChange={setFilters}
-                onClose={() => setOpenFacet(null)}
-                words={words}
-                maxHeight={Math.min(360, H - headerH - 120)}
-              />
-            </Animated.View>
-          </View>
         </View>
       ) : null}
 
@@ -776,24 +790,26 @@ const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },
   cross: { position: 'absolute', width: 44, height: 44 },
 
-  panel: { position: 'absolute', backgroundColor: ink.card, boxShadow: '4px 0px 14px rgba(0,0,0,0.35)' },
-  drawer: { position: 'absolute', bottom: 0, overflow: 'hidden', backgroundColor: ink.card, boxShadow: '0px -3px 14px rgba(0,0,0,0.38)' },
-  card: { position: 'absolute', bottom: 0 },
+  // Written in the order they are read, the map last of all; these say what lies over what.
+  panel: { position: 'absolute', zIndex: 1, backgroundColor: ink.card, boxShadow: '4px 0px 14px rgba(0,0,0,0.35)' },
+  drawer: { position: 'absolute', zIndex: 1, bottom: 0, overflow: 'hidden', backgroundColor: ink.card, boxShadow: '0px -3px 14px rgba(0,0,0,0.38)' },
+  card: { position: 'absolute', zIndex: 1, bottom: 0 },
 
-  header: { position: 'absolute', left: 0, top: 0, backgroundColor: ink.table, boxShadow: '0px 3px 10px rgba(0,0,0,0.4)' },
-  headRow: { height: 50, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 2 },
+  header: { position: 'absolute', zIndex: 3, left: 0, top: 0, backgroundColor: ink.table, boxShadow: '0px 3px 10px rgba(0,0,0,0.4)' },
+  headRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, gap: 2 },
   titles: { flex: 1, paddingLeft: 2 },
   title: { fontFamily: font.dmSerif.regular, fontSize: 22, lineHeight: 26, color: ink.card },
   counts: { fontFamily: font.sofia.semibold, fontSize: 11.5, lineHeight: 14, letterSpacing: 1.8, color: ink.tableLetter },
   more: { minWidth: 56, height: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   moreText: { fontFamily: font.sofia.bold, fontSize: 13, letterSpacing: 2, color: ink.card, borderBottomWidth: 1.5, borderColor: ink.tomatoPale, paddingBottom: 1 },
   headRule: { height: 3, backgroundColor: ink.tomato },
-  facetRoom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  facetRoom: { position: 'absolute', zIndex: 4, left: 0, right: 0, bottom: 0 },
   facet: { position: 'absolute' },
   pressed: { opacity: 0.6 },
 
   mapTag: {
     position: 'absolute',
+    zIndex: 2,
     minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 9,
@@ -807,7 +823,7 @@ const styles = StyleSheet.create({
   },
   mapTagName: { fontFamily: font.sofia.bold, fontSize: 11.5, lineHeight: 14, letterSpacing: 1.8, color: ink.sepia },
   mapTagWhy: { fontFamily: font.reenie.regular, fontSize: 19, lineHeight: 19, color: ink.biro, paddingRight: 5 },
-  corner: { position: 'absolute', alignItems: 'center', gap: 4 },
+  corner: { position: 'absolute', zIndex: 2, alignItems: 'center', gap: 4 },
   cornerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   plus: {
     width: 46,
@@ -824,6 +840,7 @@ const styles = StyleSheet.create({
 
   dropBar: {
     position: 'absolute',
+    zIndex: 2,
     backgroundColor: ink.card,
     borderWidth: 1,
     borderColor: ink.sepia,

@@ -4,18 +4,23 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { ScarfArt, scarfOf } from '../../launcher/art/Scarf';
-import { Words } from '../../launcher/art/Words';
+import { useLettering, Words } from '../../launcher/art/Words';
 import { fitWords } from '../../launcher/format';
+import { largerName } from './larger';
 import type { DressedItemProps } from './shared';
 
 /** A ground: the club's scarf laid out, and a luggage label for the ground itself. */
 export function ScarfItem({ item, width, height, small }: DressedItemProps) {
+  const t = useLettering();
   const look = scarfOf(item, look5(item.id));
   const across = height * (small ? 0.5 : 0.48);
   const ground = item.subtitle ?? item.group ?? item.title;
   const tagW = width * (small ? 0.76 : 0.66);
   const tagH = height * (small ? 0.36 : 0.36);
-  const size = fitWords(ground, tagW - tagH * 0.62 - 8, 0.44, small ? 10 : 16, small ? 16 : 27, 2);
+  const room = tagW - tagH * 0.62 - 8;
+  const usual = fitWords(ground, room, 0.44, small ? 10 : 16, small ? 16 : 27, 2);
+  // The label is as deep as it is: larger, but on two lines only as far as they go on it.
+  const size = largerName(ground, usual, t, small ? 16 : 27, { width: room, height: tagH * 0.94, ratio: 0.48, leading: 1.06, lines: 2 });
   return (
     <View style={{ width, height }}>
       {/* A scarf is drawn hanging; this one is turned on its side to be read. */}
@@ -31,7 +36,7 @@ export function ScarfItem({ item, width, height, small }: DressedItemProps) {
           <Circle cx={tagH * 0.3} cy={tagH / 2} r={tagH * 0.06} fill="#5B4A2B" />
           <Path d={`M${tagH * 0.3} ${tagH / 2}Q${-tagH * 0.1} ${tagH * 0.2} ${tagH * 0.1} ${-tagH * 0.35}`} stroke="#6B5630" strokeWidth={1.2} fill="none" />
         </Svg>
-        <Words face={font.barlow.bold} size={size} colour="#3F3018" leading={1.06} lines={2} style={{ marginLeft: tagH * 0.54, marginRight: 6 }}>{ground}</Words>
+        <Words set face={font.barlow.bold} size={size} colour="#3F3018" leading={1.06} lines={2} style={{ marginLeft: tagH * 0.54, marginRight: 6 }}>{ground}</Words>
       </View>
     </View>
   );

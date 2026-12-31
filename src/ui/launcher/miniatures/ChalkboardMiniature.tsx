@@ -4,13 +4,16 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { squiggle } from '../../sketch/paths';
+import { useLettering } from '../art/Words';
 import { BLANK, fitSize, HAND_ROOM, progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
 /** Recipes: a small oak-framed chalkboard. Held down, the chalk rolls along its ledge. */
 export function ChalkboardMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const board = useAnimatedStyle(() => ({
     transform: [{ rotate: '1.4deg' }, { scale: 1 - press.get() * 0.025 }],
   }));
@@ -20,17 +23,17 @@ export function ChalkboardMiniature({ collection, stats, next, compact, width, h
   const inner = width - (compact ? 28 : 40);
   const line = inner - HAND_ROOM * 2;
   if (compact) {
-    const { text, size } = setName(collection.title, { width: line, height: height - 42, ratio: 0.37, leading: 1, min: 13.5, max: 27, lines: 3 });
+    const { text, size } = setName(collection.title, { width: line, height: height - 42 * k, ratio: 0.37, leading: 1, min: 13.5, max: 27 * k, lines: 3 });
     return (
       <Animated.View style={[{ width, height }, board]}>
         <View style={[styles.frame, styles.smallFrame]}>
           <View style={[styles.board, styles.smallBoard]}>
-            <Text
+            <Text allowFontScaling={false}
               style={[styles.title, styles.smallTitle, { fontSize: size, lineHeight: size }]}
               numberOfLines={3}>
               {text}
             </Text>
-            <Text style={[styles.progress, styles.smallProgress]} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.progress, styles.smallProgress]} numberOfLines={1}>
               {shortProgress(stats)}
             </Text>
           </View>
@@ -40,12 +43,12 @@ export function ChalkboardMiniature({ collection, stats, next, compact, width, h
       </Animated.View>
     );
   }
-  const name = setName(collection.title, { width: line, height: height - 120, ratio: 0.38, leading: 0.96, min: 16, max: 34, lines: 3 });
+  const name = setName(collection.title, { width: line, height: height - 120 * k, ratio: 0.38, leading: 0.96, min: 16, max: 34 * k, lines: 3 });
   return (
     <Animated.View style={[{ width, height }, board]}>
       <View style={styles.frame}>
         <View style={styles.board}>
-          <Text
+          <Text allowFontScaling={false}
             style={[styles.title, { textAlign: 'center', fontSize: name.size, lineHeight: name.size * (name.lines > 1 ? 0.96 : 1.2) }]}
             numberOfLines={3}>
             {name.text}
@@ -59,15 +62,15 @@ export function ChalkboardMiniature({ collection, stats, next, compact, width, h
               strokeLinecap="round"
             />
           </Svg>
-          <Text style={styles.progress} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
             {progressLine(stats, collection.wording)}
           </Text>
           <View style={[styles.special, !next && styles.noSpecial]}>
-            <Text style={styles.specialLabel}>{next ? 'up next' : BLANK}</Text>
-            <Text
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.specialLabel}>{next ? 'up next' : BLANK}</Text>
+            <Text allowFontScaling={false}
               style={[
                 styles.specialText,
-                { fontSize: fitSize(next?.title ?? '', line * 1.5, 0.42, 16, 20) },
+                { fontSize: fitSize(next?.title ?? '', line * 1.5, 0.42, 16, 20 * k) },
               ]}
               numberOfLines={2}>
               {next ? next.title : BLANK}

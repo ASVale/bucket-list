@@ -27,6 +27,7 @@ import { paths, Room, type AtHand } from './Room';
 import { TimerRail } from './TimerRail';
 import { useAwake } from './useAwake';
 import { linesFor, portionsLabel, usePortions } from './useRecipe';
+import { LiveView } from '../a11y/Live';
 
 /** Cooking: one thing at a time, large enough to read from the other side of the worktop. */
 export function CookRecipe({ listId, itemId }: { listId: string; itemId: string }) {
@@ -130,13 +131,14 @@ function Cooking({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
   const follow = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   const gathering = <Gathering lines={lines} got={got} onToggle={toggle} on="slate" />;
+  const forWhom = `For ${portions.now} ${portionsLabel(portions)}. ${missing === 0 ? 'You have everything.' : missing === things.length ? 'Tick them off as you go.' : `${missing} to find.`}`;
   const heading = (
     <>
       <Chalk accessibilityRole="header" size={beside ? 42 : 38}>Get these out</Chalk>
       <ChalkLine width={190} />
-      <Chalk size={23} tone={kitchen.dusty} accessibilityLiveRegion="polite">
-        {`For ${portions.now} ${portionsLabel(portions)}. ${missing === 0 ? 'You have everything.' : missing === things.length ? 'Tick them off as you go.' : `${missing} to find.`}`}
-      </Chalk>
+      <LiveView says={forWhom} arrives={false}>
+        <Chalk size={23} tone={kitchen.dusty}>{forWhom}</Chalk>
+      </LiveView>
     </>
   );
 
@@ -145,9 +147,9 @@ function Cooking({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
     body = (
       <>
         <Chalk accessibilityRole="header" size={beside ? 40 : 34} tone={kitchen.yellow}>{`Step ${page} of ${method.length}`}</Chalk>
-        <View accessibilityLiveRegion="polite">
+        <LiveView says={step}>
           <StepText step={step} style={[styles.step, beside && styles.stepLarge, step.length > 260 && (beside ? styles.stepLongLarge : styles.stepLong)]} mark={styles.time} />
-        </View>
+        </LiveView>
         <Timers step={step} number={page} listId={listId} itemId={item.id} title={item.title} />
         <Chalk size={22} numberOfLines={2} tone={kitchen.dusty} style={styles.after}>
           {page < method.length ? `Next: ${method[page]}` : 'That is the last step.'}

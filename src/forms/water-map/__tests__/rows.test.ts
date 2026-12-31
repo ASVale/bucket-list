@@ -1,7 +1,7 @@
 import type { ItemView } from '@/core';
 import { collection } from '@/data/sample/swims';
 
-import { doneRows, offsetsOf, ROW, sectionsOf, todoRows } from '../rows';
+import { doneRows, offsetsOf, rowHeight, sectionsOf, todoRows } from '../rows';
 
 const views = collection.items.map((item, index) => ({ ...item, status: index % 9 === 0 ? 'done' : 'todo', shortlisted: index % 40 === 1 }) as unknown as ItemView);
 const todo = views.filter((item) => item.status !== 'done');
@@ -35,7 +35,7 @@ test('side by side when the drawer is wide, and every row has a known place', ()
   expect(rows.every((row) => row.kind !== 'todo' || row.items.length <= 2)).toBe(true);
   const offsets = offsetsOf(rows);
   expect(offsets[0]).toBe(0);
-  expect(offsets[1]).toBe(ROW[rows[0].kind]);
+  expect(offsets[1]).toBe(rowHeight(rows[0].kind));
   expect(new Set(rows.map((row) => row.key)).size).toBe(rows.length);
 });
 

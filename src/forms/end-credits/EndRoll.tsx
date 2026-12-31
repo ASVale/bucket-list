@@ -98,13 +98,13 @@ export function EndRoll({ item, from, to, screen, scale, onLanded }: {
     <Pressable accessibilityRole="button" accessibilityLabel={`The End. ${item.title}`} onPress={() => run(reduced ? 80 : 340)} style={StyleSheet.absoluteFill}>
       <Animated.View style={[styles.dark, { left: screen.x, top: screen.y, width: screen.w, height: screen.h }, dark]} />
       <Animated.View style={[styles.name, { left: cx - width / 2, top: cy - nameH / 2, width, height: nameH }, travelling]}>
-        <Text maxFontSizeMultiplier={1} numberOfLines={name.cut} style={[styles.nameText, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
+        <Text allowFontScaling={false} numberOfLines={name.cut} style={[styles.nameText, { fontSize: name.size, lineHeight: leading(name.size), letterSpacing: name.size * 0.05 }]}>{name.text}</Text>
       </Animated.View>
       <Animated.View style={[styles.script, { left: cx - scriptW * 0.53, top: cy + nameH / 2 + 8, width: scriptW, height: scriptSize * 1.5 }, script]}>
         <Animated.View style={[styles.window, { width: scriptW * 1.4, left: -scriptW * 0.2 }, writing]}>
           <Animated.View style={[styles.sheet, { width: scriptW * 1.4 }, paper]}>
             <View style={styles.upright}>
-              <Text maxFontSizeMultiplier={1} style={[styles.scriptText, { fontSize: scriptSize, lineHeight: scriptSize * 1.5 }]}>The End</Text>
+              <Text allowFontScaling={false} style={[styles.scriptText, { fontSize: scriptSize, lineHeight: scriptSize * 1.5 }]}>The End</Text>
             </View>
           </Animated.View>
         </Animated.View>

@@ -150,15 +150,17 @@ function sameRow(before: SlipRowProps, after: SlipRowProps): boolean {
 /** Title and author, typed: a machine that never quite lines the paper up. */
 function Typed({ row, due, metrics }: { row: Row; due: BackBy | null; metrics: SlipMetrics }) {
   const { item } = row;
-  const { s, columns, rowHeight } = metrics;
-  const text = rowHeight / (36 * s);
+  const { s, columns } = metrics;
+  // A row is a whole number of points, and at the usual size its letters follow it exactly.
+  const text = metrics.text > 1 ? metrics.text : metrics.rowHeight / (36 * s);
   const room = columns.title - 14 * s;
   const large = 13 * s * text;
   const long = typedWidth(item.title) * large > room;
   // Beside a pencilled date there is seldom room for more than the surname.
   const whole = item.subtitle ?? '';
   const by = due && typedWidth(whole) * 9.4 + due.text.length * 5.4 + 7 > room / (s * text) ? (whole.split(' ').pop() ?? whole) : whole;
-  const size = long ? 10.6 * s * text : large;
+  // One that goes on a single line at the usual size is not made much smaller for being on two.
+  const size = long ? (typedWidth(item.title) * 13 * s > room ? 10.6 : 12) * s * text : large;
   return (
     <View style={{ transform: [{ translateX: wobble(row.id, 5) * 1.4 }, { rotate: `${wobble(row.id, 6) * 0.35}deg` }] }}>
       <Text

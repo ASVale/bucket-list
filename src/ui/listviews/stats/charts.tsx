@@ -8,6 +8,7 @@ import { font } from '@/theme/fonts';
 import { MONTHS } from '../../sheets/dateMaths';
 import { TextButton } from '../../sketch/buttons';
 import { roughLine } from '../../sketch/paths';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, space } from '../../tokens';
 import { SCALE } from './Section';
 
@@ -28,8 +29,7 @@ function Hatch({ id }: { id: string }) {
 /** Pattern ids are shared by the whole page on web, so each drawing has its own. */
 const useHatchId = () => useId().replace(/\W/g, '');
 
-const BARS = 132;
-const BAR_FLOOR = BARS - 34;
+const BAR_FLOOR = 98;
 
 /** One bar a month, each with its number on top. */
 export function MonthBars({ periods, label }: { periods: Period[]; label: string }) {
@@ -38,17 +38,23 @@ export function MonthBars({ periods, label }: { periods: Period[]; label: string
   const most = Math.max(1, ...periods.map(({ done }) => done));
   const step = width / periods.length;
   const bar = Math.min(26, step - 7);
-  const heightOf = (done: number) => ((BAR_FLOOR - 18) * done) / most;
+  // Figures grow as far as a month is wide; a year as far as the next one along.
+  const { scale } = useWordSize();
+  const figure = Math.max(1, Math.min(scale, step / 17));
+  const january = periods.findIndex(({ key }, index) => index > 0 && key.endsWith('-01'));
+  const yearly = Math.max(1, Math.min(scale, january > 0 ? (step * january) / 27 : scale));
+  const height = BAR_FLOOR + 5 + 14 * scale + 13 * yearly + 2;
+  const heightOf = (done: number) => ((BAR_FLOOR - 18 * figure) * done) / most;
   return (
     <View
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ height: BARS }}>
+      style={{ height }}>
       {width > 0 ? (
         <>
-          <Svg width={width} height={BARS} style={styles.over}>
+          <Svg width={width} height={height} style={styles.over}>
             <Hatch id={hatch} />
             {periods.map(({ key, done }, index) => {
               if (done === 0) return null;
@@ -87,15 +93,22 @@ export function MonthBars({ periods, label }: { periods: Period[]; label: string
             return (
               <View key={key} style={[styles.column, { left: step * index, width: step }]}>
                 {done > 0 ? (
-                  <Text allowFontScaling={false} style={[styles.count, { top: BAR_FLOOR - heightOf(done) - 17 }]}>
+                  <Text maxFontSizeMultiplier={figure} style={[styles.count, { top: BAR_FLOOR - heightOf(done) - 1 - 16 * figure }]}>
                     {done}
                   </Text>
                 ) : null}
-                <Text allowFontScaling={false} style={[styles.tick, styles.placed, { top: BAR_FLOOR + 5 }]}>
+                <Text maxFontSizeMultiplier={SCALE} style={[styles.tick, styles.placed, { top: BAR_FLOOR + 5 }]}>
                   {INITIALS[month]}
                 </Text>
                 {index === 0 || month === 0 ? (
-                  <Text allowFontScaling={false} numberOfLines={1} style={[styles.year, { top: BAR_FLOOR + 19 }]}>
+                  <Text
+                    maxFontSizeMultiplier={yearly}
+                    numberOfLines={yearly > 1.2 ? undefined : 1}
+                    style={[
+                      styles.year,
+                      { top: BAR_FLOOR + 5 + 14 * scale },
+                      yearly > 1.2 && (index === 0 ? styles.yearFirst : styles.yearWide),
+                    ]}>
                     {key.slice(0, 4)}
                   </Text>
                 ) : null}
@@ -110,10 +123,11 @@ export function MonthBars({ periods, label }: { periods: Period[]; label: string
 
 /** Five-bar gates: the oldest chart there is. */
 export function Tally({ name, count }: { name: string; count: number }) {
+  const { scale } = useWordSize();
   const gates = Array.from({ length: Math.ceil(count / 5) }, (_, gate) => Math.min(5, count - gate * 5));
   return (
     <View accessible accessibilityLabel={`${name}: ${count}`} style={styles.tally}>
-      <Text maxFontSizeMultiplier={SCALE} style={styles.tallyName}>
+      <Text maxFontSizeMultiplier={SCALE} style={[styles.tallyName, { width: 78 + 58 * (scale - 1) }]}>
         {name}
       </Text>
       <View style={styles.gates}>
@@ -151,7 +165,8 @@ export function ScoreDots({ columns, average, label }: { columns: ScoreColumn[];
   const tallest = Math.max(...columns.map(({ items }) => items.length));
   const step = Math.min(12.5, 140 / tallest);
   const radius = Math.min(5.2, step / 2 - 0.5);
-  const floor = tallest * step + 26;
+  const { scale } = useWordSize();
+  const floor = tallest * step + 10 + 16 * scale;
   const x = (at: number) => 12 + ((width - 24) * at) / 10;
   return (
     <View
@@ -159,7 +174,7 @@ export function ScoreDots({ columns, average, label }: { columns: ScoreColumn[];
       accessibilityRole="image"
       accessibilityLabel={label}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{ height: floor + 22 }}>
+      style={{ height: floor + 8 + 14 * scale }}>
       {width > 0 ? (
         <>
           <Svg width={width} height={floor + 8}>
@@ -169,7 +184,7 @@ export function ScoreDots({ columns, average, label }: { columns: ScoreColumn[];
               stroke={colors.ink}
               strokeWidth={1.2}
             />
-            <Path d={`M${x(average)} 18V${floor}`} stroke={colors.margin} strokeWidth={1.6} strokeDasharray="5 4" />
+            <Path d={`M${x(average)} ${2 + 16 * scale}V${floor}`} stroke={colors.margin} strokeWidth={1.6} strokeDasharray="5 4" />
             {columns.map(({ at, items }) =>
               items.map((item, index) => (
                 <Circle
@@ -185,14 +200,17 @@ export function ScoreDots({ columns, average, label }: { columns: ScoreColumn[];
             )}
           </Svg>
           <Text
-            allowFontScaling={false}
-            style={[styles.average, { left: Math.min(Math.max(0, x(average) - 60), width - 120) }]}>
+            maxFontSizeMultiplier={SCALE}
+            style={[
+              styles.average,
+              { width: 120 * scale, left: Math.min(Math.max(0, x(average) - 60 * scale), width - 120 * scale) },
+            ]}>
             average {average.toFixed(1)}
           </Text>
           {[0, 5, 10].map((at) => (
             <Text
               key={at}
-              allowFontScaling={false}
+              maxFontSizeMultiplier={SCALE}
               style={[styles.tick, styles.axis, { top: floor + 7, left: x(at) - 15 }]}>
               {at}
             </Text>
@@ -228,12 +246,13 @@ export function PartBars({ parts, doneWord, noun }: { parts: Part[]; doneWord: s
 function PartBar({ part: { name, done, total }, seed, doneWord }: { part: Part; seed: number; doneWord: string }) {
   const [width, setWidth] = useState(0);
   const hatch = useHatchId();
+  const { large } = useWordSize();
   const whole = done === total;
   const fill = (width - 6) * (done / Math.max(1, total));
   return (
     <View accessible accessibilityLabel={`${name}: ${done} of ${total} ${doneWord}`} style={styles.part}>
       <View style={styles.partWords}>
-        <Text numberOfLines={1} maxFontSizeMultiplier={SCALE} style={styles.partName}>
+        <Text numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={SCALE} style={styles.partName}>
           {name}
         </Text>
         <Text maxFontSizeMultiplier={SCALE} style={[styles.partCount, whole && styles.whole]}>
@@ -275,22 +294,62 @@ export interface YearRow {
 /** Every year as a row of months, the busier the darker, with the counts in. */
 export function YearGrid({ rows, label }: { rows: YearRow[]; label: string }) {
   const most = Math.max(1, ...rows.flatMap(({ months }) => months.map((count) => count ?? 0)));
+  const { scale, large } = useWordSize();
+  const box = (count: number | null) => [
+    styles.gridBox,
+    count === null
+      ? styles.gridAhead
+      : { backgroundColor: count === 0 ? SHEET : `rgba(43,42,38,${(0.14 + (count / most) * 0.72).toFixed(2)})` },
+  ];
+  // Twelve across is too many for big figures: six to a row, each year under its own head.
+  if (large) {
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={label} style={styles.gridLarge}>
+        {rows.map(({ year, months, total }) => (
+          <View key={year}>
+            <View style={styles.gridHead}>
+              <Text maxFontSizeMultiplier={SCALE} style={styles.gridSum}>
+                {year}
+              </Text>
+              <Text maxFontSizeMultiplier={SCALE} style={styles.gridSum}>
+                {total} in all
+              </Text>
+            </View>
+            <View style={styles.gridSix}>
+              {months.map((count, index) => (
+                <View key={index} style={styles.gridSixth}>
+                  <Text maxFontSizeMultiplier={SCALE} style={styles.tick}>
+                    {INITIALS[index]}
+                  </Text>
+                  <View style={[box(count), { height: 22 * scale }]}>
+                    <Text maxFontSizeMultiplier={SCALE} style={[styles.gridCount, (count ?? 0) / most > 0.6 && styles.gridLight]}>
+                      {count || ''}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+    );
+  }
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={label} style={styles.grid}>
       <View style={styles.gridRow}>
         <View style={styles.gridYear} />
         {INITIALS.map((initial, index) => (
-          <Text key={index} allowFontScaling={false} style={[styles.tick, styles.gridCell]}>
+          <Text key={index} maxFontSizeMultiplier={1.2} style={[styles.tick, styles.gridCell]}>
             {initial}
           </Text>
         ))}
-        <Text allowFontScaling={false} style={[styles.tick, styles.gridTotal]}>
+        <Text maxFontSizeMultiplier={1.2} style={[styles.tick, styles.gridTotal]}>
           all
         </Text>
       </View>
       {rows.map(({ year, months, total }) => (
         <View key={year} style={styles.gridRow}>
-          <Text allowFontScaling={false} style={styles.gridYear}>
+          <Text maxFontSizeMultiplier={1.2} style={styles.gridYear}>
             {year}
           </Text>
           {months.map((count, index) => {
@@ -298,20 +357,14 @@ export function YearGrid({ rows, label }: { rows: YearRow[]; label: string }) {
             return (
               <View
                 key={index}
-                style={[
-                  styles.gridCell,
-                  styles.gridBox,
-                  count === null
-                    ? styles.gridAhead
-                    : { backgroundColor: count === 0 ? SHEET : `rgba(43,42,38,${(0.14 + dark * 0.72).toFixed(2)})` },
-                ]}>
-                <Text allowFontScaling={false} style={[styles.gridCount, dark > 0.6 && styles.gridLight]}>
+                style={[styles.gridCell, box(count)]}>
+                <Text maxFontSizeMultiplier={1.2} style={[styles.gridCount, dark > 0.6 && styles.gridLight]}>
                   {count || ''}
                 </Text>
               </View>
             );
           })}
-          <Text allowFontScaling={false} style={[styles.gridTotal, styles.gridSum]}>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.gridTotal, styles.gridSum]}>
             {total}
           </Text>
         </View>
@@ -345,11 +398,12 @@ const styles = StyleSheet.create({
     lineHeight: 13,
     color: colors.ink,
   },
+  yearFirst: { left: 0, right: 'auto', width: 60, textAlign: 'left' },
+  yearWide: { left: -20, right: -20 },
   axis: { position: 'absolute', width: 30 },
   average: {
     position: 'absolute',
     top: 0,
-    width: 120,
     textAlign: 'center',
     fontFamily: font.mono.bold,
     fontSize: 12,
@@ -357,7 +411,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   tally: { flexDirection: 'row', alignItems: 'center', minHeight: 36, gap: space.md },
-  tallyName: { width: 78, fontFamily: font.inter.medium, fontSize: 15, color: colors.ink },
+  tallyName: { fontFamily: font.inter.medium, fontSize: 15, color: colors.ink },
   tallyCount: { minWidth: 28, textAlign: 'right', fontFamily: font.mono.bold, fontSize: 16, color: colors.ink },
   gates: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, columnGap: 3 },
   none: { fontFamily: font.mono.regular, fontSize: 12, color: colors.pencil },
@@ -368,6 +422,10 @@ const styles = StyleSheet.create({
   whole: { fontFamily: font.mono.bold, color: colors.tickGreen },
   track: { height: 16, marginTop: 2 },
   grid: { gap: 4 },
+  gridLarge: { gap: 20 },
+  gridHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: space.md },
+  gridSix: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
+  gridSixth: { width: '16.66%', paddingHorizontal: 1 },
   gridRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   gridYear: { width: 38, fontFamily: font.mono.medium, fontSize: 12, color: colors.ink },
   gridCell: { flex: 1 },

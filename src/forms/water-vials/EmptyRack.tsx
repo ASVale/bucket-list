@@ -2,6 +2,7 @@ import { Canvas, Rect, Shader } from '@shopify/react-native-skia';
 import { PixelRatio, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { vialShader, woodShader } from './glass';
 import type { Metrics } from './layout';
@@ -54,17 +55,17 @@ export function EmptyRack({ m, words, onFlip }: { m: Metrics; words: VialWords['
         ))}
       </Canvas>
       <View style={styles.note}>
-        <Text accessibilityRole="header" style={styles.heading}>
+        <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.heading}>
           {words.heading}
         </Text>
-        <Text style={styles.body}>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.body}>
           {words.body}
         </Text>
         <Pressable
           accessibilityRole="button"
           onPress={onFlip}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.75 }]}>
-          <Text style={styles.buttonText}>{words.add}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.buttonText}>{words.add}</Text>
         </Pressable>
       </View>
     </View>

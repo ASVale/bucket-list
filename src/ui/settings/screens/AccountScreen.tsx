@@ -9,6 +9,7 @@ import { useMyAvatar } from '@/state/myLook';
 import { useSession } from '@/state/session';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Avatar } from '../../avatars/Avatar';
 import { AccountPrompt } from '../../onboarding/AccountPrompt';
@@ -60,7 +61,7 @@ function MemberCard() {
         <Avatar id={avatarId} size={68} ring />
         <View style={styles.names}>
           <Text style={styles.print}>Keeper’s card</Text>
-          <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={PLAIN}>
             {profile.displayName || 'You'}
           </Text>
         </View>
@@ -111,8 +112,8 @@ function WhoseLists({ guest = false }: { guest?: boolean }) {
     <Card title="Whose lists are these?" colour="#FFF1A8" tilt={0.6}>
       <Text style={scrapText.body}>
         {guest
-          ? 'This device’s. This preview sends them nowhere, though they may be included in your phone’s own backup. Anyone who picks the device up can open them.'
-          : 'This device’s, not your account’s. This preview sends them nowhere, though they may be included in your phone’s own backup. Anyone else who signs in here sees the same lists and notes, and could export them.'}
+          ? 'This device’s. This preview sends them nowhere, and your phone’s own backup leaves them out. Anyone who picks the device up can open them.'
+          : 'This device’s, not your account’s. This preview sends them nowhere, and your phone’s own backup leaves them out. Anyone else who signs in here sees the same lists and notes, and could export them.'}
       </Text>
     </Card>
   );
@@ -133,7 +134,7 @@ function SignOut() {
     const result = await signOut(lists);
     setBusy(false);
     setAsking(false);
-    if (!result.ok) setProblem(problemOf(result.error, 'You are still signed in and nothing was removed.'));
+    if (!result.ok) setProblem(problemOf(result.error, 'You are still signed in and your lists are still here.'));
   };
 
   return (

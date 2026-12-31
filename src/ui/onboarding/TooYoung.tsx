@@ -10,6 +10,7 @@ import { colors, space } from '../tokens';
 import { HOME, pathTo, resetFlow } from './flow';
 import { Problem, StepPage } from './StepPage';
 import { generalProblem } from './words';
+import { LiveText } from '../a11y/Live';
 
 /**
  * For someone who says they are under 16. The answer is not recorded, and
@@ -76,9 +77,9 @@ export function TooYoung({ onMistake }: { onMistake: () => void }) {
           of it works without an account, and it stays on this device.
         </Text>
         {started && cleared ? (
-          <Text style={styles.body} accessibilityLiveRegion="polite">
+          <LiveText style={styles.body}>
             The account you had started is gone, and your email address with it.
-          </Text>
+          </LiveText>
         ) : null}
       </View>
     </StepPage>

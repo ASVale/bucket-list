@@ -5,6 +5,7 @@ import Animated, { FadeIn, useReducedMotion, useSharedValue } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ItemView } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import type { ListFormProps } from '../contract';
 import { wordsFor } from '../words';
@@ -33,10 +34,11 @@ const HANDOVER_MS = 180;
 /** Films as cinema tickets: tear the stub off tonight's once you have seen it. */
 export default function CinemaTickets(props: ListFormProps) {
   const { collection, stats, actions, next } = props;
-  const { width, height, column } = useStageDimensions();
+  const { width, height, column, fontScale } = useStageDimensions();
+  const text = grown(fontScale, PAINTED);
   const insets = useSafeAreaInsets();
   // One object per screen size: the curtain behind is only repainted for a new one.
-  const layout = useMemo(() => layoutFoyer(width, height, insets, column), [width, height, insets, column]);
+  const layout = useMemo(() => layoutFoyer(width, height, insets, column, text), [width, height, insets, column, text]);
   const still = useReducedMotion();
 
   const queue = useQueue(props, {

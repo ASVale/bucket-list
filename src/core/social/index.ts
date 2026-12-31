@@ -2,6 +2,7 @@
  * Rules for everything between people: names, friendship, visibility,
  * comparing progress. No I/O; the clock is always passed in.
  */
+export * from './caps';
 export * from './filter';
 export * from './friendship';
 export * from './interests';

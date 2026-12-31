@@ -4,6 +4,8 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
 import type { Board, BoardSlot } from '../engines/board';
 import { haptic } from '../shared/haptics';
@@ -36,6 +38,7 @@ export function PacketOpening(props: PacketOpeningProps) {
   const { board, metrics: m, title, noun, next, total, doubles, onDoubles, onAccept, onShow, onAgain, onClose, onTogether } = props;
   const { pick } = board;
   const { slot } = pick;
+  const modal = useModal(onClose);
   const revealed = pick.phase === 'revealed' && slot;
 
   // One size for the sticker, chosen so the controls always fit beneath it.
@@ -44,7 +47,7 @@ export function PacketOpening(props: PacketOpeningProps) {
   const stageTop = Math.max(m.top + 30, m.height * 0.4 - stickerH / 2 - 24);
 
   return (
-    <Animated.View entering={FadeIn.duration(180)} style={styles.fill} accessibilityViewIsModal>
+    <Animated.View {...modal} aria-label="A packet of stickers" entering={FadeIn.duration(180)} style={styles.fill}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Put the packet away"
@@ -64,7 +67,7 @@ export function PacketOpening(props: PacketOpeningProps) {
           revealed={Boolean(revealed)}
         />
       ) : (
-        <NothingLeft top={stageTop} height={stickerH} width={stickerW} total={total} noun={noun} />
+        <NothingLeft top={stageTop} height={stickerH} width={stickerW} grown={m.grown} total={total} noun={noun} />
       )}
 
       {revealed || !slot ? (
@@ -90,7 +93,7 @@ export function PacketOpening(props: PacketOpeningProps) {
                 onTogether();
               }}
               style={({ pressed }) => [styles.together, { opacity: pressed ? 0.6 : 1 }]}>
-              <Text style={[styles.toggleText, styles.togetherText]}>Choose it together instead</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.toggleText, styles.togetherText]}>Choose it together instead</Text>
             </Pressable>
           ) : null}
         </Animated.View>
@@ -103,12 +106,14 @@ function NothingLeft({
   top,
   height,
   width,
+  grown,
   total,
   noun,
 }: {
   top: number;
   height: number;
   width: number;
+  grown: number;
   total: number;
   noun: string;
 }) {
@@ -120,7 +125,7 @@ function NothingLeft({
       <Slant size={25} color={C.white}>
         Nothing left to find
       </Slant>
-      <Text style={styles.nothingText}>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.nothingText, { maxWidth: 270 * grown }]}>
         {total > 0
           ? `You have ${total === 1 ? `the only ${noun}` : `all ${total}`}. Include ones you've got to pull out a double.`
           : 'Add some to the album first.'}
@@ -143,7 +148,7 @@ function SlipButton({ label, primary = false, onPress }: { label: string; primar
         primary ? styles.slipPrimary : styles.slipPlain,
         pressed && { transform: [{ scale: 0.97 }] },
       ]}>
-      <Text style={[styles.slipText, { color: primary ? C.ink : C.white }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit style={[styles.slipText, { color: primary ? C.ink : C.white }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -168,7 +173,7 @@ function DoublesToggle({ on, onChange }: { on: boolean; onChange(on: boolean): v
           </Svg>
         ) : null}
       </View>
-      <Text style={styles.toggleText}>{"Include ones I've got"}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.toggleText}>{"Include ones I've got"}</Text>
     </Pressable>
   );
 }
@@ -211,6 +216,5 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: '#D5DAEA',
     textAlign: 'center',
-    maxWidth: 270,
   },
 });

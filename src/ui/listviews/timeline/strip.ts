@@ -13,6 +13,10 @@ import {
   type Timeline,
   type TimelineEvent,
 } from '@/core';
+import { spokenTime } from '@/core/schedule/words';
+
+import { dueSentence, howFar, longDay, weekdayName } from '../../sheets/futureDates';
+import { linesOf } from '../../sketch/linesOf';
 
 /** A time something was done again: which time, and what was kept of it. */
 export interface Again {
@@ -90,6 +94,12 @@ interface StripInput {
   scale?: number;
   /** About how many letters of a note fit on a line beside the tape. */
   noteChars?: number;
+  /**
+   * How wide the tape and its words are together, given only when the words are
+   * much bigger than usual. Nothing is then cut short: each piece is made as tall
+   * as its own words need.
+   */
+  column?: number;
   /** The list has a map: each year's head makes room for a small one. */
   yearMaps?: boolean;
 }
@@ -101,6 +111,8 @@ const NOTE_LINE = 19;
 const WITH_PICTURE = 86;
 /** A picture beside a note takes about this many letters of its line. */
 const PICTURE_CHARS = 10;
+/** Letters of a note to a line on an ordinary phone. */
+const NOTE_CHARS = 34;
 
 function heightOf(piece: Piece, scale: number, yearMaps: boolean): number {
   if (FIXED.has(piece.kind)) return HEIGHTS[piece.kind];
@@ -112,9 +124,64 @@ function heightOf(piece: Piece, scale: number, yearMaps: boolean): number {
   return Math.round(HEIGHTS[piece.kind] * scale);
 }
 
+/** What is written on a tag: when it is due, and how far off that is. */
+export function dueWords(item: ItemView, on: CalendarDate, today: CalendarDate): string {
+  const time = item.dueAt ? ` at ${spokenTime(item.dueAt)}` : '';
+  if (item.due === 'overdue') return dueSentence({ on, at: item.dueAt }, new Date());
+  return item.due === 'today' ? `Today${time}` : `${weekdayName(on)}${time}, ${howFar(on, today)}`;
+}
+export const finishWords = (on: CalendarDate, today: CalendarDate) => `${longDay(on, today)}, ${howFar(on, today)}`;
+
+/** Sizes of letter used beside the tape: how wide one is, on the generous side. */
+const SANS = 0.58;
+const MONO = 0.62;
+/** Everything a done line has beside its words: the tick and the gaps. */
+const DONE_AROUND = 38;
+const TAG_AROUND = 54;
+const FLAG_AROUND = 78;
+/** A picture stands under the words here, not beside them. */
+const PICTURE_UNDER = 80;
+
+/** As `heightOf`, for words so big that they have to be measured. */
+function tallHeightOf(piece: Piece, scale: number, yearMaps: boolean, column: number, today: CalendarDate): number {
+  const usual = heightOf(piece, scale, yearMaps);
+  const beside = column - 54;
+  /** Lines taken by words of a size, with so much of the row spoken for. */
+  const lines = (words: string, size: number, letter: number, around: number) =>
+    linesOf(words, Math.max(4, Math.floor((beside - around) / scale / (size * letter))));
+  const small = (words: string, around: number) => 17 * lines(words, 12, MONO, around);
+  const at = (height: number, fixed = 0) => Math.max(usual, Math.round(height * scale) + fixed);
+  switch (piece.kind) {
+    case 'month':
+      return at(21 * lines(piece.title, 15, SANS + 0.03, 12) + (piece.count > 0 ? 17 : 0) + 8);
+    case 'undated':
+      return at(21 * lines('Some time or other', 15, SANS + 0.03, 12) + 17 + 8);
+    case 'fold':
+      return at(small(`${foldWords(piece.months)}, folded away`, 16) + 6);
+    case 'due':
+      return at(20 * lines(piece.item.title, 15, SANS, TAG_AROUND + (piece.item.picture ? 38 : 0)) + small(dueWords(piece.item, piece.on, today), TAG_AROUND + (piece.item.picture ? 38 : 0)) + 12, 16);
+    case 'done':
+      return at(
+        20 * lines(piece.item.title, 15, SANS, DONE_AROUND) +
+          (piece.again ? 20 : piece.item.score === undefined ? 0 : 20) +
+          piece.lines * NOTE_LINE +
+          12,
+        piece.picture ? PICTURE_UNDER : 0,
+      );
+    case 'target':
+      return at(24 * lines(piece.late ? 'Meant to finish' : 'Finish', 18, SANS, FLAG_AROUND) + small(finishWords(piece.on, today), FLAG_AROUND) + 8);
+    case 'no-history':
+      return at(21 * lines('Nothing done yet at all. The first one you tick is marked here.', 15, SANS, 16) + 8);
+    case 'year':
+      return at(14 + 32 + 17 + (piece.folds ? 22 : 0) + 6, yearMaps && piece.ids.length > 0 ? YEAR_MAP : 0);
+    default:
+      return usual;
+  }
+}
+
 const monthIndex = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7));
 
-export function stripOf({ timeline, items, today, openYears, scale = 1, noteChars = 34, yearMaps = false }: StripInput): Strip {
+export function stripOf({ timeline, items, today, openYears, scale = 1, noteChars = NOTE_CHARS, yearMaps = false, column }: StripInput): Strip {
   const views = new Map(items.map((item) => [item.id, item]));
   const pieces: { key: string; piece: Piece }[] = [];
   const add = (key: string, piece: Piece) => pieces.push({ key, piece });
@@ -144,8 +211,10 @@ export function stripOf({ timeline, items, today, openYears, scale = 1, noteChar
     const time = visit === undefined ? undefined : item.visits?.[visit];
     const note = (time ? time.note : item.note)?.trim() || undefined;
     const picture = time ? time.picture : item.picture;
-    const room = Math.max(12, noteChars - (picture ? PICTURE_CHARS : 0));
-    const lines = note ? (note.length > room ? 2 : 1) : 0;
+    const room = Math.max(12, noteChars - (picture && column === undefined ? PICTURE_CHARS : 0));
+    // As much of it as two lines hold at the usual size.
+    const most = column === undefined ? 2 : Math.ceil((2 * NOTE_CHARS) / room) + 1;
+    const lines = !note ? 0 : column === undefined ? (note.length > room ? 2 : 1) : Math.min(most, linesOf(note, room));
     return { kind: 'done', item, on, showDay, again: visit === undefined ? undefined : { nth: visit + 2 }, note, picture, lines };
   };
 
@@ -225,7 +294,7 @@ export function stripOf({ timeline, items, today, openYears, scale = 1, noteChar
 
   let top = 0;
   const placed = pieces.map(({ key, piece }) => {
-    const height = heightOf(piece, scale, yearMaps);
+    const height = column === undefined ? heightOf(piece, scale, yearMaps) : tallHeightOf(piece, scale, yearMaps, column, today);
     const at = { key, piece, top, height };
     top += height;
     return at;

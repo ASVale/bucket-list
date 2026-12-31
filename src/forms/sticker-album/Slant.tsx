@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 export interface SlantProps extends Omit<TextProps, 'style'> {
   children: ReactNode;
@@ -18,7 +19,7 @@ export interface SlantProps extends Omit<TextProps, 'style'> {
 export function Slant({ children, size, color, style, containerStyle, ...text }: SlantProps) {
   return (
     <View style={[{ transform: [{ skewX: '-10deg' }] }, containerStyle]}>
-      <Text maxFontSizeMultiplier={1.15}
+      <Text maxFontSizeMultiplier={PAINTED}
         numberOfLines={1}
         {...text}
         style={[

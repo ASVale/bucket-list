@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 
 import { colors, minTouch, space, type } from '../tokens';
 import { Sketch } from './Sketch';
@@ -23,7 +25,8 @@ export function InkButton({ label, onPress, accessibilityLabel, icon, style }: B
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
@@ -35,7 +38,7 @@ export function InkButton({ label, onPress, accessibilityLabel, icon, style }: B
       <Sketch mark="slab" color={colors.ink} seed={label.length} />
       {/* In a box of its own, or the web paints the slab over it. */}
       {icon ? <View>{icon}</View> : null}
-      <Text style={[styles.label, { color: colors.card }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={[styles.label, { color: colors.card }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -55,7 +58,8 @@ export function PencilButton({
       accessibilityLabel={accessibilityLabel ?? label}
       aria-disabled={disabled}
       disabled={disabled}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
@@ -71,7 +75,7 @@ export function PencilButton({
         dashed={disabled}
       />
       {icon}
-      <Text style={[styles.label, disabled && { color: colors.pencil }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={[styles.label, disabled && { color: colors.pencil }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -88,13 +92,16 @@ export function TextButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
-      onPress={() => {
+      onPress={(event) => {
+        opens(event);
         haptic.tap();
         onPress();
       }}
+      // "Back" is narrower than a finger.
+      hitSlop={{ left: 6, right: 6 }}
       style={({ pressed }) => [styles.text, { opacity: pressed ? 0.55 : 1 }, style]}>
       <View>
-        <Text style={styles.textLabel}>{label}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.textLabel}>{label}</Text>
         <View
           style={{
             height: destructive ? 2 : 1,

@@ -6,6 +6,7 @@ import { HIDDEN_DUE, HIDDEN_NOTE, MORNING } from '@/core/schedule/reminders';
 import { spokenTime } from '@/core/schedule/words';
 import { useSettings } from '@/state/settings';
 import { useCollections } from '@/state/useList';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { UpcomingPlan } from '../../listviews/UpcomingPlan';
 import { PencilButton, TextButton } from '../../sketch/buttons';
@@ -102,7 +103,7 @@ function Master() {
   return (
     <Card>
       <DeskBell on={enabled} busy={busy} onPress={() => (enabled ? turnOff() : void turnOn())} />
-      <View accessibilityLiveRegion="polite" style={styles.under}>
+      <LiveView arrives={false} style={styles.under}>
         {permission === 'unsupported' ? (
           <Text style={scrapText.body}>
             {enabled
@@ -134,7 +135,7 @@ function Master() {
               : 'Your phone will ask you to allow them. Reminders name the list and what is due, and can show on your lock screen. You can hide the details below.'}
           </Text>
         )}
-      </View>
+      </LiveView>
     </Card>
   );
 }

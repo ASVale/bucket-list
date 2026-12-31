@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { pluralOf, type Collection, type Stats } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { setName } from '@/ui/launcher/format';
 
 import type { BoardPage, BoardSlot } from '../engines/board';
@@ -62,22 +63,22 @@ export const AlbumPage = memo(function AlbumPage({
 
   const folio = m.width < 350 ? `${page.number} of ${page.of}` : `Page ${page.number} of ${page.of}`;
   const name = setName(title, {
-    width: m.width - 114 - folio.length * 7, height: 42, ratio: 0.53, leading: 1.1, min: 13, max: 31, lines: 2,
+    width: (m.width - 114) / m.grown - folio.length * 7, height: 42, ratio: 0.53, leading: 1.1, min: 13 / m.grown, max: 31, lines: 2,
   });
 
   return (
     <View style={{ width: m.width, height: m.height }} pointerEvents="box-none">
       <Paper width={m.width} height={m.height} number={page.number} />
-      <View style={[styles.heading, { top: m.top }]} pointerEvents="none">
+      <View style={[styles.heading, { top: m.top, height: 44 * m.grown }]} pointerEvents="none">
         <Slant size={name.size} numberOfLines={2} color={C.ink} accessibilityRole="header" style={{ lineHeight: name.size * (name.lines > 1 ? 1.1 : 1.2) }} containerStyle={styles.title}>
           {name.text}
         </Slant>
-        <Text maxFontSizeMultiplier={1.15} numberOfLines={1} accessibilityLabel={`Page ${page.number} of ${page.of}`} style={styles.folio}>{folio}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} accessibilityLabel={`Page ${page.number} of ${page.of}`} style={styles.folio}>{folio}</Text>
       </View>
-      <Text maxFontSizeMultiplier={1.15}
+      <Text maxFontSizeMultiplier={PAINTED}
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[styles.line, { top: m.top + 44, left: m.margin + 2, right: m.margin, fontSize: m.width < 350 ? 11.5 : m.width >= 600 ? 14.5 : 13 }]}>
+        style={[styles.line, { top: m.top + 44 * m.grown, left: m.margin + 2, right: m.margin, fontSize: m.width < 350 ? 11.5 : m.width >= 600 ? 14.5 : 13 }]}>
         {line}
       </Text>
       {page.slots.map((slot, index) => (
@@ -180,7 +181,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 50,
     right: 54,
-    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

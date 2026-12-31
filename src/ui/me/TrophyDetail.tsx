@@ -23,6 +23,7 @@ import { useWear, type Wearable } from '../rewards/wear';
 import { longDate, progressText, trophyPath } from '../rewards/words';
 import { PencilButton } from '../sketch/buttons';
 import { PencilTick, ProblemLine } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, minTouch, space } from '../tokens';
 import { sage } from './look';
 import { sourceOf } from './source';
@@ -59,6 +60,7 @@ function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: 
   const latest = tiers[tier - 1];
   const from = useMemo(() => (tier > 0 ? sourceOf(badge.id, latest?.earnedAt) : []), [badge.id, tier, latest?.earnedAt]);
   const next = tiers.find((one) => !one.earned);
+  const { big } = useLarger();
   return (
     <View style={styles.all}>
       <Case felt={FELT[badge.family]} width={width}>
@@ -79,9 +81,9 @@ function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: 
               aria-selected={on}
               accessibilityLabel={`${badgeName(badge, one.tier)}, in ${MATERIAL_NAME[materialOf(one.rarity)]}. ${one.how} ${one.earned ? `Earned${one.earnedAt ? ` ${longDate(one.earnedAt)}` : ''}` : progressText(badge.measure, value, one.goal)}`}
               onPress={() => setLooking(one.tier)}
-              style={[styles.tier, on && styles.tierOn]}>
+              style={[styles.tier, on && styles.tierOn, big && styles.tierTall]}>
               <Badge id={badge.id} tier={one.tier} size={58} state={one.earned ? 'earned' : 'blind'} />
-              <View style={styles.tierText}>
+              <View style={big ? styles.tierUnder : styles.tierText}>
                 <Text style={styles.tierHow}>{one.how}</Text>
                 {one.earned ? (
                   <View style={styles.earned}>
@@ -95,7 +97,7 @@ function BadgeDetail({ badge, progress, width }: { badge: BadgeEntry; progress: 
                   </>
                 )}
               </View>
-              {tiers.length > 1 ? <Text style={styles.label}>{one.label}</Text> : null}
+              {tiers.length > 1 ? <Text style={[styles.label, big && styles.labelCorner]}>{one.label}</Text> : null}
             </Pressable>
           );
         })}
@@ -282,6 +284,10 @@ const styles = StyleSheet.create({
   tiers: { alignSelf: 'stretch', gap: space.sm, marginTop: space.xl },
   tier: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, backgroundColor: 'rgba(255,253,248,0.55)', borderRadius: 3 },
   tierOn: { backgroundColor: colors.card, boxShadow: `1px 4px 9px ${sage.shadow}` },
+  // Larger: the words go under the badge, and which version it is stays in the corner.
+  tierTall: { flexDirection: 'column', alignItems: 'flex-start' },
+  tierUnder: { alignSelf: 'stretch' },
+  labelCorner: { position: 'absolute', top: space.md, right: space.md },
   tierText: { flex: 1, minWidth: 0 },
   tierHow: { fontFamily: font.inter.semibold, fontSize: 15, lineHeight: 21, color: colors.ink },
   earned: { flexDirection: 'row', alignItems: 'center', gap: 5 },

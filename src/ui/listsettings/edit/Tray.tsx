@@ -6,11 +6,14 @@ import { upperFirst } from '@/core/schedule/words';
 import { haptic } from '@/forms/shared/haptics';
 import { TEXT_LIMITS } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { ConfirmSlip } from '../../sheets/ConfirmSlip';
 import { PencilButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
 import { Sketch } from '../../sketch/Sketch';
+import { LiveText } from '../../a11y/Live';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, minTouch, space } from '../../tokens';
 import { lossOf, tagSpread } from './bulk';
 
@@ -37,15 +40,18 @@ export interface TrayProps {
 /** What can be done with the lines that are chosen. */
 export function Tray(props: TrayProps) {
   const { chosen, sections, tags, noun, countLabel, job, onJob, standing } = props;
+  const { large } = useWordSize();
+  // In big words the whole tray scrolls, so the choices in it need not.
+  const choices = large && !standing ? null : styles.choices;
   if (chosen.length === 0) {
     return standing ? (
       <View>
-        <Text style={styles.heading}>Choose some lines</Text>
-        <Text style={styles.text}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.heading}>Choose some lines</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.text}>
           Cross the boxes in the margin, then move them to a section, tag them or delete them together. A section’s own
           box takes everything in it.
         </Text>
-        <Text style={[styles.text, { marginTop: space.md }]}>Tap a {noun} to change its name.</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={[styles.text, { marginTop: space.md }]}>Tap a {noun} to change its name.</Text>
       </View>
     ) : null;
   }
@@ -66,9 +72,9 @@ export function Tray(props: TrayProps) {
   return (
     <View>
       <View style={styles.top}>
-        <Text style={styles.heading} accessibilityLiveRegion="polite">
+        <LiveText maxFontSizeMultiplier={PLAIN} style={styles.heading}>
           {job === 'section' ? `Move ${countLabel} to` : job === 'tags' ? `Tag ${countLabel}` : `${upperFirst(countLabel)} chosen`}
-        </Text>
+        </LiveText>
         <TextButton
           label={job ? 'Back' : 'Let go'}
           accessibilityLabel={job ? 'Back to what you can do' : 'Choose none'}
@@ -77,7 +83,7 @@ export function Tray(props: TrayProps) {
       </View>
       {job === 'section' ? (
         <>
-          <ScrollView style={styles.choices} keyboardShouldPersistTaps="handled">
+          <ScrollView style={choices} keyboardShouldPersistTaps="handled">
             {sections.map((name) => (
               <Choice key={name} label={name} state="none" role="button" onPress={() => props.onMove(name)} />
             ))}
@@ -89,7 +95,7 @@ export function Tray(props: TrayProps) {
         </>
       ) : job === 'tags' ? (
         <>
-          <ScrollView style={styles.choices} keyboardShouldPersistTaps="handled">
+          <ScrollView style={choices} keyboardShouldPersistTaps="handled">
             {tags.map((tag) => {
               const state = tagSpread(chosen, tag);
               return (
@@ -106,16 +112,16 @@ export function Tray(props: TrayProps) {
           <WriteOne label="A new tag" action="Add" onWrite={(tag) => props.onTag(tag, true)} />
         </>
       ) : (
-        <View style={[styles.jobs, standing && { flexDirection: 'column' }]}>
-          <PencilButton label="Section" accessibilityLabel="Move to a section" onPress={() => onJob('section')} style={!standing && styles.job} />
-          <PencilButton label="Tags" onPress={() => onJob('tags')} style={!standing && styles.job} />
+        <View style={[styles.jobs, large && styles.jobsLarge, standing && { flexDirection: 'column' }]}>
+          <PencilButton label="Section" accessibilityLabel="Move to a section" onPress={() => onJob('section')} style={!standing && (large ? styles.jobLarge : styles.job)} />
+          <PencilButton label="Tags" onPress={() => onJob('tags')} style={!standing && (large ? styles.jobLarge : styles.job)} />
           <PencilButton
             label="Delete"
             onPress={() => {
               haptic.warned();
               onJob('delete');
             }}
-            style={!standing && styles.job}
+            style={!standing && (large ? styles.jobLarge : styles.job)}
           />
         </View>
       )}
@@ -125,6 +131,7 @@ export function Tray(props: TrayProps) {
 
 function Choice(props: { label: string; state: 'all' | 'some' | 'none'; role: 'button' | 'checkbox'; onPress: () => void }) {
   const { label, state, role, onPress } = props;
+  const { large } = useWordSize();
   return (
     <Pressable
       accessibilityRole={role}
@@ -137,12 +144,12 @@ function Choice(props: { label: string; state: 'all' | 'some' | 'none'; role: 'b
       style={({ pressed }) => [styles.choice, { opacity: pressed ? 0.5 : 1 }]}>
       <View style={styles.choiceName}>
         {state === 'all' ? <Sketch mark="swipe" color={colors.highlighter} seed={label.length} style={styles.swipe} /> : null}
-        <Text style={styles.choiceText} numberOfLines={1}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.choiceText} numberOfLines={large ? undefined : 1}>
           {label}
         </Text>
       </View>
       {role === 'checkbox' && state !== 'none' ? (
-        <Text style={styles.state}>{state === 'all' ? 'on all' : 'on some'}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.state}>{state === 'all' ? 'on all' : 'on some'}</Text>
       ) : null}
     </Pressable>
   );
@@ -180,6 +187,8 @@ const styles = StyleSheet.create({
   text: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 22, color: '#5F5A50', marginTop: space.xs },
   jobs: { flexDirection: 'row', gap: space.sm },
   job: { flex: 1, paddingHorizontal: space.xs },
+  jobsLarge: { flexWrap: 'wrap' },
+  jobLarge: { flexGrow: 1 },
   choices: { maxHeight: 220 },
   choice: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: 1, borderBottomColor: colors.rule },
   choiceName: { flexShrink: 1 },

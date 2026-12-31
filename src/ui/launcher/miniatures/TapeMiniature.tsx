@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { CassetteFace, tapeOf, TapeSpine } from '../art/Tape';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -13,6 +13,7 @@ import type { MiniatureProps } from '../types';
  * got, lying on the next two to watch. Held down, its reels turn.
  */
 export function TapeMiniature({ collection, stats, next, todo, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const shared = !!collection.sharedWith;
   const under = (todo ?? (next ? [next] : [])).slice(0, compact ? 1 : 2);
   const spine = compact ? 20 : 25;
@@ -22,14 +23,14 @@ export function TapeMiniature({ collection, stats, next, todo, compact, width, h
   const labelW = faceW * 0.89;
   const labelH = faceH * 0.57;
   const name = setName(collection.title, {
-    width: labelW - 16, height: labelH * (compact ? 0.56 : 0.62), ratio: 0.63, leading: 1.02, min: compact ? 11 : 14, max: compact ? 16 : 25, lines: 2,
+    width: labelW - 16, height: labelH * (compact ? 0.56 : 0.62), ratio: 0.63, leading: 1.02, min: compact ? 11 : 14, max: (compact ? 16 : 25) * k, lines: 2,
   });
   return (
     <View style={{ width, height }}>
       <View style={{ marginLeft: width * 0.03, zIndex: 1, marginBottom: 1, transform: [{ rotate: '-0.5deg' }] }}>
-        <CassetteFace width={faceW} height={faceH} accent="#B3202A" wound={(stats?.percent ?? 0) / 100} press={press} length={compact || count.length * 6.4 + 52 > labelW ? '' : 'E-240'}>
+        <CassetteFace width={faceW} height={faceH} accent="#B3202A" wound={(stats?.percent ?? 0) / 100} press={press} length={compact || count.length * 6.4 * k + 52 > labelW ? '' : 'E-240'}>
           <View style={[styles.written, { height: labelH * 0.76, paddingTop: labelH * 0.1 }]}>
-            <Words face={font.marker.regular} size={name.size} colour="#1C1E2A" leading={1.02} lines={2}>{name.text}</Words>
+            <Words face={font.marker.regular} size={name.size} set colour="#1C1E2A" leading={1.02} lines={2}>{name.text}</Words>
           </View>
           <View style={styles.count}>
             <Words face={font.mono.medium} size={compact ? 9.5 : 10.5} colour="#4B463B" leading={1.15}>{count}</Words>

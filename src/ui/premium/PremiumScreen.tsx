@@ -107,7 +107,7 @@ export function PremiumScreen({ pretend }: PremiumScreenProps) {
 
 const styles = StyleSheet.create({
   desk: { flex: 1, backgroundColor: colors.paper },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: space.xs },
+  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', paddingBottom: space.xs },
   close: { minHeight: 44, paddingVertical: space.sm, paddingHorizontal: space.md },
   pair: { flexGrow: 1 },
 });

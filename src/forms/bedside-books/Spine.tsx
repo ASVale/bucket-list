@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 
+import { useGrown } from '../engines/useGrown';
 import { flower } from './covers/ornament';
 import { Lettering } from './covers/Lettering';
 import { BIRD, CROWN, cutDisc, cutHalf, disc, FLAME, FLUKE, HAND, HEART, leaf, place, star } from './covers/shapes';
@@ -29,7 +30,8 @@ export const Spine = memo(function Spine({ item, length, thick, lit = 'top', wor
   const { title, subtitle, group, facts } = item;
   // Only what is printed on it: a new date or score is no reason to draw it again.
    
-  const at = useMemo(() => layoutSpine({ title, subtitle, group, facts }, length, thick), [title, subtitle, group, facts, length, thick]);
+  const grown = useGrown();
+  const at = useMemo(() => layoutSpine({ title, subtitle, group, facts }, length, thick, grown), [title, subtitle, group, facts, length, thick, grown]);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const { b, box } = at;
   const [l, t] = [length, thick];

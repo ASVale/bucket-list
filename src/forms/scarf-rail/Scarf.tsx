@@ -60,11 +60,11 @@ export const HungScarf = memo(function HungScarf({ item, along = 0, still }: { i
 });
 
 export const ScarfCell = memo(function ScarfCell({ item, along, out }: { item: ItemView; along: number; out: boolean }) {
-  const { m, ready, take } = useClubhouse();
+  const { m, words, ready, take } = useClubhouse();
   const { cell, w, length } = m.scarf;
   const been = longDate(item.doneAt);
   const label = [
-    item.title, item.subtitle, been, item.score === undefined ? null : `${item.score.toFixed(1)} out of 10`,
+    item.title, item.subtitle, [words.been, been].filter(Boolean).join(' '), item.score === undefined ? null : `${item.score.toFixed(1)} out of 10`,
     item.visits?.length ? `and ${item.visits.length} more since` : null, item.picture ? 'has a picture' : null, 'Pull it off the rail',
   ].filter(Boolean).join('. ');
   return (

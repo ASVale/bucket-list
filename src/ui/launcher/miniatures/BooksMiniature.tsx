@@ -6,7 +6,7 @@ import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
 
 import { BookSpine, Glasses, SpineArt, type Cloth } from '../art/Book';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -26,6 +26,7 @@ function Lying({ item, width, height, out, ribbon, press }: { item: ItemView; wi
  * Held down, that one starts to come out.
  */
 export function BooksMiniature({ collection, stats, next, todo, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const glasses = compact ? 0 : 17;
   const most = compact ? 2 : 3;
   const narrow = compact === true && width < 115;
@@ -35,7 +36,7 @@ export function BooksMiniature({ collection, stats, next, todo, compact, width, 
   const pile = under.length * (each + 1);
   const topH = height - glasses - pile - 4;
   const name = setName(collection.title, {
-    width: width * 0.93 - (compact ? 28 : 42), height: topH - (compact ? 24 : 27), ratio: 0.57, leading: 1.05, min: compact ? 12 : 15, max: compact ? 21 : 27, lines: compact ? 3 : 2,
+    width: width * 0.93 - (compact ? 28 : 42), height: topH - (compact ? 24 : 27) * k, ratio: 0.57, leading: 1.05, min: compact ? 12 : 15, max: (compact ? 21 : 27) * k, lines: compact ? 3 : 2,
   });
   const topW = width * 0.95;
   return (
@@ -46,7 +47,7 @@ export function BooksMiniature({ collection, stats, next, todo, compact, width, 
         <Svg width={topW} height={topH} style={styles.stamp}>
           <Path d={`M${compact ? 15 : 18} 5H${topW - (compact ? 15 : 18)}M${compact ? 15 : 18} ${topH - 5}H${topW - (compact ? 15 : 18)}`} stroke="#C99F47" strokeWidth={0.9} />
         </Svg>
-        <Words face={font.dmSerif.regular} size={name.size} colour="#F0D690" leading={1.05} lines={3} align="center" style={{ maxWidth: topW - (compact ? 22 : 40) }}>{name.text}</Words>
+        <Words face={font.dmSerif.regular} size={name.size} set colour="#F0D690" leading={1.05} lines={3} align="center" style={{ maxWidth: topW - (compact ? 22 : 40) }}>{name.text}</Words>
         <Words face={font.jost.bold} size={compact ? 10.5 : 11.5} colour="#E6CFA0" leading={1.4} track={0.3} align="center">
           {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
         </Words>

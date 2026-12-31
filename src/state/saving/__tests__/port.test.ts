@@ -78,3 +78,8 @@ it('asks Android for the room it is counted to have', () => {
   const { expo } = jest.requireActual<{ expo: { plugins: unknown[] } }>('../../../../app.json');
   expect(expo.plugins).toContainEqual(['./plugins/withStorageRoom', { megabytes: ANDROID_ROOM / 1_000_000 }]);
 });
+
+it('is left out of the phone’s own backups, which would put lists somewhere “delete everything” does not reach', () => {
+  const { expo } = jest.requireActual<{ expo: { android: { allowBackup?: boolean } } }>('../../../../app.json');
+  expect(expo.android.allowBackup).toBe(false);
+});

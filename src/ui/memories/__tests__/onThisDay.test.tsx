@@ -41,6 +41,7 @@ jest.mock('@/ui/home/RewardsSlot', () => ({ RewardsSlot: () => null }));
 jest.mock('@/ui/home/SearchHits', () => ({ SearchHits: () => null }));
 jest.mock('@/ui/home/SearchLine', () => ({ SearchLine: () => null }));
 jest.mock('@/ui/home/Spine', () => ({ Spine: () => null }));
+jest.mock('@/ui/wrapped/entry/DeskCard', () => ({ DeskCard: () => null }));
 
 const mockCard = jest.fn();
 jest.mock('../MemoryCard', () => ({

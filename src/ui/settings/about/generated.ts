@@ -332,6 +332,14 @@ export const PACKAGES: PackageCredit[] = [
     ]
   },
   {
+    "name": "@expo/metro-runtime",
+    "version": "58.0.19",
+    "licence": "MIT",
+    "notices": [
+      "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+  },
+  {
     "name": "@expo/ui",
     "version": "58.2.1",
     "licence": "MIT",
@@ -478,6 +486,14 @@ export const PACKAGES: PackageCredit[] = [
   {
     "name": "expo-linking",
     "version": "58.0.18",
+    "licence": "MIT",
+    "notices": [
+      "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"
+    ]
+  },
+  {
+    "name": "expo-media-library",
+    "version": "58.0.15",
     "licence": "MIT",
     "notices": [
       "Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)"

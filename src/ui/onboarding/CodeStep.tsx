@@ -16,6 +16,7 @@ import { Problem, StepPage } from './StepPage';
 import { useCountdown } from './useCountdown';
 import { useFocusLater } from './useFocusLater';
 import { codeProblem, deliveryWords, generalProblem, waitWords } from './words';
+import { LiveView } from '../a11y/Live';
 
 /** Long enough to see the boxes turn green. */
 const LOOK_MS = 700;
@@ -108,7 +109,7 @@ export function CodeStep() {
         disabled={dead}
         accepted={state === 'accepted'}
       />
-      <View style={styles.under} accessibilityLiveRegion="polite">
+      <LiveView says={problem ? '' : (greeting ?? (resent ? words.resent : 'It works once, for ten minutes.'))} arrives={false} style={styles.under}>
         {problem ? (
           <Problem>{problem}</Problem>
         ) : greeting ? (
@@ -116,7 +117,7 @@ export function CodeStep() {
         ) : (
           <Text style={styles.note}>{resent ? words.resent : 'It works once, for ten minutes.'}</Text>
         )}
-      </View>
+      </LiveView>
       {inbox && !dead && state !== 'accepted' ? (
         <DemoInbox code={inbox.code} onUse={() => change(inbox.code)} />
       ) : null}

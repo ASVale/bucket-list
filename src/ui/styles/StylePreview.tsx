@@ -1,7 +1,7 @@
 import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
 import IconChevronRight from '@tabler/icons-react-native/IconChevronRight';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle, useWindowDimensions } from 'react-native';
 
 import type { FormId } from '@/core';
 import { catalogue } from '@/forms/catalogue';
@@ -13,6 +13,8 @@ import { colors, minTouch, space } from '../tokens';
 import { styleInfo } from './info';
 import { LiveForm } from './LiveForm';
 import { lookIn, type ListLook } from './previewData';
+import { LiveText } from '../a11y/Live';
+import { grown, PLAIN } from '../a11y/textScale';
 
 /** The live form, sized to whatever room it is given. */
 export function FittedForm({
@@ -64,6 +66,8 @@ export function StylePreview(props: StylePreviewProps) {
   const at = ids.indexOf(formId);
   const leaf = (by: number) => onLeaf(ids[(at + by + ids.length) % ids.length]);
   const inUse = current === formId;
+  // A long name takes a second line once the words are larger.
+  const lines = Math.ceil(grown(useWindowDimensions().fontScale, PLAIN));
 
   return (
     <View style={styles.preview}>
@@ -71,9 +75,9 @@ export function StylePreview(props: StylePreviewProps) {
       <View style={styles.caption}>
         <View style={styles.nameRow}>
           <Arrow label="Style before" onPress={() => leaf(-1)} side="left" />
-          <Text style={styles.name} accessibilityRole="header" accessibilityLiveRegion="polite" numberOfLines={1}>
+          <LiveText arrives={false} style={styles.name} accessibilityRole="header" numberOfLines={lines}>
             {name}
-          </Text>
+          </LiveText>
           <Arrow label="Style after" onPress={() => leaf(1)} side="right" />
         </View>
         <Text style={styles.becomes}>{styleInfo(formId).becomes}</Text>
@@ -140,7 +144,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
   },
   examples: { fontFamily: font.caveat.bold, fontSize: 18, lineHeight: 24, color: colors.tickGreen },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.md, alignSelf: 'stretch' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md, alignSelf: 'stretch' },
   back: { flexGrow: 1 },
   use: { flexGrow: 2 },
 });

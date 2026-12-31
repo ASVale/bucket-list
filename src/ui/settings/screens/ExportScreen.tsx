@@ -7,6 +7,7 @@ import { picturesKept } from '@/services/pictures';
 import { useSession } from '@/state/session';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
 
 import { ConfirmSlip } from '../../sheets/ConfirmSlip';
 import { InkButton, PencilButton } from '../../sketch/buttons';
@@ -59,9 +60,9 @@ export function ExportScreen() {
           <Receipt data={data} />
         ) : (
           <Card>
-            <Text style={problem ? scrapText.problem : scrapText.body} accessibilityLiveRegion="polite">
+            <LiveText style={problem ? scrapText.problem : scrapText.body}>
               {problem ?? 'Counting it all up…'}
-            </Text>
+            </LiveText>
             {problem ? <PencilButton label="Try again" onPress={() => setTries(tries + 1)} style={styles.button} /> : null}
           </Card>
         )

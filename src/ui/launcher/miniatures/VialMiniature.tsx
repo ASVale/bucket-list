@@ -3,7 +3,9 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, fitSize, progressLine, setName, shortProgress, shortTitle, textFact } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -16,12 +18,13 @@ const LEAN = 5;
  * water stays level.
  */
 export function VialMiniature({ collection, stats, next, latest, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const vialW = Math.round(Math.min(62, width * (compact ? 0.36 : 0.33)));
   const bodyH = height - 30;
   const tagW = width - vialW - 4;
   // The label is narrow, so a long name wraps, but it never hangs below the vial.
   const name = setName(collection.title, {
-    width: tagW - (compact ? 12 : 16), height: height * 0.8 - (compact ? 42 : 80), ratio: 0.57, min: compact ? 9.5 : 12, max: 21, lines: 4,
+    width: tagW - (compact ? 12 : 16), height: height * 0.8 - (compact ? 42 : 80) * k, ratio: 0.57, min: compact ? 9.5 : 12, max: 21 * k, lines: 4,
   });
   const progress = compact ? shortProgress(stats) : progressLine(stats, collection.wording);
   const water = textFact(latest, 'colour') ?? '#2BA6A0';
@@ -77,18 +80,18 @@ export function VialMiniature({ collection, stats, next, latest, compact, width,
       </Svg>
       <Animated.View style={[styles.tag, compact && styles.smallTag, { left: vialW + 4, width: tagW, top: height * 0.2 }, tag]}>
         <View style={styles.eyelet} />
-        <Text style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.14 }]} numberOfLines={4}>
+        <Text allowFontScaling={false} style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.14 }]} numberOfLines={4}>
           {name.text}
         </Text>
-        <Text
-          style={[styles.progress, { fontSize: fitSize(progress, tagW - 16, 0.61, 9, 11) }]}
+        <Text allowFontScaling={false}
+          style={[styles.progress, { fontSize: fitSize(progress, tagW - 16, 0.61, 9, 11 * k) }]}
           numberOfLines={1}>
           {progress}
         </Text>
         {compact ? null : (
           <>
             <View style={styles.rule} />
-            <Text style={styles.next} numberOfLines={2}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.next} numberOfLines={2}>
               {next ? `Next: ${shortTitle(next)}` : BLANK}
             </Text>
           </>

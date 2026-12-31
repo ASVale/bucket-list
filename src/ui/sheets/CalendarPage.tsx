@@ -1,3 +1,5 @@
+import { LiveText } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -6,13 +8,14 @@ import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
 import { Sketch } from '../sketch/Sketch';
+import { fitted, useWordSize } from '../sketch/useWordSize';
 import { colors, minTouch, space } from '../tokens';
 import { MONTHS } from './dateMaths';
 import { dayFrom, dayOf, LATEST_YEARS_AHEAD, monthOf, monthWeeks, spokenDay, yearOf } from './futureDates';
 import { Stepper } from './Stepper';
 
 const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const MAX_SCALE = 1.3;
+const MAX_SCALE = PLAIN;
 
 export interface CalendarPageProps {
   value: CalendarDate | null;
@@ -38,6 +41,10 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
     if (value && value >= today) setShown({ year: yearOf(value), month: monthOf(value) });
   }
   const [wholeYear, setWholeYear] = useState(false);
+  const { scale, large } = useWordSize();
+  // Two figures and the air round them have a seventh of the page.
+  const [across, setAcross] = useState(0);
+  const figure = across > 0 ? fitted('30', 14, (across / 7) * 0.78, scale) : scale;
   const { year, month } = shown;
   const firstYear = yearOf(today);
   const lastYear = firstYear + LATEST_YEARS_AHEAD;
@@ -77,13 +84,15 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
             setWholeYear((open) => !open);
           }}
           style={styles.name}>
-          <Text
-            accessibilityLiveRegion="polite"
-            numberOfLines={1}
+          <LiveText
+            arrives={false}
+            says={wholeYear ? `${year}` : `${name} ${year}`}
+            numberOfLines={large ? 2 : 1}
             maxFontSizeMultiplier={MAX_SCALE}
             style={styles.nameText}>
-            {wholeYear ? year : `${name.toUpperCase()} ${year}`}
-          </Text>
+            {/* In big words the year always has its own line, so the page keeps its height. */}
+            {wholeYear ? year : `${name.toUpperCase()}${large ? '\n' : ' '}${year}`}
+          </LiveText>
           <View style={styles.nameLine} />
         </Pressable>
         <Stepper
@@ -113,7 +122,7 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
                   setShown({ year, month: index });
                   setWholeYear(false);
                 }}
-                style={styles.month}>
+                style={[styles.month, large && styles.tall]}>
                 {on ? <Sketch mark="ring" color={colors.ink} seed={index + 1} style={styles.monthRing} /> : null}
                 <Text
                   maxFontSizeMultiplier={MAX_SCALE}
@@ -125,7 +134,9 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
           })}
         </View>
       ) : (
-        <View style={styles.weeks}>
+        <View
+          onLayout={(event) => setAcross(event.nativeEvent.layout.width)}
+          style={[styles.weeks, large && styles.weeksLarge]}>
           <View style={styles.week} aria-hidden>
             {LETTERS.map((letter, index) => (
               <Text key={index} maxFontSizeMultiplier={MAX_SCALE} style={styles.letter}>
@@ -136,7 +147,7 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
           {monthWeeks(year, month).map((week, row) => (
             <View key={row} style={styles.week}>
               {week.map((on, column) => {
-                if (!on) return <View key={column} style={styles.cell} />;
+                if (!on) return <View key={column} style={[styles.cell, large && styles.tall]} />;
                 const gone = on < today;
                 const chosen = on === value;
                 return (
@@ -147,11 +158,12 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
                     aria-selected={chosen}
                     aria-disabled={gone}
                     disabled={gone}
+                    hitSlop={1}
                     onPress={() => {
                       haptic.step();
                       onChange(on);
                     }}
-                    style={({ pressed }) => [styles.cell, pressed && { backgroundColor: colors.paper }]}>
+                    style={({ pressed }) => [styles.cell, large && styles.tall, pressed && { backgroundColor: colors.paper }]}>
                     {chosen ? (
                       <Sketch mark="swipe" color={colors.highlighter} seed={dayOf(on)} style={styles.swipe} />
                     ) : null}
@@ -166,7 +178,7 @@ export function CalendarPage({ value, onChange }: CalendarPageProps) {
                       />
                     ) : null}
                     <Text
-                      maxFontSizeMultiplier={MAX_SCALE}
+                      maxFontSizeMultiplier={figure}
                       style={[
                         styles.day,
                         column >= 5 && styles.weekend,
@@ -206,9 +218,11 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 3,
   },
   name: { flex: 1, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
-  nameText: { fontFamily: font.mono.bold, fontSize: 14, color: colors.card },
+  nameText: { fontFamily: font.mono.bold, fontSize: 14, color: colors.card, textAlign: 'center' },
   nameLine: { width: 28, height: 1.5, marginTop: 3, backgroundColor: colors.highlighter },
   weeks: { paddingHorizontal: 6, paddingBottom: space.sm },
+  weeksLarge: { paddingHorizontal: 0 },
+  tall: { height: 58 },
   week: { flexDirection: 'row' },
   letter: {
     flex: 1,

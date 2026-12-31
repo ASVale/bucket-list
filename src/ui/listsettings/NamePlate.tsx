@@ -5,8 +5,10 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { lengthOf, normaliseLine } from '@/core';
 import { getCollection, TEXT_LIMITS, useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { PencilField } from '../sketch/PencilField';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, space } from '../tokens';
 import { scrapText } from './scraps';
 
@@ -17,6 +19,9 @@ export function NamePlate({ listId, title, below }: { listId: string; title: str
   // null = not being edited.
   const [draft, setDraft] = useState<string | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
+  // In big words the name may want more than one line.
+  const { large } = useWordSize();
+  const [tall, setTall] = useState(52);
   const unsaved = useRef<string | null>(null);
 
   const save = useCallback(() => {
@@ -52,7 +57,7 @@ export function NamePlate({ listId, title, below }: { listId: string; title: str
           </Svg>
         </View>
       ) : null}
-      <Text style={styles.printed}>This list is called</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.printed}>This list is called</Text>
       <PencilField
         value={draft ?? title}
         accessibilityLabel="Name of the list"
@@ -66,15 +71,23 @@ export function NamePlate({ listId, title, below }: { listId: string; title: str
           setDraft(null);
         }}
         returnKeyType="done"
-        maxFontSizeMultiplier={1.3}
-        style={[styles.name, { fontSize: title.length > 26 ? 23 : title.length > 18 ? 27 : 33 }]}
+        multiline={large}
+        scrollEnabled={!large}
+        submitBehavior="blurAndSubmit"
+        onContentSizeChange={(event) => setTall(Math.max(52, Math.ceil(event.nativeEvent.contentSize.height)))}
+        maxFontSizeMultiplier={PLAIN}
+        style={[
+          styles.name,
+          { fontSize: title.length > 26 ? 23 : title.length > 18 ? 27 : large ? 29 : 33 },
+          large && { minHeight: tall },
+        ]}
       />
       {over > 0 ? (
-        <Text style={scrapText.problem}>{over} letters too long: the end will be cut off</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>{over} letters too long: the end will be cut off</Text>
       ) : draft !== null && !draft.trim() ? (
-        <Text style={scrapText.problem}>Left blank, it keeps its old name</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>Left blank, it keeps its old name</Text>
       ) : (
-        <Text style={styles.below}>{below}</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.below}>{below}</Text>
       )}
     </View>
   );

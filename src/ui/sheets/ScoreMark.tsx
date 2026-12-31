@@ -12,13 +12,22 @@ import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors } from '../tokens';
 
 const RING_DELAY = 180;
+const LARGE = { width: 158, height: 104 };
+const SMALL = { width: 98, height: 70 };
+/** What the card's margins take from the window. */
+const AROUND = 72;
 
 /** A score out of 10 with a pencil ring round it. `ceremony` writes it on. */
 export function ScoreMark({ value, ceremony = false }: { value: number; ceremony?: boolean }) {
   const reduced = useReducedMotion();
+  const box = ceremony ? LARGE : SMALL;
+  // On a small phone the figure stops growing when it fills the card.
+  const { scale, width } = useWordSize();
+  const grow = Math.max(1, Math.min(scale, (width - AROUND) / box.width));
   const size = useSharedValue(ceremony && !reduced ? 0.5 : 1);
 
   useEffect(() => {
@@ -35,9 +44,9 @@ export function ScoreMark({ value, ceremony = false }: { value: number; ceremony
     <View
       accessible
       accessibilityLabel={`Score ${formatScore(value)} out of 10`}
-      style={ceremony ? styles.large : styles.small}>
+      style={[styles.box, { width: box.width * grow, height: box.height * grow }]}>
       <Animated.View style={style}>
-        <Text style={[styles.value, ceremony ? styles.valueLarge : styles.valueSmall]}>
+        <Text maxFontSizeMultiplier={grow} style={[styles.value, ceremony ? styles.valueLarge : styles.valueSmall]}>
           {formatScore(value)}
         </Text>
       </Animated.View>
@@ -56,8 +65,7 @@ export function ScoreMark({ value, ceremony = false }: { value: number; ceremony
 }
 
 const styles = StyleSheet.create({
-  large: { width: 158, height: 104, alignItems: 'center', justifyContent: 'center' },
-  small: { width: 98, height: 70, alignItems: 'center', justifyContent: 'center' },
+  box: { alignItems: 'center', justifyContent: 'center' },
   value: { fontFamily: font.mono.bold, color: colors.ink },
   valueLarge: { fontSize: 54, letterSpacing: -3 },
   valueSmall: { fontSize: 32, letterSpacing: -1.5 },

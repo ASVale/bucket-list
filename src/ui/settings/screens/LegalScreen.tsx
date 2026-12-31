@@ -4,6 +4,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { flags } from '@/config/flags';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../../sketch/buttons';
 import { colors, minTouch, space } from '../../tokens';
@@ -34,7 +35,7 @@ function Document({ page, version }: { page: LegalPage; version: string }) {
       <Card colour="#FFF1A8" tilt={-0.4}>
         <View style={styles.banner}>
           <View style={styles.stamp} aria-hidden>
-            <Text style={styles.stampText} maxFontSizeMultiplier={1.1}>
+            <Text style={styles.stampText} maxFontSizeMultiplier={PLAIN}>
               DRAFT
             </Text>
           </View>
@@ -49,7 +50,7 @@ function Document({ page, version }: { page: LegalPage; version: string }) {
         <Text style={[scrapText.body, styles.gap]}>
           {blanks > 0 ? `${blanks} gaps are still to be filled in. They are marked in yellow.` : null}
           {flags.demoBackend
-            ? ' It is written for the finished app, with a server. This preview has none: what you write is kept on this device, and may be included in your phone’s own backup.'
+            ? ' It is written for the finished app, with a server. This preview has none: what you write is kept on this device, and is left out of your phone’s own backup.'
             : null}
         </Text>
       </Card>

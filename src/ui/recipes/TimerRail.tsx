@@ -7,11 +7,14 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { clockFace } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { minTouch } from '../tokens';
 import type { Icon } from './controls';
 import { addToTimer, holdTimer, resumeTimer, secondsLeft, stopTimer, useKitchen, useNow, type KitchenTimer } from './kitchen';
 import { kitchen } from './paint';
+import { Lined } from '../Lined';
+import { useLive } from '../a11y/Live';
 
 /** Every timer that is running, whichever dish it is for, as tickets on the pass. */
 export function TimerRail({ itemId }: { itemId?: string }) {
@@ -38,16 +41,17 @@ function Ticket({ timer, now, elsewhere }: { timer: KitchenTimer; now: number; e
   const held = timer.endsAt === null && !rung;
   const left = secondsLeft(timer, now);
   const about = `${elsewhere ? `${title}, ` : ''}step ${step}`;
+  const live = useLive(rung ? `Time’s up, ${about}` : '', { how: 'assertive' });
   return (
     <View style={[styles.ticket, rung && styles.rung]}>
       <View style={styles.words}>
-        <Text style={styles.about} numberOfLines={1}>{elsewhere ? `${title}, step ${step}` : `Step ${step}: ${text}`}</Text>
+        <Lined style={styles.about} numberOfLines={1}>{elsewhere ? `${title}, step ${step}` : `Step ${step}: ${text}`}</Lined>
         <Text
           accessibilityRole="timer"
           accessibilityLabel={rung ? `Time’s up, ${about}` : `${clockFace(left)} left, ${about}${held ? ', paused' : ''}`}
           // Said aloud when it rings, and not at every second before.
-          accessibilityLiveRegion={rung ? 'assertive' : 'none'}
-          maxFontSizeMultiplier={1.3}
+          {...(rung ? live : {})}
+          maxFontSizeMultiplier={PLAIN}
           style={[styles.clock, held && { color: kitchen.soft }]}>
           {rung ? 'Time’s up' : clockFace(left)}
         </Text>
@@ -73,7 +77,7 @@ function Press({ say, icon: Icon, text, onPress }: { say: string; icon?: Icon; t
         onPress();
       }}
       style={({ pressed }) => [styles.press, pressed && { opacity: 0.5 }]}>
-      {Icon ? <Icon size={20} color={kitchen.print} strokeWidth={2.2} /> : <Text maxFontSizeMultiplier={1.2} style={styles.more}>{text}</Text>}
+      {Icon ? <Icon size={20} color={kitchen.print} strokeWidth={2.2} /> : <Text maxFontSizeMultiplier={PLAIN} style={styles.more}>{text}</Text>}
     </Pressable>
   );
 }

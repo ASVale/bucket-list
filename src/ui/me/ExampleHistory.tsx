@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useCountsExamples } from '@/state/rewards';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, space } from '../tokens';
 
@@ -10,7 +11,7 @@ export function ExampleHistory() {
   if (!useCountsExamples()) return null;
   return (
     <View style={styles.tape}>
-      <Text style={styles.text} maxFontSizeMultiplier={1.3}>Showing example history</Text>
+      <Text style={styles.text} maxFontSizeMultiplier={PLAIN}>Showing example history</Text>
     </View>
   );
 }

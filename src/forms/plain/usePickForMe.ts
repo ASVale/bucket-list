@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { candidatesFor, type ItemId, type ItemView, type PickPool } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
+import { announce } from '@/ui/a11y/announce';
 
 export interface PickState {
   pool: PickPool | null;
@@ -53,7 +53,7 @@ export function usePickForMe({ items, pick, onChosen, onLanded }: PickForMeOptio
       haptic.thud();
       setState({ pool, phase: 'picked', title: chosen.title, id: chosen.id });
       onLanded(chosen.id);
-      AccessibilityInfo.announceForAccessibility?.(`Picked ${chosen.title}`);
+      announce(`Picked ${chosen.title}`);
     };
     const others = candidatesFor(items, { pool }).filter((item) => item.id !== chosen.id);
     if (reduced || others.length === 0) {

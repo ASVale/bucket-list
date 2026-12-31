@@ -5,7 +5,9 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ItemId } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useGrown } from '../engines/useGrown';
 import { dayMonthYear, score } from '../shared/dates';
 import type { Metrics } from './metrics';
 import { C } from './palette';
@@ -178,7 +180,8 @@ const OnShelf = memo(function OnShelf({ one, m, away, finished, nudge, nodes, on
 /** A slip of paper left in the top of the book, with its mark on it. */
 function Flag({ text, width, height, tilt, seed }: { text: string; width: number; height: number; tilt: number; seed: number }) {
   const run = runOf(seed);
-  const [w, up] = [text.length > 3 ? 34 : 27, 21 + run() * 4];
+  const grown = useGrown();
+  const [w, up] = [Math.round((text.length > 3 ? 34 : 27) * grown), (21 + run() * 4) * grown];
   const left = (width - w) * (0.25 + run() * 0.5);
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width, height, transform: [{ rotate: `${tilt}deg` }] }}>
@@ -188,7 +191,7 @@ function Flag({ text, width, height, tilt, seed }: { text: string; width: number
           <Path d={`M${w - 4} 0.4L${w - 0.4} 0.2V${up + 6}H${w - 4}Z`} fill="#C9B88E" opacity={0.6} />
           <Path d={`M0.6 ${up - 3}H${w}V${up + 6}H0.6Z`} fill="#4A3A20" opacity={0.3} />
         </Svg>
-        <Text allowFontScaling={false} style={styles.mark}>{text}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.mark}>{text}</Text>
       </View>
     </View>
   );

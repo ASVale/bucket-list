@@ -24,8 +24,13 @@ export function Matchbox({ layout, words, why, label, note, striking, busy, disa
   disabled: boolean;
   onStrike(): void;
 }) {
-  const { width, lip, side } = layout;
-  const [w, h] = [width < 350 ? 150 : 172, 50];
+  const { width, lip, side, grow } = layout;
+  const narrow = width < 350;
+  // Large on a narrow phone the box is as wide as the worktop, and the note is on it.
+  const alone = narrow && grow > 1;
+  const w = alone ? Math.round(Math.min(width - side * 2 - TRAY - 6, 150 * grow * 1.1)) : Math.round((narrow ? 150 : 172) * (1 + (grow - 1) * 0.95));
+  const h = Math.round(50 * grow);
+  const beside = alone ? '' : note;
   return (
     <View style={{ position: 'absolute', left: 0, bottom: 0, width, height: lip.h, zIndex: 1 }}>
       <View pointerEvents="none"><Laid sheet={lipSheet(width, lip.h)} w={width} /></View>
@@ -37,15 +42,15 @@ export function Matchbox({ layout, words, why, label, note, striking, busy, disa
         onPress={onStrike}
         style={({ pressed }) => ({ position: 'absolute', left: side + 2, top: 9, width: w + TRAY, height: h, opacity: disabled && !busy ? 0.55 : 1, transform: [{ rotate: '-1.6deg' }, { translateY: pressed ? 1.5 : 0 }] })}>
         <SheetImage sheet={matchboxSheet(w, h)} />
-        <View pointerEvents="none" style={{ marginLeft: 43, marginRight: TRAY + 8, height: h - 3, justifyContent: 'center' }}>
-          <Letter as="match" size={width < 350 ? 16.5 : 19} caps track={4} leading={1.24} colour={C.red} numberOfLines={1} adjustsFontSizeToFit>{words}</Letter>
-          <Letter as="small" size={12} colour="#3A1D08" leading={1.1} numberOfLines={1} adjustsFontSizeToFit>{why}</Letter>
+        <View pointerEvents="none" style={{ marginLeft: Math.round(43 * grow), marginRight: TRAY + 8, height: h - 3, justifyContent: 'center' }}>
+          <Letter as="match" size={(narrow ? 16.5 : 19) * grow} caps track={4} leading={1.24} colour={C.redOnMatch} numberOfLines={1} adjustsFontSizeToFit>{words}</Letter>
+          <Letter as="small" size={12 * grow} colour="#3A1D08" leading={1.1} numberOfLines={1} adjustsFontSizeToFit>{alone && note ? note : why}</Letter>
         </View>
         {striking > 0 ? <Struck key={striking} w={w} h={h} /> : null}
       </Pressable>
-      {note ? (
+      {beside ? (
         <View pointerEvents="none" style={{ position: 'absolute', left: side + w + TRAY + 14, right: side, top: 9, height: h, justifyContent: 'center' }}>
-          <Letter as="pen" size={15} leading={1.12} colour={C.boardInk} align="right" numberOfLines={3}>{note}</Letter>
+          <Letter as="pen" size={15 * grow} leading={1.12} colour={C.boardInk} align="right" numberOfLines={3}>{beside}</Letter>
         </View>
       ) : null}
     </View>

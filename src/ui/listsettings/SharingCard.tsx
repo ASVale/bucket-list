@@ -8,8 +8,11 @@ import type { BackendError } from '@/services/backend/types';
 import { groupActions, useGroups } from '@/state/social';
 import type { ListMeta } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { LiveView } from '../a11y/Live';
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { TextButton } from '../sketch/buttons';
 import { colors, minTouch, space } from '../tokens';
 import { Scrap, scrapText } from './scraps';
@@ -72,9 +75,9 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
                 <View style={styles.words}>
                   <View style={styles.name}>
                     {on ? <Sketch mark="swipe" color={colors.highlighter} seed={title.length} style={styles.swipe} /> : null}
-                    <Text style={scrapText.strong}>{title}</Text>
+                    <Text maxFontSizeMultiplier={PLAIN} style={scrapText.strong}>{title}</Text>
                   </View>
-                  <Text style={scrapText.quiet}>{who}</Text>
+                  <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>{who}</Text>
                 </View>
               </Pressable>
               {visibility === 'group' && shown === 'group' ? (
@@ -85,14 +88,14 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
         })}
       </View>
       {error ? (
-        <View accessibilityLiveRegion="polite" style={styles.after}>
-          <Text style={scrapText.problem}>{sharingProblem(error)}</Text>
+        <LiveView style={styles.after}>
+          <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>{sharingProblem(error)}</Text>
           {error.kind === 'not-signed-in' || (error.kind === 'not-allowed' && error.reason === 'finish-sign-up') ? (
             <TextButton label="Make an account" onPress={() => router.push('/(onboarding)/welcome' as never)} />
           ) : null}
-        </View>
+        </LiveView>
       ) : null}
-      <Text style={[scrapText.quiet, styles.after]}>
+      <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.after]}>
         Your notes and pictures are never shown to anyone, whichever you choose.
       </Text>
       <TextButton
@@ -114,15 +117,16 @@ function GroupChoice({
   onChoose: (groupId: string) => void;
 }) {
   const router = useRouter();
+  const { large } = useWordSize();
   const groups = useGroups();
   const mine = (groups.data ?? []).filter((group) => group.myRole !== 'invited');
   if (groups.status === 'loading') {
-    return <Text style={[scrapText.quiet, styles.groups]}>Looking up your groups…</Text>;
+    return <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.groups]}>Looking up your groups…</Text>;
   }
   if (groups.status === 'error') {
     return (
       <View style={styles.groups}>
-        <Text style={scrapText.problem}>
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>
           {groups.error?.kind === 'not-signed-in'
             ? sharingProblem(groups.error)
             : 'Your groups could not be fetched.'}
@@ -137,7 +141,7 @@ function GroupChoice({
   }
   return (
     <View style={styles.groups}>
-      <Text style={scrapText.quiet}>
+      <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>
         {mine.length === 0 ? 'You are not in a group yet. Start one and invite your friends to it.' : 'Which one?'}
       </Text>
       {mine.map((group) => (
@@ -156,10 +160,10 @@ function GroupChoice({
           {current === group.id ? (
             <Sketch mark="box" color={colors.ink} strokeWidth={1.6} seed={group.name.length} />
           ) : null}
-          <Text style={styles.groupName} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.groupName} numberOfLines={large ? undefined : 1}>
             {group.name}
           </Text>
-          <Text style={styles.count}>{group.memberCount}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.count}>{group.memberCount}</Text>
         </Pressable>
       ))}
       <TextButton label="Start a new group" onPress={() => router.push('/group/new' as never)} />

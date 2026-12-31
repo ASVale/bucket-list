@@ -9,7 +9,7 @@ import { cardSheet } from './draw/paper';
 import { DateStamp, PenMark, type Face as StampFace } from './Impression';
 import type { SlipMetrics } from './metrics';
 import { colour } from './palette';
-import { SheetImage, SmallCaps } from './SheetImage';
+import { capsIn, SheetImage, SmallCaps } from './SheetImage';
 import { backBy, imprint, shelfMark } from './slip';
 import { RIFFLE } from './useLibrarian';
 import { SlipWordsContext } from './wording';
@@ -68,13 +68,15 @@ function Face({ item, metrics, face, onOpen }: {
   face: StampFace;
   onOpen(id: string): void;
 }) {
-  const { card, columns, rowHeight } = metrics;
+  const { card, columns, rowHeight, text } = metrics;
   const words = use(SlipWordsContext);
   const left = 68;
   const room = card.width - left - 14;
   // As large as the longest word allows, and smaller again for long titles.
   const longest = Math.max(...item.title.split(/\s+/).map((word) => word.length));
-  const size = Math.max(13, Math.min(26, room / (longest * 0.6), Math.sqrt((room * 74) / (item.title.length * 0.74))));
+  const size = Math.max(13, Math.min(26 * text, room / (longest * 0.6), Math.sqrt((room * 74 * text * text) / (item.title.length * 0.74))));
+  // On one line, as large as goes: never less than usual.
+  const typed = (words: string, usual: number) => Math.max(usual, Math.min(usual * text, room / (words.length * 0.6)));
   const done = item.status === 'done';
   const due = backBy(item, words.by, words.today);
   const about = imprint(item);
@@ -85,15 +87,15 @@ function Face({ item, metrics, face, onOpen }: {
       accessibilityHint="Opens its card"
       onPress={() => onOpen(item.id)}
       style={StyleSheet.absoluteFill}>
-      <Text allowFontScaling={false} style={styles.mark}>{shelfMark(item)}</Text>
-      <SmallCaps size={15} style={[styles.shelf, { left, width: room }]}>{item.group ?? words.shelf}</SmallCaps>
+      <Text allowFontScaling={false} style={[styles.mark, { fontSize: 17 * text }]}>{shelfMark(item)}</Text>
+      <SmallCaps size={capsIn(item.group ?? words.shelf, room, 15, text)} style={[styles.shelf, { left, width: room }]}>{item.group ?? words.shelf}</SmallCaps>
       <View style={{ position: 'absolute', left, top: 51, width: room }}>
         <Text allowFontScaling={false} numberOfLines={3} style={[styles.title, { fontSize: size, lineHeight: size * 1.14 }]}>
           {item.title}
         </Text>
-        {item.subtitle ? <Text allowFontScaling={false} numberOfLines={1} style={styles.author}>{item.subtitle}</Text> : null}
-        {about ? <Text allowFontScaling={false} numberOfLines={1} style={styles.about}>{about}</Text> : null}
-        {due ? <Text allowFontScaling={false} style={[styles.due, due.late && { color: colour.loan }]}>{due.text}</Text> : null}
+        {item.subtitle ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.author, { fontSize: typed(item.subtitle, 16), lineHeight: 21 * text }]}>{item.subtitle}</Text> : null}
+        {about ? <Text allowFontScaling={false} numberOfLines={1} style={[styles.about, { fontSize: typed(about, 13.5), lineHeight: 18 * text }]}>{about}</Text> : null}
+        {due ? <Text allowFontScaling={false} style={[styles.due, { fontSize: 21 * text, lineHeight: 26 * text }, due.late && { color: colour.loan }]}>{due.text}</Text> : null}
         {done ? (
           <View style={{ flexDirection: 'row', height: rowHeight * 0.8, alignItems: 'center', marginLeft: -6 }}>
             <View style={{ width: columns.returned, height: '100%' }}>
@@ -111,10 +113,10 @@ function Face({ item, metrics, face, onOpen }: {
 
 const styles = StyleSheet.create({
   card: { position: 'absolute', transformOrigin: '50% 100%' },
-  mark: { position: 'absolute', left: 6, top: 12, width: 48, textAlign: 'center', fontFamily: font.elite.regular, fontSize: 17, color: colour.loan },
+  mark: { position: 'absolute', left: 6, top: 12, width: 48, textAlign: 'center', fontFamily: font.elite.regular, color: colour.loan },
   shelf: { position: 'absolute', top: 12, color: colour.print },
   title: { fontFamily: font.elite.regular, color: colour.typed },
-  author: { fontFamily: font.elite.regular, fontSize: 16, lineHeight: 21, color: colour.typed, marginTop: 5 },
-  about: { fontFamily: font.elite.regular, fontSize: 13.5, lineHeight: 18, color: colour.typedSoft },
-  due: { fontFamily: font.caveat.semibold, fontSize: 21, lineHeight: 26, color: colour.pencil, transform: [{ rotate: '-1.5deg' }] },
+  author: { fontFamily: font.elite.regular, color: colour.typed, marginTop: 5 },
+  about: { fontFamily: font.elite.regular, color: colour.typedSoft },
+  due: { fontFamily: font.caveat.semibold, color: colour.pencil, transform: [{ rotate: '-1.5deg' }] },
 });

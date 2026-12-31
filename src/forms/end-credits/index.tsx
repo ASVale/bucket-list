@@ -4,6 +4,7 @@ import Animated, { FadeIn, useReducedMotion, useSharedValue, withSequence, withT
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { hasShortlist, type ItemView } from '@/core';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -123,8 +124,8 @@ export default function EndCredits(props: ListFormProps) {
         <View style={[styles.header, { left: header.x, top: header.y, width: header.w, height: header.h }]}>
           <ChromeButton kind="back" color={C.lamp} onPress={actions.back} />
           <View style={styles.maker}>
-            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.15} style={[styles.title, layout.wide && styles.titleWide]}>{title}</Text>
-            <Text maxFontSizeMultiplier={1.15} style={styles.presents}>{words.presents}</Text>
+            <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} style={[styles.title, layout.wide && styles.titleWide]}>{title}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.presents}>{words.presents}</Text>
           </View>
           <ChromeButton kind="flip" color={C.lamp} onPress={actions.flip} />
         </View>

@@ -1,8 +1,9 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
@@ -27,6 +28,8 @@ interface Props {
   wide: boolean;
   /** A small phone: the name has the line to itself. */
   tight: boolean;
+  /** A small phone and larger letters: the words have the outline's room as well. */
+  cramped: boolean;
   onPress(id: string): void;
 }
 
@@ -36,7 +39,9 @@ const heightOf = (item: ItemView): number | null => {
 };
 
 /** One line of the log: the thing's own outline, its name, which book, how high. */
-export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wide, tight, onPress }: Props) {
+export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wide, tight, cramped, onPress }: Props) {
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
+  const height = Math.round(ROW_H * text);
   const done = item.status === 'done';
   const metres = heightOf(item);
   const guide = w.guide(item.group);
@@ -48,7 +53,7 @@ export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wi
   const under = tight && done && when
     ? ''
     : guide
-    ? guide.number ? ((done && !wide) || (tight && isNext) ? `Book ${guide.number}` : `Book ${guide.number} · ${guide.short}`) : guide.name
+    ? guide.number ? ((done && !wide) || (tight && (isNext || text > 1)) ? `Book ${guide.number}` : `Book ${guide.number} · ${guide.short}`) : guide.name
     : (metres ? '' : item.subtitle) || '';
 
   const spoken = [
@@ -67,48 +72,48 @@ export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wi
         haptic.tap();
         onPress(item.id);
       }}
-      style={({ pressed }) => [styles.row, open && styles.open, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.row, { height }, open && styles.open, pressed && styles.pressed]}>
       <View style={styles.gutter}>
-        {!done && !quiet && item.rank ? <Text style={styles.rank}>{item.rank}</Text> : null}
+        {!done && !quiet && item.rank ? <Text maxFontSizeMultiplier={PAINTED} style={styles.rank}>{item.rank}</Text> : null}
         {done ? <View style={styles.sunDot} /> : null}
       </View>
-      <View style={styles.mark}>
+      {cramped ? <View style={styles.instead} /> : <View style={styles.mark}>
         <OutlineMark heights={heights} width={MARK_W} height={MARK_H} done={done} flagged={!!item.shortlisted && !quiet} quiet={quiet} />
-      </View>
+      </View>}
       <View style={styles.words}>
         <View style={styles.titleLine}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.25} style={[styles.title, quiet && styles.titleQuiet]}>
+          <Text numberOfLines={tight && text > 1 ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.title, quiet && styles.titleQuiet]}>
             {item.title}
           </Text>
-          {isNext && !tight ? <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.next}>{w.isNext}</Text> : null}
+          {isNext && !tight ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
         </View>
         <View style={styles.underLine}>
-          {isNext && tight ? <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.next}>{w.isNext}</Text> : null}
+          {isNext && tight ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
           {under ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={[styles.under, quiet && styles.underQuiet]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.under, quiet && styles.underQuiet]}>
               {under}
             </Text>
           ) : null}
           {done && when ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.when}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.when}>
               {when}
             </Text>
           ) : null}
-          {marks ? <Text maxFontSizeMultiplier={1.2} style={styles.marks}>{marks}</Text> : null}
+          {marks ? <Text maxFontSizeMultiplier={PAINTED} style={styles.marks}>{marks}</Text> : null}
         </View>
       </View>
       {wide && done && item.note ? (
-        <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.note}>
+        <Text numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={styles.note}>
           {item.note}
         </Text>
       ) : null}
       {metres ? (
         <View style={styles.height}>
-          <Text maxFontSizeMultiplier={1.2} style={[styles.metres, quiet && styles.metresQuiet]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.metres, quiet && styles.metresQuiet]}>
             {metres}
-            <Text style={styles.unit}> m</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.unit}> m</Text>
           </Text>
-          <Text maxFontSizeMultiplier={1.2} style={styles.feet}>{feet(metres)} ft</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.feet}>{feet(metres)} ft</Text>
         </View>
       ) : null}
     </Pressable>
@@ -117,7 +122,7 @@ export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wi
 
 const styles = StyleSheet.create({
   row: {
-    height: ROW_H, flexDirection: 'row', alignItems: 'center', paddingRight: 14,
+    flexDirection: 'row', alignItems: 'center', paddingRight: 14,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.rule,
   },
   open: { backgroundColor: paper.sheetDeep },
@@ -126,6 +131,7 @@ const styles = StyleSheet.create({
   rank: { fontFamily: font.dmMono.medium, fontSize: 11.5, color: paper.red, letterSpacing: -0.2 },
   sunDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: paper.goldWash, borderWidth: 1, borderColor: paper.gold },
   mark: { width: MARK_W + 10, height: MARK_H, marginRight: 10, paddingLeft: 8 },
+  instead: { width: 10 },
   words: { flex: 1, minWidth: 0, justifyContent: 'center' },
   titleLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { flexShrink: 1, fontFamily: font.dmSerif.regular, fontSize: 19, lineHeight: 24, color: paper.ink, letterSpacing: 0.1 },

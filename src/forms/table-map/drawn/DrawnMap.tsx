@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import {
   GestureDetector,
   useExclusiveGestures,
@@ -23,6 +23,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { gather, inseparable, pileLevel, plateSize, reachAt, type Pile } from '../cluster';
 import { markOf, marksFor, type Mark } from '../cuisine';
@@ -529,8 +530,8 @@ function DrawnMapView(props: MapSurfaceProps) {
 
 function ZoomKey({ sign, label, onPress }: { sign: string; label: string; onPress(): void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.zoomKey, pressed && styles.pressed]}>
-      <Text style={styles.zoomSign}>{sign}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={{ left: 1, right: 1 }} onPress={onPress} style={({ pressed }) => [styles.zoomKey, pressed && styles.pressed]}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.zoomSign}>{sign}</Text>
     </Pressable>
   );
 }
@@ -563,6 +564,7 @@ const PinView = memo(function PinView({ pile, pins, marks, selectedId, named, wo
     return pileSvg(members.length, { mark: sameFood ? markOf(marks, first.cuisine) : undefined, selected });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the members are the pile's, and a pile with other members has another key
   }, [pile.key, marks, selected, first?.done, first?.next, first?.cuisine]);
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   if (!first) return null;
   const label =
     members.length === 1
@@ -586,8 +588,8 @@ const PinView = memo(function PinView({ pile, pins, marks, selectedId, named, wo
       style={[styles.pin, { left: at.x - PIN / 2, top: at.y - PIN / 2, zIndex: selected ? 4 : back ? 1 : first.next ? 3 : 2 }, back ? backStyle : style]}>
       <SvgXml xml={xml} width={PIN * (selected ? 1.16 : 1)} height={PIN * (selected ? 1.16 : 1)} viewBox={`0 0 ${PIN_BOX} ${PIN_BOX}`} />
       {showName ? (
-        <View style={styles.nameTag}>
-          <Text numberOfLines={1} style={styles.name}>
+        <View style={[styles.nameTag, { maxWidth: 150 * text }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.name}>
             {first.title}
           </Text>
         </View>
@@ -604,7 +606,6 @@ const styles = StyleSheet.create({
   nameTag: {
     position: 'absolute',
     top: PIN - 7,
-    maxWidth: 150,
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     backgroundColor: ink.card,

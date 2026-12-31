@@ -3,23 +3,25 @@ export interface Insets {
   bottom: number;
 }
 
-/** Where everything is on the board, for a stage of this size. */
-function phoneBoard(width: number, height: number, insets: Insets) {
-  const scale = Math.min(1.2, Math.max(0.82, width / 393));
+/** Where everything is on the board, for a stage of this size, with words `grown` times their usual size. */
+function phoneBoard(width: number, height: number, insets: Insets, grown: number) {
+  const base = Math.min(1.2, Math.max(0.82, width / 393));
   const short = height < 700;
-  const side = Math.round(15 * scale);
+  const side = Math.round(15 * base);
   const railH = Math.max(insets.top, 4) + 44;
   const shelfH = 24;
-  const lipH = 52;
+  const lipH = Math.round(52 * grown);
   const ledgeH = shelfH + lipH + (insets.bottom > 0 ? insets.bottom - 10 : 2);
   const slate = { x: side, y: railH, w: width - side * 2, h: height - railH - ledgeH };
-  const pad = Math.round(16 * scale);
-  const board = { width, height, scale, short, side, railH, shelfH, lipH, ledgeH, slate, pad, ...writingArea(slate.w, pad, scale, short) };
+  const pad = Math.round(16 * base);
+  /** Of everything written: the lettering, and the room for it. */
+  const scale = base * grown;
+  const board = { width, height, scale, grown, short, side, railH, shelfH, lipH, ledgeH, slate, pad, ...writingArea(slate.w, pad, scale, grown, short) };
   return { ...board, spread: null as Spread | null };
 }
 
 /** The room there is to write in on a piece of slate, and the special's box in it. */
-function writingArea(w: number, pad: number, scale: number, short: boolean) {
+function writingArea(w: number, pad: number, scale: number, grown: number, short: boolean) {
   const inner = w - pad * 2;
   const captionH = Math.round(30 * scale);
   const titleH = Math.round((short ? 78 : 94) * scale);
@@ -34,8 +36,8 @@ function writingArea(w: number, pad: number, scale: number, short: boolean) {
     factsH,
     footY: 8 + captionH + titleH + factsH,
     /** Height with the one-row footer, and what a pick's two extra rows add. */
-    h: 8 + captionH + titleH + factsH + 52 + 6,
-    extra: 90,
+    h: 8 + captionH + titleH + factsH + Math.round(52 * grown) + 6,
+    extra: Math.round(90 * grown),
   };
   return { inner, box };
 }
@@ -65,13 +67,14 @@ export type BoardLayout = Board;
 const REGULAR = 600;
 const LOW = 1000;
 
-export function layoutBoard(width: number, height: number, insets: Insets): BoardLayout {
-  const board = phoneBoard(width, height, insets);
+export function layoutBoard(width: number, height: number, insets: Insets, grown = 1): BoardLayout {
+  const board = phoneBoard(width, height, insets, grown);
   if (width < REGULAR) return board;
   const { slate } = board;
-  const part = (x: number, w: number, scale: number): Part => {
-    const pad = Math.round(16 * scale);
-    return { ...board, x, w, scale, pad, ...writingArea(w, pad, scale, false) };
+  const part = (x: number, w: number, base: number): Part => {
+    const pad = Math.round(16 * base);
+    const scale = base * grown;
+    return { ...board, x, w, scale, pad, ...writingArea(w, pad, scale, grown, false) };
   };
   const low = height < LOW;
   if (low) {

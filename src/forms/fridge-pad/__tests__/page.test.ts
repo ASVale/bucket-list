@@ -65,6 +65,13 @@ describe('writePage', () => {
     expect(outline([])).toEqual([]);
   });
 
+  it('puts the count of a long aisle under its name when the writing is large, and only then', () => {
+    const items = [todo('a', 'Fruit and vegetables'), todo('b', 'Bakery')];
+    const heads = (large: boolean) => page(items, { pen: { ...pen, large } }).lines.flatMap((line) => (line.kind === 'heading' ? [line.h / pen.line] : []));
+    expect(heads(false)).toEqual([1, 1]);
+    expect(heads(true)).toEqual([2, 1]);
+  });
+
   it('puts everything on whole ruled lines and inside the sheet', () => {
     const long = 'The Extraordinarily Long-Named Place That Nobody Could Fit On A Label';
     const items = Array.from({ length: 200 }, (_, at) =>

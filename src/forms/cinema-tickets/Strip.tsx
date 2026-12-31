@@ -15,7 +15,7 @@ import { DOWN_GAP, type FoyerLayout } from './layout';
 import { colour, STOCKS } from './palette';
 import { stripSheet } from './paper';
 import { Paper, Print } from './PaperImage';
-import { fitTitle, stockFor } from './print';
+import { fitTitle, fitTitleIn, stockFor } from './print';
 
 const SHADOW = 6;
 
@@ -37,7 +37,14 @@ function StripTicket({
     stock = STOCKS[(STOCKS.indexOf(stock) + 1) % STOCKS.length];
   }
   const small = h < 60;
-  const size = fitTitle(item.title, itemW - 24, 2, small ? 17 : down ? 21 : Math.max(22, h * 0.29), 11.5);
+  const { text } = layout;
+  const pad = text > 1 ? 7 : down ? 9 : small ? 8 : 11;
+  const number = small ? styles.numberSmall : styles.number;
+  const usual = fitTitle(item.title, itemW / (down ? 1 : text) - 24, 2, small ? 17 : down ? 21 : Math.max(22, (h / text) * 0.29), 11.5);
+  const size =
+    text > 1
+      ? Math.min(usual * text, fitTitleIn(item.title, { width: itemW - 24, height: h - pad * 2 - number.lineHeight * text, lines: 2, leading: 0.98 }, usual * text, 11.5))
+      : usual;
   return (
     <Pressable
       accessibilityRole="button"
@@ -55,8 +62,8 @@ function StripTicket({
       })}>
       <View style={[styles.shadow, { top: SHADOW, width: itemW, height: h }]} />
       <Paper sheet={stripSheet(itemW, h, stock)} />
-      <View style={[styles.words, { height: h, paddingVertical: down ? 9 : small ? 8 : 11 }]}>
-        <Print style={[styles.number, small && styles.numberSmall]}>No. {item.rank}</Print>
+      <View style={[styles.words, { height: h, paddingVertical: pad }]}>
+        <Print style={[number, { fontSize: number.fontSize * text, lineHeight: number.lineHeight * text }]}>No. {item.rank}</Print>
         <Print numberOfLines={2} style={[styles.title, { fontSize: size, lineHeight: size * 0.98 }]}>
           {item.title}
         </Print>
@@ -77,7 +84,7 @@ export function Strip({
   onOpen: (item: ItemView) => void;
   onFlip: () => void;
 }) {
-  const { strip, width, ticket, tonight, hemY } = layout;
+  const { strip, width, ticket, tonight, hemY, text } = layout;
   const still = useReducedMotion();
   const along = useSharedValue(0);
   const before = useRef(upcoming.length);
@@ -112,8 +119,8 @@ export function Strip({
         <View style={[styles.shadow, { top: SHADOW, width: end, height: strip.h }]} />
         <Paper sheet={stripSheet(end, strip.h, STOCKS[3])} />
         <View style={[styles.words, { height: strip.h, justifyContent: 'center' }]}>
-          <Print style={[styles.title, { fontSize: 19, lineHeight: 21 }]}>End of the roll</Print>
-          <Print style={styles.numberSmall}>Turn over to add more</Print>
+          <Print style={[styles.title, { fontSize: 19 * text, lineHeight: 21 * text }]}>End of the roll</Print>
+          <Print style={[styles.numberSmall, { fontSize: 9.5 * text, lineHeight: 11 * text }]}>Turn over to add more</Print>
         </View>
       </Pressable>
     );

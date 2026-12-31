@@ -30,6 +30,10 @@ function wrap(words: string[], size: number, width: number): string[] {
   return lines;
 }
 
+/** One line of typewriting made as much bigger as its room allows, and never smaller than usual. */
+export const typed = (text: string, size: number, room: number, grown: number): number =>
+  Math.max(size, Math.min(size * grown, room / Math.max(1, text.length * 0.62)));
+
 /** The biggest size, between `max` and `min`, at which the text fits. */
 export function fitText(
   text: string,

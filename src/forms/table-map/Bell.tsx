@@ -5,6 +5,7 @@ import Svg, { Ellipse, Path, Rect } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { ink } from './palette';
 
@@ -57,7 +58,7 @@ export default function Bell({ label, hint, rung, disabled, onPress }: Props) {
         </Svg>
       </Animated.View>
       <View style={styles.tag}>
-        <Text style={styles.tagText}>RING</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.tagText}>RING</Text>
       </View>
     </Pressable>
   );

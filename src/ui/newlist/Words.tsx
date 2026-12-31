@@ -5,11 +5,13 @@ import type { Wording } from '@/core';
 import { PencilTick } from '@/forms/plain/PencilTick';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { PencilField } from '../sketch/PencilField';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
 import { cleanWord, sameWording, WORD_LIMIT, wordingChoices, type Topic } from './topics';
+import { Lined } from '../Lined';
 
 /** A blank in a printed sentence, filled in by hand. */
 function Blank({
@@ -37,7 +39,7 @@ function Blank({
       onBlur={() => setDraft(null)}
       returnKeyType="done"
       selectTextOnFocus
-      maxFontSizeMultiplier={1.3}
+      maxFontSizeMultiplier={PLAIN}
       // Room for the word and a little more, as a dotted line on a form has.
       style={[styles.blank, { width: Math.max(86, [...text].length * 10.5 + 26) }]}
     />
@@ -109,9 +111,9 @@ export function SampleLine({ title, wording }: { title: string; wording: Wording
       <View style={styles.sampleMargin} />
       <PencilTick seed={5} ticked={ticked} />
       <View style={styles.sampleWords}>
-        <Text style={[styles.sampleTitle, ticked && { color: colors.pencil }]} numberOfLines={1}>
+        <Lined style={[styles.sampleTitle, ticked && { color: colors.pencil }]} numberOfLines={1}>
           {title}
-        </Text>
+        </Lined>
         <Text style={styles.sampleState}>{ticked ? `${wording.done} today` : wording.todo}</Text>
       </View>
       {ticked ? null : <Text style={styles.try}>try it</Text>}

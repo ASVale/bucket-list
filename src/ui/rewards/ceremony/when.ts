@@ -10,7 +10,7 @@ import { Keyboard, Platform, TextInput } from 'react-native';
  */
 const BUSY = [
   '(onboarding)', 'new', 'import', 'letterboxd', 'premium', 'settings',
-  'me/edit', 'me/avatar', 'me/titles', 'me/year', 'me/book',
+  'me/edit', 'me/avatar', 'me/titles', 'me/year', 'me/book', 'wrapped',
   'friends', 'group', 'user', 'community',
   'list/[id]/item', 'list/[id]/rate', 'list/[id]/picture', 'list/[id]/edit', 'list/[id]/settings', 'list/[id]/timeline', 'list/[id]/together',
 ];

@@ -5,15 +5,17 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { ListViewLink } from '../contract';
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import { useCabinet } from './cabinet';
 import { deckSheet, doorSheet, KEY_DEEP, keySheet, noteSheet } from './draw/furniture';
 import { spineParts } from './draw/tape';
 import { Dymo, dymoSize } from './Dymo';
-import { ROW, type Metrics } from './metrics';
+import type { Metrics } from './metrics';
 import { Moving, type Move } from './Moving';
 import { C } from './palette';
 import { TapeSpine } from './Spine';
@@ -32,14 +34,15 @@ export function Deck({ m, next, move, out, views, onPull, onSnap, onGone, held }
   onGone(): void;
   held(node: ViewInstance | null): void;
 }) {
-  const { faces, words, reduced } = useCabinet();
+  const { faces, words, reduced, row } = useCabinet();
+  const grown = useGrown();
   const { deck, slot, readout, note } = m;
   const [bent, setBent] = useState(false);
   const [initial] = useState(next?.id);
   const tapeX = slot.x + (slot.w - m.tape) / 2;
-  const tapeY = slot.y + (slot.h - ROW) / 2 + 1.5;
-  const { tab } = spineParts(m.tape, ROW);
-  const machine = dymoSize(words.machine, 9.5, 200);
+  const tapeY = slot.y + (slot.h - row) / 2 + 1.5;
+  const { tab } = spineParts(m.tape, row);
+  const machine = dymoSize(words.machine, 9.5 * grown, 200 * grown);
   return (
     <View style={{ position: 'absolute', left: deck.x, top: deck.y, width: deck.w, height: deck.h }}>
       <SheetImage sheet={deckSheet({ w: deck.w, h: deck.h, slot, readout: readout ?? { x: -200, y: 0, w: 10, h: 10 } }, faces)} />
@@ -56,7 +59,7 @@ export function Deck({ m, next, move, out, views, onPull, onSnap, onGone, held }
               accessibilityRole="button"
               accessibilityLabel={`In the machine: ${said(next, words)}. Pull it out`}
               onPress={(event) => onPull(next, event)}
-              style={{ width: m.tape, height: ROW, opacity: out ? 0 : 1 }}>
+              style={{ width: m.tape, height: row, opacity: out ? 0 : 1 }}>
               <TapeSpine item={next} width={m.tape} first />
               {bent ? <View style={[styles.bent, { left: tab.x - 1, top: tab.y - 1, width: tab.w + 2, height: tab.h + 2 }]} /> : null}
             </Pressable>
@@ -80,19 +83,19 @@ export function Deck({ m, next, move, out, views, onPull, onSnap, onGone, held }
           style={{ position: 'absolute', left: note.x, top: note.y - 5, width: note.w, height: Math.max(48, note.h + 12) }}>
           <View style={{ top: 5, width: note.w, height: note.h, transformOrigin: '20% 0%', transform: [{ rotate: bent && !reduced ? '-3.4deg' : '-1.6deg' }] }}>
             <SheetImage sheet={noteSheet(note.w, note.h, Math.max(12, tapeX + tab.x + tab.w / 2 - note.x))} />
-            <Text maxFontSizeMultiplier={1.1} numberOfLines={2} adjustsFontSizeToFit style={[styles.note, { height: note.h }]}>{words.snap}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} adjustsFontSizeToFit style={[styles.note, { height: note.h }]}>{words.snap}</Text>
           </View>
         </Pressable>
       ) : null}
 
       {m.views.many > 0 ? (
         <View style={[styles.views, { left: m.views.x, top: m.views.y }]}>
-          {views.map((view) => <ViewKey key={view.id} view={view} />)}
+          {views.map((view) => <ViewKey key={view.id} view={view} each={m.views.each} />)}
         </View>
       ) : null}
 
       <View pointerEvents="none" style={{ position: 'absolute', left: 7, top: -machine.h * 0.62 }}>
-        <Dymo text={next ? words.machine : 'NOTHING IN'} colour={C.dymoBlue} size={9.5} room={200} tilt={-0.8} />
+        <Dymo text={next ? words.machine : 'NOTHING IN'} colour={C.dymoBlue} size={9.5 * grown} room={200 * grown} tilt={-0.8} />
       </View>
     </View>
   );
@@ -100,7 +103,7 @@ export function Deck({ m, next, move, out, views, onPull, onSnap, onGone, held }
 
 /** The next tape is pushed home; not the first time, when it was there already. */
 function Loaded({ still, x, y, width, children }: { still: boolean; x: number; y: number; width: number; children: ReactNode }) {
-  const { reduced } = useCabinet();
+  const { reduced, row } = useCabinet();
   const home = useSharedValue(still || reduced ? 1 : 0);
   useEffect(() => {
     if (still || reduced) return;
@@ -112,7 +115,7 @@ function Loaded({ still, x, y, width, children }: { still: boolean; x: number; y
     const t = home.value;
     return { opacity: Math.min(1, t * 4), transform: [{ translateY: (1 - t) * 40 }, { scale: 1.09 - 0.09 * t }] };
   });
-  return <Animated.View style={[{ position: 'absolute', left: x, top: y, width, height: ROW }, style]}>{children}</Animated.View>;
+  return <Animated.View style={[{ position: 'absolute', left: x, top: y, width, height: row }, style]}>{children}</Animated.View>;
 }
 
 /** Nobody has ever set the clock. */
@@ -147,7 +150,7 @@ function Lamp({ x, y, on }: { x: number; y: number; on: boolean }) {
 }
 
 /** The other views of the list, on the keys of the machine. */
-function ViewKey({ view }: { view: ListViewLink }) {
+function ViewKey({ view, each }: { view: ListViewLink; each: number }) {
   const [down, setDown] = useState(false);
   const { icon: Icon } = view;
   return (
@@ -160,12 +163,12 @@ function ViewKey({ view }: { view: ListViewLink }) {
         haptic.tap();
         view.onPress();
       }}
-      style={styles.viewKey}>
-      <View style={{ width: 39, height: 36 + KEY_DEEP }}>
-        <SheetImage sheet={keySheet(39, 36, 'black', down)} />
-        <View pointerEvents="none" style={[styles.viewFace, { transform: [{ translateY: down ? KEY_DEEP - 1 : 0 }] }]}>
+      style={[styles.viewKey, { width: each, height: each }]}>
+      <View style={{ width: each - 5, height: each - 8 + KEY_DEEP }}>
+        <SheetImage sheet={keySheet(each - 5, each - 8, 'black', down)} />
+        <View pointerEvents="none" style={[styles.viewFace, { height: each - 8, transform: [{ translateY: down ? KEY_DEEP - 1 : 0 }] }]}>
           <Icon size={17} color="#ECEBE5" strokeWidth={2} />
-          <Text allowFontScaling={false} numberOfLines={1} style={styles.viewName}>{view.label}</Text>
+          <Text maxFontSizeMultiplier={each / 44} numberOfLines={1} style={styles.viewName}>{view.label}</Text>
         </View>
       </View>
     </Pressable>
@@ -176,8 +179,8 @@ const styles = StyleSheet.create({
   bent: { position: 'absolute', backgroundColor: 'rgba(0,0,0,0.55)' },
   note: { fontFamily: font.caveat.bold, fontSize: 15.5, lineHeight: 15.5, color: C.noteInk, textAlign: 'center', paddingHorizontal: 7, paddingTop: 3 },
   views: { position: 'absolute', flexDirection: 'row' },
-  viewKey: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  viewFace: { height: 36, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  viewKey: { alignItems: 'center', justifyContent: 'center' },
+  viewFace: { alignItems: 'center', justifyContent: 'center', gap: 1 },
   viewName: { fontFamily: font.archivo.bold, fontSize: 8, lineHeight: 10, letterSpacing: 0.1, color: '#D6D5CE' },
   readout: { position: 'absolute', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   digits: { fontFamily: font.shareTech.regular, fontSize: 18, lineHeight: 22, color: C.readout, textShadowColor: 'rgba(80,240,220,0.8)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 0 } },

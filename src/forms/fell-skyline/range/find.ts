@@ -56,6 +56,8 @@ export interface Named {
 interface Wanted {
   /** How wide each name will be, in pixels. */
   widthOf(id: string): number;
+  /** And how tall. */
+  tall?: number;
   /** Always named when it can be seen. */
   must?: string | null;
   /** Named before others of the same standing. */
@@ -75,6 +77,7 @@ interface Wanted {
  * room for without one name running into another.
  */
 export function namesInView(range: Range, eye: Eye, room: Room, wanted: Wanted): Named[] {
+  const { tall = 30 } = wanted;
   const seen: { id: string; x: number; y: number; weight: number; place: Range['places'][string] }[] = [];
   for (const id of Object.keys(range.places)) {
     const place = range.places[id];
@@ -82,7 +85,7 @@ export function namesInView(range: Range, eye: Eye, room: Room, wanted: Wanted):
     const ahead = depth - eye.z;
     if (ahead < FRONT - 900 || ahead > FRONT + 21000) continue;
     const spot = project(eye, room.focal, room.width, acrossOf(place.column), depth, place.heightM);
-    if (spot.x < 26 || spot.x > (wanted.right ?? room.width) - 26 || spot.y < wanted.top + 30 || spot.y > wanted.bottom) continue;
+    if (spot.x < 26 || spot.x > (wanted.right ?? room.width) - 26 || spot.y < wanted.top + tall || spot.y > wanted.bottom) continue;
     const under = wanted.clear;
     if (under && id !== wanted.must && spot.x > under.x0 && spot.x < under.x1 && spot.y > under.y0 && spot.y < under.y1) continue;
     if (hidden(range, eye, room.focal, room.width, place.band, spot, 1)) continue;
@@ -101,7 +104,7 @@ export function namesInView(range: Range, eye: Eye, room: Room, wanted: Wanted):
     let placed: number | null = null;
     // The one with a ring round it and perhaps a flag on it has its name clear of both.
     for (const lift of one.id === wanted.must ? [36, 54, 20] : [18, 34, 52]) {
-      const box = { x0: one.x - half, x1: one.x + half, y0: one.y - lift - 30, y1: one.y - lift + 4 };
+      const box = { x0: one.x - half, x1: one.x + half, y0: one.y - lift - tall, y1: one.y - lift + 4 };
       if (box.y0 < wanted.top) continue;
       // Neither the name nor the line down to its top may run through anybody else's.
       const leader = { x0: one.x - 3, x1: one.x + 3, y0: one.y - lift, y1: one.y };

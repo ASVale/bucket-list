@@ -9,6 +9,7 @@ import { font } from '@/theme/fonts';
 
 import { colors, space } from '../tokens';
 import { newsText } from './words';
+import { useLive } from '../a11y/Live';
 
 const SHOWN_MS = 7000;
 
@@ -31,13 +32,14 @@ function Line({ news }: { news: News }) {
     const timer = setTimeout(() => setGone(true), SHOWN_MS);
     return () => clearTimeout(timer);
   }, []);
+  const live = useLive(text);
   if (gone) return null;
   return (
     <View pointerEvents="none" style={[styles.foot, { bottom: insets.bottom + 140 }]}>
       <Animated.View
         entering={reduced ? undefined : FadeInDown.duration(260)}
         exiting={reduced ? undefined : FadeOut.duration(200)}
-        accessibilityLiveRegion="polite"
+        {...live}
         style={styles.slip}>
         <Text style={styles.text}>{text}</Text>
       </Animated.View>

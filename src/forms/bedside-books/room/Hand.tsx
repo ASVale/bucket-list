@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { useGrown } from '../../engines/useGrown';
 import { Lettering } from '../covers/Lettering';
 import { C } from '../palette';
 import { setType } from '../typeset';
@@ -17,7 +18,8 @@ export function Hand({ lines, x, y, width, height = 50, size = 22, tilt = -3, ar
   /** Towards what it is about. */
   arrow?: 'down';
 }) {
-  const set = setType(lines, 'caveat', { width: width - 14, height, lines: 3, max: size, min: 14, lead: 0.98 });
+  const grown = useGrown();
+  const set = setType(lines, 'caveat', { width: width - 14, height: height * grown, lines: 3, max: size * grown, min: 14, lead: 0.98 });
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: x, top: y, width, height: set.height + (arrow ? 34 : 4), transform: [{ rotate: `${tilt}deg` }] }}>
       <Lettering set={set} face="caveat" colour={C.pen} x={6} y={0} width={width - 12} />

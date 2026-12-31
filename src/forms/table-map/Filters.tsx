@@ -1,10 +1,12 @@
 import { memo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 
 import { markOf, RIM_WORDS, type Mark } from './cuisine';
 import { clearFacet, countChosen, FACETS, NO_FILTERS, optionsFor, toggle, type Facet, type Filters } from './filter';
@@ -18,6 +20,9 @@ import type { Words } from './wording';
  * chosen is ringed in biro, and written on the tab so that it can be seen with
  * the panel shut. The cuisines double as the key to the plates on the map.
  */
+/** How tall the tabs stand, with their two lines of words `text` times the usual size. */
+export const stripHeight = (text: number) => 46 + Math.round(34 * (text - 1));
+
 interface StripProps {
   filters: Filters;
   open: Facet | null;
@@ -27,6 +32,7 @@ interface StripProps {
 }
 
 export const FilterStrip = memo(function FilterStrip({ filters, open, onOpen, onChange, words }: StripProps) {
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const chosen = countChosen(filters);
   return (
     <View accessibilityRole="toolbar" accessibilityLabel="Filters" style={styles.bar}>
@@ -46,13 +52,14 @@ export const FilterStrip = memo(function FilterStrip({ filters, open, onOpen, on
             accessibilityRole="button"
             accessibilityLabel={`${words.facet[facet]}: ${picked.length ? picked.join(', ') : words.anyFacet[facet]}`}
             aria-expanded={isOpen}
-            onPress={() => {
+            onPress={(event) => {
+              opens(event);
               haptic.tap();
               onOpen(isOpen ? null : facet);
             }}
-            style={({ pressed }) => [styles.tab, isOpen && styles.tabOpen, pressed && styles.pressed]}>
-            <Text style={[styles.tabName, isOpen && styles.tabNameOpen]}>{words.facet[facet].toUpperCase()}</Text>
-            <Text numberOfLines={1} style={[styles.tabSaid, picked.length > 0 && styles.tabSaidChosen, isOpen && picked.length === 0 && styles.tabNameOpen]}>
+            style={({ pressed }) => [styles.tab, { height: stripHeight(text), minWidth: 78 * text, maxWidth: 150 * text }, isOpen && styles.tabOpen, pressed && styles.pressed]}>
+            <Text maxFontSizeMultiplier={PAINTED} style={[styles.tabName, isOpen && styles.tabNameOpen]}>{words.facet[facet].toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.tabSaid, picked.length > 0 && styles.tabSaidChosen, isOpen && picked.length === 0 && styles.tabNameOpen]}>
               {said}
             </Text>
           </Pressable>
@@ -73,7 +80,7 @@ export const FilterStrip = memo(function FilterStrip({ filters, open, onOpen, on
           <Svg width={16} height={16} viewBox="0 0 16 16">
             <Path d="M2.5 3c3.4 3 7 6.6 10.8 10.4M13.6 2.6c-3.6 3.4-7.4 7-11 10.8" stroke={ink.card} strokeWidth={1.8} strokeLinecap="round" fill="none" />
           </Svg>
-          <Text style={styles.clearText}>CLEAR {chosen}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.clearText}>CLEAR {chosen}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -94,14 +101,15 @@ interface PanelProps {
 
 export function FilterPanel({ facet, items, filters, marks, onChange, onClose, words, maxHeight }: PanelProps) {
   const options = optionsFor(items, filters, facet);
+  const larger = useWindowDimensions().fontScale > 1;
   const picked = filters[facet].length;
   return (
     <View style={[styles.panel, { maxHeight }]}>
-      <View style={styles.panelHead}>
-        <Text accessibilityRole="header" style={styles.panelTitle}>
+      <View style={[styles.panelHead, larger && styles.panelHeadWraps]}>
+        <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.panelTitle}>
           {words.facet[facet]}
         </Text>
-        <Text style={styles.panelHint}>{facet === 'tags' ? 'your own, ring any that apply' : 'ring one or more'}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.panelHint}>{facet === 'tags' ? 'your own, ring any that apply' : 'ring one or more'}</Text>
         <View style={styles.grow} />
         {picked > 0 ? (
           <Pressable
@@ -109,16 +117,16 @@ export function FilterPanel({ facet, items, filters, marks, onChange, onClose, w
             accessibilityLabel={`${words.anyFacet[facet]}: let go of what is ringed`}
             onPress={() => onChange(clearFacet(filters, facet))}
             style={({ pressed }) => [styles.panelKey, pressed && styles.pressed]}>
-            <Text style={styles.panelKeyText}>{words.anyFacet[facet].toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.panelKeyText}>{words.anyFacet[facet].toUpperCase()}</Text>
           </Pressable>
         ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Shut the filters" onPress={onClose} style={({ pressed }) => [styles.panelKey, pressed && styles.pressed]}>
-          <Text style={styles.panelKeyText}>DONE</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.panelKeyText}>DONE</Text>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.options} keyboardShouldPersistTaps="handled">
         {options.length === 0 ? (
-          <Text style={styles.none}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.none}>
             {facet === 'tags' ? 'No tags yet. Open a place and add one: “date night”, “takes a crowd”, whatever you would look for.' : 'Nothing to choose between yet.'}
           </Text>
         ) : null}
@@ -135,7 +143,7 @@ export function FilterPanel({ facet, items, filters, marks, onChange, onClose, w
                 label={`${option.value}, ${option.count}${mark ? `, a plate with ${RIM_WORDS[mark.rim]} and the letters ${mark.letters}` : ''}`}
                 onPress={() => onChange(toggle(filters, facet, option.value))}
               />
-              <Text style={styles.count}>{option.count}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.count}>{option.count}</Text>
             </View>
           );
         })}
@@ -147,9 +155,6 @@ export function FilterPanel({ facet, items, filters, marks, onChange, onClose, w
 const styles = StyleSheet.create({
   strip: { paddingHorizontal: 10, gap: 6, alignItems: 'flex-end' },
   tab: {
-    height: 46,
-    minWidth: 78,
-    maxWidth: 150,
     paddingHorizontal: 10,
     paddingTop: 5,
     backgroundColor: ink.card,
@@ -186,6 +191,7 @@ const styles = StyleSheet.create({
     boxShadow: '0px 8px 14px rgba(0,0,0,0.35)',
   },
   panelHead: { flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 6, paddingTop: 4, gap: 8 },
+  panelHeadWraps: { flexWrap: 'wrap', rowGap: 0 },
   panelTitle: { fontFamily: font.dmSerif.regular, fontSize: 21, lineHeight: 26, color: ink.sepia },
   panelHint: { fontFamily: font.cormorant.semiboldItalic, fontVariant: ['lining-nums'], fontSize: 15.5, lineHeight: 20, color: ink.sepiaSoft, flexShrink: 1 },
   grow: { flex: 1 },

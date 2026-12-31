@@ -78,12 +78,14 @@ export function fitTitle(
   maxLines: number,
   largest: number,
   smallest: number,
+  /** How much smaller one line may be and still be preferred. */
+  preferred = 0.66,
 ): number {
   const words = title.split(/\s+/).map(widthOf);
   // One line, somewhat smaller, beats a big title with a word left dangling.
   const whole = words.reduce((sum, word) => sum + word, 0.22 * (words.length - 1));
   const oneLine = Math.floor(width / whole);
-  if (oneLine >= largest * 0.66) return Math.min(largest, oneLine);
+  if (oneLine >= largest * preferred) return Math.min(largest, oneLine);
   for (let size = largest; size > smallest; size -= 1) {
     let lines = 1;
     let line = 0;
@@ -100,4 +102,17 @@ export function fitTitle(
     if (fits && lines <= maxLines) return size;
   }
   return smallest;
+}
+
+/** The same with a height to keep to: on one line, unless more make it clearly larger. */
+export function fitTitleIn(
+  title: string,
+  { width, height, lines, leading }: { width: number; height: number; lines: number; leading: number },
+  largest: number,
+  smallest: number,
+): number {
+  const sizes = Array.from({ length: lines }, (_, more) =>
+    fitTitle(title, width, more + 1, Math.min(largest, Math.floor(height / (more + 1) / leading)), smallest, more ? Infinity : undefined),
+  );
+  return sizes.reduce((best, size) => (size > best * 1.2 ? size : best));
 }

@@ -132,7 +132,8 @@ export function ScarfArt({ look, width, height, flat = false, tallest = 0.62 }: 
         </G>
       </Svg>
       <View style={[styles.name, { width: length, left: (width - length) / 2, top: top + length / 2 - width / 2, height: width }]}>
-        <Words face={font.anton.regular} size={size} colour={look.ink} leading={1.34} track={size * 0.045}>{letters}</Words>
+        {/* Knitted in, so as wide as the scarf and no wider. */}
+        <Words set face={font.anton.regular} size={size} colour={look.ink} leading={1.34} track={size * 0.045}>{letters}</Words>
       </View>
     </View>
   );

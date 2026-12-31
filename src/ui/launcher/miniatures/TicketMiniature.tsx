@@ -3,7 +3,9 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -33,12 +35,13 @@ const stubText = (left: number, todo: string) =>
 
 /** Films: a cinema ticket. Held down, the stub starts to tear away. */
 export function TicketMiniature({ collection, stats, next, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const stubW = Math.round(width * (compact ? 0.17 : 0.2));
   const bodyW = width - stubW;
   const textW = bodyW - 30;
   const lines = compact && height > 84 && textW < 110 ? 3 : 2;
   const name = setName(collection.title, {
-    width: textW, height: height - (compact ? 32 : 66), ratio: 0.48, leading: 1.04, min: compact ? 14 : 18, max: compact ? 27 : 40, lines,
+    width: textW, height: height - (compact ? 32 : 66) * k, ratio: 0.48, leading: 1.04, min: compact ? 14 : 18, max: (compact ? 27 : 40) * k, lines,
   });
   const line = progressLine(stats, collection.wording);
   const body = bodyPath(bodyW, height);
@@ -69,20 +72,20 @@ export function TicketMiniature({ collection, stats, next, compact, width, heigh
       </Svg>
       <View style={[styles.body, { width: bodyW, height }]}>
         {compact ? null : (
-          <Text style={styles.small} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.small} numberOfLines={1}>
             {collection.sharedWith ? 'Admit two' : 'Admit one'}
           </Text>
         )}
-        <Text
+        <Text allowFontScaling={false}
           style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.04, marginBottom: compact ? 1 : -1 }]}
           numberOfLines={lines}>
           {name.text}
         </Text>
-        <Text style={styles.small} numberOfLines={1}>
-          {line.length * 7.1 > textW ? shortProgress(stats) : line}
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.small} numberOfLines={1}>
+          {line.length * 7.1 * k > textW ? shortProgress(stats) : line}
         </Text>
         {compact ? null : (
-          <Text style={styles.next} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.next} numberOfLines={1}>
             {next ? `Next: ${next.title}` : BLANK}
           </Text>
         )}
@@ -93,7 +96,7 @@ export function TicketMiniature({ collection, stats, next, compact, width, heigh
           <Path d={stub} fill={STUB} />
         </Svg>
         <View style={[styles.stubText, { width: height }]}>
-          <Text style={styles.stubBig} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.stubBig} numberOfLines={1}>
             {stats ? stubText(stats.todo, compact ? '' : collection.wording.todo) : BLANK}
           </Text>
         </View>

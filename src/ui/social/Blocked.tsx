@@ -13,6 +13,7 @@ import { BackButton, Done, Pencilled, ProblemLine, ProblemSlip, SmallButton, Stu
 import { LedgerTitle } from './ledger';
 import { page } from './look';
 import { firstName } from './words';
+import { Lined } from '../Lined';
 
 /** Everyone you have blocked, with the way back. */
 export function Blocked() {
@@ -53,8 +54,8 @@ export function Blocked() {
             <View style={styles.line}>
               <Avatar id={item.avatarId} size={42} style={{ opacity: 0.5 }} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.name} numberOfLines={1}>{item.displayName}</Text>
-                <Text style={styles.text} numberOfLines={1}>@{item.username}</Text>
+                <Lined style={styles.name} numberOfLines={1}>{item.displayName}</Lined>
+                <Lined style={styles.text} numberOfLines={1}>@{item.username}</Lined>
               </View>
               <SmallButton label="Unblock" disabled={busy} accessibilityLabel={`Unblock ${item.displayName}`} onPress={() => setAsking(item.id)} />
             </View>

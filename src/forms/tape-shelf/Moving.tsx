@@ -8,7 +8,6 @@ import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import { useCabinet } from './cabinet';
 import { spineParts, tabSheet } from './draw/tape';
-import { ROW } from './metrics';
 import { Sleeve, TapeSpine } from './Spine';
 
 /**
@@ -52,11 +51,11 @@ export function Moving({ item, width, way, snapped, closeUp = true, onGone }: {
   closeUp?: boolean;
   onGone(): void;
 }) {
-  const { reduced } = useCabinet();
+  const { reduced, row: tall } = useCabinet();
   const wait = way === 'sleeve' && !snapped ? SNAP : 60;
   const all = reduced ? 700 : wait + SLIDE + REST + LEAVE;
   const clock = useSharedValue(0);
-  const { tab, poke } = spineParts(width, ROW);
+  const { tab, poke } = spineParts(width, tall);
   const gone = useRef(onGone);
   useEffect(() => {
     gone.current = onGone;
@@ -80,7 +79,7 @@ export function Moving({ item, width, way, snapped, closeUp = true, onGone }: {
   const row = useAnimatedStyle(() => {
     const t = clock.value;
     const leaving = part(t, all - (reduced ? 200 : LEAVE), reduced ? 200 : LEAVE);
-    return { height: closeUp ? ROW * (1 - easeIn(leaving)) : ROW };
+    return { height: closeUp ? tall * (1 - easeIn(leaving)) : tall };
   });
   const tape = useAnimatedStyle(() => {
     const t = clock.value;
@@ -125,11 +124,11 @@ export function Moving({ item, width, way, snapped, closeUp = true, onGone }: {
 
   return (
     <Animated.View pointerEvents="none" style={[styles.row, row, { width }]}>
-      <Animated.View style={[{ width, height: ROW }, tape]}>
+      <Animated.View style={[{ width, height: tall }, tape]}>
         <TapeSpine item={item} width={width} tab={reduced && !tabOff} />
         {way === 'sleeve' && !snapped && !reduced ? (
           <Animated.View style={[styles.tab, { left: tab.x, top: tab.y, width: tab.w, height: tab.h }, flying]}>
-            <SheetImage sheet={tabSheet(width, ROW)} />
+            <SheetImage sheet={tabSheet(width, tall)} />
           </Animated.View>
         ) : null}
         <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: `${poke}px 50%` }, sleeve]}>

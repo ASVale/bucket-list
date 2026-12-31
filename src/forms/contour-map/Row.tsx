@@ -4,6 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
@@ -19,8 +20,8 @@ import type { Wording } from './wording';
 export const ROW = 60;
 
 /** How much taller a row is when it is opened. Known beforehand, so that the list can be scrolled straight to it. */
-export function openedBy(item: ItemView, picked: boolean, onMap: boolean): number {
-  return (item.status === 'done' ? 96 + (item.note ? 40 : 0) : onMap ? 114 : 96) + (picked ? 48 : 0);
+export function openedBy(item: ItemView, picked: boolean, onMap: boolean, scale = 1): number {
+  return (item.status === 'done' ? 96 + (item.note ? 40 : 0) : onMap ? (scale > 1 ? 134 : 114) : 96) + (picked ? 48 : 0);
 }
 
 const grouped = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
@@ -85,32 +86,32 @@ export const Row = memo(function Row(props: RowProps) {
     under, item.picture ? 'has a picture' : '',
   ].filter(Boolean).join(', ');
   return (
-    <View style={{ height: (ROW + (open ? openedBy(item, picked, onMap) : 0)) * scale, backgroundColor: open ? 'rgba(255,253,245,.72)' : 'transparent' }}>
+    <View style={{ height: (ROW + (open ? openedBy(item, picked, onMap, scale) : 0)) * scale, backgroundColor: open ? 'rgba(255,253,245,.72)' : 'transparent' }}>
       <View style={[styles.line, { height: ROW * scale }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={() => props.onPress(item)} style={({ pressed }) => [styles.main, pressed && { opacity: 0.65 }]}>
           <Swatch nest={nestFor(item.id)} painted={painted} size={46} />
           <View style={styles.words}>
             <View style={styles.titled}>
-              <Text numberOfLines={1} style={[styles.title, name.length > 22 && { fontSize: 17 }]}>{name}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={scale > 1} minimumFontScale={0.75} style={[styles.title, name.length > 22 && { fontSize: 17 }]}>{name}</Text>
               <View style={styles.dots} />
             </View>
-            {under ? <Text numberOfLines={1} style={styles.under}>{under}{done && times > 1 ? `  ·  ${words.times(times)}` : ''}</Text> : null}
+            {under ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={scale > 1 ? 2 : 1} style={styles.under}>{under}{done && times > 1 ? `  ·  ${words.times(times)}` : ''}</Text> : null}
           </View>
           {wide && lore ? (
             <View style={styles.wide}>
-              <Text numberOfLines={1} style={styles.fact}>{`${grouped(lore.km2)} km²  ·  start from ${lore.town[0]}`}</Text>
-              <Text numberOfLines={1} style={styles.aside}>{lore.aside}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.fact}>{`${grouped(lore.km2)} km²  ·  start from ${lore.town[0]}`}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.aside}>{lore.aside}</Text>
             </View>
           ) : null}
           {done ? (
             <View style={styles.right}>
-              <Text style={styles.date} numberOfLines={1}>{right}</Text>
-              {item.score !== undefined ? <Text style={styles.score}>{score(item.score)}<Text style={styles.outOf}> of 10</Text></Text> : null}
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.date} numberOfLines={1}>{right}</Text>
+              {item.score !== undefined ? <Text maxFontSizeMultiplier={PAINTED} style={styles.score}>{score(item.score)}<Text maxFontSizeMultiplier={PAINTED} style={styles.outOf}> of 10</Text></Text> : null}
             </View>
           ) : null}
         </Pressable>
         {!done && next ? (
-          <Text style={styles.next} numberOfLines={1}>next!</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.next} numberOfLines={1}>next!</Text>
         ) : null}
         {!done && pencils ? (
           <Pressable
@@ -129,10 +130,10 @@ export const Row = memo(function Row(props: RowProps) {
         <View style={styles.more}>
           <View style={styles.facts}>
             <View style={{ flex: 1 }}>
-              {bits.length > 0 ? <Text numberOfLines={lore ? 1 : 2} style={styles.fact}>{bits.join('  ·  ')}</Text> : null}
-              {item.lat !== undefined && item.lng !== undefined ? <Text numberOfLines={1} style={styles.bearing}>{bearings(item.lat, item.lng)}</Text> : null}
-              {done || !onMap ? null : <Text numberOfLines={1} style={styles.hold}>{words.hold}</Text>}
-              {done && item.note ? <Text numberOfLines={2} style={styles.note}>{item.note}</Text> : null}
+              {bits.length > 0 ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lore && !(scale > 1) ? 1 : 2} style={styles.fact}>{bits.join('  ·  ')}</Text> : null}
+              {item.lat !== undefined && item.lng !== undefined ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.bearing}>{bearings(item.lat, item.lng)}</Text> : null}
+              {done || !onMap ? null : <Text maxFontSizeMultiplier={PAINTED} numberOfLines={scale > 1 ? 2 : 1} style={styles.hold}>{words.hold}</Text>}
+              {done && item.note ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={2} style={styles.note}>{item.note}</Text> : null}
             </View>
             {done && item.picture ? <Kept item={item} /> : null}
           </View>
@@ -178,7 +179,7 @@ function Painted({ text, label, onPress }: { text: string; label: string; onPres
         <Path d="M30 16C46 13 62 15 76 14S96 15 98 19S97 27 92 29S62 30 48 30S27 30 25 26S26 18 30 16Z" fill="#E7C184" />
         <Path d="M6 9C22 3 44 8 62 5S104 3 114 9S118 32 113 37S80 38 58 40S16 42 7 37S2 14 6 9Z" fill="none" stroke="#6E8A4E" strokeWidth={0.9} opacity={0.7} />
       </Svg>
-      <Text numberOfLines={1} style={styles.does}>{text}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.does}>{text}</Text>
     </Pressable>
   );
 }
@@ -189,7 +190,7 @@ function Ringed({ text, label, onPress }: { text: string; label: string; onPress
       <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 120 44" preserveAspectRatio="none" style={StyleSheet.absoluteFill}>
         <Path d="M30 6C12 8 3 15 4 23C5 34 30 40 62 39C96 38 117 31 116 20C115 9 86 3 52 5C38 6 26 8 18 12" fill="none" stroke={colour.pencil} strokeWidth={1.5} strokeLinecap="round" />
       </Svg>
-      <Text numberOfLines={1} style={[styles.does, { color: '#A32D21' }]}>{text}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.does, { color: '#A32D21' }]}>{text}</Text>
     </Pressable>
   );
 }
@@ -197,7 +198,7 @@ function Ringed({ text, label, onPress }: { text: string; label: string; onPress
 function Quiet({ text, label, onPress }: { text: string; label: string; onPress(): void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={button}>
-      <Text numberOfLines={1} style={styles.quiet}>{text}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={styles.quiet}>{text}</Text>
     </Pressable>
   );
 }

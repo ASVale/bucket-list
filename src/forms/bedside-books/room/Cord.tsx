@@ -8,7 +8,8 @@ import { Lettering } from '../covers/Lettering';
 import type { Metrics } from '../metrics';
 import { setType } from '../typeset';
 
-const [W, H] = [112, 62];
+
+export const TAG = { w: 112, h: 62 };
 
 /**
  * The lamp's cord, with a luggage tag tied to the end of it. It goes up with
@@ -21,12 +22,13 @@ export const Cord = memo(function Cord({ m, lines, label, disabled, onPull }: {
   disabled?: boolean;
   onPull(): void;
 }) {
+  const [W, H] = [Math.round(TAG.w * m.grown), Math.round(TAG.h * m.grown)];
   const reduced = useReducedMotion();
   const down = useSharedValue(0);
   const swing = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: down.value }, { rotate: `${2.5 + swing.value}deg` }] }));
   const x = m.lamp.x + 92 * m.lamp.scale;
-  const set = setType(lines.join(' '), 'caveat', { width: W - 26, height: 42, lines: 2, max: 21, min: 14, lead: 0.92 });
+  const set = setType(lines.join(' '), 'caveat', { width: W - 26, height: 42 * m.grown, lines: 2, max: 21 * m.grown, min: 14, lead: 0.92 });
   const pull = () => {
     haptic.thud();
     if (!reduced) {

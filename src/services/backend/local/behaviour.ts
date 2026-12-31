@@ -5,7 +5,7 @@
  * is asked of the backend after that (or at once, while a screen is listening).
  * They survive the app being closed.
  */
-import { stepFriendship } from '@/core';
+import { ASK_AGAIN_MS, stepFriendship } from '@/core';
 
 import type { ChangeTopic, CommentTarget } from '../types';
 import { RACHEL_FILM_REPLIES, RACHEL_REPLIES, VISITOR_REPLIES } from './demoComments';
@@ -111,6 +111,11 @@ export function settle(account: Account, now: number): ChangeTopic[] {
   return [...topics];
 }
 
+/** Asking the same person again has to wait a while. The person who said no may ask whenever they like. */
+export const wasTurnedDown = (account: Account, requesterId: string, addresseeId: string, now: number): boolean =>
+  (account.turnedDown ?? []).some((one) =>
+    one.requesterId === requesterId && one.addresseeId === addresseeId && Date.parse(one.at) > now - ASK_AGAIN_MS);
+
 /** Things may have changed since it was planned: then nothing happens. */
 function happen(account: Account, event: PlannedEvent): ChangeTopic[] {
   const { personId } = event;
@@ -120,18 +125,24 @@ function happen(account: Account, event: PlannedEvent): ChangeTopic[] {
   switch (event.does) {
     case 'send-request':
     case 'accept-request': {
-      if (event.does === 'send-request' && link) return [];
+      if (event.does === 'send-request' && (link || wasTurnedDown(account, personId, account.id, event.dueAt))) return [];
       const action = event.does === 'send-request' ? 'send' : 'accept';
       const step = stepFriendship(link, action, personId, account.id, at);
       if (!step.ok || !step.link) return [];
       account.friendships[personId] = step.link;
+      if (action === 'send') {
+        // They have asked, so I need not wait to.
+        account.turnedDown = account.turnedDown?.filter((one) => one.requesterId !== account.id || one.addresseeId !== personId);
+        account.tookBack = account.tookBack?.filter((one) => one.addresseeId !== personId);
+      }
       return action === 'accept' ? ['friends', 'activity'] : ['friends'];
     }
     case 'accept-invite': {
       const group = account.groups.find((one) => one.id === event.groupId);
-      if (!group?.invites.some((invite) => invite.userId === personId) || link?.status === 'blocked') {
-        return [];
-      }
+      const invite = group?.invites.find((one) => one.userId === personId);
+      // Asked by somebody who has left the group since, it is worth nothing.
+      const stands = invite && group?.members.some((member) => member.userId === invite.invitedBy);
+      if (!group || !stands || link?.status === 'blocked') return [];
       group.invites = group.invites.filter((invite) => invite.userId !== personId);
       group.members.push({ userId: personId, joinedAt: at.toISOString() });
       return ['groups'];

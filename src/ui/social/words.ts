@@ -116,6 +116,8 @@ const REFUSED: Partial<Record<NotAllowedReason, string>> = {
   'group-full': 'The group is full: twenty people is the most it can hold.',
   'your-own': 'That one is yours.',
   yourself: 'That is you.',
+  'asked-recently': 'You asked them not long ago. Leave it a while before asking again.',
+  'too-many-lists': 'There is no room for another list. Take away one you have finished with first.',
 };
 
 export interface Problem {

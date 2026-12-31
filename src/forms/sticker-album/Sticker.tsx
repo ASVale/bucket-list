@@ -7,6 +7,7 @@ import { font } from '@/theme/fonts';
 import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
+import { useGrown } from '../engines/useGrown';
 import { HoloFoil } from './HoloFoil';
 import { LEFT, Overprint, RIGHT, SHIELD } from './Overprint';
 import { C, coloursOf, isShiny, numberOf, panelStrength, shortName, strongest, tint } from './palette';
@@ -25,8 +26,8 @@ function useSvgId() {
  * by estimate (a Barlow Condensed capital is about 0.46 em) because
  * `adjustsFontSizeToFit` does nothing on web.
  */
-function fitted(name: string, size: number, room: number): number {
-  return Math.max(size * 0.7, Math.min(size, room / (name.length * 0.46)));
+function fitted(name: string, size: number, room: number, least = size * 0.7): number {
+  return Math.max(least, Math.min(size, room / (name.length * 0.46)));
 }
 
 export interface StickerProps {
@@ -62,9 +63,11 @@ export const Sticker = memo(function Sticker({
   const crest = art !== 'waiting' && art?.bundled ? art : null;
 
   const edge = Math.max(3, w * 0.05);
-  const size = large ? w * 0.115 : Math.min(w * 0.155, w > 105 ? 19 : 14.5);
+  // Every size here has the bigger writing worked in, the small sticker's by being a bigger sticker.
+  const grown = useGrown();
+  const size = large ? w * 0.115 * grown : Math.min(w * 0.155, (w > 105 * grown ? 19 : 14.5) * grown);
   const label = large ? item.title : shortName(item);
-  const nameSize = fitted(label, size, w - edge * 3);
+  const nameSize = fitted(label, size, w - edge * 3, large ? w * 0.115 * 0.7 : undefined);
   const caption = large ? size * 2.9 : size * 1.5;
   const panelW = w - edge * 2;
   const panelH = h - edge - caption;
@@ -133,22 +136,22 @@ export const Sticker = memo(function Sticker({
         </>
       ) : null}
       {large ? (
-        <Text maxFontSizeMultiplier={1.15} style={[styles.number, photo && styles.numberTab, { left: edge + 7, top: edge + 5, fontSize: w * 0.065 }]}>
+        <Text allowFontScaling={false} style={[styles.number, photo && styles.numberTab, { left: edge + 7, top: edge + 5, fontSize: w * 0.065 * grown }]}>
           {numberOf(item, position)}
         </Text>
       ) : null}
       <View style={[styles.caption, { height: caption, paddingHorizontal: edge * 0.6 }]}>
-        <Text maxFontSizeMultiplier={1.15}
+        <Text allowFontScaling={false}
           numberOfLines={1}
           style={[styles.name, { fontSize: nameSize, lineHeight: size * 1.15 }]}>
           {label}
         </Text>
         {large && item.subtitle ? (
-          <Text maxFontSizeMultiplier={1.15}
+          <Text allowFontScaling={false}
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.75}
-            style={[styles.ground, { fontSize: w * 0.066, lineHeight: w * 0.086 }]}>
+            minimumFontScale={0.75 / grown}
+            style={[styles.ground, { fontSize: w * 0.066 * grown, lineHeight: w * 0.086 * grown }]}>
             {item.subtitle}
           </Text>
         ) : null}
@@ -157,7 +160,7 @@ export const Sticker = memo(function Sticker({
   );
 });
 
-/** The back of a sticker: grey-white print, face down out of the packet. */
+/** The back of a sticker: grey-white print, face down out of the packet. A picture, there for a moment: its words stay as drawn. */
 export function StickerBack({ width: w, height: h, title }: { width: number; height: number; title: string }) {
   const lines = Math.ceil(h / 26);
   return (
@@ -172,8 +175,8 @@ export function StickerBack({ width: w, height: h, title }: { width: number; hei
         </G>
       </Svg>
       <View style={styles.backText}>
-        <Text maxFontSizeMultiplier={1.15} style={[styles.question, { fontSize: w * 0.17, top: h * 0.2 + w * 0.12 }]}>?</Text>
-        <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.name, { fontSize: w * 0.1, marginBottom: h * 0.13 }]}>
+        <Text allowFontScaling={false} style={[styles.question, { fontSize: w * 0.17, top: h * 0.2 + w * 0.12 }]}>?</Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={[styles.name, { fontSize: w * 0.1, marginBottom: h * 0.13 }]}>
           {title}
         </Text>
       </View>

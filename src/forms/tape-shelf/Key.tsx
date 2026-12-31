@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
@@ -50,8 +51,8 @@ export function Key({ w: wide, h, metal, label, words, sub, icon: Icon, size = 1
               {Icon ? <Icon size={size * 1.35} color={colour} strokeWidth={2.1} /> : null}
               {words ? (
                 <View style={styles.words}>
-                  <Text maxFontSizeMultiplier={1.15} numberOfLines={sub ? 1 : 2} adjustsFontSizeToFit style={[styles.main, { fontSize: size, lineHeight: size * 1.12, color: colour }]}>{words}</Text>
-                  {sub ? <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.sub, { color: colour, fontSize: size * 0.72, lineHeight: size * 0.95 }]}>{sub}</Text> : null}
+                  <Text maxFontSizeMultiplier={PAINTED} numberOfLines={sub ? 1 : 2} adjustsFontSizeToFit style={[styles.main, { fontSize: size, lineHeight: size * 1.12, color: colour }]}>{words}</Text>
+                  {sub ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.sub, { color: colour, fontSize: size * 0.72, lineHeight: size * 0.95 }]}>{sub}</Text> : null}
                 </View>
               ) : null}
             </>

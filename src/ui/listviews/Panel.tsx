@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { Sketch } from '../sketch/Sketch';
@@ -34,14 +35,14 @@ export function Panel({ title, closeLabel = 'Done', onClose, children }: PanelPr
         </Animated.View>
         <Animated.View
           entering={reduced ? undefined : SlideInDown.duration(280)}
-          accessibilityViewIsModal
+          onAccessibilityEscape={onClose}
           style={[
             styles.sheet,
             card ? styles.card : { paddingBottom: insets.bottom },
             { maxHeight: card ? height * 0.84 : height - insets.top - 28 },
           ]}>
           <View style={styles.head}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>
               {title}
             </Text>
             <Pressable
@@ -53,7 +54,7 @@ export function Panel({ title, closeLabel = 'Done', onClose, children }: PanelPr
               }}
               style={({ pressed }) => [styles.close, { opacity: pressed ? 0.5 : 1 }]}>
               <Sketch mark="box" color={colors.pencil} strokeWidth={1.2} seed={8} style={styles.closeBox} />
-              <Text style={styles.closeText}>{closeLabel}</Text>
+              <Text maxFontSizeMultiplier={PLAIN} style={styles.closeText}>{closeLabel}</Text>
             </Pressable>
           </View>
           {children}
@@ -85,7 +86,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.sm,
   },
   title: { flex: 1, fontFamily: font.inter.bold, fontSize: type.heading, lineHeight: 26, color: colors.ink },
-  close: { minHeight: minTouch, minWidth: 68, alignItems: 'center', justifyContent: 'center' },
+  close: { minHeight: minTouch, minWidth: 68, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   closeBox: { top: 5, bottom: 5 },
   closeText: { fontFamily: font.inter.semibold, fontSize: 14, color: colors.ink },
 });

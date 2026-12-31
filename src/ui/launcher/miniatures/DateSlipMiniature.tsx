@@ -5,7 +5,9 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import type { ItemView } from '@/core';
 import { stamp } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, progressLine, setName, shortProgress } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -18,12 +20,13 @@ const INK = '#5B3A8C';
  * stamped and the next one out on loan. Held down, the date stamp drops.
  */
 export function DateSlipMiniature({ collection, stats, next, latest, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const slipW = width - (compact ? 12 : 16);
-  const rowH = compact ? 21 : 24;
+  const rowH = (compact ? 21 : 24) * k;
   const pocketH = Math.round(height * (compact ? 0.3 : 0.27));
   const dateW = Math.round(slipW * 0.4);
   // A long name on a small slip takes the room of the first ruled line as well.
-  const setting = { width: slipW - 18, ratio: 0.43, leading: 1.12, min: compact ? 13 : 16, max: compact ? 21 : 26 };
+  const setting = { width: slipW - 18, ratio: 0.43, leading: 1.12, min: compact ? 13 : 16, max: (compact ? 21 : 26) * k };
   const above = height - pocketH - rowH * 2 - (compact ? 0 : 7);
   const short = setName(collection.title, { ...setting, height: above - 4, lines: 2 });
   const long = compact && short.text !== collection.title;
@@ -43,19 +46,19 @@ export function DateSlipMiniature({ collection, stats, next, latest, compact, wi
     <View style={{ width, height }}>
       <Animated.View style={[styles.slip, { left: compact ? 6 : 8, width: slipW, height: height - 12 }, slip]}>
         <View style={[styles.head, { height: headH }]}>
-          <Text
+          <Text allowFontScaling={false}
             style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.12 }]}
             numberOfLines={long ? 3 : 2}>
             {name.text}
           </Text>
         </View>
         {long ? null : <Line item={latest} height={rowH} dateW={dateW} compact={compact}>
-          {latest ? <Text style={[styles.date, compact && styles.smallDate]} numberOfLines={1}>{stamp(latest.doneAt) || 'RETURNED'}</Text> : null}
+          {latest ? <Text maxFontSizeMultiplier={PAINTED} style={[styles.date, compact && styles.smallDate]} numberOfLines={1}>{stamp(latest.doneAt) || 'RETURNED'}</Text> : null}
         </Line>}
         <Line item={next} height={rowH} dateW={dateW} compact={compact} marked>
           {next ? (
             <View style={styles.loan}>
-              <Text style={[styles.loanText, compact && styles.smallLoan]} numberOfLines={1}>ON LOAN</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.loanText, compact && styles.smallLoan]} numberOfLines={1}>ON LOAN</Text>
             </View>
           ) : null}
         </Line>
@@ -67,7 +70,7 @@ export function DateSlipMiniature({ collection, stats, next, latest, compact, wi
         <Path d={lip(width, 5.5)} fill="none" stroke="#F0DBAA" strokeWidth={1.4} />
         <Path d={lip(width - 10, 10.5)} transform="translate(5 0)" fill="none" stroke="#7E5C24" strokeWidth={1} strokeDasharray="4 3" opacity={0.7} />
       </Svg>
-      <Text style={[styles.progress, { height: compact ? 18 : 22 }]} numberOfLines={1}>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.progress, { height: (compact ? 18 : 22) * k }]} numberOfLines={1}>
         {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
       </Text>
 
@@ -106,7 +109,7 @@ function Line({ item, height, dateW, compact, marked, children }: {
   return (
     <View style={[styles.line, { height }]}>
       <View style={[styles.name, marked && item ? styles.marked : null]}>
-        <Text style={[styles.typed, compact && styles.smallTyped]} numberOfLines={1}>{item ? item.title : BLANK}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.typed, compact && styles.smallTyped]} numberOfLines={1}>{item ? item.title : BLANK}</Text>
       </View>
       <View style={[styles.cell, { width: dateW }]}>{children}</View>
     </View>

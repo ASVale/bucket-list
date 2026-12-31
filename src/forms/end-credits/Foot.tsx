@@ -16,8 +16,8 @@ function Technical({ role, name, layout }: { role: string; name: string; layout:
   const { scale } = layout;
   return (
     <View style={styles.pair}>
-      <Text style={[styles.role, { fontSize: 12 * scale, lineHeight: 19 * scale }]} maxFontSizeMultiplier={1}>{role}</Text>
-      <Text style={[styles.name, { fontSize: 14 * scale, lineHeight: 19 * scale }]} maxFontSizeMultiplier={1}>{name}</Text>
+      <Text style={[styles.role, { fontSize: 12 * scale, lineHeight: 19 * scale }]} allowFontScaling={false}>{role}</Text>
+      <Text style={[styles.name, { fontSize: 14 * scale, lineHeight: 19 * scale }]} allowFontScaling={false}>{name}</Text>
     </View>
   );
 }
@@ -30,7 +30,7 @@ export function BillFoot({ items, layout, words, onAdd }: Omit<FootProps, 'title
     <View style={styles.foot}>
       <SwelledRule width={150} />
       {all ? <Technical role={words.howLong} name={all.time} layout={layout} /> : null}
-      {all && all.untold ? <Text style={[styles.aside, { fontSize: 14 * scale, lineHeight: 19 * scale }]} maxFontSizeMultiplier={1}>{words.untold(all.untold)}</Text> : null}
+      {all && all.untold ? <Text style={[styles.aside, { fontSize: 14 * scale, lineHeight: 19 * scale }]} allowFontScaling={false}>{words.untold(all.untold)}</Text> : null}
       <View style={styles.gap} />
       <PlateButton label={words.add} width={Math.min(318, layout.roll.w - 40)} scale={scale} onPress={onAdd} />
     </View>
@@ -47,10 +47,10 @@ export function CastFoot({ items, layout, words, title }: Omit<FootProps, 'onAdd
     <View style={styles.foot}>
       <SwelledRule width={150} />
       {all ? <Technical role={words.beenLong} name={all.time} layout={layout} /> : null}
-      <Text style={[styles.aside, styles.small, { fontSize: 14.5 * scale, lineHeight: 20 * scale }]} maxFontSizeMultiplier={1}>{words.disclaimer}</Text>
-      <Text style={[styles.maker, { fontSize: 15 * scale, lineHeight: 21 * scale }]} numberOfLines={2} maxFontSizeMultiplier={1}>{title}</Text>
+      <Text style={[styles.aside, styles.small, { fontSize: 14.5 * scale, lineHeight: 20 * scale }]} allowFontScaling={false}>{words.disclaimer}</Text>
+      <Text style={[styles.maker, { fontSize: 15 * scale, lineHeight: 21 * scale }]} numberOfLines={2} allowFontScaling={false}>{title}</Text>
       {years.length ? (
-        <Text style={[styles.year, { fontSize: 12 * scale, lineHeight: 18 * scale }]} accessibilityLabel={from === to ? String(to) : `${from} to ${to}`} maxFontSizeMultiplier={1}>
+        <Text style={[styles.year, { fontSize: 12 * scale, lineHeight: 18 * scale }]} accessibilityLabel={from === to ? String(to) : `${from} to ${to}`} allowFontScaling={false}>
           {from === to ? roman(to) : `${roman(from)} – ${roman(to)}`}
         </Text>
       ) : null}

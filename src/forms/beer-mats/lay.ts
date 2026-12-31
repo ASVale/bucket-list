@@ -52,11 +52,14 @@ export interface Laid {
 
 /** Edge of the bar to the first mat. */
 export const SIDE = 6;
+/** Before they grow with the words in them. */
 export const CHALK_ROW = 42;
 export const BRASS_ROW = 38;
 const AIR = 6;
 
-export function layBar(lots: readonly Lot[], m: Pick<Metrics, 'width' | 'columns' | 'mat' | 'stage'>, lead = 0): Laid {
+export function layBar(lots: readonly Lot[], m: Pick<Metrics, 'width' | 'columns' | 'mat' | 'stage' | 'grown'>, lead = 0): Laid {
+  const chalkRow = Math.round(CHALK_ROW * m.grown);
+  const brassRow = Math.round(BRASS_ROW * m.grown);
   const rows: BarRow[] = [];
   const stops: Stop[] = [];
   let top = lead;
@@ -68,9 +71,9 @@ export function layBar(lots: readonly Lot[], m: Pick<Metrics, 'width' | 'columns
     const count = lot.slots.length;
     if (count === 0) continue;
     if (lot.title !== null) stops.push({ key: lot.key, title: lot.title, tally: lot.tally, top });
-    if (lot.before && rows.length > 0) add({ key: `${lot.key}-before`, height: CHALK_ROW, name: { title: lot.before, tally: '', hand: 'chalk' }, mats: [] });
+    if (lot.before && rows.length > 0) add({ key: `${lot.key}-before`, height: chalkRow, name: { title: lot.before, tally: '', hand: 'chalk' }, mats: [] });
     if (lot.title !== null) {
-      add({ key: `${lot.key}-name`, height: lot.hand === 'chalk' ? CHALK_ROW : BRASS_ROW, name: { title: lot.title, tally: lot.tally, hand: lot.hand }, mats: [] });
+      add({ key: `${lot.key}-name`, height: lot.hand === 'chalk' ? chalkRow : brassRow, name: { title: lot.title, tally: lot.tally, hand: lot.hand }, mats: [] });
     }
     // One or two on a bar of their own are big ones.
     const few = lots.length === 1 && count < 3;

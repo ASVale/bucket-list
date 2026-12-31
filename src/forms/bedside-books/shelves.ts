@@ -46,10 +46,11 @@ function yearOf(item: ItemView): string {
  */
 export function fillShelves(done: readonly ItemView[], m: Metrics): ShelfRow[] {
   const rows: ShelfRow[] = [];
+  const long = Math.round(PLATE * m.grown);
   const [from, to] = [SIDE, m.shelf.width - SIDE];
   const counts = new Map<string, number>();
   for (const item of done) counts.set(yearOf(item), (counts.get(yearOf(item)) ?? 0) + 1);
-  const wide = done.map((item) => thickness(item, m.wide));
+  const wide = done.map((item) => thickness(item, m.wide, m.grown));
   let year: string | null = null;
   let x = from;
   /** The end of a year, or of a shelf: the last of a few leans on its neighbour, its foot a little way off. */
@@ -75,10 +76,10 @@ export function fillShelves(done: readonly ItemView[], m: Metrics): ShelfRow[] {
     let row = rows[rows.length - 1];
     if (fresh && row) {
       const plate = row.years[row.years.length - 1];
-      const start = Math.max(x + 40 + BREAK, plate ? plate.x + PLATE : 0);
-      if (start + Math.max(wide[at] + (wide[at + 1] ?? 0), PLATE) <= to) {
+      const start = Math.max(x + 40 + BREAK, plate ? plate.x + long : 0);
+      if (start + Math.max(wide[at] + (wide[at + 1] ?? 0), long) <= to) {
         lean(row, to - x);
-        x = Math.max(x + BREAK, plate ? plate.x + PLATE : 0);
+        x = Math.max(x + BREAK, plate ? plate.x + long : 0);
       } else next = true;
     }
     if (!row || next || x + wide[at] > to) {

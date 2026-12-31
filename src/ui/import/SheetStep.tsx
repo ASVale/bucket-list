@@ -3,6 +3,7 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { textOf, type ProblemWords } from '@/core/import';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Scrap, scrapText } from '../listsettings/scraps';
 import { Chip } from '../sheets/Chip';
@@ -13,6 +14,8 @@ import { BlankLedger, Ledger, SheetTabs } from './Ledger';
 import { saveTemplate } from './saveSheet';
 import { useSheet, type Source } from './sheetStore';
 import { sheetLine, sheetNotes } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 /** Rows offered as the one with the headings. */
 const FIRST_ROWS = 5;
@@ -80,7 +83,7 @@ export function GetSheet({ width, onChoose, onPaste, onLetterboxd, reading, over
         placeholder="Paste here"
         placeholderTextColor={colors.pencil}
         accessibilityLabel="Paste cells copied from a spreadsheet"
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={styles.paste}
       />
       {text.trim() ? <TextButton label="Read what is written here" onPress={paste} /> : null}
@@ -95,7 +98,7 @@ export function GetSheet({ width, onChoose, onPaste, onLetterboxd, reading, over
             );
           }}
         />
-        <View accessibilityLiveRegion="polite">{told ? <Text style={scrapText.good}>{told}</Text> : null}</View>
+        <LiveView>{told ? <Text style={scrapText.good}>{told}</Text> : null}</LiveView>
         <Text style={styles.private}>
           It is read here, on this device, and forgotten when you leave this page. The file is not sent anywhere.
         </Text>
@@ -108,12 +111,12 @@ const LEDGER_BLANK = 170;
 
 export function Problem({ problem }: { problem: ProblemWords }) {
   return (
-    <View accessibilityLiveRegion="assertive" style={styles.problem}>
+    <LiveView how="assertive" says={`${problem.title} ${problem.advice}`} style={styles.problem}>
       <Scrap colour="#FFF1A8" tilt={-0.5}>
         <Text style={styles.problemTitle}>{problem.title}</Text>
         <Text style={scrapText.body}>{problem.advice}</Text>
       </Scrap>
-    </View>
+    </LiveView>
   );
 }
 
@@ -130,7 +133,7 @@ export function SheetFound({ source, width, drawn, onAnother }: {
   const notes = sheetNotes(sheet, source.book.hidden);
   return (
     <View>
-      <Text style={styles.file} numberOfLines={2}>{source.fileName || 'What you pasted'}</Text>
+      <Lined style={styles.file} numberOfLines={2}>{source.fileName || 'What you pasted'}</Lined>
       <Text style={scrapText.quiet}>{sheetLine(sheet)}</Text>
       <TextButton label="Use a different one" onPress={onAnother} />
       {drawn ? (

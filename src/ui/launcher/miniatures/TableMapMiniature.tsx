@@ -6,7 +6,7 @@ import { font } from '@/theme/fonts';
 
 import { Place, scallops, Streets } from '../art/Ground';
 import { Shade } from '../art/Shade';
-import { useArtId, Words } from '../art/Words';
+import { useArtId, useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -15,11 +15,12 @@ const TABLES = [[0.3, 0.3], [0.74, 0.2], [0.54, 0.62], [0.86, 0.56], [0.14, 0.68
 
 /** Restaurants: a paper placemat with the streets printed on it and a place laid at each table. Held down, the next plate is lifted. */
 export function TableMapMiniature({ collection, stats, next, todo = [], done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const id = useArtId('mat');
   const name = setName(collection.title, {
-    width: width - (compact ? 22 : 30), height: compact ? 32 : 40, ratio: 0.51, leading: 1.04, min: compact ? 13 : 16, max: compact ? 19 : 26, lines: 2,
+    width: width - (compact ? 22 : 30), height: (compact ? 32 : 40) * k, ratio: 0.51, leading: 1.04, min: compact ? 13 : 16, max: (compact ? 19 : 26) * k, lines: 2,
   });
-  const card = Math.round(name.lines * name.size * 1.04 + (compact ? 21 : 41));
+  const card = Math.round(name.lines * name.size * 1.04 + (compact ? 21 : 41) * k);
   const mapH = height - card - (compact ? 6 : 8);
   const plate = compact ? 32 : 42;
   const eaten = done.slice(0, compact ? 1 : 2);
@@ -49,7 +50,7 @@ export function TableMapMiniature({ collection, stats, next, todo = [], done = [
         );
       })}
       <View style={[styles.card, { height: card - 4 }]}>
-        <Words face={font.barlow.bold} size={name.size} colour="#A2371F" leading={1.04} lines={2} caps align="center" track={0.5}>{name.text}</Words>
+        <Words face={font.barlow.bold} size={name.size} set colour="#A2371F" leading={1.04} lines={2} caps align="center" track={0.5}>{name.text}</Words>
         <Words face={font.mono.medium} size={compact ? 10 : 11} colour="#5B4A3B" leading={1.35}>{compact ? shortProgress(stats) : progressLine(stats, collection.wording)}</Words>
         {compact || !next ? null : <Words face={font.barlow.bold} size={14.5} colour="#2E221B" leading={1.22}>{`Next: ${shortTitle(next)}`}</Words>}
       </View>

@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  AccessibilityInfo,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
+  type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -18,10 +19,12 @@ import { useStore } from 'zustand';
 import { dateIn, hasShortlist, type ItemId, type ItemView } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { announce } from '@/ui/a11y/announce';
 import { DISMISS_ON_DRAG } from '@/ui/keyboard';
 import { setName } from '@/ui/launcher/format';
 import { ViewTabs } from '@/ui/listviews/ViewTabs';
 import { TextButton } from '@/ui/sketch/buttons';
+import { useStageDimensions } from '@/ui/shell/stage';
 import { colors, space, type } from '@/ui/tokens';
 
 import type { PlainListProps } from '../contract';
@@ -63,11 +66,16 @@ export default function PlainList(props: PlainListProps) {
   const today = dateIn(new Date());
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const metrics = usePageMetrics();
+  const metrics = usePageMetrics(items, checklist, apart);
+  const { rowHeight, scale, large } = metrics;
+  const { height: screen } = useStageDimensions();
   const name = setName(collection.title, {
-    width: metrics.width - metrics.margin - space.md - space.lg, ratio: 0.55, min: 22, max: type.title, lines: 3,
+    width: (metrics.width - metrics.margin - space.md - space.lg) / scale,
+    ratio: 0.55,
+    min: large ? 16 : 22,
+    max: type.title,
+    lines: large ? 6 : 3,
   });
-  const { rowHeight } = metrics;
 
   const [store] = useState(createPageStore);
   const state = useArrangement(items, checklist, apart);
@@ -86,10 +94,17 @@ export default function PlainList(props: PlainListProps) {
   const showDone = inRankOrder && status !== 'todo' && done.length > 0;
   const mainNote = inRankOrder && main.length + rest.length === 0 && status !== 'done' && items.length > 0;
   const showParts = apart && inRankOrder && main.length + rest.length > 0;
-  const mainTop = showParts ? PART_HEADING : 0;
-  const restTop = mainTop + Math.max(main.length, 1) * rowHeight + PART_HEADING;
-  const doneTop =
-    (rest.length > 0 ? restTop + rest.length * rowHeight : mainTop + Math.max(main.length, mainNote ? 1 : 0) * rowHeight) + PART_HEADING;
+  // The headings and notes between the rows are as tall as their words make them.
+  const [tall, setTall] = useState<{ chosen?: number; rest?: number; done?: number; note?: number }>({});
+  const measureTall = (part: keyof typeof tall) => (event: LayoutChangeEvent) => {
+    const { height } = event.nativeEvent.layout;
+    setTall((now) => (Math.abs((now[part] ?? 0) - height) < 0.5 ? now : { ...now, [part]: height }));
+  };
+  const mainTop = showParts ? (tall.chosen ?? PART_HEADING) : 0;
+  const mainEnd =
+    mainTop + (main.length > 0 ? main.length * rowHeight : showParts || mainNote ? (tall.note ?? rowHeight) : 0);
+  const restTop = mainEnd + (tall.rest ?? PART_HEADING);
+  const doneTop = (rest.length > 0 ? restTop + rest.length * rowHeight : mainEnd) + (tall.done ?? PART_HEADING);
 
   const placeOf = useCallback(
     (id: ItemId): number | null => {
@@ -197,7 +212,7 @@ export default function PlainList(props: PlainListProps) {
       shortlist: apart,
       choose: ({ id, title, shortlisted }) => {
         latest.current[shortlisted ? 'unshortlist' : 'shortlist'](id);
-        AccessibilityInfo.announceForAccessibility?.(`${title} is ${shortlisted ? 'off' : 'on'} the shortlist`);
+        announce(`${title} is ${shortlisted ? 'off' : 'on'} the shortlist`);
       },
       open: (id) => latest.current.openItem(id),
       tick: (id) => {
@@ -212,7 +227,7 @@ export default function PlainList(props: PlainListProps) {
         clearTimeout(armedTimer.current);
         store.setState({ armed: id });
         if (!id) return;
-        AccessibilityInfo.announceForAccessibility?.('Tap again to rub out the tick');
+        announce('Tap again to rub out the tick');
         armedTimer.current = setTimeout(() => store.setState({ armed: null }), ARMED_MS);
       },
       select: (id) => {
@@ -278,7 +293,7 @@ export default function PlainList(props: PlainListProps) {
     if (selectedAt < 0 || to < 0 || to >= order.length) return;
     [order[selectedAt], order[to]] = [order[to], order[selectedAt]];
     onReorder(order);
-    AccessibilityInfo.announceForAccessibility?.(`Now ${to + 1} of ${order.length}`);
+    announce(`Now ${to + 1} of ${order.length}`);
   };
 
   useEffect(() => {
@@ -350,7 +365,7 @@ export default function PlainList(props: PlainListProps) {
               <Text
                 accessibilityRole="header"
                 maxFontSizeMultiplier={MAX_FONT_SCALE}
-                numberOfLines={3}
+                numberOfLines={large ? undefined : 3}
                 style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.2 }]}>
                 {name.text}
               </Text>
@@ -394,6 +409,7 @@ export default function PlainList(props: PlainListProps) {
               ) : mainNote ? (
                 <PageNote
                   metrics={metrics}
+                  onLayout={measureTall('note')}
                   title={nothingHere({ ...arrangement, status: 'todo' }, wording)}
                   text={
                     stats.todo === 0 ? `Every ${wording.noun} on the list is ticked.` : undefined
@@ -403,10 +419,11 @@ export default function PlainList(props: PlainListProps) {
                 />
               ) : null}
 
-              {showParts ? <PartHeading metrics={metrics} title={headings.chosen} count={main.length} /> : null}
+              {showParts ? <PartHeading metrics={metrics} title={headings.chosen} count={main.length} onLayout={measureTall('chosen')} /> : null}
               {showParts && main.length === 0 ? (
                 <PageNote
                   metrics={metrics}
+                  onLayout={measureTall('note')}
                   title={state.narrowed ? 'Nothing here is on the shortlist' : 'Nothing on it yet'}
                   text="Tap the bookmark beside anything below to put it here."
                 />
@@ -426,7 +443,7 @@ export default function PlainList(props: PlainListProps) {
 
               {rest.length > 0 ? (
                 <>
-                  <PartHeading metrics={metrics} title={headings.rest} count={rest.length} />
+                  <PartHeading metrics={metrics} title={headings.rest} count={rest.length} onLayout={measureTall('rest')} />
                   <WindowedRows items={rest} top={restTop} controlFor={controlFor} />
                 </>
               ) : null}
@@ -439,6 +456,7 @@ export default function PlainList(props: PlainListProps) {
                     count={state.doneTotal}
                     action={newRound}
                     onAction={endRound}
+                    onLayout={measureTall('done')}
                   />
                   <WindowedRows items={done} top={doneTop} controlFor={controlFor} />
                   {state.collapsible ? (
@@ -486,6 +504,7 @@ export default function PlainList(props: PlainListProps) {
                 }}
               />
             ) : null}
+            <Hold most={large ? screen * 0.6 : undefined}>
             {ending && rounds ? (
               <RoundSlip
                 round={round}
@@ -519,6 +538,7 @@ export default function PlainList(props: PlainListProps) {
                 }}
                 onOpen={(item) => actions.openItem(item.id)}
                 onClose={closePick}
+                large={large}
                 onTogether={
                   actions.together &&
                   (() => {
@@ -548,6 +568,7 @@ export default function PlainList(props: PlainListProps) {
                   onRemoveItem(selected.id);
                 }}
                 onClose={() => store.setState({ selected: null })}
+                large={large}
               />
             ) : (
               <WriteLine
@@ -555,7 +576,8 @@ export default function PlainList(props: PlainListProps) {
                 margin={metrics.margin}
                 noun={wording.noun}
                 canPick={items.length > 0}
-                wide={metrics.width >= 480}
+                wide={metrics.width >= 480 * scale}
+                large={large}
                 onTogether={checklist ? undefined : actions.together}
                 onAdd={add}
                 onPick={() => {
@@ -564,6 +586,7 @@ export default function PlainList(props: PlainListProps) {
                 }}
               />
             )}
+            </Hold>
           </View>
           {receipt && rounds ? (
             <Receipt
@@ -580,6 +603,16 @@ export default function PlainList(props: PlainListProps) {
         </KeyboardAvoidingView>
       </View>
     </PageContext.Provider>
+  );
+}
+
+/** In big words a slip can want more than the screen has, so past `most` it scrolls. */
+function Hold({ most, children }: { most?: number; children: ReactNode }) {
+  if (most === undefined) return children;
+  return (
+    <ScrollView style={[styles.hold, { maxHeight: most }]} bounces={false} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
   );
 }
 
@@ -622,6 +655,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.rule,
   },
+  hold: { flexGrow: 0 },
   slip: {
     backgroundColor: colors.card,
     borderTopWidth: 1,

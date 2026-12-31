@@ -7,6 +7,8 @@ import { admits, fitTitle, serialFor, smallPrint, stockFor } from '@/forms/cinem
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
+import { largerLine, largerName } from './larger';
 import type { ItemObjectProps } from './shared';
 
 const BITE = 9;
@@ -33,13 +35,16 @@ function rays(w: number, h: number): string {
 
 /** A film: an unused ticket, in the card colour the film has on its own list. */
 export function TicketItem({ collection, item, width, height, small, plain }: ItemObjectProps) {
+  const t = useLettering();
   // Its own id each time: in a browser, ids are shared by the whole page.
   const clip = `ticket${useId().replace(/\W/g, '')}`;
   const stubW = Math.round(width * (small ? 0.17 : 0.22));
   const bodyW = width - stubW;
   const pad = small ? 11 : 22;
-  const size = fitTitle(item.title, bodyW - pad * 2 + 4, small ? 3 : 2, small ? 27 : 44, small ? 13 : 20);
-  const print = smallPrint(item, Math.floor((bodyW - pad * 2) / 6.9));
+  const usual = fitTitle(item.title, bodyW - pad * 2 + 4, small ? 3 : 2, small ? 27 : 44, small ? 13 : 20);
+  const size = largerName(item.title, usual, t, small ? 27 : 44, { width: bodyW - pad * 2 + 4, height: height - 34 - (small ? 0 : 32 * t), ratio: 0.52, leading: 1.02, lines: small ? 3 : 2 });
+  const print = smallPrint(item, Math.floor((bodyW - pad * 2) / (6.9 * t)));
+  const torn = small ? admits(collection) : item.status === 'done' ? `Already ${collection.wording.done}` : 'Not yet torn';
   return (
     <View style={{ width, height }}>
       <Svg width={width + 12} height={height + 18} style={styles.art}>
@@ -90,7 +95,7 @@ export function TicketItem({ collection, item, width, height, small, plain }: It
       </Svg>
       <View style={[styles.body, { width: bodyW, height, paddingHorizontal: pad }]}>
         {small ? null : (
-          <Text style={styles.print} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+          <Text style={[styles.print, { fontSize: 11.5 * t, lineHeight: 16 * t }]} numberOfLines={1} allowFontScaling={false}>
             {admits(collection)} · {serialFor(item, collection)}
           </Text>
         )}
@@ -103,15 +108,15 @@ export function TicketItem({ collection, item, width, height, small, plain }: It
           </Text>
         </View>
         {small || !print ? null : (
-          <Text style={styles.print} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+          <Text style={[styles.print, { fontSize: largerLine(print, 11.5, t, bodyW - pad * 2, 0.61), lineHeight: 16 * t }]} numberOfLines={1} allowFontScaling={false}>
             {print}
           </Text>
         )}
       </View>
       <View style={[styles.stub, { left: bodyW, width: stubW, height }]}>
         <View style={[styles.stubWords, { width: height - 12 }]}>
-          <Text style={[styles.stubText, { fontSize: small ? 12 : 17 }]} allowFontScaling={false} numberOfLines={1}>
-            {small ? admits(collection) : item.status === 'done' ? `Already ${collection.wording.done}` : 'Not yet torn'}
+          <Text style={[styles.stubText, { fontSize: largerLine(torn, small ? 12 : 17, t, height - 14 - torn.length * 1.2, 0.5) }]} allowFontScaling={false} numberOfLines={1}>
+            {torn}
           </Text>
         </View>
       </View>
@@ -128,7 +133,7 @@ const styles = StyleSheet.create({
   body: { paddingVertical: 17 },
   middle: { flex: 1, justifyContent: 'center' },
   title: { fontFamily: font.barlow.bold, textTransform: 'uppercase', color: colour.ink, includeFontPadding: false },
-  print: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 16, color: colour.print },
+  print: { fontFamily: font.mono.medium, color: colour.print },
   stub: { position: 'absolute', top: 0, alignItems: 'center', justifyContent: 'center' },
   stubText: {
     fontFamily: font.barlow.bold,

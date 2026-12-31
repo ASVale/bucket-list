@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
 import { DRY, RING } from './palette';
 import { LineButton } from './parts';
@@ -26,6 +28,8 @@ const LONGEST = 60;
  * slip you fill in above. Nothing is looked up anywhere: the name is yours.
  */
 export function Placing({ words, where, onDrop, onCancel }: { words: ChartWords; where: string; onDrop(title: string, kind: string | null): void; onCancel(): void }) {
+  const modal = useModal(onCancel);
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const [title, setTitle] = useState('');
   const [kind, setKind] = useState<string>('pond');
   const ready = title.trim().length > 0;
@@ -35,11 +39,11 @@ export function Placing({ words, where, onDrop, onCancel }: { words: ChartWords;
     onDrop(title.trim().slice(0, LONGEST), words.home ? kind : null);
   };
   return (
-    <View style={styles.slip} accessibilityViewIsModal>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.head}>
+    <View {...modal} aria-label={words.add} style={styles.slip}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} style={styles.head}>
         {words.add.toUpperCase()}
       </Text>
-      <Text maxFontSizeMultiplier={1.25} style={styles.hint}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.hint}>
         {words.addHint}
       </Text>
       <TextInput
@@ -52,8 +56,8 @@ export function Placing({ words, where, onDrop, onCancel }: { words: ChartWords;
         autoCorrect={false}
         returnKeyType="done"
         onSubmitEditing={drop}
-        maxFontSizeMultiplier={1.2}
-        style={styles.input}
+        maxFontSizeMultiplier={PAINTED}
+        style={[styles.input, { height: Math.round(46 * text) }]}
       />
       {words.home ? (
         <View style={styles.kinds} accessibilityRole="radiogroup">
@@ -68,14 +72,14 @@ export function Placing({ words, where, onDrop, onCancel }: { words: ChartWords;
                 setKind(id);
               }}
               style={[styles.kind, kind === id && styles.kindOn]}>
-              <Text maxFontSizeMultiplier={1.2} style={[styles.kindText, kind === id && styles.kindTextOn]}>
+              <Text maxFontSizeMultiplier={PAINTED} style={[styles.kindText, kind === id && styles.kindTextOn]}>
                 {label.toUpperCase()}
               </Text>
             </Pressable>
           ))}
         </View>
       ) : null}
-      <Text maxFontSizeMultiplier={1.2} style={styles.where}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.where}>
         {where}
       </Text>
       <View style={styles.buttons}>
@@ -99,7 +103,6 @@ const styles = StyleSheet.create({
   head: { fontFamily: font.barlow.bold, fontSize: 13, lineHeight: 16, letterSpacing: 2, color: DRY.soft },
   hint: { fontFamily: font.cormorant.semiboldItalic, fontSize: 16, lineHeight: 19, color: DRY.soft },
   input: {
-    height: 46,
     paddingHorizontal: 12,
     fontFamily: font.cormorant.boldItalic,
     fontSize: 22,

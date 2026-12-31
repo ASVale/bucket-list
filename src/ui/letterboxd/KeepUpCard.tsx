@@ -7,6 +7,7 @@ import { readUsername } from '@/core/letterboxd';
 import { filmSource } from '@/services/letterboxd';
 import { useFeedIsOn, useLetterboxd } from '@/state/letterboxd';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Scrap, scrapText } from '../listsettings/scraps';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
@@ -15,6 +16,8 @@ import { colors, space } from '../tokens';
 import { FilmStrip } from './art';
 import { checkNow } from './keepUp';
 import { checkedText, newsText, troubleWords } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 /** Keeping a films list in step with a Letterboxd diary. Nothing at all while the switch is off. */
 export function KeepUpCard({ listId }: { listId: CollectionId }) {
@@ -82,16 +85,16 @@ function Connect({ listId }: { listId: CollectionId }) {
         spellCheck={false}
         maxLength={120}
         returnKeyType="done"
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={[styles.input, wrong && { borderBottomColor: colors.margin }]}
       />
-      <View accessibilityLiveRegion="polite">
+      <LiveView>
         {wrong ? (
           <Text style={[scrapText.problem, styles.under]}>
             {typed.trim() ? 'A username there has only letters, numbers and underscores.' : 'Write your username first.'}
           </Text>
         ) : null}
-      </View>
+      </LiveView>
       <InkButton label="Connect" accessibilityLabel="Connect this list to that diary" onPress={connect} style={styles.main} />
       <Text style={scrapText.quiet}>
         Only the name. You are never asked for your password, and if anything ever does ask, it is not this app. Your phone asks letterboxd.com for that public page and sends nothing else about you. The name stays on this device.
@@ -109,8 +112,8 @@ function Connected({ listId }: { listId: CollectionId }) {
   const words = trouble && troubleWords(trouble, username);
   return (
     <>
-      <Text style={styles.name} numberOfLines={1} accessibilityLabel={`Connected to ${username}`}>@{username}</Text>
-      <View accessibilityLiveRegion="polite" style={styles.state}>
+      <Lined style={styles.name} numberOfLines={1} accessibilityLabel={`Connected to ${username}`}>@{username}</Lined>
+      <LiveView arrives={false} style={styles.state}>
         {busy ? (
           <Text style={scrapText.body}>Asking Letterboxd…</Text>
         ) : (
@@ -126,7 +129,7 @@ function Connected({ listId }: { listId: CollectionId }) {
             <Text style={scrapText.quiet}>{checkedAt ? checkedText(checkedAt, now, trouble && 'answered') : 'It has not answered yet.'}</Text>
           </>
         )}
-      </View>
+      </LiveView>
       <PencilButton label={busy ? 'Checking…' : 'Check now'} disabled={busy} onPress={() => void checkNow(listId)} style={styles.main} />
       <Text style={scrapText.quiet}>
         It also looks when you open the list, at most once an hour. The diary shows only the last fifty or so, so for everything before that, bring in the file.
@@ -149,7 +152,7 @@ const styles = StyleSheet.create({
   card: { paddingTop: 28 },
   strip: { position: 'absolute', top: 0, left: 0, right: 0, height: 16, overflow: 'hidden' },
   title: { fontFamily: font.inter.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.3, color: colors.ink, marginBottom: space.xs },
-  input: { height: 50, padding: 0, marginTop: space.sm, fontFamily: font.inter.semibold, fontSize: 18, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
+  input: { minHeight: 50, padding: 0, marginTop: space.sm, fontFamily: font.inter.semibold, fontSize: 18, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
   under: { marginTop: space.xs },
   main: { marginTop: space.md, marginBottom: space.md },
   name: { fontFamily: font.caveat.bold, fontSize: 28, lineHeight: 34, color: '#1D2B53', paddingRight: 6 },

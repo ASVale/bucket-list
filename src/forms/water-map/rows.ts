@@ -13,7 +13,10 @@ export type DrawerRow =
   | { kind: 'todo'; key: string; items: ItemView[]; quiet: boolean }
   | { kind: 'done'; key: string; items: ItemView[] };
 
-export const ROW = { head: 42, note: 66, todo: 56, done: 80 } as const;
+const ROW = { head: 42, note: 66, todo: 56, done: 80 } as const;
+
+/** How tall a row stands with its words `text` times the usual size. */
+export const rowHeight = (kind: DrawerRow['kind'], text = 1) => Math.round(ROW[kind] * text);
 
 export interface Section {
   id: string;
@@ -138,12 +141,12 @@ export function doneRows(input: { done: readonly ItemView[]; columns: number; qu
 }
 
 /** Where each row starts, for a list that is told its rows' heights. */
-export function offsetsOf(rows: readonly DrawerRow[]): number[] {
+export function offsetsOf(rows: readonly DrawerRow[], text = 1): number[] {
   const out: number[] = [];
   let top = 0;
   for (const row of rows) {
     out.push(top);
-    top += ROW[row.kind];
+    top += rowHeight(row.kind, text);
   }
   out.push(top);
   return out;

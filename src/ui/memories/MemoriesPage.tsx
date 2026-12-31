@@ -8,9 +8,11 @@ import { useMyTrackers } from '@/state/rewards';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { useFontsReady } from '@/theme/loading';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { HAND_ROOM } from '../launcher/format';
 import { useLayout } from '../layout';
+import { useLarger } from '../shell/larger';
 import { useContentWidth } from '../shell/room';
 import { useCloseSheet } from '../sheets/Sheet';
 import { BackButton } from '../together/BackBar';
@@ -27,6 +29,7 @@ export function MemoriesPage() {
   const insets = useSafeAreaInsets();
   const { size, height } = useLayout();
   const width = useContentWidth();
+  const { big } = useLarger();
   const leave = useCloseSheet(undefined);
   const today = useToday();
   const hand = useFontsReady(['Caveat_700Bold']);
@@ -48,10 +51,10 @@ export function MemoriesPage() {
   const heading = (
     <View style={styles.head}>
       {back}
-      <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+      <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
         On this day
       </Text>
-      <Text style={styles.date} maxFontSizeMultiplier={1.3}>
+      <Text style={styles.date} maxFontSizeMultiplier={PLAIN}>
         {dayWords(today).replace(/ \d{4}$/, '')}, and the days around it
       </Text>
     </View>
@@ -70,9 +73,9 @@ export function MemoriesPage() {
       </Leaf>
     );
   } else {
-    const week = <Week memories={near} width={inside} columns={spread || !regular ? 1 : 2} />;
+    const week = <Week memories={near} width={inside} columns={spread || !regular || big ? 1 : 2} />;
     const month = (
-      <MonthPages lists={lists} today={today} width={inside} columns={regular && !spread ? 3 : inside < 300 ? 1 : 2} />
+      <MonthPages lists={lists} today={today} width={inside} columns={regular && !spread ? (big ? 2 : 3) : inside < 300 || big ? 1 : 2} />
     );
     pages = spread ? (
       <View style={styles.spread}>
@@ -128,7 +131,7 @@ function Week({ memories, width, columns }: { memories: Memory[]; width: number;
         <View style={styles.gap}>
           <Corners width={170} height={118} />
         </View>
-        <Text style={styles.noneText} maxFontSizeMultiplier={1.3}>
+        <Text style={styles.noneText} maxFontSizeMultiplier={PLAIN}>
           Nothing this week in earlier years. Some weeks are like that.
         </Text>
       </View>
@@ -162,10 +165,10 @@ function Unfilled() {
           <Corners width={112} height={112} />
         </View>
       </View>
-      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={1.2}>
+      <Text style={styles.title} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
         The album is empty
       </Text>
-      <Text style={styles.noneText} maxFontSizeMultiplier={1.3}>
+      <Text style={styles.noneText} maxFontSizeMultiplier={PLAIN}>
         What you tick off is kept with its date. A year from now it turns up here, and on your desk, with whatever you wrote about it.
       </Text>
     </View>

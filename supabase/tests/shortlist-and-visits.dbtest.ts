@@ -56,7 +56,7 @@ describe('the shortlist', () => {
     await w.olive.run(`update entries set status = 'done' where tracker_id = $1 and item_id = 'two'`, [w.lists.friends]);
     await w.olive.run(`update entries set shortlisted = true where tracker_id = $1`, [w.lists.friends]);
     expect(await chosen(w.olive, w.lists.friends)).toEqual([]);
-    expect(await w.fern.rows('select distinct shortlisted from entries where tracker_id = $1', [w.lists.friends])).toEqual([{ shortlisted: false }]);
+    expect(await w.fern.rows('select * from entries where tracker_id = $1', [w.lists.friends])).toEqual([]);
     await w.olive.run(`update entries set status = 'todo', shortlisted = true where tracker_id = $1 and item_id = 'two'`, [w.lists.friends]);
     expect(await chosen(w.olive, w.lists.friends)).toEqual([{ item_id: 'two' }]);
   });

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { colors } from '../../tokens';
 
@@ -56,7 +57,8 @@ export const Length = memo(function Length({ top, height, side, print, heavy = f
       </Svg>
       {print ? (
         <Text
-          allowFontScaling={false}
+          // Printed on the tape, so no bigger than the tape is wide; the words beside it grow all the way.
+          maxFontSizeMultiplier={print.length > 3 ? 1 : PAINTED}
           style={[heavy ? styles.month : styles.day, { color: heavy ? face : mark }]}>
           {print}
         </Text>

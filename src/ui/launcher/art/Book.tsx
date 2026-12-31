@@ -93,7 +93,8 @@ export function BookSpine({ item, width, height, ribbon = false }: { item: ItemV
   return (
     <View style={{ width, height, justifyContent: 'center' }}>
       <SpineArt width={width} height={height} look={look} />
-      <Words face={face} size={size} colour={look.ink} style={{ marginLeft: start, width: room + 2 }}>{title}</Words>
+      {/* As large as the spine takes already. */}
+      <Words set face={face} size={size} colour={look.ink} style={{ marginLeft: start, width: room + 2 }}>{title}</Words>
     </View>
   );
 }
@@ -154,11 +155,12 @@ export function BookFront({ item, width, height }: { item: ItemView; width: numb
         <Path d={`M3 0H${width}V${height}H3Q0 ${height} 0 ${height - 3}V3Q0 0 3 0Z`} fill={`url(#${id})`} />
       </Svg>
       <View style={{ marginLeft: hinge + pad, width: room, marginTop: pad * 1.7, alignItems: 'center' }}>
-        <Words face={look.seed % 2 ? font.dmSerif.regular : font.jost.bold} size={size} colour={look.ink} lines={4} leading={1.08} align="center">{item.title}</Words>
+        {/* Both are as large as the cover takes already. */}
+        <Words set face={look.seed % 2 ? font.dmSerif.regular : font.jost.bold} size={size} colour={look.ink} lines={4} leading={1.08} align="center">{item.title}</Words>
       </View>
       {by && !small ? (
         <View style={[styles.by, { left: hinge + pad, width: room, bottom: pad }]}>
-          <Words face={font.jost.bold} size={Math.min(14, room / (by.length * 0.72))} colour={look.ink} track={1.2} caps>{by}</Words>
+          <Words set face={font.jost.bold} size={Math.min(14, room / (by.length * 0.72))} colour={look.ink} track={1.2} caps>{by}</Words>
         </View>
       ) : null}
     </View>

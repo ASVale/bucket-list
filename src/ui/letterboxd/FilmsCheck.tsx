@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { ItemView, Wording } from '@/core';
 import { upperFirst } from '@/core/schedule/words';
@@ -7,6 +7,7 @@ import type { Fate, Library } from '@/core/letterboxd';
 import { PencilTick } from '@/forms/plain/PencilTick';
 import { dayMonthYear, score as formatScore } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { number, things } from '../import/words';
 import { Scrap, scrapText } from '../listsettings/scraps';
@@ -15,6 +16,8 @@ import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, space } from '../tokens';
 import { changesText, libraryNotes, starsSpoken, starsText, type Sorted } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 const FIRST = 12;
 const MORE = 40;
@@ -46,7 +49,7 @@ export function FilmsCheck({ library, fates, sorted, views, wording }: {
 
   return (
     <View>
-      <View style={styles.tally} accessibilityLiveRegion="polite">
+      <LiveView arrives={false} style={styles.tally}>
         <Text style={styles.big}>
           {fresh.length > 0 ? `${things(fresh.length, 'film')} to come in` : changed.length > 0 ? `${things(changed.length, 'film')} to bring up to date` : 'It is all there already'}
         </Text>
@@ -59,7 +62,7 @@ export function FilmsCheck({ library, fates, sorted, views, wording }: {
             : changed.length > 0 ? 'Nothing is added twice, and nothing is un-ticked.' : 'Every film in the file is on the list, and nothing about them has changed.'}
         </Text>
         {again > 0 ? <Text style={scrapText.quiet}>{things(again, 'film')} {again === 1 ? 'was' : 'were'} watched more than once. The latest day is the one that shows.</Text> : null}
-      </View>
+      </LiveView>
 
       <View style={styles.piles} accessibilityRole="tablist" accessibilityLabel="Which films to look at">
         {([['fresh', 'New', fresh], ['changed', 'Brought up to date', changed], ['same', 'There already', same]] as const).map(([id, label, of]) =>
@@ -115,6 +118,9 @@ const FilmLine = memo(function FilmLine({ fate, item, wording, seed }: {
   ].filter(Boolean).join(' · ');
   const title = item?.title ?? film.title;
   const shows = outcome === 'same' ? undefined : item?.note;
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  // Much bigger words put the score on a line of its own, so the name is not broken in two.
+  const under = big > PAINTED;
   return (
     <View
       accessible
@@ -122,28 +128,28 @@ const FilmLine = memo(function FilmLine({ fate, item, wording, seed }: {
         title, small, outcome === 'changed' ? changesText(changes) : '',
         film.stars ? `${starsSpoken(film.stars)} there${item?.score === undefined ? '' : `, ${formatScore(item.score)} here`}` : '', shows,
       ].filter(Boolean).join('. ')}
-      style={styles.line}>
+      style={[styles.line, under && { flexWrap: 'wrap' }]}>
       <PencilTick seed={seed} ticked={done} />
-      <View style={styles.fill}>
-        <Text style={styles.title} numberOfLines={2}>{title}</Text>
-        <Text style={styles.small} numberOfLines={2}>{small}</Text>
+      <View style={[styles.fill, under && { flexBasis: '70%' }]}>
+        <Lined style={styles.title} numberOfLines={2}>{title}</Lined>
+        <Lined style={styles.small} numberOfLines={2}>{small}</Lined>
         {outcome === 'changed' ? (
           <View style={styles.did}>
             <Sketch mark="swipe" color={colors.highlighter} seed={seed + 3} />
             <Text style={styles.didText}>{changesText(changes)}</Text>
           </View>
         ) : null}
-        {shows ? <Text style={styles.review} numberOfLines={2}>{shows.replace(/\n+/g, ' ')}</Text> : null}
+        {shows ? <Lined style={styles.review} numberOfLines={2}>{shows.replace(/\n+/g, ' ')}</Lined> : null}
       </View>
       {item?.score === undefined && !film.stars ? null : (
-        <View style={styles.score}>
+        <View style={[styles.score, { width: 78 * big }, under && styles.scoreUnder]}>
           {item?.score === undefined ? null : (
-            <View style={styles.ring}>
+            <View style={[styles.ring, { width: 56 * big, height: 36 * big }]}>
               <Sketch mark="ring" color={colors.ink} strokeWidth={1.6} seed={(seed % 7) + 2} />
-              <Text style={styles.value} maxFontSizeMultiplier={1.2}>{formatScore(item.score)}</Text>
+              <Text style={styles.value} maxFontSizeMultiplier={PLAIN}>{formatScore(item.score)}</Text>
             </View>
           )}
-          {film.stars ? <Text style={styles.stars} maxFontSizeMultiplier={1.2}>{starsText(film.stars)}</Text> : null}
+          {film.stars ? <Text style={styles.stars} maxFontSizeMultiplier={PLAIN}>{starsText(film.stars)}</Text> : null}
         </View>
       )}
     </View>
@@ -162,6 +168,7 @@ const styles = StyleSheet.create({
   didText: { fontFamily: font.inter.medium, fontSize: 13, lineHeight: 19, color: colors.ink },
   review: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: 23, color: '#1D2B53', marginTop: 2, paddingRight: 6 },
   score: { alignItems: 'center', width: 78 },
+  scoreUnder: { marginLeft: 36 },
   ring: { width: 56, height: 36, alignItems: 'center', justifyContent: 'center' },
   value: { fontFamily: font.mono.medium, fontSize: 17, color: colors.ink },
   stars: { fontFamily: font.inter.regular, fontSize: 13, lineHeight: 17, color: '#7A5A10' },

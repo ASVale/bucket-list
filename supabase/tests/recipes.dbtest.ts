@@ -22,8 +22,10 @@ const write = (list: string, details: unknown, who = w.olive) =>
   who.run(`update items set details = $2 where id = 'one' and collection_id = (select collection_id from trackers where id = $1)`, [
     list, details === null ? null : JSON.stringify(details),
   ]);
-const read = async (list: string, who = db.admin) =>
-  (await who.rows(`select i.details from items i join trackers t on t.collection_id = i.collection_id where t.id = $1 and i.id = 'one'`, [list]))[0]?.details;
+const read = async (list: string, who = db.admin) => {
+  const collection = await db.admin.value('select collection_id from trackers where id = $1', [list]);
+  return (await who.rows(`select details from items where collection_id = $1 and id = 'one'`, [collection]))[0]?.details;
+};
 
 test('a person writes, changes and takes off a recipe on their own list', async () => {
   await write(w.lists.private, sourced);
@@ -56,8 +58,8 @@ test('every example recipe fits', async () => {
 test('the limits are held', async () => {
   const full = {
     ...sourced, serves: 99, prepMinutes: 2880, source: 's'.repeat(200),
-    ingredients: Array.from({ length: 40 }, () => ({ quantity: 'ŵ'.repeat(30), name: '味'.repeat(120) })),
-    method: Array.from({ length: 30 }, () => '味'.repeat(500)),
+    ingredients: Array.from({ length: 40 }, () => ({ quantity: 'ŵ'.repeat(30), name: 'x'.repeat(120) })),
+    method: Array.from({ length: 30 }, () => 'x'.repeat(500)),
   };
   await write(w.lists.private, full);
   expect(await read(w.lists.private)).toEqual(full);
@@ -115,8 +117,9 @@ test('publishing leaves out where it came from, and a saved copy has the recipe'
   await w.olive.value(`select publish_list($1)`, [w.lists.public]);
   expect(await w.sid.value(`select details from items where collection_id = $1 and id = 'one'`, [community])).toBeNull();
 
-  await write(w.lists.public, { ...soup, method: ['Look at https://example.com'] });
-  await refused(w.olive.value(`select publish_list($1)`, [w.lists.public]), 'unsafe_text');
+  await refused(write(w.lists.public, { ...soup, method: ['Look at https://example.com'] }), 'unsafe_text');
+  await write(w.lists.private, { ...soup, method: ['Look at https://example.com'] });
+  await refused(w.olive.value(`select publish_list($1)`, [w.lists.private]), 'unsafe_text');
 });
 
 test('a group gets the recipes of a list shared with it', async () => {

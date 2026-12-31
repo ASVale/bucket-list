@@ -2,10 +2,12 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import type { Sheet } from '../shared/sheets';
+import { useClubhouse } from './clubhouse';
 import { enamelSheet, type Enamel } from './draw/room';
 import { C } from './palette';
 
@@ -21,7 +23,7 @@ export function plateSheet(label: string, tone: keyof typeof TONES, w: number, h
   return enamelSheet(w, h, label.slice(0, 12), look);
 }
 
-/** An enamel sign that does something. */
+/** An enamel sign that does something. `h` and `size` are as they are at the usual size of words. */
 export function Plate({ label, spoken, tone = 'green', w, h = 48, size = 19, onPress, style, children }: {
   label: string;
   spoken?: string;
@@ -34,9 +36,14 @@ export function Plate({ label, spoken, tone = 'green', w, h = 48, size = 19, onP
   children?: ReactNode;
 }) {
   const { ink } = TONES[tone];
+  const { grown } = useClubhouse().m;
+  const tall = Math.round(h * grown);
   const pad = w > 210 ? 22 : 9;
   // Lettered to fit, as a signwriter would.
-  const letters = Math.min(size, ((w - pad * 2) / label.length - 0.9) / 0.42);
+  const fits = (letters: number) => Math.min(size, ((w - pad * 2) / letters / grown - 0.9) / 0.42);
+  // Large, on two lines sooner than small.
+  const two = grown > 1 && label.includes(' ') && fits(label.length) < size * 0.92;
+  const letters = fits(two ? Math.max(label.length * 0.6, ...label.split(' ').map((word) => word.length)) : label.length);
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,11 +52,11 @@ export function Plate({ label, spoken, tone = 'green', w, h = 48, size = 19, onP
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [{ width: w, height: h, transform: [{ translateY: pressed ? 1.5 : 0 }] }, style]}>
-      <SheetImage sheet={plateSheet(label, tone, w, h)} />
+      style={({ pressed }) => [{ width: w, height: tall, transform: [{ translateY: pressed ? 1.5 : 0 }] }, style]}>
+      <SheetImage sheet={plateSheet(label, tone, w, tall)} />
       <View style={[styles.middle, { paddingHorizontal: pad }]}>
         {children ?? (
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.word, { color: ink, fontSize: letters, lineHeight: letters * 1.35 }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={two ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.65} style={[styles.word, { color: ink, fontSize: letters, lineHeight: letters * (two ? 1.2 : 1.35) }]}>
             {label}
           </Text>
         )}
@@ -69,7 +76,7 @@ export function Scrawl({ label, spoken, onPress, colour = C.biro, style }: { lab
         onPress();
       }}
       style={({ pressed }) => [styles.scrawl, { opacity: pressed ? 0.55 : 1 }, style]}>
-      <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.written, { color: colour, borderBottomColor: colour }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.written, { color: colour, borderBottomColor: colour }]}>{label}</Text>
     </Pressable>
   );
 }

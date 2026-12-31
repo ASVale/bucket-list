@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countOf, readIngredients, readMethod, readRecipe, RECIPE_LIMITS, type RecipeDetails } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { DISMISS_ON_DRAG } from '../keyboard';
 import { useLayout } from '../layout';
@@ -16,6 +17,8 @@ import { colors, minTouch } from '../tokens';
 import { kitchen, TinCard } from './paint';
 import { Ingredients, Method } from './parts';
 import { linesFor } from './useRecipe';
+import { LiveText } from '../a11y/Live';
+import { useModal } from '../a11y/useModal';
 
 export type PasteAs = 'recipe' | 'ingredients' | 'method';
 const AS: [PasteAs, string][] = [['recipe', 'A whole recipe'], ['ingredients', 'Just ingredients'], ['method', 'Just the steps']];
@@ -57,16 +60,18 @@ export function PasteBlock({ hasSome, onTake, onClose }: {
   const { ingredients, method } = recipe;
   const some = ingredients.length + method.length > 0;
 
+  const modal = useModal(onClose);
+
   const take = (how: 'add' | 'replace') => {
     haptic.thud();
     onTake(recipe, how);
   };
 
   return (
-    <View style={styles.shade} accessibilityViewIsModal>
+    <View {...modal} aria-label="Paste a recipe in" style={styles.shade}>
       <View style={[styles.sheet, beside && styles.sheetWide, { marginTop: insets.top + (beside ? 40 : 10) }]}>
         <View style={styles.head}>
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.title}>Paste a recipe in</Text>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>Paste a recipe in</Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Close without pasting" onPress={onClose} style={styles.close}>
             <IconX size={22} color={kitchen.print} />
           </Pressable>
@@ -107,11 +112,11 @@ export function PasteBlock({ hasSome, onTake, onClose }: {
             />
           </View>
           <View style={beside ? styles.fill : undefined}>
-            <Text accessibilityLiveRegion="polite" style={styles.count}>
+            <LiveText arrives={false} style={styles.count}>
               {some
                 ? `That makes ${[ingredients.length && countOf(ingredients.length, 'ingredient'), method.length && countOf(method.length, 'step')].filter(Boolean).join(' and ')}.`
                 : 'It will appear here as it will be written down.'}
-            </Text>
+            </LiveText>
             {over.ingredients > 0 ? <Text style={styles.over}>A recipe holds {RECIPE_LIMITS.ingredients} ingredients, so the last {over.ingredients} will be left out.</Text> : null}
             {over.steps > 0 ? <Text style={styles.over}>A recipe holds {RECIPE_LIMITS.steps} steps, so the last {over.steps} will be left out.</Text> : null}
             {ingredients.length > 0 ? <TinCard tab="What goes in"><Ingredients lines={linesFor(recipe, 1)} /></TinCard> : null}

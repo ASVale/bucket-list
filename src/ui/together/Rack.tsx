@@ -10,6 +10,7 @@ import { Sealed } from './Curtain';
 import { ENVELOPE } from './Envelope';
 import { PENCIL, tintOf } from './tints';
 import { capital, inSentence } from './words';
+import { Lined } from '../Lined';
 
 export const RACK_WIDTH = 260;
 
@@ -21,9 +22,9 @@ export function Rack({ title, names, turn }: { title: string; names: string[]; t
   const reduced = useReducedMotion();
   return (
     <View style={styles.rack}>
-      <Text style={styles.list} numberOfLines={2}>
+      <Lined style={styles.list} numberOfLines={2}>
         {title}
-      </Text>
+      </Lined>
       <Text style={styles.title}>Pick together</Text>
       <View style={styles.people}>
         {names.map((name, at) => {
@@ -33,9 +34,9 @@ export function Rack({ title, names, turn }: { title: string; names: string[]; t
             <View key={name} accessible accessibilityLabel={`${name}: ${sealed ? 'sealed' : now ? 'choosing now' : 'still to choose'}`}>
               <View style={styles.nameRow}>
                 {now ? <Sketch mark="swipe" color={colors.highlighter} seed={at + 2} style={styles.swipe} /> : null}
-                <Text style={styles.name} numberOfLines={1}>
+                <Lined style={styles.name} numberOfLines={1}>
                   {capital(inSentence(name))}
-                </Text>
+                </Lined>
               </View>
               <View style={[styles.place, { height: PLACE * ENVELOPE }]}>
                 {sealed ? (

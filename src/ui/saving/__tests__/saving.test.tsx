@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => {
   const still = { duration: () => still };
   return { __esModule: true, default: { View }, FadeIn: still, SlideInDown: still, useReducedMotion: () => true };
 });
-jest.mock('@/ui/shell/TabBar', () => ({ TAB_BAR_HEIGHT: 77 }));
+jest.mock('@/ui/shell/TabBar', () => ({ useTabBarHeight: () => 77 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/ui/sketch/Sketch', () => ({ Sketch: () => null }));
 jest.mock('@/forms/shared/Grain', () => ({ Grain: () => null }));
@@ -47,7 +47,7 @@ jest.mock('@/state/saving', () => ({
   acceptDamage: (id: string | null) => mockAccept(id),
 }));
 
-const FINE = { unsaved: null, unread: false, damaged: [], left: null, refused: null };
+const FINE = { unsaved: null, unread: false, damaged: [], left: null, refused: null, over: null };
 const settle = () => act(async () => void (await jest.advanceTimersByTimeAsync(400)));
 
 beforeEach(async () => {
@@ -111,6 +111,21 @@ it('gives back the words that there was no room for, at once', async () => {
   expect(screen.getByText(/^“Milk” was not added, because this device is full/)).toBeTruthy();
   await fireEvent.press(screen.getByLabelText('All right'));
   expect(useSaving.getState().refused).toBeNull();
+});
+
+it('says at once when something is more than may be kept, and why', async () => {
+  mockTyping = true;
+  mockPath = ['list', '[id]'];
+  useSaving.setState({ over: { what: '“Rice”', why: 'item' } });
+  await render(<SavingHost />);
+  expect(screen.getByText('That is too long to keep')).toBeTruthy();
+  expect(screen.getByText(/^“Rice” was not kept, because there is too much written about it\./)).toBeTruthy();
+  await fireEvent.press(screen.getByLabelText('All right'));
+  expect(useSaving.getState().over).toBeNull();
+  for (const why of ['items', 'text', 'item', 'lists', 'link'] as const) {
+    const { title, text } = troubleWords({ kind: 'over', what: '“Milk”', why }, () => undefined);
+    expect([title, text]).toEqual([expect.stringMatching(/^[A-Z]/), expect.stringMatching(/^“Milk” was not .*\.$/)]);
+  }
 });
 
 it('tells of a damaged list, and lets the damaged copy go only when asked', async () => {

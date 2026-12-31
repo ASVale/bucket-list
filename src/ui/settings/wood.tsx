@@ -3,7 +3,9 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { useLarger, wholeWords } from '../shell/larger';
 import { colors } from '../tokens';
 
 /** The same wood and brass as the drawer under the desk on the home page. */
@@ -37,14 +39,24 @@ export function LabelHolder({ children, style }: { children: ReactNode; style?: 
   return <View style={[styles.holder, style]}>{children}</View>;
 }
 
-export function LabelText({ title, state, large = false }: { title: string; state?: string; large?: boolean }) {
+export function LabelText({ title, state, large = false, room }: {
+  title: string;
+  state?: string;
+  large?: boolean;
+  /** The width there is, where a long word in larger text might not go in it. */
+  room?: number;
+}) {
+  const { k, lines } = useLarger();
+  const size = large ? 19 : 15;
+  const fits = room !== undefined && k > 1 ? wholeWords(title, size * k, room, 0.56) / size : k;
+  const usual = large ? 25 : 20;
   return (
     <>
-      <Text style={[styles.title, large && styles.large]} maxFontSizeMultiplier={1.15}>
+      <Text style={[styles.title, large && styles.large, { fontSize: size * fits, lineHeight: usual * fits }]} allowFontScaling={false}>
         {title}
       </Text>
       {state ? (
-        <Text style={styles.state} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+        <Text style={styles.state} numberOfLines={lines(2)} maxFontSizeMultiplier={PLAIN}>
           {state}
         </Text>
       ) : null}
@@ -73,8 +85,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     boxShadow: '0px 1px 3px rgba(40,24,0,0.5)',
   },
-  title: { fontFamily: font.inter.bold, fontSize: 15, lineHeight: 20, letterSpacing: -0.2, color: colors.ink, textAlign: 'center' },
-  large: { fontSize: 19, lineHeight: 25, letterSpacing: -0.5 },
+  title: { fontFamily: font.inter.bold, letterSpacing: -0.2, color: colors.ink, textAlign: 'center' },
+  large: { letterSpacing: -0.5 },
   state: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 16, color: '#5E594F', textAlign: 'center' },
   pull: {
     width: 56,

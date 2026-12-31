@@ -8,6 +8,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import type { ItemView } from '@/core';
 import type { Direction } from '@/data/terrain/lakes';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import { dayMonthYear, score } from '../shared/dates';
@@ -114,17 +116,16 @@ export const Card = memo(function Card(props: Props) {
     <Animated.View
       entering={reduced ? undefined : FadeInDown.duration(260)}
       exiting={reduced ? undefined : FadeOutDown.duration(180)}
-      style={[styles.card, { width }]}
-      accessibilityViewIsModal={false}>
+      style={[styles.card, { width }]}>
       <View style={styles.top}>
         <View style={styles.topWords}>
-          {beamed ? <Text maxFontSizeMultiplier={1.2} style={styles.beamed}>{w.landed}</Text> : null}
+          {beamed ? <LiveText says={`${w.landed} ${item.title}`} maxFontSizeMultiplier={PAINTED} style={styles.beamed}>{w.landed}</LiveText> : null}
           {guide ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.guide}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.guide}>
               {guide.number ? `Book ${guide.number} · ${guide.name}` : guide.name}
             </Text>
           ) : null}
-          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.2} accessibilityRole="header" style={styles.title}>
+          <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.title}>
             {item.title}
           </Text>
         </View>
@@ -208,37 +209,37 @@ export const Card = memo(function Card(props: Props) {
         ) : null}
       </View>
 
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.caption}>{caption}</Text>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.caption}>{caption}</Text>
 
       <View style={styles.facts}>
         {metres ? (
           <View style={styles.heightBox}>
-            <Text maxFontSizeMultiplier={1.2} style={styles.metres}>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.metres}>
               {metres}
-              <Text style={styles.unit}> m</Text>
+              <Text maxFontSizeMultiplier={PAINTED} style={styles.unit}> m</Text>
             </Text>
-            <Text maxFontSizeMultiplier={1.2} style={styles.feet}>{feet(metres)} ft</Text>
-            {prominence ? <Text maxFontSizeMultiplier={1.2} style={styles.clear}>stands {prominence} m clear</Text> : null}
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.feet}>{feet(metres)} ft</Text>
+            {prominence ? <Text maxFontSizeMultiplier={PAINTED} style={styles.clear}>stands {prominence} m clear</Text> : null}
           </View>
         ) : item.subtitle ? (
-          <Text numberOfLines={2} maxFontSizeMultiplier={1.2} style={styles.subtitle}>{item.subtitle}</Text>
+          <Text numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={styles.subtitle}>{item.subtitle}</Text>
         ) : null}
         <View style={styles.state}>
           {done ? (
             <>
-              <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.when}>{w.doneOn(when)}</Text>
+              <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.when}>{w.doneOn(when)}</Text>
               {marks || times ? (
-                <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={styles.marks}>{[marks, times].filter(Boolean).join('  ·  ')}</Text>
+                <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.marks}>{[marks, times].filter(Boolean).join('  ·  ')}</Text>
               ) : null}
             </>
           ) : (
-            <Text maxFontSizeMultiplier={1.2} style={styles.hint}>{lifted ? w.ticked : isNext ? `${w.isNext}. ${w.hold}` : w.hold}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.hint}>{lifted ? w.ticked : isNext ? `${w.isNext}. ${w.hold}` : w.hold}</Text>
           )}
         </View>
         {done && item.picture ? <Print picture={item.picture} size={54} tilt={4} /> : null}
       </View>
       {done && item.note ? (
-        <Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={styles.note}>“{item.note}”</Text>
+        <Text numberOfLines={3} maxFontSizeMultiplier={PAINTED} style={styles.note}>“{item.note}”</Text>
       ) : null}
 
       <View style={styles.buttons}>
@@ -274,7 +275,7 @@ function Button({ label, spoken, strong, quiet, onPress }: { label: string; spok
         onPress();
       }}
       style={({ pressed }) => [styles.button, strong && styles.buttonStrong, quiet && styles.buttonQuiet, pressed && styles.pressed]}>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.buttonLabel, strong && styles.buttonLabelStrong, quiet && styles.buttonLabelQuiet]}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.buttonLabel, strong && styles.buttonLabelStrong, quiet && styles.buttonLabelQuiet]}>
         {label}
       </Text>
     </Pressable>

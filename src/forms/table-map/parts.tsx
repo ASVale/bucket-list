@@ -1,10 +1,12 @@
 import { memo, useMemo, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { useModal } from '@/ui/a11y/useModal';
 
 import { numberOf, type Mark } from './cuisine';
 import { ink } from './palette';
@@ -52,18 +54,20 @@ interface CircledProps {
 
 /** A word in biro, with a loop round it when it is ringed. The loop is sized from the word's own length. */
 export function Circled({ text, ringed = true, onPress, label, chosen, size = 21, trailing }: CircledProps) {
-  const width = Math.max(44, text.length * size * 0.37 + 24 + (trailing ? 18 : 0));
-  const height = Math.max(onPress ? 44 : 30, size + 12);
-  const loop = useMemo(() => loopPath(width, Math.min(height, size + 16), numberOf(text)), [width, height, size, text]);
+  // As big as the word comes out, so that the loop goes round all of it.
+  const big = size * grown(useWindowDimensions().fontScale, PAINTED);
+  const width = Math.max(44, text.length * big * 0.37 + 24 + (trailing ? 18 : 0));
+  const height = Math.max(onPress ? 44 : 30, big + 12);
+  const loop = useMemo(() => loopPath(width, Math.min(height, big + 16), numberOf(text)), [width, height, big, text]);
   const body = (
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       {ringed ? (
-        <Svg width={width} height={Math.min(height, size + 16)} style={styles.loop} pointerEvents="none">
+        <Svg width={width} height={Math.min(height, big + 16)} style={styles.loop} pointerEvents="none">
           <Path d={loop} stroke={ink.biro} strokeWidth={chosen ? 1.9 : 1.3} strokeLinecap="round" fill={chosen ? `${ink.biro}14` : 'none'} />
         </Svg>
       ) : null}
       <View style={styles.circledRow}>
-        <Text numberOfLines={1} style={[styles.biro, { fontSize: size, lineHeight: size + 2, color: ringed ? ink.biro : ink.biroPale }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.biro, { fontSize: size, lineHeight: size + 2, color: ringed ? ink.biro : ink.biroPale }]}>
           {text}
         </Text>
         {trailing}
@@ -100,6 +104,7 @@ interface InkButtonProps {
 
 /** A button as a printer would set one: capitals in a ruled box, with the hard shadow of a letterpress block. */
 export function InkButton({ label, onPress, kind = 'rule', disabled, hint, icon, style, spoken }: InkButtonProps) {
+  const larger = useWindowDimensions().fontScale > 1;
   return (
     <Pressable
       accessibilityRole="button"
@@ -121,7 +126,7 @@ export function InkButton({ label, onPress, kind = 'rule', disabled, hint, icon,
         style,
       ]}>
       {icon}
-      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.buttonText, kind === 'block' && styles.blockText]}>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={larger ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.buttonText, larger && styles.wrapped, kind === 'block' && styles.blockText]}>
         {label.toUpperCase()}
       </Text>
     </Pressable>
@@ -178,11 +183,12 @@ interface SheetProps {
  */
 export function Sheet({ kicker, title, onClose, children, width, height, wide, bottomInset = 0, serial }: SheetProps) {
   const reduced = useReducedMotion();
+  const modal = useModal(onClose);
   const across = wide ? Math.min(520, width - 64) : width;
   return (
     // The outer layer holds nothing but the sheet, so that whatever looks for "the thing in front" finds only it.
     <View style={[StyleSheet.absoluteFill, styles.over]} pointerEvents="box-none">
-      <View style={StyleSheet.absoluteFill} accessibilityViewIsModal aria-modal>
+      <View {...modal} aria-label={title} style={StyleSheet.absoluteFill}>
         <Animated.View entering={FadeIn.duration(160)} exiting={FadeOut.duration(140)} style={StyleSheet.absoluteFill}>
           <Pressable accessibilityRole="button" accessibilityLabel="Put it away" onPress={onClose} style={[StyleSheet.absoluteFill, styles.scrim]} />
         </Animated.View>
@@ -197,12 +203,12 @@ export function Sheet({ kicker, title, onClose, children, width, height, wide, b
             <TornEdge width={across} />
             <View style={styles.sheetHead}>
               <View style={styles.sheetTitles}>
-                {kicker ? <Text style={styles.kicker}>{kicker.toUpperCase()}</Text> : null}
-                <Text accessibilityRole="header" numberOfLines={2} style={styles.sheetTitle}>
+                {kicker ? <Text maxFontSizeMultiplier={PAINTED} style={styles.kicker}>{kicker.toUpperCase()}</Text> : null}
+                <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" numberOfLines={2} style={styles.sheetTitle}>
                   {title}
                 </Text>
               </View>
-              {serial ? <Text style={styles.serial}>{serial}</Text> : null}
+              {serial ? <Text maxFontSizeMultiplier={PAINTED} style={styles.serial}>{serial}</Text> : null}
               <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={({ pressed }) => [styles.close, pressed && styles.pressed]}>
                 <Svg width={18} height={18} viewBox="0 0 18 18">
                   <Path d="M2.5 3c4 3.6 8.6 8 12.8 12.4M15.6 2.6c-4.2 4-8.6 8.2-13 12.6" stroke={ink.sepia} strokeWidth={1.9} strokeLinecap="round" fill="none" />
@@ -227,7 +233,7 @@ export function Sheet({ kicker, title, onClose, children, width, height, wide, b
 export function Para({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={style}>
-      <Text style={styles.para}>{children}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.para}>{children}</Text>
     </View>
   );
 }
@@ -235,7 +241,7 @@ export function Para({ children, style }: { children: ReactNode; style?: StylePr
 /** A heading inside a sheet: small tracked capitals in tomato. */
 export function Label({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" style={styles.label}>
+    <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.label}>
       {children.toUpperCase()}
     </Text>
   );
@@ -276,6 +282,7 @@ const styles = StyleSheet.create({
   down: { transform: [{ translateX: 1.5 }, { translateY: 2 }], boxShadow: '0px 1px 0 rgba(46,34,27,0.4)' },
   off: { opacity: 0.4 },
   buttonText: { fontFamily: font.sofia.bold, fontSize: 15.5, lineHeight: 19, letterSpacing: 1.7, color: ink.sepia },
+  wrapped: { flexShrink: 1, textAlign: 'center', paddingVertical: 4 },
   blockText: { color: ink.card },
 
   torn: { position: 'absolute', top: -7.5, left: 0 },

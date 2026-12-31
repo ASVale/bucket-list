@@ -4,6 +4,8 @@ import { Easing, useReducedMotion, useSharedValue, withRepeat, withTiming } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ItemId } from '@/core';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+import { opens } from '@/ui/a11y/useModal';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -32,7 +34,8 @@ const AFTER_TURN_MS = 680;
  */
 export default function StickerAlbum(props: ListFormProps) {
   const { collection, stats, actions } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const words = wordsFor(collection, 'sticker-album');
   const wants = words.home ? 'away day' : words.noun;
   const insets = useSafeAreaInsets();
@@ -42,11 +45,11 @@ export default function StickerAlbum(props: ListFormProps) {
   const columns = useMemo(() => {
     const counts = new Map<string, number>();
     if (totalsOf) for (const group of totalsOf.split('\n')) counts.set(group, (counts.get(group) ?? 0) + 1);
-    return measure(width, height, insets, [...counts.values()]).columns;
-  }, [width, height, insets, totalsOf]);
+    return measure(width, height, insets, [...counts.values()], larger).columns;
+  }, [width, height, insets, totalsOf, larger]);
   const pageSize = useCallback(
-    (totals: number[]) => measure(width, height, insets, totals).rows * columns,
-    [width, height, insets, columns],
+    (totals: number[]) => measure(width, height, insets, totals, larger).rows * columns,
+    [width, height, insets, columns, larger],
   );
   const board = useBoard(props, {
     pageSize,
@@ -58,8 +61,8 @@ export default function StickerAlbum(props: ListFormProps) {
   const { pages, nextSlot, pageOf, slotOf } = board;
   const totals = board.sections.map((section) => section.total).join();
   const m = useMemo(
-    () => measure(width, height, insets, totals ? totals.split(',').map(Number) : []),
-    [width, height, insets, totals],
+    () => measure(width, height, insets, totals ? totals.split(',').map(Number) : [], larger),
+    [width, height, insets, totals, larger],
   );
 
   // ---- pages ----------------------------------------------------------------
@@ -140,17 +143,17 @@ export default function StickerAlbum(props: ListFormProps) {
 
   const chrome = (
     <>
-      <ChromeButton kind="back" onPress={actions.back} color={C.ink} style={[styles.back, { top: m.top + 2 }]} />
-      <ChromeButton kind="flip" onPress={actions.flip} color={C.ink} style={[styles.flip, { top: m.top + 2 }]} />
+      <ChromeButton kind="back" onPress={actions.back} color={C.ink} style={[styles.back, { top: m.top + 2 + (m.grown - 1) * 22 }]} />
+      <ChromeButton kind="flip" onPress={actions.flip} color={C.ink} style={[styles.flip, { top: m.top + 2 + (m.grown - 1) * 22 }]} />
     </>
   );
 
   if (pages.length === 0) {
     return (
       <View style={styles.cover}>
+        {chrome}
         <BlankAlbum title={collection.title} noun={collection.wording.noun} metrics={m} onFlip={actions.flip} />
         <PaperGrain />
-        {chrome}
       </View>
     );
   }
@@ -158,6 +161,8 @@ export default function StickerAlbum(props: ListFormProps) {
   return (
     <SheenContext.Provider value={sheen}>
       <View style={styles.cover}>
+        {/* First, so that it is read before the pages; painted over them all the same. */}
+        {chrome}
         <AlbumPages
           ref={album}
           count={pages.length}
@@ -185,14 +190,13 @@ export default function StickerAlbum(props: ListFormProps) {
           )}
         />
         <PaperGrain />
-        {chrome}
         <PageMarks pages={pages} current={current} metrics={m} onTurn={(index) => album.current?.turnTo(index)} />
         {nextSlot ? (
           <WantedStrip slot={nextSlot} metrics={m} wording={collection.wording} onShow={show} onStick={stickAuto} />
         ) : (
           <CompleteStrip metrics={m} total={stats.total} />
         )}
-        <ClosedPacket metrics={m} nothingLeft={stats.todo === 0} next={wants} onOpen={openPacket} />
+        <ClosedPacket metrics={m} nothingLeft={stats.todo === 0} next={wants} onOpen={(event) => { opens(event); openPacket(); }} />
 
         {inHand ? (
           <PeelSticker
@@ -251,6 +255,6 @@ function PaperGrain() {
 const styles = StyleSheet.create({
   // Seen past the last page: the inside of the back cover.
   cover: { flex: 1, backgroundColor: C.blueDeep, overflow: 'hidden' },
-  back: { position: 'absolute', left: 6 },
-  flip: { position: 'absolute', right: 8 },
+  back: { position: 'absolute', left: 6, zIndex: 1 },
+  flip: { position: 'absolute', right: 8, zIndex: 1 },
 });

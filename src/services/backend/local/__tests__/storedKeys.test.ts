@@ -36,6 +36,8 @@ const EXPORTED_AS_STORED = [
   // keeps it in the keychain, from where the export reads it and `forget` in the form's key store removes it).
   'bucket-list/table-map/choices',
   'bucket-list/together',
+  // The year whose Wrapped card was put away from the home desk. The copy in memory is forgotten by `onErase` in its own file.
+  'bucket-list/wrapped/put-away',
 ];
 /**
  * The lists, which only `src/state/saving` reads and writes: in many keys, and in

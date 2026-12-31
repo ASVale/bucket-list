@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { lengthOf } from '@/core';
 import { catalogue } from '@/forms/catalogue';
 import { TEXT_LIMITS } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../sketch/buttons';
 import { PencilField } from '../sketch/PencilField';
@@ -12,6 +13,7 @@ import { colors, space, type } from '../tokens';
 import { useDraft } from './draft';
 import { GummedLabel } from './GummedLabel';
 import { QUICK_STARTS, styleReason, type Settled } from './topics';
+import { LiveView } from '../a11y/Live';
 
 const FEW = 8;
 
@@ -38,6 +40,8 @@ export function NameStep({
   const reason = styleReason(title);
   const left = TEXT_LIMITS.listTitle - lengthOf(settled.title);
   const bad = over > 0 || (needsName && !settled.title);
+  // Large words go to a second line rather than out of the side of the field.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
 
   return (
     <View>
@@ -46,14 +50,16 @@ export function NameStep({
         onChangeText={setTitle}
         onSubmitEditing={onNext}
         submitBehavior="submit"
+        multiline={big}
+        numberOfLines={big ? 2 : 1}
         returnKeyType="next"
         placeholder="Name your list"
-        placeholderTextColor={colors.faint}
+        placeholderTextColor={colors.pencil}
         accessibilityLabel="Name of the list"
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={[styles.input, bad && { borderBottomColor: colors.margin }]}
       />
-      <View style={styles.under} accessibilityLiveRegion="polite">
+      <LiveView arrives={false} style={styles.under}>
         {over > 0 ? (
           <Text style={styles.problem}>
             {TEXT_LIMITS.listTitle} letters is the most that fits. Take {over} off.
@@ -74,7 +80,7 @@ export function NameStep({
         ) : (
           <Text style={styles.hint}>Say what is on it, and it will dress itself to match.</Text>
         )}
-      </View>
+      </LiveView>
 
       <Text style={styles.heading} accessibilityRole="header">
         Or take one ready written
@@ -101,7 +107,7 @@ export function NameStep({
 
 const styles = StyleSheet.create({
   input: {
-    height: 56,
+    minHeight: 56,
     padding: 0,
     fontFamily: font.inter.bold,
     fontSize: Platform.OS === 'web' ? 27 : 26,

@@ -15,6 +15,8 @@ import { checkKey, looksLikeKey, parseChoices, cleanChoices, type Choices, type 
  *
  * An iPhone keeps keychain entries when an app is deleted and put back, so a
  * key may still be there after a reinstall. "Remove" is the way to be rid of it.
+ * It is readable only while the phone is unlocked, and never goes into a backup
+ * or to another phone.
  */
 export { envKey, checkKey, looksLikeKey, NO_CHOICES } from './keyRules';
 export type { Agreed, Choices, KeyStore, Preference, SaveResult } from './keyRules';
@@ -38,7 +40,9 @@ export async function saveKey(text: string): Promise<SaveResult> {
   const checked = checkKey(text);
   if (!checked.ok) return checked;
   try {
-    await SecureStore.setItemAsync(PHONE_NAMES.key, checked.key);
+    await SecureStore.setItemAsync(PHONE_NAMES.key, checked.key, {
+      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+    });
     return { ok: true };
   } catch {
     return { ok: false, why: 'This device would not keep the key. Nothing was saved.' };

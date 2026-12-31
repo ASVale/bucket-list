@@ -21,10 +21,18 @@ interface Saving extends Report {
   left: number | null;
   /** What was turned away just now because there was no room for it. */
   refused: string | null;
+  /** What was turned away just now because it is more than may be kept, however much room there is. */
+  over: Over | null;
+}
+
+export interface Over {
+  what: string;
+  /** Too many things, or too much writing, on a list others see; too much about one thing; too many lists; a web address on a public list. */
+  why: 'items' | 'text' | 'item' | 'lists' | 'link';
 }
 
 /** How saving is going. Only ever in memory. `src/ui/saving` tells the person when there is something to tell. */
-export const useSaving = create<Saving>()(() => ({ unsaved: null, unread: false, damaged: [], left: null, refused: null }));
+export const useSaving = create<Saving>()(() => ({ unsaved: null, unread: false, damaged: [], left: null, refused: null, over: null }));
 
 /** With less room than this, nothing new is taken on: what is left is for ticks, dates and notes. */
 export const NO_ROOM = 500_000;
@@ -128,3 +136,6 @@ export function mayAdd(what: string): boolean {
   look();
   return false;
 }
+
+/** Says on screen that something is more than may be kept. */
+export const tooMuch = (over: Over): void => useSaving.setState({ over });

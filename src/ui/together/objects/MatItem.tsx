@@ -6,10 +6,12 @@ import { fitTitle } from '@/forms/cinema-tickets/print';
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
 
+import { useLettering } from '../../launcher/art/Words';
 import { textFact } from '../../launcher/format';
 import { designOf } from '@/forms/beer-mats/palette';
 import { Art } from '../../pictures/Art';
 import { useArtwork, type Artwork } from '../../pictures/useArtwork';
+import { largerLine, largerName } from './larger';
 import type { ItemObjectProps } from './shared';
 
 const CREAM = '#F6E9C9';
@@ -49,12 +51,15 @@ function PrintedMat({ item, width, height, art }: ItemObjectProps & { art: Artwo
 }
 
 function DrawnMat({ item, width, height, small, plain, blank }: ItemObjectProps & { blank: boolean }) {
+  const t = useLettering();
   const size = Math.min(width, height);
   const r = size / 2;
   const colour = textFact(item, 'colour') ?? '#A3162A';
-  const type = fitTitle(item.title, size * 0.72, 3, small ? 26 : 46, small ? 12 : 20);
+  const usual = fitTitle(item.title, size * 0.72, 3, small ? 26 : 46, small ? 12 : 20);
+  const type = largerName(item.title, usual, t, small ? 26 : 46, { width: size * 0.72, height: size * 0.5, ratio: 0.5, leading: 1.02, lines: 3 });
   // Three lines fill the mat: the small print would run into its ring.
-  const full = Math.ceil((item.title.length * type * 0.46) / (size * 0.72)) > 2 && size < 260;
+  const full = Math.ceil((item.title.length * usual * 0.46) / (size * 0.72)) > 2 && size < 260;
+  const print = (words: string) => ({ fontSize: largerLine(words, 12, t, size * 0.6), lineHeight: 18 * t });
   const rim = small ? 5 : 9;
   return (
     <View style={[styles.mat, { width: size, height: size, borderRadius: r, backgroundColor: colour }]}>
@@ -77,7 +82,7 @@ function DrawnMat({ item, width, height, small, plain, blank }: ItemObjectProps 
         <Circle cx={r} cy={r} r={r - rim - (small ? 4 : 7)} fill="none" stroke={CREAM} strokeWidth={0.9} />
       </Svg>
       {small || full || !item.group ? null : (
-        <Text style={styles.small} allowFontScaling={false} numberOfLines={1}>
+        <Text style={[styles.small, print(item.group)]} allowFontScaling={false} numberOfLines={1}>
           {item.group}
         </Text>
       )}
@@ -90,7 +95,7 @@ function DrawnMat({ item, width, height, small, plain, blank }: ItemObjectProps 
       {small || full || !item.subtitle ? null : (
         <>
           <View style={styles.rule} />
-          <Text style={[styles.small, { maxWidth: size * 0.6 }]} allowFontScaling={false} numberOfLines={1}>
+          <Text style={[styles.small, print(item.subtitle), { maxWidth: size * 0.6 }]} allowFontScaling={false} numberOfLines={1}>
             {item.subtitle}
           </Text>
         </>
@@ -118,6 +123,6 @@ const styles = StyleSheet.create({
     color: CREAM,
     includeFontPadding: false,
   },
-  small: { fontFamily: font.mono.medium, fontSize: 12, lineHeight: 18, color: CREAM },
+  small: { fontFamily: font.mono.medium, color: CREAM },
   rule: { width: 34, height: 2, backgroundColor: CREAM, marginVertical: 6, opacity: 0.8 },
 });

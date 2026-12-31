@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { countOf, hasRecipe, type ItemView, type Wording } from '@/core';
 import { upperFirst } from '@/core/schedule/words';
@@ -7,12 +7,15 @@ import { MOST_TROUBLES, type Reading } from '@/core/import';
 import { PencilTick } from '@/forms/plain/PencilTick';
 import { dayMonthYear, score as formatScore } from '@/forms/shared/dates';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { Scrap, scrapText } from '../listsettings/scraps';
 import { Sketch } from '../sketch/Sketch';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
 import { number, skipCounts, skipText, things } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 const FIRST = 10;
 const MORE = 40;
@@ -36,7 +39,7 @@ export function CheckStep({ reading, items, wording }: {
 
   return (
     <View>
-      <View style={styles.tally} accessibilityLiveRegion="polite">
+      <LiveView arrives={false} style={styles.tally}>
         <Text style={styles.big}>{rows.length === 0 ? `No ${wording.noun} to bring in` : `${things(rows.length, wording.noun)} to come in`}</Text>
         <Text style={scrapText.body}>
           {[
@@ -45,7 +48,7 @@ export function CheckStep({ reading, items, wording }: {
             noted > 0 && `${number(noted)} with a note`,
           ].filter(Boolean).join(' · ') || (rows.length > 0 ? `None ${wording.done} yet` : 'Every row was left out, for the reasons below.')}
         </Text>
-      </View>
+      </LiveView>
 
       {items.slice(0, shown).map((item, index) => (
         <Line key={item.id} item={item} given={inSheet.get(item.id)?.score} row={inSheet.get(item.id)?.row ?? 0} wording={wording} seed={index} />
@@ -103,6 +106,9 @@ const Line = memo(function Line({ item, given, row, wording, seed }: {
   seed: number;
 }) {
   const done = item.status === 'done';
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  // Much bigger words put the score on a line of its own, so the name is not broken in two.
+  const under = big > PAINTED;
   const when = done ? dayMonthYear(item.doneAt) : '';
   const small = [
     item.subtitle,
@@ -119,21 +125,21 @@ const Line = memo(function Line({ item, given, row, wording, seed }: {
       accessibilityLabel={[
         item.title, small, given === undefined ? '' : `${formatScore(given)} in the sheet, ${formatScore(item.score)} here`, item.note, `From row ${row}`,
       ].filter(Boolean).join('. ')}
-      style={styles.line}>
+      style={[styles.line, under && { flexWrap: 'wrap' }]}>
       <PencilTick seed={seed} ticked={done} />
-      <View style={styles.words}>
-        <Text style={styles.title} numberOfLines={2}>{item.title}</Text>
-        {small ? <Text style={styles.small} numberOfLines={2}>{small}</Text> : null}
-        {item.note ? <Text style={styles.note} numberOfLines={2}>{item.note.replace(/\n+/g, ' ')}</Text> : null}
+      <View style={[styles.words, under && { flexBasis: '70%' }]}>
+        <Lined style={styles.title} numberOfLines={2}>{item.title}</Lined>
+        {small ? <Lined style={styles.small} numberOfLines={2}>{small}</Lined> : null}
+        {item.note ? <Lined style={styles.note} numberOfLines={2}>{item.note.replace(/\n+/g, ' ')}</Lined> : null}
       </View>
       {item.score === undefined ? null : (
-        <View style={styles.score}>
-          <View style={styles.ring}>
+        <View style={[styles.score, { width: 74 * big }, under && styles.scoreUnder]}>
+          <View style={[styles.ring, { width: 56 * big, height: 36 * big }]}>
             <Sketch mark="ring" color={colors.ink} strokeWidth={1.6} seed={(seed % 7) + 2} />
-            <Text style={styles.value} maxFontSizeMultiplier={1.2}>{formatScore(item.score)}</Text>
+            <Text style={styles.value} maxFontSizeMultiplier={PLAIN}>{formatScore(item.score)}</Text>
           </View>
           {given === undefined ? null : (
-            <Text style={styles.given} maxFontSizeMultiplier={1.2}>{formatScore(given)} in sheet</Text>
+            <Text style={styles.given} maxFontSizeMultiplier={PLAIN}>{formatScore(given)} in sheet</Text>
           )}
         </View>
       )}
@@ -160,13 +166,14 @@ function Slip({ title, colour, tilt, children }: { title: string; colour: string
 /** The first few of a long run of remarks, and the rest for the asking. */
 function Some({ of }: { of: readonly { place: string; name: string; text: string }[] }) {
   const [most, setMost] = useState(FEW);
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
   return (
     <View>
       {of.slice(0, most).map(({ place, name, text }, index) => (
         <View key={index} style={styles.remark}>
-          <Text style={styles.place} maxFontSizeMultiplier={1.2}>{place}</Text>
+          <Text style={[styles.place, { width: 62 * big }]} maxFontSizeMultiplier={PLAIN}>{place}</Text>
           <View style={styles.words}>
-            {name ? <Text style={styles.remarkName} numberOfLines={1}>{name}</Text> : null}
+            {name ? <Lined style={styles.remarkName} numberOfLines={1}>{name}</Lined> : null}
             <Text style={scrapText.quiet}>{text}</Text>
           </View>
         </View>
@@ -187,6 +194,7 @@ const styles = StyleSheet.create({
   small: { fontFamily: font.inter.regular, fontSize: 13, lineHeight: 18, color: colors.pencil },
   note: { fontFamily: font.caveat.bold, fontSize: 19, lineHeight: 23, color: '#1D2B53', marginTop: 2, paddingRight: 6 },
   score: { alignItems: 'center', width: 74 },
+  scoreUnder: { marginLeft: 36 },
   ring: { width: 56, height: 36, alignItems: 'center', justifyContent: 'center' },
   value: { fontFamily: font.mono.medium, fontSize: 17, color: colors.ink },
   given: { fontFamily: font.inter.regular, fontSize: 11, lineHeight: 15, color: colors.pencil },

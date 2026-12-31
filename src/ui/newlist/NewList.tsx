@@ -28,6 +28,7 @@ import { SortStep } from './SortStep';
 import { Stage } from './Stage';
 import { StepTabs } from './StepTabs';
 import { settle, styleReason } from './topics';
+import { useModal } from '../a11y/useModal';
 
 const HEADINGS: Record<Step, string> = {
   name: 'What’s the list?',
@@ -71,6 +72,7 @@ export function NewList() {
   });
   const [needsName, setNeedsName] = useState(false);
   const [preview, setPreview] = useState<FormId | null>(null);
+  const modal = useModal(() => setPreview(null), { open: preview !== null });
   const [making, setMaking] = useState<'no' | 'waiting' | 'made'>('no');
 
   const look = useMemo(
@@ -329,7 +331,8 @@ export function NewList() {
 
       {preview ? (
         <View
-          accessibilityViewIsModal
+          {...modal}
+          aria-label="A style, tried on"
           style={[
             styles.cover,
             { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom + space.lg, paddingHorizontal: gutter },

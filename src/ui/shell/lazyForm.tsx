@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import type { FormInfo } from '@/forms/catalogue';
@@ -7,6 +7,7 @@ import type { ListFormProps } from '@/forms/contract';
 import { moment } from '@/forms/shared/moments';
 import { font, formFonts } from '@/theme/fonts';
 import { loadFonts, useFormFonts } from '@/theme/loading';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { progressLine } from '../launcher/format';
 import { InkButton, TextButton } from '../sketch/buttons';
@@ -82,8 +83,8 @@ export function lazyForm(
     const backdrop = { flex: 1, backgroundColor: info.backdrop };
     if (code === 'failed') {
       return (
-        <View style={[backdrop, styles.centre]}>
-          <View style={styles.slip} accessibilityLiveRegion="polite">
+        <ScrollView style={backdrop} contentContainerStyle={styles.centre}>
+          <LiveView style={styles.slip}>
             <Text style={styles.title}>{info.name} would not open</Text>
             <Text style={styles.text}>
               It has to be fetched the first time, and that did not work. Your list is safe: look at it
@@ -94,8 +95,8 @@ export function lazyForm(
               <TextButton label="Plain list" onPress={props.actions.flip} />
               <TextButton label="Back to your lists" onPress={props.actions.back} />
             </View>
-          </View>
-        </View>
+          </LiveView>
+        </ScrollView>
       );
     }
     const opening = (
@@ -134,7 +135,7 @@ export function lazyForm(
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  centre: { alignItems: 'center', justifyContent: 'center', padding: space.xl },
+  centre: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   slip: {
     maxWidth: 380,
     backgroundColor: colors.card,

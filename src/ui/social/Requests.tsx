@@ -14,6 +14,7 @@ import { ProblemLine, SmallButton, useAct } from './bits';
 import { page, tiltOf } from './look';
 import { DOLL_RATIO, PaperDoll } from './PaperDoll';
 import { ago, count, firstName } from './words';
+import { Lined } from '../Lined';
 
 const ENVELOPE = '#FBF3DF';
 
@@ -60,10 +61,10 @@ export function RequestCard({ request, onPerson }: { request: FriendRequest; onP
           <PaperDoll id={person.id} avatarId={person.avatarId} width={66} />
         </View>
         <View style={styles.text}>
-          <Text style={styles.title} numberOfLines={3}>{person.displayName} would like to be friends</Text>
-          <Text style={styles.small} numberOfLines={2}>
+          <Lined style={styles.title} numberOfLines={3}>{person.displayName} would like to be friends</Lined>
+          <Lined style={styles.small} numberOfLines={2}>
             @{person.username}{titleById(person.titleId ?? '') ? `, ${titleById(person.titleId ?? '')?.name}` : ''}. Asked {ago(sentAt, new Date())}
-          </Text>
+          </Lined>
         </View>
       </Pressable>
       <View style={styles.buttons}>
@@ -95,9 +96,9 @@ export function InviteCard({ group, onJoined }: { group: GroupSummary; onJoined?
           </View>
         ) : null}
         <View style={styles.text}>
-          <Text style={styles.title} numberOfLines={3}>
+          <Lined style={styles.title} numberOfLines={3}>
             {by ? `${firstName(by.displayName)} has asked you into ` : 'You’ve been asked into '}{group.name}
-          </Text>
+          </Lined>
           <Text style={styles.small}>
             {by ? `From @${by.username}. ` : ''}{count(group.memberCount, 'person', 'people')} so far. You’ll see its lists once you join.
           </Text>

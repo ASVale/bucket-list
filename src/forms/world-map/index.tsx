@@ -15,6 +15,8 @@ import type { Scene } from '@/maps/scene';
 import { printsOf, type PrintPlace } from '@/maps/prints/gather';
 import { usePrints, type PrintLook } from '@/maps/prints/PrintLayer';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -248,7 +250,7 @@ export default function WorldMap(props: ListFormProps) {
   // Clear of the room above the bar that is there to get hold of it by.
   const tossRide = useAnimatedStyle(() => ({ bottom: sheetHeight.get() + 16 }));
   // As much of the line under the title as there is room for between the buttons.
-  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - (panel ? 108 : timeline ? 156 : 108)) / 6.1);
+  const room = Math.floor(((panel ? panel.width : layout.width - layout.tabs) - (panel ? 108 : timeline ? 156 : 108)) / (6.1 * grown(stage.fontScale, PAINTED)));
   const count = `${stats.done} of ${stats.total} ${words.done}`;
   const progress = [count, `${stats.percent}%`, finished ? words.finished : words.strap].reduce(
     (line, part) => (line === '' || `${line}  ·  ${part}`.length <= room ? (line === '' ? part : `${line}  ·  ${part}`) : line),
@@ -302,10 +304,10 @@ export default function WorldMap(props: ListFormProps) {
 
   const title = (
     <View style={styles.titles}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={1.15} style={styles.title}>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={styles.title}>
         {collection.title.toUpperCase()}
       </Text>
-      <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={styles.progress}>
+      <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.progress}>
         {empty ? words.strap : progress}
       </Text>
     </View>
@@ -313,11 +315,85 @@ export default function WorldMap(props: ListFormProps) {
 
   return (
     <View style={styles.room}>
+      {/* The bar the poster hangs from, and what is printed across its head. */}
+      <View pointerEvents="box-none" style={[styles.head, { paddingTop: layout.railTop }]}>
+        {/* The poster's title strip: the map slides under it, and under the bar. */}
+        <View pointerEvents="none" style={[styles.band, { height: panel ? layout.railTop + 8 : layout.top }]}>
+          {panel ? null : <View style={styles.bandRule} />}
+        </View>
+        <Rail width={layout.width} seed={2} />
+        {panel ? null : (
+          <View pointerEvents="box-none" style={[styles.headRow, { paddingRight: 6 + layout.tabs }]}>
+            <ChromeButton kind="back" onPress={actions.back} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
+            {title}
+            {timeline ? (
+              <Knob icon={timeline.icon} label={words.years} onPress={timeline.onPress} />
+            ) : null}
+            <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
+          </View>
+        )}
+      </View>
+
+      {card ? (
+        <Animated.View
+          key={selectedId}
+          entering={reduced ? FadeIn : FadeInDown.duration(240)}
+          exiting={FadeOut.duration(120)}
+          style={[styles.card, { left: layout.card.left, width: layout.card.width, bottom: layout.card.bottom }]}>
+          {card}
+        </Animated.View>
+      ) : null}
+
+      {heights ? (
+        <>
+          {selected ? null : (
+            <Animated.View pointerEvents="box-none" style={[styles.ride, tossRide]}>
+              {notice ? (
+                <LiveText maxFontSizeMultiplier={PAINTED} style={styles.notice}>
+                  {notice}
+                </LiveText>
+              ) : null}
+              {empty || finished ? null : tossButton}
+            </Animated.View>
+          )}
+          <Sheet snap={snap} onSnap={setSnap} heights={heights} width={layout.width} height={sheetHeight} reduced={reduced} hidden={!!selected}>
+            {drawer}
+          </Sheet>
+        </>
+      ) : panel ? (
+        <View style={[styles.panel, { left: panel.left, top: panel.top, bottom: panel.bottom, width: panel.width }]}>
+          <View style={styles.panelHead}>
+            <ChromeButton kind="back" onPress={actions.back} color={POSTER.goldPale} />
+            {title}
+            <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} />
+          </View>
+          {empty || finished ? null : <View style={styles.panelToss}>{tossButton}</View>}
+          {notice ? (
+            <LiveText maxFontSizeMultiplier={PAINTED} style={[styles.notice, styles.panelNotice]}>
+              {notice}
+            </LiveText>
+          ) : null}
+          {drawer}
+        </View>
+      ) : null}
+
+      {mapReady ? (
+        <View pointerEvents="box-none" style={[styles.knobs, { right: layout.knobs.right, top: layout.knobs.top }]}>
+          <Knob icon={IconPlus} label="Zoom in" onPress={() => camera.zoomBy(1.8)} />
+          <Knob icon={IconMinus} label="Zoom out" onPress={() => camera.zoomBy(1 / 1.8)} />
+          <Knob icon={IconFocusCentered} label="Show the whole poster" onPress={atlas.fit} />
+        </View>
+      ) : null}
+
+      {model.offMap.length > 0 && mapReady && !selected && layout.kind !== 'wide' && snap === 'peek' ? (
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.offMap, { bottom: (heights?.peek ?? 0) + 62 }]}>{model.offMap.length} with no place to pin: they are in the list</Text>
+      ) : null}
+
       <View style={styles.map} onLayout={onLayout}>
         {world.status === 'failed' ? (
           <View style={styles.waiting}>
-            <Text style={styles.waitingTitle}>The poster would not unroll</Text>
-            <Text style={styles.waitingText}>Its shapes could not be loaded. The list underneath is all there.</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingTitle}>The poster would not unroll</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>Its shapes could not be loaded. The list underneath is all there.</Text>
             <LeafButton label="Try again" onPress={atlas.retry} />
           </View>
         ) : mapReady ? (
@@ -344,84 +420,10 @@ export default function WorldMap(props: ListFormProps) {
         ) : (
           <View style={styles.waiting} accessibilityRole="progressbar" accessibilityLabel={words.loading}>
             <CoinArt size={40} />
-            <Text style={styles.waitingText}>{words.loading}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.waitingText}>{words.loading}</Text>
           </View>
         )}
       </View>
-
-      {/* The bar the poster hangs from, and what is printed across its head. */}
-      <View pointerEvents="box-none" style={[styles.head, { paddingTop: layout.railTop }]}>
-        {/* The poster's title strip: the map slides under it, and under the bar. */}
-        <View pointerEvents="none" style={[styles.band, { height: panel ? layout.railTop + 8 : layout.top }]}>
-          {panel ? null : <View style={styles.bandRule} />}
-        </View>
-        <Rail width={layout.width} seed={2} />
-        {panel ? null : (
-          <View pointerEvents="box-none" style={[styles.headRow, { paddingRight: 6 + layout.tabs }]}>
-            <ChromeButton kind="back" onPress={actions.back} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
-            {title}
-            {timeline ? (
-              <Knob icon={timeline.icon} label={words.years} onPress={timeline.onPress} />
-            ) : null}
-            <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} background="rgba(13,21,41,0.72)" />
-          </View>
-        )}
-      </View>
-
-      {mapReady ? (
-        <View pointerEvents="box-none" style={[styles.knobs, { right: layout.knobs.right, top: layout.knobs.top }]}>
-          <Knob icon={IconPlus} label="Zoom in" onPress={() => camera.zoomBy(1.8)} />
-          <Knob icon={IconMinus} label="Zoom out" onPress={() => camera.zoomBy(1 / 1.8)} />
-          <Knob icon={IconFocusCentered} label="Show the whole poster" onPress={atlas.fit} />
-        </View>
-      ) : null}
-
-      {model.offMap.length > 0 && mapReady && !selected && layout.kind !== 'wide' && snap === 'peek' ? (
-        <Text style={[styles.offMap, { bottom: (heights?.peek ?? 0) + 62 }]}>{model.offMap.length} with no place to pin: they are in the list</Text>
-      ) : null}
-
-      {heights ? (
-        <>
-          <Sheet snap={snap} onSnap={setSnap} heights={heights} width={layout.width} height={sheetHeight} reduced={reduced} hidden={!!selected}>
-            {drawer}
-          </Sheet>
-          {selected ? null : (
-            <Animated.View pointerEvents="box-none" style={[styles.ride, tossRide]}>
-              {notice ? (
-                <Text accessibilityLiveRegion="polite" style={styles.notice}>
-                  {notice}
-                </Text>
-              ) : null}
-              {empty || finished ? null : tossButton}
-            </Animated.View>
-          )}
-        </>
-      ) : panel ? (
-        <View style={[styles.panel, { left: panel.left, top: panel.top, bottom: panel.bottom, width: panel.width }]}>
-          <View style={styles.panelHead}>
-            <ChromeButton kind="back" onPress={actions.back} color={POSTER.goldPale} />
-            {title}
-            <ChromeButton kind="flip" onPress={actions.flip} color={POSTER.goldPale} />
-          </View>
-          {empty || finished ? null : <View style={styles.panelToss}>{tossButton}</View>}
-          {notice ? (
-            <Text accessibilityLiveRegion="polite" style={[styles.notice, styles.panelNotice]}>
-              {notice}
-            </Text>
-          ) : null}
-          {drawer}
-        </View>
-      ) : null}
-
-      {card ? (
-        <Animated.View
-          key={selectedId}
-          entering={reduced ? FadeIn : FadeInDown.duration(240)}
-          exiting={FadeOut.duration(120)}
-          style={[styles.card, { left: layout.card.left, width: layout.card.width, bottom: layout.card.bottom }]}>
-          {card}
-        </Animated.View>
-      ) : null}
 
       <Toss count={tossed} from={tossFrom} to={tossTo} reduced={reduced} />
     </View>
@@ -457,20 +459,21 @@ const styles = StyleSheet.create({
   waiting: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 28, paddingBottom: '40%' },
   waitingTitle: { fontFamily: font.jost.bold, fontSize: 18, lineHeight: 24, color: POSTER.cream, textAlign: 'center' },
   waitingText: { fontFamily: font.caveat.semibold, fontSize: 21, lineHeight: 25, color: POSTER.goldPale, textAlign: 'center' },
-  head: { position: 'absolute', left: 0, right: 0, top: 0 },
+  // Written in the order it is read, the map last; these say what lies over what.
+  head: { position: 'absolute', zIndex: 1, left: 0, right: 0, top: 0 },
   band: { position: 'absolute', left: 0, right: 0, top: 0, backgroundColor: POSTER.wall, justifyContent: 'flex-end', borderBottomWidth: 1, borderBottomColor: POSTER.gold, boxShadow: '0px 3px 7px rgba(3,6,16,0.5)' },
   bandRule: { height: StyleSheet.hairlineWidth, marginBottom: 2.5, backgroundColor: 'rgba(232,207,134,0.5)' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingTop: 6 },
   titles: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   title: { fontFamily: font.jost.bold, fontSize: 16, lineHeight: 21, letterSpacing: 3.6, paddingLeft: 3.6, color: POSTER.goldPale, textAlign: 'center' },
   progress: { fontFamily: font.dmMono.medium, fontSize: 10, lineHeight: 15, letterSpacing: 0.2, color: POSTER.soft, textAlign: 'center' },
-  knobs: { position: 'absolute' },
-  offMap: { position: 'absolute', left: 14, right: 150, fontFamily: font.caveat.semibold, fontSize: 17, lineHeight: 20, color: POSTER.goldPale },
-  ride: { position: 'absolute', right: 12, left: 12, alignItems: 'flex-end', gap: 8 },
+  knobs: { position: 'absolute', zIndex: 2 },
+  offMap: { position: 'absolute', zIndex: 2, left: 14, right: 150, fontFamily: font.caveat.semibold, fontSize: 17, lineHeight: 20, color: POSTER.goldPale },
+  ride: { position: 'absolute', zIndex: 4, right: 12, left: 12, alignItems: 'flex-end', gap: 8 },
   notice: { fontFamily: font.caveat.bold, fontSize: 21, lineHeight: 25, color: POSTER.marker, textAlign: 'right', paddingHorizontal: 5, textShadowColor: 'rgba(8,12,28,0.9)', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 } },
-  panel: { position: 'absolute', backgroundColor: POSTER.key, borderWidth: 1, borderColor: POSTER.rule, boxShadow: '0px 12px 30px rgba(0,0,0,0.5)' },
+  panel: { position: 'absolute', zIndex: 4, backgroundColor: POSTER.key, borderWidth: 1, borderColor: POSTER.rule, boxShadow: '0px 12px 30px rgba(0,0,0,0.5)' },
   panelHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingTop: 12, paddingBottom: 4 },
   panelToss: { paddingHorizontal: 14, paddingTop: 8, paddingBottom: 4 },
   panelNotice: { textAlign: 'left', paddingHorizontal: 16 },
-  card: { position: 'absolute' },
+  card: { position: 'absolute', zIndex: 5 },
 });

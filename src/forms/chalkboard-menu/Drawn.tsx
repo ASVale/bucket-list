@@ -35,9 +35,8 @@ export function Mark({ sheet, x, y, style, first }: {
 }
 
 /**
- * Chalk lettering: real text, dusty at its edges. Lines on the board do not
- * grow with the system text size (the board is a fixed size); every dish opens
- * to a sheet that does.
+ * Chalk lettering: real text, dusty at its edges. The size it is given has the
+ * reader's own text size in it already (`layout.scale`), as has the room for it.
  */
 export function Chalk({ style, size, tone = colour.white, weight = 'bold', ...rest }: TextProps & {
   size: number;

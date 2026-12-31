@@ -9,6 +9,8 @@ export const REGULAR = 600;
 export interface Metrics {
   width: number;
   height: number;
+  /** How much bigger than usual the words are: the books are as much thicker, and the shelves as much taller. */
+  grown: number;
   wide: boolean;
   top: number;
   bottom: number;
@@ -27,33 +29,37 @@ export interface Metrics {
   ledge: { x: number; width: number } | null;
 }
 
-export function measure(width: number, height: number, insets: { top: number; bottom: number }): Metrics {
+export function measure(width: number, height: number, insets: { top: number; bottom: number }, grown = 1): Metrics {
+  const big = (size: number) => Math.round(size * grown);
+  /** What the taller name of the list pushes down. */
+  const more = big(44) - 44;
   const wide = width >= REGULAR;
   const short = height < 640;
   const top = insets.top + (wide ? 10 : 2);
-  const lamp = { x: wide ? 14 : 0, y: top + (wide ? 50 : 42), scale: wide ? 1.12 : short ? 0.78 : 0.94 };
+  const lamp = { x: wide ? 14 : 0, y: top + more + (wide ? 50 : 42), scale: wide ? 1.12 : short ? 0.78 : 0.94 };
   const ledge = wide ? { width: Math.round(Math.min(310, width * 0.39)), x: 0 } : null;
   if (ledge) ledge.x = width - ledge.width - 18;
   const pileWidth = (ledge ? ledge.x : width) - (wide ? 54 : 34);
   const tabsX = lamp.x + 126 * lamp.scale;
+  const tabs = { x: tabsX, y: top + more + (wide ? 60 : 46), width: Math.min(big(wide ? 320 : 300), width - tabsX - 14), height: big(short ? 50 : 60) };
   return {
-    width, height, wide, top, bottom: insets.bottom, lamp, ledge,
-    listTop: lamp.y + 88 * lamp.scale,
-    tabs: { x: tabsX, y: top + (wide ? 60 : 46), width: Math.min(wide ? 320 : 300, width - tabsX - 14), height: short ? 50 : 60 },
+    width, height, grown, wide, top, bottom: insets.bottom, lamp, ledge,
+    listTop: Math.max(lamp.y + 88 * lamp.scale, grown > 1 ? tabs.y + tabs.height + 6 : 0),
+    tabs,
     pile: { x: wide ? 26 : 16, width: Math.min(pileWidth, 430) },
-    head: short ? 96 : 116,
-    table: 194 + Math.max(insets.bottom, 10),
-    shelf: { x: wide ? 14 : 6, width: width - (wide ? 28 : 12), tall: wide ? 206 : short ? 168 : 192, flag: 26, board: 17 },
+    head: big(short ? 96 : 116),
+    table: 194 + Math.round((grown - 1) * 86) + Math.max(insets.bottom, 10),
+    shelf: { x: wide ? 14 : 6, width: width - (wide ? 28 : 12), tall: big(wide ? 206 : short ? 168 : 192), flag: big(26), board: big(17) },
   };
 }
 
 type Made = Pick<ItemView, 'id' | 'facts'>;
 
 /** How thick: by its pages, or by chance where nobody has counted them. Never too thin to be pressed. */
-export function thickness(item: Made, wide = false): number {
+export function thickness(item: Made, wide = false, grown = 1): number {
   const pages = pagesOf(item) ?? 160 + runOf(seedOf(item.id))() * 420;
   const share = Math.min(1, Math.max(0, (pages - 110) / 780));
-  return Math.round((44 + Math.sqrt(share) * 20) * (wide ? 1.08 : 1));
+  return Math.round((44 + Math.sqrt(share) * 20) * (wide ? 1.08 : 1) * grown);
 }
 
 /** Where a book lies in the pile: put down by hand, one after another, in the dark. */
@@ -70,7 +76,7 @@ export function lying(item: Made, m: Metrics): Lying {
   return {
     length,
     x: Math.round(m.pile.x + (m.pile.width - length) * run()),
-    thick: thickness(item, m.wide),
+    thick: thickness(item, m.wide, m.grown),
     tilt: Math.round((run() - 0.5) * 14) / 10,
   };
 }

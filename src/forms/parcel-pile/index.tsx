@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { dateIn, type ItemId, type ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -17,7 +18,7 @@ import { useFormTab } from '../shared/tabs';
 import { dayOf, wantedBy } from './days';
 import { ballSheet, postSheet, scissorsSheet, worktopSheet } from './draw/cupboard';
 import { Bare, NotNow, Peeker, People, StuckTag, Tabs, Wall } from './Fittings';
-import { Front, FRONT, frontSheets } from './Front';
+import { Front, frontSheets, frontSize } from './Front';
 import { Gift, GiftFace, shelfOf } from './Gift';
 import { measure } from './metrics';
 import { MotionContext, type PileMotion } from './motion';
@@ -43,9 +44,10 @@ const STILL_MS = 2500;
  */
 export default function ParcelPile(props: ListFormProps) {
   const { collection, items, shortlist, rest, done, next, actions } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const larger = grown(fontScale, PAINTED);
   const insets = useSafeAreaInsets();
-  const m = useMemo(() => measure(width, height, { top: insets.top, bottom: insets.bottom }), [width, height, insets.top, insets.bottom]);
+  const m = useMemo(() => measure(width, height, { top: insets.top, bottom: insets.bottom }, larger), [width, height, insets.top, insets.bottom, larger]);
   const tabs = useFormTab(props);
   const { title } = collection;
   const { noun, done: doneWord, todo: todoWord } = collection.wording;
@@ -72,8 +74,8 @@ export default function ParcelPile(props: ListFormProps) {
       const { occasion } = item.facts ?? {};
       return [words.home && typeof occasion === 'string' ? occasion : (item.subtitle ?? ''), wanted ? dayOf(wanted) : ''].filter(Boolean).join(', ');
     };
-    return pileRows({ people, shortlist, rest, justWrapped, done, only, room: { width: room, across: m.across }, under });
-  }, [toFind, done, people, only, room, m.gifts, m.across, shortlist, rest, justWrapped, today, words]);
+    return pileRows({ people, shortlist, rest, justWrapped, done, only, room: { width: room, across: m.across, grown: larger }, under });
+  }, [toFind, done, people, only, room, m.gifts, m.across, larger, shortlist, rest, justWrapped, today, words]);
   const offsets = useMemo(() => topsOf(rows), [rows]);
 
   // ---- pulling one out, and shaking one out ----------------------------------
@@ -94,14 +96,15 @@ export default function ParcelPile(props: ListFormProps) {
   const coming = useSharedValue<string | null>(null);
   const motion = useMemo<PileMotion>(() => ({ shake, pile, chosen, no, refused, lift, coming }), [shake, pile, chosen, no, refused, lift, coming]);
 
-  const frontW = Math.min(FRONT.width, width - 40);
-  const frontH = Math.min(FRONT.height, height - insets.top - insets.bottom - 40);
+  const front = frontSize(larger);
+  const frontW = Math.min(front.width, width - 40);
+  const frontH = Math.min(front.height, height - insets.top - insets.bottom - 40);
   const sheetsOf = useCallback(
     (id: ItemId) => {
       const item = items.find((one) => one.id === id);
-      return item ? frontSheets(item, people.find((one) => one.id === groupOf(item))?.paper ?? 0, words, today, frontW, frontH) : [];
+      return item ? frontSheets(item, people.find((one) => one.id === groupOf(item))?.paper ?? 0, words, today, frontW, frontH, larger) : [];
     },
-    [items, people, words, today, frontW, frontH],
+    [items, people, words, today, frontW, frontH, larger],
   );
   const { ready, bring, leave } = useBring({ sheetsOf, take: takeOut, motion });
   const { shakeFor, settle, picked, forget } = useStuck({ todo: tabs.todo.items, ready, bring, motion, pick: actions.pick, nodeOf });
@@ -280,7 +283,7 @@ export default function ParcelPile(props: ListFormProps) {
   // Bare shelves the rest of the way down, as a cupboard has.
   const spare = rows.length > 0 ? viewport - 30 - (offsets.at(-1) ?? 0) - (rows.at(-1)?.h ?? 0) : 0;
   const bare = Array.from({ length: Math.max(0, Math.floor(spare / BARE)) }, (_, at) => (at + 1) * BARE - 24);
-  const hint = toFind && done.length === 0 && shortlist.length > 0 && !hidden ? <Text style={styles.hint}>{words.hint}</Text> : undefined;
+  const hint = toFind && done.length === 0 && shortlist.length > 0 && !hidden ? <Text maxFontSizeMultiplier={PAINTED} style={styles.hint}>{words.hint}</Text> : undefined;
   const list = (
     <FlatList
       key={`${tabs.tab} ${only ?? '*'} ${room}`}
@@ -314,8 +317,8 @@ export default function ParcelPile(props: ListFormProps) {
                 {peeker}
                 <ChromeButton kind="flip" onPress={flip} color={C.chalk} style={{ marginRight: -8 }} />
               </View>
-              <Text accessibilityRole="header" numberOfLines={3} maxFontSizeMultiplier={1.1} style={[styles.title, styles.large]}>{title}</Text>
-              {withWhom ? <Text numberOfLines={1} style={styles.with}>{withWhom}</Text> : null}
+              <Text accessibilityRole="header" numberOfLines={3} maxFontSizeMultiplier={PAINTED} style={[styles.title, styles.large]}>{title}</Text>
+              {withWhom ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.with}>{withWhom}</Text> : null}
               <View style={{ marginTop: 16, marginBottom: 14 }}><Tabs tabs={turned} width={m.door.width - 34} paper={paperOnTab} /></View>
               {swatches ?? <View style={{ flex: 1 }} />}
               {items.length > 0 ? <View style={{ marginTop: 10 }}>{stuck}</View> : null}
@@ -337,8 +340,8 @@ export default function ParcelPile(props: ListFormProps) {
               <View style={[styles.bar, { paddingHorizontal: 6 }]}>
                 <ChromeButton kind="back" onPress={actions.back} color={C.chalk} />
                 <View style={{ flex: 1 }}>
-                  <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1} style={[styles.title, m.small && { fontSize: 24, lineHeight: 30 }]}>{title}</Text>
-                  {withWhom ? <Text numberOfLines={1} style={styles.with}>{withWhom}</Text> : null}
+                  <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={PAINTED} style={[styles.title, m.small && { fontSize: 24, lineHeight: 30 }]}>{title}</Text>
+                  {withWhom ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.with}>{withWhom}</Text> : null}
                 </View>
                 {peeker}
                 <ChromeButton kind="flip" onPress={flip} color={C.chalk} />
@@ -362,7 +365,7 @@ export default function ParcelPile(props: ListFormProps) {
         <PullOut
           pull={pull}
           label={(item) => item.title}
-          size={FRONT}
+          size={front}
           dim="rgba(9,18,14,0.74)"
           shade={false}
           edge={edgeOf}

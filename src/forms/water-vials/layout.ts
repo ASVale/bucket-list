@@ -51,11 +51,11 @@ function soloScale(width: number, height: number, pitch: number): number {
  * An iPad's rack: the largest vials that let every shelf be seen at once, or
  * failing that a full rack to scroll. What height is over goes between shelves.
  */
-function wideMetrics(width: number, room: number, count: number): Metrics {
+function wideMetrics(width: number, room: number, count: number, text: number): Metrics {
   const most = Math.floor((width - 56) / NARROWEST);
   const tried = [];
   for (let perShelf = 4; perShelf <= most; perShelf++) {
-    const m = measured(width, width, perShelf, 28);
+    const m = measured(width, width, perShelf, 28, 0, text);
     const shelves = Math.max(1, Math.ceil(count / perShelf));
     tried.push({ m, shelves, spare: room - shelves * m.rowHeight });
   }
@@ -67,14 +67,15 @@ function wideMetrics(width: number, room: number, count: number): Metrics {
 /**
  * `soloHeight` is the screen height when the rack holds a single vial, else 0.
  * `room` is the height the shelves have between heading and dock.
+ * `text` is how much larger the names are than usual.
  */
-export function metricsFor(width: number, soloHeight = 0, room = 0, count = 0): Metrics {
-  if (width >= REGULAR && !soloHeight) return wideMetrics(width, room, count);
+export function metricsFor(width: number, soloHeight = 0, room = 0, count = 0, text = 1): Metrics {
+  if (width >= REGULAR && !soloHeight) return wideMetrics(width, room, count, text);
   const rack = Math.min(width, MAX_RACK_WIDTH);
-  return measured(width, rack, PER_SHELF, Math.round(rack * 0.036), soloHeight);
+  return measured(width, rack, PER_SHELF, Math.round(rack * 0.036), soloHeight, text);
 }
 
-function measured(width: number, rack: number, perShelf: number, side: number, soloHeight = 0): Metrics {
+function measured(width: number, rack: number, perShelf: number, side: number, soloHeight = 0, text = 1): Metrics {
   const column = (rack - side * 2) / perShelf;
   const pitch = column * (soloHeight ? soloScale(width, soloHeight, column) : 1);
   const radius = pitch * 0.268;
@@ -85,7 +86,8 @@ function measured(width: number, rack: number, perShelf: number, side: number, s
   const railTop = rimY + tubeHeight - Math.round(railDepth * 0.62);
   const railBottom = railTop + railDepth + railFront;
   const labelY = railBottom + 7;
-  const labelHeight = 42;
+  // In larger letters a name may take a second line over its temperature.
+  const labelHeight = Math.round(42 * text) + (text > 1 ? 14 : 0);
   return {
     perShelf,
     width,

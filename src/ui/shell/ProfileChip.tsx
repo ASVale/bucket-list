@@ -7,8 +7,10 @@ import { haptic } from '@/forms/shared/haptics';
 import { useMyTitle } from '@/state/myLook';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors } from '../tokens';
+import { useLarger } from './larger';
 
 /**
  * Whose binder this is: a clip-on name badge with their name and the title they
@@ -16,6 +18,7 @@ import { colors } from '../tokens';
  */
 export function ProfileChip({ wide }: { wide: boolean }) {
   const router = useRouter();
+  const { lines } = useLarger();
   const name = useSession((state) => state.profile?.displayName) || 'You';
   const titleId = useMyTitle();
   const title = titleById(titleId)?.name ?? '';
@@ -34,15 +37,15 @@ export function ProfileChip({ wide }: { wide: boolean }) {
         <Path d="M10 9H16V12H10Z" fill="#7D8489" />
       </Svg>
       <View style={styles.band}>
-        <Text style={styles.bandText} numberOfLines={1} allowFontScaling={false}>
+        <Text style={styles.bandText} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>
           {wide ? 'This binder belongs to' : 'Belongs to'}
         </Text>
       </View>
-      <Text style={[styles.name, !wide && styles.nameNarrow]} numberOfLines={wide ? 1 : 2} maxFontSizeMultiplier={1.3}>
+      <Text style={[styles.name, !wide && styles.nameNarrow]} numberOfLines={lines(wide ? 1 : 2)} maxFontSizeMultiplier={PLAIN}>
         {name}
       </Text>
       {wide && title ? (
-        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        <Text style={styles.title} numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN}>
           {title}
         </Text>
       ) : null}
@@ -68,7 +71,7 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     paddingBottom: 3,
   },
-  bandText: { fontFamily: font.inter.medium, fontSize: 9.5, lineHeight: 12, color: '#FFFFFF' },
+  bandText: { fontFamily: font.inter.medium, fontSize: 9.5, lineHeight: 12, color: '#FFFFFF', textAlign: 'center' },
   name: {
     fontFamily: font.inter.bold,
     fontSize: 18,

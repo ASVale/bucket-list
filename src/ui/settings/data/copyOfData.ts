@@ -24,6 +24,8 @@ export function categoriesOf(data: DataExport): Category[] {
     { label: 'Recipes', count: items.filter((item) => item.recipe).length, detail: 'what goes in, what to do and where it’s from' },
     { label: 'Friends', count: data.friends.length, detail: 'usernames, names and since when' },
     { label: 'Friend requests', count: data.friendRequests.length, detail: 'sent and received' },
+    { label: 'Requests turned down', count: data.friendRequestsTurnedDown.length, detail: 'by you, in the last 30 days' },
+    { label: 'Requests taken back', count: data.friendRequestsTakenBack.length, detail: 'by you, in the last 7 days' },
     { label: 'People blocked', count: data.blocked.length, detail: 'usernames and dates' },
     { label: 'Groups', count: data.groups.length, detail: 'members, invitations, lists and who ticked what' },
     { label: 'Comments', count: data.comments.length, detail: 'the ones you wrote' },

@@ -14,9 +14,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/forms/shared/haptics';
 import { moment } from '@/forms/shared/moments';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, minTouch, space, type } from '../tokens';
+import { setName } from '../launcher/format';
 
 /** Where the red margin line falls, from the left edge of the card. */
 const MARGIN_X = 42;
@@ -59,6 +62,11 @@ export interface SheetProps {
  */
 export function Sheet({ eyebrow, title, closeLabel, onClose, under, children }: SheetProps) {
   const insets = useSafeAreaInsets();
+  const { scale, large, width } = useWordSize();
+  // Bigger still, but never so big that a word of it is broken in two.
+  const size = large
+    ? setName(title, { width: (Math.min(width, 560) - INDENT - EDGE) / scale, ratio: 0.58, min: 15, max: type.title, lines: 20 }).size
+    : type.title;
   const scroller = useRef<ScrollViewInstance>(null);
   const [scrolled, setScrolled] = useState(false);
   const toFoot = useCallback(() => scroller.current?.scrollToEnd({ animated: true }), []);
@@ -73,7 +81,7 @@ export function Sheet({ eyebrow, title, closeLabel, onClose, under, children }: 
         <View style={[styles.marginLine, { left: MARGIN_X + 3, opacity: 0.35 }]} />
         {/* Stays put, so that there is always a way out and nothing is cut by the card's round corners. */}
         <View style={[styles.head, { paddingTop: top }]}>
-          <Text style={styles.eyebrow} numberOfLines={1} maxFontSizeMultiplier={1.6}>
+          <Text style={styles.eyebrow} numberOfLines={large ? undefined : 1} maxFontSizeMultiplier={PLAIN}>
             {eyebrow}
           </Text>
           <Pressable
@@ -83,9 +91,9 @@ export function Sheet({ eyebrow, title, closeLabel, onClose, under, children }: 
               haptic.tap();
               onClose();
             }}
-            style={({ pressed }) => [styles.close, { opacity: pressed ? 0.5 : 1 }]}>
+            style={({ pressed }) => [styles.close, large && styles.closeLarge, { opacity: pressed ? 0.5 : 1 }]}>
             <Sketch mark="box" color={colors.pencil} strokeWidth={1.2} seed={8} style={styles.closeBox} />
-            <Text style={styles.closeText} maxFontSizeMultiplier={1.6}>{closeLabel}</Text>
+            <Text style={styles.closeText} maxFontSizeMultiplier={PLAIN}>{closeLabel}</Text>
           </Pressable>
           {scrolled ? <View style={styles.headRule} /> : null}
         </View>
@@ -99,7 +107,7 @@ export function Sheet({ eyebrow, title, closeLabel, onClose, under, children }: 
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1 }}>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.title, large && { fontSize: size, lineHeight: size * 1.18 }]} accessibilityRole="header">
             {title}
           </Text>
           {under ? <View style={styles.under}>{under}</View> : null}
@@ -133,12 +141,12 @@ export function Entry({
       {mark === 'open' ? <Sketch mark="ring" seed={4} strokeWidth={1.3} style={styles.openMark} /> : null}
       {mark === 'done' ? <PencilTick /> : null}
       {mark === 'late' ? (
-        <Text aria-hidden style={styles.late}>
+        <Text maxFontSizeMultiplier={PLAIN} aria-hidden style={styles.late}>
           !
         </Text>
       ) : null}
       {label ? (
-        <Text style={styles.label} accessibilityRole="header">
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.label} accessibilityRole="header">
           {label}
         </Text>
       ) : null}
@@ -171,6 +179,7 @@ const styles = StyleSheet.create({
   },
   eyebrow: { flex: 1, fontFamily: font.mono.medium, fontSize: 12, color: colors.pencil },
   close: { minHeight: minTouch, minWidth: 68, alignItems: 'center', justifyContent: 'center' },
+  closeLarge: { minHeight: 52, paddingHorizontal: 10 },
   closeBox: { top: 5, bottom: 5 },
   closeText: { fontFamily: font.inter.semibold, fontSize: 14, color: colors.ink },
   title: {

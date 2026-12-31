@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { ChromeButton } from '../shared/ChromeButton';
 import { LiveStrip } from './flaps/LiveStrip';
@@ -43,10 +44,10 @@ export function Header({
   onBack: () => void;
   onFlip: () => void;
 }) {
-  const { width, status, headerTop, headerHeight } = metrics;
+  const { width, status, headerTop, headerHeight, grown } = metrics;
   const time = useClock();
   const strip = status.pitch * CLOCK_CELLS;
-  const label = 52;
+  const label = Math.round(52 * grown);
   const left = Math.round((width - strip - label) / 2);
   const top = headerTop + (headerHeight - status.height) / 2;
   return (
@@ -59,7 +60,7 @@ export function Header({
         accessible
         accessibilityLabel={`Local time ${time}`}
         style={[styles.clock, { left, top, height: status.height }]}>
-        <Text allowFontScaling={false} style={[styles.local, { width: label }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.local, { width: label }]}>
           LOCAL
         </Text>
         <LiveStrip text={time} tone="white" size={status} scale="small" x={left + label} y={top} />

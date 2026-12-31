@@ -1,10 +1,11 @@
 import IconChevronLeft from '@tabler/icons-react-native/IconChevronLeft';
 import IconChevronRight from '@tabler/icons-react-native/IconChevronRight';
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 
 import type { Collection } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { BoardPage, BoardSlot } from '../engines/board';
 import { haptic } from '../shared/haptics';
@@ -103,12 +104,12 @@ export const WantedStrip = memo(function WantedStrip({
           onShow(slot);
         }}
         style={({ pressed }) => [styles.stripText, pressed && { opacity: 0.7 }]}>
-        <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.wanted}>
-          <Text maxFontSizeMultiplier={1.15} style={styles.wantedLabel}>Wanted: </Text>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={m.grown > 1} style={styles.wanted}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.wantedLabel}>Wanted: </Text>
           {`no. ${numberOf(item, slot.position)} ${item.title}`}
         </Text>
         {item.subtitle ? (
-          <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.wantedGround}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={m.grown > 1} style={styles.wantedGround}>
             {item.subtitle}
           </Text>
         ) : null}
@@ -118,8 +119,8 @@ export const WantedStrip = memo(function WantedStrip({
         accessibilityLabel={`Stick in ${item.title}: ${wording.done}`}
         onPress={() => onStick(slot)}
         style={({ pressed }) => [styles.stickTarget, pressed && { transform: [{ scale: 0.95 }] }]}>
-        <View style={styles.stickButton}>
-          <Text maxFontSizeMultiplier={1.15} style={styles.stickText}>Stick it in</Text>
+        <View style={[styles.stickButton, { height: 32 * m.grown }]}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.stickText}>Stick it in</Text>
         </View>
       </Pressable>
     </View>
@@ -137,7 +138,7 @@ export function CompleteStrip({ metrics: m, total }: { metrics: Metrics; total: 
       <Slant size={18} color={C.ink}>
         Album complete
       </Slant>
-      <Text maxFontSizeMultiplier={1.15} style={styles.completeCount}>{`${total}/${total}`}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.completeCount}>{`${total}/${total}`}</Text>
     </View>
   );
 }
@@ -152,7 +153,7 @@ export const ClosedPacket = memo(function ClosedPacket({
   metrics: Metrics;
   nothingLeft: boolean;
   next: string;
-  onOpen(): void;
+  onOpen(event: GestureResponderEvent): void;
 }) {
   const { x, y, w, h } = m.packet;
   const small = nothingLeft ? 'Nothing left to find, only doubles' : `Picks your next ${next}`;
@@ -170,10 +171,10 @@ export const ClosedPacket = memo(function ClosedPacket({
       <View style={StyleSheet.absoluteFill}>
         <PacketArt width={w} height={h} ends="sides" />
       </View>
-      <Slant size={h < 56 ? 18 : 20} color={C.white} style={styles.packetTitle}>
+      <Slant size={h < 56 * m.grown ? 18 : 20} color={C.white} style={styles.packetTitle}>
         Open a packet
       </Slant>
-      <Text maxFontSizeMultiplier={1.15} style={styles.packetSmall}>{small}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.packetSmall}>{small}</Text>
     </Pressable>
   );
 });
@@ -215,7 +216,6 @@ const styles = StyleSheet.create({
   wantedGround: { fontFamily: font.outfit.medium, fontSize: 11.5, lineHeight: 15, color: '#B8C0DA' },
   stickTarget: { height: 44, marginVertical: -2, justifyContent: 'center' },
   stickButton: {
-    height: 32,
     paddingHorizontal: 11,
     borderRadius: 4,
     justifyContent: 'center',

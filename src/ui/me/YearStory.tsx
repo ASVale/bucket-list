@@ -12,6 +12,7 @@ import { useYearInReview } from '@/state/rewards';
 import { useSession } from '@/state/session';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
 
 import { useLayout } from '../layout';
 import { useUpsell } from '../premium';
@@ -199,7 +200,7 @@ function Ending({ year, text, total, width }: { year: number; text: string; tota
           style={styles.endButton}
         />
       </View>
-      {said ? <Text style={styles.said} accessibilityLiveRegion="polite">{said}</Text> : null}
+      {said ? <LiveText style={styles.said}>{said}</LiveText> : null}
       {years.length > 1 ? (
         <>
           <Text style={styles.shelfTitle}>Other years</Text>
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
   close: { width: minTouch, height: minTouch, alignItems: 'center', justifyContent: 'center' },
   turns: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
   turn: { width: 58, height: 48, alignItems: 'center', justifyContent: 'center' },
-  ending: { flex: 1, justifyContent: 'center' },
+  ending: { flexGrow: 1, justifyContent: 'center' },
   endTitle: { fontFamily: font.inter.bold, fontSize: 38, lineHeight: 43, letterSpacing: -1.2, color: colors.ink },
   endText: { fontFamily: font.inter.regular, fontSize: 17, lineHeight: 25, color: '#3E463A', marginTop: space.sm },
   endButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginTop: space.xl },

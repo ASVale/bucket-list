@@ -15,12 +15,13 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { hasRecipe, type ItemView } from '@/core';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { haptic } from '../shared/haptics';
 import { paintAhead } from '../shared/sheets';
 import { ChalkCanvas, useChalkLine } from './ChalkLine';
 import { Chalk, Mark, Swept, Written } from './Drawn';
-import { fitLettering, vary } from './hand';
+import { fitLettering, squeezed, vary } from './hand';
 import type { BoardLayout } from './layout';
 import { bigTickSheet, boxSheet, smearSheet, underlineSheet } from './marks';
 import { colour } from './palette';
@@ -179,14 +180,13 @@ export function Special(props: SpecialProps) {
         <Mark sheet={frame} x={6} y={24 - frame.h} />
       </View>
 
-      <Animated.View
-        key={caption}
-        entering={FadeIn.duration(220)}
-        style={{ position: 'absolute', left: 0, right: 0, top: 7 }}>
-        <Chalk size={24 * scale} tone={colour.yellow} accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>
-          {caption}
-        </Chalk>
-      </Animated.View>
+      <LiveView says={caption} arrives={false} style={{ position: 'absolute', left: 0, right: 0, top: 7 }}>
+        <Animated.View key={caption} entering={FadeIn.duration(220)}>
+          <Chalk size={24 * scale} tone={colour.yellow} style={{ textAlign: 'center' }}>
+            {caption}
+          </Chalk>
+        </Animated.View>
+      </LiveView>
 
       <Smear layout={layout} rub={rub} smear={smear} up={up} first={rubbing} />
 
@@ -241,7 +241,7 @@ function FaceLayer({ face, layout, leaving, up, rub, wait, underlined, children 
   underlined: boolean;
   children?: ReactNode;
 }) {
-  const { box, scale } = layout;
+  const { box, scale, grown } = layout;
   const still = useReducedMotion();
   const inner = box.w - 28;
   const text = useMemo(() => fitLettering(face.title, inner, capsOf(layout)), [face.title, inner, layout]);
@@ -299,7 +299,7 @@ function FaceLayer({ face, layout, leaving, up, rub, wait, underlined, children 
           </Animated.View>
         </View>
         <Animated.View style={[{ position: 'absolute', left: 10, right: 10, top: box.factsY }, facts]}>
-          <Chalk size={21 * scale} weight="semibold" tone={colour.dusty} style={{ textAlign: 'center' }} aria-hidden>
+          <Chalk size={squeezed(face.line, 21 * scale, box.w - 34, grown)} weight="semibold" tone={colour.dusty} style={{ textAlign: 'center' }} aria-hidden>
             {face.line}
           </Chalk>
         </Animated.View>

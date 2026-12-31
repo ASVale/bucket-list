@@ -4,10 +4,13 @@
  * the same rules but can only say "something on the list".
  */
 import {
+  CAPS,
   LIMITS,
   changesDirection,
   checkText,
   hasLink,
+  overfullItem,
+  overfullList,
   validateDescription,
   validateListTitle,
   type Item,
@@ -61,6 +64,12 @@ export function checkBeforePublishing(draft: PublishDraft, rules?: TextFilterRul
   }
 
   if (draft.items.length === 0) problems.items.push('There is nothing on the list yet. Add something first.');
+  const list = { collection: { items: [...draft.items] }, tracker: { customItems: [], entries: {} } };
+  const long = overfullItem(list);
+  const over = overfullList(list);
+  if (long) problems.items.push(`There is too much written about “${short(long.title)}”. Shorten it first.`);
+  if (over === 'items') problems.items.push(`${CAPS.items_on_a_list.toLocaleString('en-GB')} things is the most a public list can hold.`);
+  if (over === 'text') problems.items.push('There is too much written on the list. Shorten a few recipes first.');
   for (const item of draft.items) {
     const problem = itemProblem(item, rules);
     if (problem) problems.items.push(problem);

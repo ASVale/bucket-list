@@ -7,7 +7,7 @@ import { BREAKPOINTS, useLayout } from '@/ui/layout';
 import { useTabBadges } from '@/ui/shell/badges';
 import { RailWidth } from '@/ui/shell/room';
 import { RAIL, SideRail } from '@/ui/shell/SideRail';
-import { TAB_BAR_HEIGHT, TAB_BAR_OVERLAP, TabBar } from '@/ui/shell/TabBar';
+import { TAB_BAR_OVERLAP, TabBar, useTabBarHeight } from '@/ui/shell/TabBar';
 import { TABS } from '@/ui/shell/tabs';
 import { colors } from '@/ui/tokens';
 
@@ -20,6 +20,7 @@ export default function TabsLayout() {
   const { size, width } = useLayout();
   const insets = useSafeAreaInsets();
   const badges = useTabBadges();
+  const barHeight = useTabBarHeight();
   const regular = size === 'regular';
   const wide = width >= BREAKPOINTS.wide;
   const rail = regular ? (wide ? RAIL.wide : RAIL.narrow) + insets.left : 0;
@@ -38,7 +39,7 @@ export default function TabsLayout() {
       {regular ? <SideRail badges={badges} wide={wide} insets={insets} /> : null}
       <View
         key="slot"
-        style={[styles.slot, !regular && { marginBottom: TAB_BAR_HEIGHT - TAB_BAR_OVERLAP + insets.bottom }]}>
+        style={[styles.slot, !regular && { marginBottom: barHeight - TAB_BAR_OVERLAP + insets.bottom }]}>
         <RailWidth.Provider value={rail}>
           <SafeAreaInsetsContext.Provider value={inside}>
             <TabSlot style={styles.slot} />

@@ -4,8 +4,10 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTimi
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { SheetImage } from '../shared/SheetImage';
 import { useCabinet, useTape } from './cabinet';
@@ -14,7 +16,7 @@ import { FACE_TAB, faceTabSheet } from './draw/cassette';
 import { cardSheet, sellotapeSheet } from './draw/furniture';
 import { FACE, faceHeight } from './draw/size';
 import { C } from './palette';
-import { Sticker } from './Sticker';
+import { Sticker, stickerHeight } from './Sticker';
 import { factsOf, said } from './wording';
 
 export interface FrontActions {
@@ -52,6 +54,10 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
   actions: FrontActions;
 }) {
   const { words, reduced } = useCabinet();
+  const grown = useGrown();
+  /** From one ruled line of the card to the next, and from one row of stickers. */
+  const line = Math.round(LINE * grown);
+  const step = stickerHeight(grown) + 8;
   const { look } = useTape(item);
   const done = item.status === 'done';
   const tall = faceHeight(width);
@@ -98,10 +104,10 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
   const inset = 16;
   const top = 26;
   const rows = facts.length;
-  const noteTop = top + rows * LINE;
-  const keysAt = drop + TUCK - 114;
-  const noteLines = Math.max(0, Math.min(4, Math.floor((keysAt - noteTop - 4) / LINE)));
-  const rules = Array.from({ length: rows + noteLines }, (_, at) => top + (at + 1) * LINE - 3).filter((y) => y < keysAt - 4);
+  const noteTop = top + rows * line;
+  const keysAt = drop + TUCK - step * 2 - 6;
+  const noteLines = Math.max(0, Math.min(4, Math.floor((keysAt - noteTop - 4) / line)));
+  const rules = Array.from({ length: rows + noteLines }, (_, at) => top + (at + 1) * line - 3).filter((y) => y < keysAt - 4);
   const pictured = item.picture && !done;
   const ink = look.hand === 'biro' ? C.biro : C.marker;
 
@@ -129,13 +135,13 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
         <Animated.View style={[{ marginLeft: 20, width: cardW, height: drop + TUCK }, card]}>
           <SheetImage sheet={cardSheet(cardW, drop + TUCK, rules)} first />
           {facts.map(({ caption, value }, at) => (
-            <View key={caption} style={[styles.fact, { top: top + at * LINE, left: inset, right: inset + (pictured ? 92 : 0), height: LINE }]}>
-              <Text allowFontScaling={false} numberOfLines={1} style={styles.caption}>{caption}</Text>
-              <Text allowFontScaling={false} numberOfLines={1} style={[styles.value, cardW < 290 ? styles.small : null, { color: ink }]}>{value}</Text>
+            <View key={caption} style={[styles.fact, { top: top + at * line, left: inset, right: inset + (pictured ? 92 : 0), height: line }]}>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.caption, { width: 74 * grown }]}>{caption}</Text>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={grown > 1} style={[styles.value, cardW < 290 ? styles.small : null, { color: ink }]}>{value}</Text>
             </View>
           ))}
           {item.note && noteLines > 0 ? (
-            <Text allowFontScaling={false} numberOfLines={noteLines} style={[styles.note, { top: noteTop, left: inset, right: inset + (pictured && noteTop < 100 ? 92 : 0), color: ink }]}>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={noteLines} style={[styles.note, { top: noteTop, left: inset, right: inset + (pictured && noteTop < 100 ? 92 : 0), color: ink }]}>
               {item.note}
             </Text>
           ) : null}
@@ -144,9 +150,9 @@ export function Front({ item, width, height, going, inMachine, quiet, dipped, ac
           ) : null}
           <Stickers all={first} top={keysAt} width={across + 8} each={across / 2} accent={look.accent} />
           {second.length > 0 ? (
-            <Stickers all={second} top={keysAt + 54} width={across + 8} each={second.length === 1 ? across / 2 : (across + 8 - 8 * (second.length - 1)) / second.length} accent={look.accent} />
+            <Stickers all={second} top={keysAt + step} width={across + 8} each={second.length === 1 ? across / 2 : (across + 8 - 8 * (second.length - 1)) / second.length} accent={look.accent} />
           ) : (
-            <Text allowFontScaling={false} numberOfLines={1} style={[styles.printed, { top: keysAt + 52, width: cardW }]}>BE KIND, REWIND</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.printed, { top: keysAt + step - 2, width: cardW }]}>BE KIND, REWIND</Text>
           )}
         </Animated.View>
       </View>
@@ -179,7 +185,7 @@ const styles = StyleSheet.create({
   slot: { position: 'absolute', overflow: 'hidden' },
   piece: { position: 'absolute' },
   fact: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-end', gap: 9, paddingBottom: 4 },
-  caption: { fontFamily: font.archivo.bold, fontSize: 9.5, lineHeight: 14, letterSpacing: 1.1, textTransform: 'uppercase', color: C.cardFaint, width: 74 },
+  caption: { fontFamily: font.archivo.bold, fontSize: 9.5, lineHeight: 14, letterSpacing: 1.1, textTransform: 'uppercase', color: C.cardFaint },
   value: { flex: 1, fontFamily: font.caveat.bold, fontSize: 20, lineHeight: 21, paddingRight: 5 },
   small: { fontSize: 17 },
   note: { position: 'absolute', fontFamily: font.caveat.semibold, fontSize: 20, lineHeight: LINE, paddingRight: 5, paddingTop: 1 },

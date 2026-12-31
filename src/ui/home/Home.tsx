@@ -10,15 +10,19 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { useArchivedCollections, useCollections } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { DISMISS_ON_DRAG } from '../keyboard';
 import { DeskPaper } from '../launcher/DeskPaper';
 import { useLayout } from '../layout';
 import { OnThisDay, useMemoryToday } from '../memories/OnThisDay';
+import { useLarger } from '../shell/larger';
 import { NewListPencil } from '../shell/NewListPencil';
 import { useContentWidth } from '../shell/room';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
+import { DeskCard } from '../wrapped/entry/DeskCard';
 import { ArchiveDrawer } from './ArchiveDrawer';
 import { DeskObjects } from './DeskObjects';
 import { useDesk } from './deskStore';
@@ -47,6 +51,7 @@ export function Home() {
   const { size, gutter } = useLayout();
   const regular = size === 'regular';
   const room = useContentWidth();
+  const { k, lines } = useLarger();
   // 600 to 767 points is the phone's arrangement with wider margins.
   const width = Math.min(room - gutter * 2, regular ? 1120 : 520);
   const margin = (room - width) / 2;
@@ -101,6 +106,7 @@ export function Home() {
 
   const empty = collections.length === 0;
   const isArranging = arranging && !empty;
+  const undo = useLive(justPutAway && `${justPutAway.title} is in the drawer`);
 
   return (
     <View style={styles.desk}>
@@ -116,12 +122,11 @@ export function Home() {
           paddingBottom: insets.bottom + space.xxl,
           paddingHorizontal: margin,
         }}>
-        <View style={[styles.head, regular && styles.headRegular]}>
+        <View style={[styles.head, regular && styles.headRegular, k > 1 && styles.wraps]}>
           <Text
             style={[styles.title, regular && styles.titleRegular]}
             accessibilityRole="header"
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}>
+            maxFontSizeMultiplier={PLAIN}>
             {isArranging ? 'Tidying up' : 'Bucket List'}
           </Text>
           {isArranging ? (
@@ -148,12 +153,13 @@ export function Home() {
               <>
                 {searching ? null : (
                   <>
+                    <DeskCard width={width} />
                     <RewardsSlot width={width} />
                     <DueStrip width={width} bleed={margin} />
                     <OnThisDay today={today} width={width} />
                   </>
                 )}
-                <View style={styles.section}>
+                <View style={[styles.section, k > 1 && styles.wraps]}>
                   <Text style={styles.sectionTitle} accessibilityRole="header">
                     {searching ? foundWords(found.lists.length, found.hits.length) : 'Your lists'}
                   </Text>
@@ -206,9 +212,9 @@ export function Home() {
           key={justPutAway.id}
           entering={reduced ? undefined : FadeInDown.duration(200)}
           exiting={reduced ? undefined : FadeOut.duration(150)}
-          accessibilityLiveRegion="polite"
+          {...undo}
           style={[styles.undo, { bottom: insets.bottom + space.md }]}>
-          <Text style={styles.undoText} numberOfLines={2}>
+          <Text style={styles.undoText} numberOfLines={lines(2)}>
             {justPutAway.title} is in the drawer
           </Text>
           <TextButton
@@ -296,6 +302,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: space.md,
   },
+  // For larger text: what stands at the end of the line goes under it.
+  wraps: { flexWrap: 'wrap', columnGap: space.md },
   headRegular: { minHeight: 52, marginBottom: space.lg },
   title: { flexShrink: 1, fontFamily: font.inter.bold, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, color: colors.ink },
   titleRegular: { fontSize: 38, lineHeight: 46, letterSpacing: -1.6 },

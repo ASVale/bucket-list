@@ -91,6 +91,7 @@ export default function FridgePad(props: ListFormProps) {
       {beside && layout.door ? (
         <DoorNotes
           door={layout.door}
+          grow={layout.grow}
           items={props.items}
           wording={collection.wording}
           round={roundNoun(collection.title)}

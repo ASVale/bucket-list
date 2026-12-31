@@ -35,7 +35,7 @@ export function BareBoard({ metrics: m, why, lastDone, onFlip, onOther }: BareBo
   const high = toolHeight(tool);
   const top = m.boardTop + lead + Math.max(18, (room - lead - high - 170) * 0.4);
   const tape = { w: Math.min(m.width - 60, 276 * m.text), h: 58 * m.text };
-  const button = Math.min(m.width - 60, 290);
+  const button = { w: Math.min(m.width - 60, 290 * m.text), h: Math.round(50 * m.text), text: m.text };
   const peg = pegSheet(6);
   const lonely: [number, number][] = [[0.14, 0.2], [0.23, 0.2], [0.83, 0.26], [0.13, 0.5], [0.86, 0.46], [0.77, 0.46], [0.2, 0.86], [0.82, 0.88]];
   const [first, second] = {
@@ -66,9 +66,9 @@ export function BareBoard({ metrics: m, why, lastDone, onFlip, onOther }: BareBo
           <Words style={[styles.small, { fontSize: 16 * m.text, lineHeight: 18 * m.text }]}>{second}</Words>
         </View>
         {why === 'empty' ? (
-          <Button tone="yellow" label="Turn over to write one" w={button} h={50} onPress={onFlip} />
+          <Button tone="yellow" label="Turn over to write one" {...button} onPress={onFlip} />
         ) : (
-          <Button tone="yellow" label={why === 'none-done' ? toOther.todo : toOther.done} w={button} h={50} onPress={onOther} />
+          <Button tone="yellow" label={why === 'none-done' ? toOther.todo : toOther.done} {...button} onPress={onOther} />
         )}
       </View>
     </View>

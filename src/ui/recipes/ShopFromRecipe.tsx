@@ -2,7 +2,7 @@ import IconBasket from '@tabler/icons-react-native/IconBasket';
 import IconCheck from '@tabler/icons-react-native/IconCheck';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { countOf, isStaple, planShopping, shoppingKey, shoppingName, type Collection, type ItemId, type RecipeDetails, type ShoppingPlan } from '@/core';
 import { upperFirst } from '@/core/schedule/words';
@@ -10,6 +10,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { useCollections, useList } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { EDGE, Entry, INDENT, Sheet, useCloseSheet } from '../sheets/Sheet';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
@@ -18,6 +19,7 @@ import { colors, minTouch } from '../tokens';
 import { held, kitchen } from './paint';
 import { Room, type AtHand } from './Room';
 import { linesFor, portionsLabel, usePortions, type Line } from './useRecipe';
+import { LiveView } from '../a11y/Live';
 
 /** From a recipe to the fridge door: what is needed, less what is waiting there already. */
 export function ShopFromRecipe({ listId, itemId }: { listId: string; itemId: string }) {
@@ -46,6 +48,8 @@ interface Done {
 }
 
 function Shop({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
+  const { fontScale, width } = useWindowDimensions();
+  const tight = width < 360 && grown(fontScale, PLAIN) > PAINTED;
   const router = useRouter();
   const listId = list.collection.id;
   const close = useCloseSheet(`${listId}/recipe/${item.id}`);
@@ -90,11 +94,11 @@ function Shop({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
     return (
       <Sheet eyebrow="On the fridge" title={done.title} closeLabel="Done" onClose={close}>
         <Entry>
-          <View accessibilityLiveRegion="polite" style={styles.told}>
+          <LiveView says={[done.added > 0 && `${countOf(done.added, 'thing')} written on`, done.back > 0 && `${countOf(done.back, 'thing')} put back on`, done.waiting > 0 && `${countOf(done.waiting, 'thing')} on there already`].filter(Boolean).join('. ')} style={styles.told}>
             {done.added > 0 ? <Told text={`${countOf(done.added, 'thing')} written on`} /> : null}
             {done.back > 0 ? <Told text={`${countOf(done.back, 'thing')} you’d ticked off put back on`} /> : null}
             {done.waiting > 0 ? <Told quiet text={`${countOf(done.waiting, 'thing')} ${done.waiting === 1 ? 'was' : 'were'} on there already, so not written twice`} /> : null}
-          </View>
+          </LiveView>
           <View style={styles.buttons}>
             <PencilButton label="Back to the recipe" onPress={close} style={styles.button} />
             <InkButton label="See the list" onPress={() => router.replace(`/list/${done.listId}`)} style={styles.button} />
@@ -147,16 +151,16 @@ function Shop({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
               haptic.tap();
               setPicked((now) => ({ ...now, [line.index]: !on }));
             }}
-            style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+            style={({ pressed }) => [styles.row, tight && styles.rowTight, pressed && { opacity: 0.6 }]}>
             <View style={styles.box}>
               {onThere ? null : <Sketch mark="box" color={colors.pencil} strokeWidth={1.6} seed={line.index + 2} />}
               {on ? <IconCheck size={24} color={colors.tickGreen} strokeWidth={3} style={styles.tick} /> : null}
             </View>
-            <Text style={[styles.name, onThere && { color: colors.pencil }]}>{name}</Text>
+            <Text style={[styles.name, tight && styles.nameTight, onThere && { color: colors.pencil }]}>{name}</Text>
             {onThere ? (
               <Text style={styles.already}>on there already</Text>
             ) : line.quantity ? (
-              <Text maxFontSizeMultiplier={1.4} style={styles.quantity}>{held(line.quantity)}</Text>
+              <Text maxFontSizeMultiplier={PLAIN} style={[styles.quantity, tight && { maxWidth: '100%', marginLeft: 'auto' }]}>{held(line.quantity)}</Text>
             ) : null}
           </Pressable>
         );
@@ -186,17 +190,20 @@ const styles = StyleSheet.create({
   text: { fontFamily: font.inter.medium, fontSize: 16, lineHeight: 24, color: colors.pencil, marginBottom: 12 },
   label: { fontFamily: font.inter.semibold, fontSize: 14, color: colors.pencil },
   lists: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -12, marginTop: 2 },
-  list: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 15 },
+  list: { flexShrink: 1, minHeight: minTouch, justifyContent: 'center', paddingHorizontal: 15 },
   listText: { fontFamily: font.inter.semibold, fontSize: 15, color: colors.pencil },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingLeft: INDENT, paddingRight: EDGE, paddingVertical: 6,
     borderBottomWidth: 1, borderBottomColor: colors.rule,
   },
   box: { width: 24, height: 24 },
+  // On a narrow phone with larger words the amount goes under the name.
+  rowTight: { flexWrap: 'wrap', paddingRight: 8 },
+  nameTight: { flexBasis: '70%' },
   tick: { position: 'absolute', left: 1, top: -4 },
-  name: { flex: 1, fontFamily: font.inter.medium, fontSize: 17, lineHeight: 23, color: colors.ink },
-  quantity: { maxWidth: '42%', textAlign: 'right', paddingHorizontal: 4, fontFamily: font.caveat.bold, fontSize: 23, lineHeight: 26, color: kitchen.ink },
-  already: { fontFamily: font.inter.medium, fontSize: 13, color: colors.pencil },
+  name: { flex: 1, minWidth: 0, fontFamily: font.inter.medium, fontSize: 17, lineHeight: 23, color: colors.ink },
+  quantity: { maxWidth: '42%', flexShrink: 1, textAlign: 'right', paddingHorizontal: 4, fontFamily: font.caveat.bold, fontSize: 23, lineHeight: 26, color: kitchen.ink },
+  already: { flexShrink: 1, fontFamily: font.inter.medium, fontSize: 13, color: colors.pencil },
   told: { gap: 12, marginBottom: 24 },
   toldRow: { flexDirection: 'row', gap: 10 },
   toldText: { flex: 1, fontFamily: font.inter.semibold, fontSize: 18, lineHeight: 25, color: colors.ink },

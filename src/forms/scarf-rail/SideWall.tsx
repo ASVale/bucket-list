@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { useClubhouse } from './clubhouse';
 import { fringeOf } from './draw/scarves';
@@ -24,7 +25,7 @@ export function SideWall({ groups, only, onOnly, latest }: { groups: Standing[];
       {groups.length > 1 ? <Table groups={groups.slice(0, 6)} width={w} only={only} onOnly={onOnly} /> : null}
       {latest ? (
         <View style={{ alignItems: 'center' }}>
-          <Text maxFontSizeMultiplier={1.1} style={styles.over}>{words.latest}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.over}>{words.latest}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${words.latest}: ${[latest.title, latest.subtitle, longDate(latest.doneAt)].filter(Boolean).join('. ')}`}
@@ -33,9 +34,9 @@ export function SideWall({ groups, only, onOnly, latest }: { groups: Standing[];
             style={{ marginTop: 8, width: w, height: 58 }}>
             <PinnedScarf look={lookOf(latest)} {...latestSize(m)} out={pull.isOut(latest.id)} />
           </Pressable>
-          <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.where}>{latest.subtitle ?? latest.title}</Text>
-          <Text maxFontSizeMultiplier={1.1} numberOfLines={1} style={styles.when}>{longDate(latest.doneAt)}</Text>
-          {latest.note ? <Text maxFontSizeMultiplier={1.1} numberOfLines={4} style={styles.note}>{`“${latest.note}”`}</Text> : null}
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.where}>{latest.subtitle ?? latest.title}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.when}>{longDate(latest.doneAt)}</Text>
+          {latest.note ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={m.grown > 1 ? 2 : 4} style={styles.note}>{`“${latest.note}”`}</Text> : null}
         </View>
       ) : null}
       <View style={{ height: fringeOf(20) }} />

@@ -2,10 +2,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { hasShortlist, type Collection, type ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { Print } from '@/ui/pictures/Print';
 
 import type { ListFormActions } from '../contract';
 import { dayMonth, dayMonthYear, score } from '../shared/dates';
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import type { PullOutFront } from '../shared/PullOut';
 import { SheetImage } from '../shared/SheetImage';
@@ -21,27 +23,33 @@ import { NOBODY, groupOf, priceOf } from './rows';
 import { Written } from './Written';
 import type { PileWords } from './wording';
 
-export const FRONT = { width: 344, height: 484 };
+const FRONT = { width: 344, height: 484 };
+/** Taller, where the screen has the room, when its words are bigger. */
+export const frontSize = (grown: number) => ({ width: FRONT.width, height: Math.round(FRONT.height * grown) });
 const POSTAGE = { w: 64, h: 76 };
-const PLACE = { top: 106, side: 15, foot: 116 };
+const PLACE = { top: 106, side: 15 };
+/** Under the label: the big button, the slips below it, and the room they take between them. */
+const footOf = (grown: number) => ({ main: Math.round(52 * grown), slips: Math.round(48 * grown), foot: Math.round(116 * grown) });
 
 /** The label on a front this large. */
-export const labelSheet = (width: number, height: number) =>
-  gumSheet(Math.round(width - PLACE.side * 2), Math.round(height - PLACE.top - PLACE.foot), 11);
+export const labelSheet = (width: number, height: number, grown: number) =>
+  gumSheet(Math.round(width - PLACE.side * 2), Math.round(height - PLACE.top - footOf(grown).foot), 11);
 /** What of the lid is never seen: well inside its label, and inside the strip of paper that is its button. */
-const coveredOn = (width: number, height: number) => {
+const coveredOn = (width: number, height: number, grown: number) => {
+  const { main, slips, foot } = footOf(grown);
   const [l, r] = [PLACE.side + 8, width - PLACE.side - 8];
-  return pathOf(`M${l} ${PLACE.top + 8}H${r}V${height - PLACE.foot - 8}H${l}ZM${l} ${height - 97}H${r}V${height - 61}H${l}Z`);
+  return pathOf(`M${l} ${PLACE.top + 8}H${r}V${height - foot - 8}H${l}ZM${l} ${height - 5 - slips - main + 8}H${r}V${height - 5 - slips - 8}H${l}Z`);
 };
-const topSheet = (done: boolean, paper: number, width: number, height: number) =>
-  done ? wrappedLidSheet(paper, width, height, coveredOn(width, height)) : lidSheet(width, height, coveredOn(width, height));
+const topSheet = (done: boolean, paper: number, width: number, height: number, grown: number) =>
+  done ? wrappedLidSheet(paper, width, height, coveredOn(width, height, grown)) : lidSheet(width, height, coveredOn(width, height, grown));
 
 /** All that a front is made of, to be painted before it is pulled out. */
-export function frontSheets(item: ItemView, paper: number, words: PileWords, today: string, width: number, height: number): Sheet[] {
+export function frontSheets(item: ItemView, paper: number, words: PileWords, today: string, width: number, height: number, grown: number): Sheet[] {
+  const { main } = footOf(grown);
   const w = Math.round(width - PLACE.side * 2);
-  if (item.status === 'done') return [topSheet(true, paper, width, height), labelSheet(width, height), gumSheet(w, 52, 8)];
+  if (item.status === 'done') return [topSheet(true, paper, width, height, grown), labelSheet(width, height, grown), gumSheet(w, main, 8)];
   return [
-    topSheet(false, paper, width, height), labelSheet(width, height), wrapSheet(paper, w, 52),
+    topSheet(false, paper, width, height, grown), labelSheet(width, height, grown), wrapSheet(paper, w, main),
     ...(priceOf(item) ? [stampSheet(paper, POSTAGE.w, POSTAGE.h)] : []),
     ...(wantedBy(item, today, words.home) ? [postmarkSheet(FRANK)] : []),
   ];
@@ -68,11 +76,12 @@ export interface FrontProps {
 /** The top of a parcel, held up: its label says everything about it. */
 export function Front(props: FrontProps) {
   const { item, paper, how: { width, height } } = props;
+  const grown = useGrown();
   const done = item.status === 'done';
   return (
     <View style={{ width, height }}>
       <View pointerEvents="none" style={styles.cast} />
-      <SheetImage first sheet={topSheet(done, paper, width, height)} />
+      <SheetImage first sheet={topSheet(done, paper, width, height, grown)} />
       {done ? null : <Postage {...props} />}
       <Label {...props} />
       <Buttons {...props} />
@@ -102,9 +111,10 @@ function Postage({ item, paper, today, words }: FrontProps) {
 }
 
 function Label({ item, words, today, how: { width, height } }: FrontProps) {
+  const grown = useGrown();
   const done = item.status === 'done';
   const w = Math.round(width - PLACE.side * 2);
-  const h = Math.round(height - PLACE.top - PLACE.foot);
+  const h = Math.round(height - PLACE.top - footOf(grown).foot);
   const inside = w - 40;
   const whom = groupOf(item) === NOBODY ? words.nobody : groupOf(item);
   const picture = item.picture;
@@ -123,23 +133,23 @@ function Label({ item, words, today, how: { width, height } }: FrontProps) {
       ];
   const lines = facts.filter(Boolean);
   const size = 92;
-  const title = fitHand(item.title, { width: picture ? inside - size - 14 : inside, lines: picture ? 4 : 3, max: width < 310 ? 27 : 34, min: 20 });
+  const title = fitHand(item.title, { width: picture ? inside - size - 14 : inside, lines: picture ? 4 : 3, max: (width < 310 ? 27 : 34) * grown, min: 20 });
   const note = item.note?.trim();
   return (
     <View style={{ position: 'absolute', left: PLACE.side, top: PLACE.top, width: w, height: h, transform: [{ rotate: '-0.5deg' }] }}>
-      <SheetImage first sheet={labelSheet(width, height)} />
+      <SheetImage first sheet={labelSheet(width, height, grown)} />
       <View style={styles.label}>
         <View style={styles.whom}>
-          <Text allowFontScaling={false} style={styles.before}>{words.before}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.before}>{words.before}</Text>
           <View style={styles.dotted}>
-            <Written text={fitHand(whom, { width: inside - 40, lines: 1, max: 27, min: 18 })} colour="#23407A" seed={whom} />
+            <Written text={fitHand(whom, { width: inside - 40 * grown, lines: 1, max: 27 * grown, min: 18 })} colour="#23407A" seed={whom} />
           </View>
         </View>
         <View accessible accessibilityRole="header" accessibilityLabel={item.title} style={styles.title}>
           <Written text={title} colour={C.marker} seed={item.id} />
         </View>
-        {lines.map((line) => <Text key={line} numberOfLines={2} maxFontSizeMultiplier={1.15} style={styles.fact}>{line}</Text>)}
-        {note ? <Text numberOfLines={3} maxFontSizeMultiplier={1.15} style={styles.note}>{`“${note}”`}</Text> : null}
+        {lines.map((line) => <Text key={line} numberOfLines={2} maxFontSizeMultiplier={PAINTED} style={styles.fact}>{line}</Text>)}
+        {note ? <Text numberOfLines={3} maxFontSizeMultiplier={PAINTED} style={styles.note}>{`“${note}”`}</Text> : null}
       </View>
       {picture ? (
         <View style={styles.picture}><Print picture={picture} size={size} tilt={3} label={`Your picture of ${item.title}`} /></View>
@@ -149,6 +159,8 @@ function Label({ item, words, today, how: { width, height } }: FrontProps) {
 }
 
 function Buttons({ item, paper, words, collection, isNext, picked, actions, onWrap, onAgain, how: { width, putBack } }: FrontProps) {
+  const grown = useGrown();
+  const { main: mainH, slips } = footOf(grown);
   const done = item.status === 'done';
   const w = width - PLACE.side * 2;
   const flat = !done && !item.shortlisted && hasShortlist(collection);
@@ -162,6 +174,7 @@ function Buttons({ item, paper, words, collection, isNext, picked, actions, onWr
     if (picked && actions.together) small.push({ text: 'Put it to a vote', short: 'Vote', press: () => putBack(() => actions.together?.()) });
   }
   small.push({ text: 'Its card', press: () => actions.openItem(item.id) });
+  const tight = small.length > 3 && (w < 290 || grown > 1);
   return (
     <View style={styles.buttons}>
       <Pressable
@@ -171,13 +184,13 @@ function Buttons({ item, paper, words, collection, isNext, picked, actions, onWr
           haptic.tap();
           putBack(() => (done ? actions.untick(item.id) : onWrap(item)));
         }}
-        style={({ pressed }) => [{ width: w, height: 52 }, pressed && { transform: [{ translateY: 1.5 }] }]}>
+        style={({ pressed }) => [{ width: w, height: mainH }, pressed && { transform: [{ translateY: 1.5 }] }]}>
         <View style={styles.strip}>
-          {done ? <SheetImage first sheet={gumSheet(w, 52, 8)} /> : <SheetImage first sheet={wrapSheet(paper, Math.round(w), 52)} />}
+          {done ? <SheetImage first sheet={gumSheet(w, mainH, 8)} /> : <SheetImage first sheet={wrapSheet(paper, Math.round(w), mainH)} />}
         </View>
         <View style={styles.main}>
           {done ? null : <View style={styles.panel} />}
-          <Written text={fitHand(main, { width: w - 90, lines: 1, max: 26, min: 18 })} colour={done ? C.red : C.marker} seed="button" />
+          <Written text={fitHand(main, { width: w - 90, lines: 1, max: 26 * grown, min: 18 })} colour={done ? C.red : C.marker} seed="button" />
         </View>
       </Pressable>
       <View style={styles.small}>
@@ -191,9 +204,9 @@ function Buttons({ item, paper, words, collection, isNext, picked, actions, onWr
               haptic.tap();
               press?.();
             }}
-            style={({ pressed }) => [styles.smallButton, pressed && { opacity: 0.6 }]}>
-            <View style={[styles.slip, !press && styles.said]}>
-              <Text numberOfLines={1} allowFontScaling={false} style={[styles.smallWords, small.length > 3 && { fontSize: w < 290 ? 15 : 13 }]}>{small.length > 3 && w < 290 ? short ?? text : text}</Text>
+            style={({ pressed }) => [styles.smallButton, { minHeight: slips }, pressed && { opacity: 0.6 }]}>
+            <View style={[styles.slip, { height: Math.round(29 * grown) }, !press && styles.said]}>
+              <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} adjustsFontSizeToFit={grown > 1} style={[styles.smallWords, small.length > 3 && { fontSize: tight ? 15 : 13 }]}>{tight ? short ?? text : text}</Text>
             </View>
           </Pressable>
         ))}
@@ -220,8 +233,8 @@ const styles = StyleSheet.create({
   main: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   panel: { position: 'absolute', left: 30, right: 30, top: 7, bottom: 7, backgroundColor: C.gum, boxShadow: '0px 1px 2px rgba(30,15,0,0.5), inset 0px 0px 0px 2px #F8F0DC, inset 0px 0px 0px 3px rgba(179,38,30,0.55)' },
   small: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  smallButton: { minHeight: 48, flexShrink: 1, justifyContent: 'center' },
-  slip: { backgroundColor: '#F1E3BF', paddingHorizontal: 9, height: 29, justifyContent: 'center', boxShadow: '1px 1.5px 2px rgba(40,20,0,0.45)', transform: [{ rotate: '-0.7deg' }] },
+  smallButton: { flexShrink: 1, justifyContent: 'center' },
+  slip: { backgroundColor: '#F1E3BF', paddingHorizontal: 9, justifyContent: 'center', boxShadow: '1px 1.5px 2px rgba(40,20,0,0.45)', transform: [{ rotate: '-0.7deg' }] },
   said: { backgroundColor: 'transparent', boxShadow: 'none' },
   smallWords: { fontFamily: font.patrick.regular, fontSize: 16, lineHeight: 21, color: C.marker },
 });

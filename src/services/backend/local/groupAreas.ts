@@ -1,5 +1,5 @@
 /** Groups, and sharing lists with friends and groups. */
-import { isListVisibility, overlap, validateGroupName } from '@/core';
+import { allItems, CAPS, isListVisibility, overlap, publicDetails, validateGroupName } from '@/core';
 
 import {
   MAX_GROUP_MEMBERS,
@@ -12,6 +12,7 @@ import {
 } from '../types';
 import { onInvited } from './behaviour';
 import { invalid, need, notAllowed, notFound, type Engine } from './engine';
+import { checkPublic, checkSize } from './publicText';
 import { ownValue, type Account, type StoredGroup } from './state';
 import { byName, cardOf, type World } from './world';
 
@@ -54,9 +55,10 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
     return [...joined, ...invited];
   }
 
-  /** Asked by someone who is now blocked: as if it had never been sent. */
+  /** Asked by someone who is now blocked, or no longer in the group: as if it had never been sent. */
   const unwanted = (me: Account, group: StoredGroup) =>
-    group.invites.some((one) => one.userId === me.id && world.relationship(me, one.invitedBy) === 'blocked');
+    group.invites.some((one) => one.userId === me.id &&
+      (world.relationship(me, one.invitedBy) === 'blocked' || !isMember(group, one.invitedBy)));
 
   function owned(me: Account, groupId: string): StoredGroup {
     const group = world.group(me, groupId);
@@ -146,7 +148,8 @@ export function createGroups(engine: Engine, world: World): GroupsArea {
         const known = isMember(group, userId) || group.invites.some((one) => one.userId === userId);
         if (!known) throw notFound();
         group.members = group.members.filter((one) => one.userId !== userId);
-        group.invites = group.invites.filter((one) => one.userId !== userId);
+        // Whoever they had asked is asked no longer.
+        group.invites = group.invites.filter((one) => one.userId !== userId && one.invitedBy !== userId);
         engine.touch();
         return members(me, group);
       }),
@@ -210,6 +213,18 @@ export function createSharing(engine: Engine, world: World): SharingArea {
         const before = sharingOf(me, listId);
         if ((visibility === 'group') !== (groupId !== undefined)) throw invalid('groupId', 'group-needed');
         const group = groupId === undefined ? null : world.group(me, groupId);
+        const own = lists.get(listId);
+        // One that is shared already may be over by now, and must not be stuck where it is.
+        if (own && visibility !== 'private' && before.visibility === 'private') checkSize(own);
+        if (own && visibility === 'public') {
+          checkPublic(own.collection, allItems(own.collection, own.tracker), engine.options.filterRules);
+        }
+        if (group && !group.lists.some((one) => one.listId === listId)) {
+          // Counted for whoever put them there, so that who runs a group makes no difference.
+          const mine = me.groups.flatMap((one) => one.lists)
+            .filter((one) => one.addedBy === me.id && one.listId !== listId);
+          if (mine.length >= CAPS.group_lists_each) throw notAllowed('too-many-lists');
+        }
 
         if (before.groupId && before.groupId !== groupId) {
           // What I brought to the old group leaves with me; what others brought stays.
@@ -258,7 +273,9 @@ export function createSharing(engine: Engine, world: World): SharingArea {
         return {
           person: cardOf(person),
           list: { ...(await world.summary(list)), title: collection.title },
-          items: collection.items,
+          // Where a recipe came from is for friends.
+          items: world.relationship(me, friendId) === 'friend' ? collection.items : collection.items.map((item) =>
+            item.details ? { ...item, details: publicDetails(item.details) } : item),
           entries,
           overlap: own ? overlap(collection.items, own.mine, { entries }) : null,
         };

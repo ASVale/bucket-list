@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import type { PickPool } from '@/core';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
 
 import type { PickState } from '../engines/rows';
 import { haptic } from '../shared/haptics';
@@ -12,7 +13,7 @@ import { plateSheet, pocketSheet } from './draw/paper';
 import type { Sheet } from './draw/sheet';
 import type { SlipMetrics } from './metrics';
 import { colour } from './palette';
-import { SheetImage, SmallCaps } from './SheetImage';
+import { capsIn, SheetImage, SmallCaps } from './SheetImage';
 import { SlipWordsContext } from './wording';
 
 const inside = (m: SlipMetrics) => m.pocket.width - (m.pocket.inset + 16 * m.pocket.s) * 2;
@@ -51,6 +52,7 @@ export function Pocket(props: PocketProps) {
   const words = use(SlipWordsContext);
   const { pocket } = metrics;
   const { s } = pocket;
+  const { text } = metrics;
   const inner = inside(metrics);
   const plateH = plateHeight(metrics);
   const [wide, narrow] = pair(metrics);
@@ -68,6 +70,9 @@ export function Pocket(props: PocketProps) {
         : finished
           ? words.left
           : words.ask;
+  // As large as goes on one line: the italic is narrow.
+  const say = Math.max(15 * s, Math.min(15 * s * text, inner / (lines[1].length * 0.38)));
+  const link = 13.6 * s * text;
 
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: pocket.left, width: pocket.width, top: pocket.top, height: pocket.height }}>
@@ -75,26 +80,26 @@ export function Pocket(props: PocketProps) {
         <SheetImage sheet={pocketSheet(metrics)} x={pocket.inset} />
       </View>
       <View pointerEvents="box-none" style={[styles.face, { paddingTop: pocket.notch + 9 * s }]}>
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={lines.join('. ')} style={styles.words}>
-          <SmallCaps size={9.8 * s} style={styles.small}>{lines[0]}</SmallCaps>
-          <Text allowFontScaling={false} numberOfLines={1} style={[styles.say, { fontSize: 15 * s, lineHeight: 18 * s }]}>{lines[1]}</Text>
-        </View>
+        <LiveView accessible accessibilityLabel={[...lines, revealed ? pick.item.title : ''].filter(Boolean).join('. ')} arrives={false} style={styles.words}>
+          <SmallCaps size={9.8 * s * text} style={styles.small}>{lines[0]}</SmallCaps>
+          <Text allowFontScaling={false} numberOfLines={1} style={[styles.say, { fontSize: say, lineHeight: 18 * s * text }]}>{lines[1]}</Text>
+        </LiveView>
         <View style={[styles.plates, { width: inner, height: plateH, marginTop: 5 * s }]}>
           {empty ? (
-            <Plate label="Turn the slip over" width={inner} height={plateH} size={16 * s} onPress={props.onFlip} />
+            <Plate label="Turn the slip over" width={inner} height={plateH} size={16 * s} text={text} onPress={props.onFlip} />
           ) : revealed ? (
             <>
-              <Plate label={again ? 'See its card' : words.accept} width={wide} height={plateH} size={14 * s} onPress={again ? props.onOpen : props.onAccept} />
-              <Plate label="Another" tone="card" width={narrow} height={plateH} size={14 * s} onPress={props.onAgain} />
+              <Plate label={again ? 'See its card' : words.accept} width={wide} height={plateH} size={14 * s} text={text} onPress={again ? props.onOpen : props.onAccept} />
+              <Plate label="Another" tone="card" width={narrow} height={plateH} size={14 * s} text={text} onPress={props.onAgain} />
             </>
           ) : (
-            <Plate label={words.choose} dice width={inner} height={plateH} size={16 * s} disabled={busy} onPress={props.onDraw} />
+            <Plate label={words.choose} dice width={inner} height={plateH} size={16 * s} text={text} disabled={busy} onPress={props.onDraw} />
           )}
         </View>
         {revealed ? (
           <View style={styles.links}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Put the card back" onPress={props.onDismiss} style={styles.back}>
-              <Text allowFontScaling={false} style={[styles.say, styles.link, { fontSize: 13.6 * s }]}>Put it back</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Put the card back" onPress={props.onDismiss} style={[styles.back, text > 1 && styles.near]}>
+              <Text allowFontScaling={false} style={[styles.say, styles.link, { fontSize: link }]}>Put it back</Text>
             </Pressable>
             {props.onTogether ? (
               <Pressable
@@ -104,15 +109,15 @@ export function Pocket(props: PocketProps) {
                   haptic.tap();
                   props.onTogether?.();
                 }}
-                style={styles.back}>
-                <Text allowFontScaling={false} style={[styles.say, styles.link, { fontSize: 13.6 * s }]}>Choose it together</Text>
+                style={[styles.back, text > 1 && styles.near]}>
+                <Text allowFontScaling={false} style={[styles.say, styles.link, { fontSize: link }]}>Choose it together</Text>
               </Pressable>
             ) : null}
           </View>
         ) : empty || finished ? null : (
           <View accessibilityRole="radiogroup" style={styles.pools}>
-            <Box label={words.unread} on={pool === 'todo'} s={s} onPress={() => props.onPool('todo')} />
-            <Box label="Any" on={pool === 'both'} s={s} onPress={() => props.onPool('both')} />
+            <Box label={words.unread} on={pool === 'todo'} s={s * text} onPress={() => props.onPool('todo')} />
+            <Box label="Any" on={pool === 'both'} s={s * text} onPress={() => props.onPool('both')} />
           </View>
         )}
       </View>
@@ -141,18 +146,21 @@ function Box({ label, on, s, onPress }: { label: string; on: boolean; s: number;
   );
 }
 
-function Plate({ label, tone = 'cloth', dice = false, width, height, size, disabled, onPress }: {
+function Plate({ label, tone = 'cloth', dice = false, width, height, size, text, disabled, onPress }: {
   label: string;
   tone?: 'cloth' | 'card';
   dice?: boolean;
   width: number;
   height: number;
   size: number;
+  text: number;
   disabled?: boolean;
   onPress(): void;
 }) {
   const ink = tone === 'cloth' ? colour.gilt : colour.manilaInk;
   const w = Math.round(width);
+  // The die stays as it is: the room is for the words.
+  const letters = capsIn(label, w - 18 - (dice ? size * 1.35 + 9 : 0), size, text);
   return (
     <Pressable
       accessibilityRole="button"
@@ -167,7 +175,7 @@ function Plate({ label, tone = 'cloth', dice = false, width, height, size, disab
       <SheetImage sheet={plateSheet(w, height, tone)} />
       <View style={styles.label}>
         {dice ? <IconDice5 size={size * 1.35} color={ink} strokeWidth={1.8} /> : null}
-        <SmallCaps size={size} style={{ color: ink }}>{label}</SmallCaps>
+        <SmallCaps size={letters} style={{ color: ink }}>{label}</SmallCaps>
       </View>
     </Pressable>
   );
@@ -182,6 +190,7 @@ const styles = StyleSheet.create({
   plates: { flexDirection: 'row', justifyContent: 'space-between' },
   links: { flexDirection: 'row' },
   back: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
+  near: { paddingHorizontal: 8 },
   pools: { flexDirection: 'row', gap: 6 },
   box: { minHeight: 44, minWidth: 88, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   label: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 },

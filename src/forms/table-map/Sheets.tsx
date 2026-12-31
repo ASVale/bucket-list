@@ -5,6 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 import type { ItemView } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { ExportTally } from './exportFiles';
 import type { SaveResult, Preference } from './keyRules';
@@ -34,15 +36,16 @@ const openKnown = (url: string) => {
 function Field({ label, hint, ...input }: TextInputProps & { label: string; hint?: string }) {
   return (
     <View>
-      <Text style={styles.fieldLabel}>{label.toUpperCase()}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.fieldLabel}>{label.toUpperCase()}</Text>
       <TextInput
+        maxFontSizeMultiplier={PAINTED}
         accessibilityLabel={label}
         placeholderTextColor={ink.sepiaFaint}
         autoCorrect={false}
         {...input}
         style={[styles.field, input.secureTextEntry && styles.fieldPlain]}
       />
-      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
+      {hint ? <Text maxFontSizeMultiplier={PAINTED} style={styles.fieldHint}>{hint}</Text> : null}
     </View>
   );
 }
@@ -86,7 +89,7 @@ export function TagEditor({ room, item, known, onChange, onClose }: TagEditorPro
           ))}
         </View>
       ) : (
-        <Text style={styles.italic}>None yet.</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>None yet.</Text>
       )}
       <View style={styles.addRow}>
         <View style={styles.grow}>
@@ -103,7 +106,7 @@ export function TagEditor({ room, item, known, onChange, onClose }: TagEditorPro
         </View>
         <InkButton label="Add" kind="block" disabled={full || tidyTag(typed) === ''} onPress={() => add(typed)} spoken="Add the tag" />
       </View>
-      {full ? <Text style={styles.italic}>{`That is ${MOST_TAGS}, which is as many as one place can carry. Take one off to add another.`}</Text> : null}
+      {full ? <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>{`That is ${MOST_TAGS}, which is as many as one place can carry. Take one off to add another.`}</Text> : null}
       {offers.length > 0 ? (
         <>
           <Label>Used elsewhere on this list</Label>
@@ -243,7 +246,7 @@ export function TakeAway({ room, words, filtering, tallies, onExport, onClose }:
           <Choice key={id} label={label} detail={`${tallies[id].total}`} chosen={scope === id} onPress={() => setScope(id)} />
         ))}
       </View>
-      <Text style={styles.italic}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>
         {tally.total === 0
           ? 'There is nothing to put in the file.'
           : [
@@ -256,21 +259,21 @@ export function TakeAway({ room, words, filtering, tallies, onExport, onClose }:
         <InkButton kind="block" label={web ? 'Download KML' : 'Share as KML'} disabled={tally.total === 0} onPress={() => void go('kml')} style={styles.grow} />
         <InkButton label={web ? 'Download CSV' : 'Share as CSV'} disabled={tally.total === 0} onPress={() => void go('csv')} style={styles.grow} />
       </View>
-      {said ? <Text accessibilityLiveRegion="polite" style={styles.said}>{said}</Text> : null}
+      {said ? <LiveText maxFontSizeMultiplier={PAINTED} style={styles.said}>{said}</LiveText> : null}
 
       <Label>Then what</Label>
       <Para>
-        <Text style={styles.strong}>Google. </Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.strong}>Google. </Text>
         On a computer, open My Maps, make a new map, choose Import and give it the KML file. Your places appear as a layer, with your notes. The map
         then shows in the Google Maps app under You, then Maps. The phone app can look at it but not import.
       </Para>
       <InkButton kind="quiet" label="Open Google My Maps" onPress={() => openKnown(LEGAL.myMaps)} style={styles.left} />
       <Para>
-        <Text style={styles.strong}>Apple. </Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.strong}>Apple. </Text>
         Apple Maps takes no file. Open a place’s card, press “Open in Apple Maps”, and add it to a Guide there, one at a time.
       </Para>
       <Para>
-        <Text style={styles.strong}>A spreadsheet. </Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.strong}>A spreadsheet. </Text>
         The CSV opens in Numbers, Excel or Google Sheets, a place to a line.
       </Para>
 
@@ -303,8 +306,8 @@ function Choice({ label, detail, chosen, onPress, disabled }: { label: string; d
           </Svg>
         ) : null}
       </View>
-      <Text style={[styles.choiceLabel, chosen && styles.choiceOn]}>{label}</Text>
-      {detail ? <Text style={styles.choiceDetail}>{detail}</Text> : null}
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.choiceLabel, chosen && styles.choiceOn]}>{label}</Text>
+      {detail ? <Text maxFontSizeMultiplier={PAINTED} style={styles.choiceDetail}>{detail}</Text> : null}
     </Pressable>
   );
 }
@@ -346,7 +349,7 @@ export function WhichMap({ room, decision, prefer, key_, onPrefer, onSaveKey, on
         {maps.map(([id, label, detail, disabled]) => (
           <View key={id}>
             <Choice label={label} chosen={prefer === id} disabled={disabled} onPress={() => onPrefer(id)} />
-            <Text style={styles.choiceNote}>{detail}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.choiceNote}>{detail}</Text>
           </View>
         ))}
       </View>
@@ -362,18 +365,18 @@ export function WhichMap({ room, decision, prefer, key_, onPrefer, onSaveKey, on
         <Step n="3">Paste it below and press Save. Then choose Google’s map above.</Step>
       </View>
       <InkButton kind="quiet" label="Open Google’s demo key page" onPress={() => openKnown(LEGAL.googleDemoKey)} style={styles.left} />
-      <Text style={styles.italic}>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>
         A demo key is for trying things: 100 maps and 100 searches a day, and Google does not allow it for everyday use. For that it takes a Google
         Cloud key with a card behind it; the first 10,000 maps a month are free.
       </Text>
 
       {key_ === 'saved' ? (
         <View style={styles.keyKept}>
-          <Text style={styles.strongLine}>A key is saved on this device.</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.strongLine}>A key is saved on this device.</Text>
           <InkButton label="Remove the key" onPress={onRemoveKey} style={styles.left} />
         </View>
       ) : null}
-      {key_ === 'build' ? <Text style={styles.strongLine}>This copy of the app was built with a key. One saved here would be used instead.</Text> : null}
+      {key_ === 'build' ? <Text maxFontSizeMultiplier={PAINTED} style={styles.strongLine}>This copy of the app was built with a key. One saved here would be used instead.</Text> : null}
       <Field
         label={key_ === 'saved' ? 'A different key' : 'Your key'}
         value={typed}
@@ -391,7 +394,7 @@ export function WhichMap({ room, decision, prefer, key_, onPrefer, onSaveKey, on
         hint={Platform.OS === 'web' ? 'Kept in this browser’s storage for this site.' : 'Kept in this phone’s keychain.'}
       />
       <InkButton kind="block" label="Save the key" disabled={typed.trim() === ''} onPress={() => void save()} />
-      {said ? <Text accessibilityLiveRegion="polite" style={styles.said}>{said}</Text> : null}
+      {said ? <LiveText maxFontSizeMultiplier={PAINTED} style={styles.said}>{said}</LiveText> : null}
 
       <Label>What Google learns</Label>
       <GoogleLearns />
@@ -404,8 +407,8 @@ export function WhichMap({ room, decision, prefer, key_, onPrefer, onSaveKey, on
 function Step({ n, children }: { n: string; children: ReactNode }) {
   return (
     <View style={styles.step}>
-      <Text style={styles.stepN}>{n}</Text>
-      <Text style={styles.stepText}>{children}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.stepN}>{n}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.stepText}>{children}</Text>
     </View>
   );
 }
@@ -521,8 +524,8 @@ export function SearchPlace({ room, search, onFound, onDropPin, onClose }: Searc
   return (
     <Sheet {...room} kicker="Search by name" title="Where is it?" onClose={close}>
       <Field label="Its name" value={typed} onChangeText={setTyped} autoFocus maxLength={120} placeholder="Start typing" returnKeyType="search" />
-      <Text style={styles.italic}>What you type here is sent to Google, and nothing else is.</Text>
-      {said ? <Text accessibilityLiveRegion="polite" style={styles.said}>{said}</Text> : null}
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.italic}>What you type here is sent to Google, and nothing else is.</Text>
+      {said ? <LiveText maxFontSizeMultiplier={PAINTED} style={styles.said}>{said}</LiveText> : null}
       <View>
         {shown.map((one) => (
           <Pressable
@@ -534,12 +537,12 @@ export function SearchPlace({ room, search, onFound, onDropPin, onClose }: Searc
               choose(one);
             }}
             style={({ pressed }) => [styles.found, pressed && styles.pressed]}>
-            <Text numberOfLines={1} style={styles.foundMain}>{one.main}</Text>
-            <Text numberOfLines={1} style={styles.foundSecond}>{one.secondary}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.foundMain}>{one.main}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.foundSecond}>{one.secondary}</Text>
           </Pressable>
         ))}
       </View>
-      {shown.length > 0 ? <Text style={styles.fieldHint}>Suggestions by Google</Text> : null}
+      {shown.length > 0 ? <Text maxFontSizeMultiplier={PAINTED} style={styles.fieldHint}>Suggestions by Google</Text> : null}
       <InkButton label="Drop a pin by hand instead" onPress={onDropPin} />
     </Sheet>
   );
@@ -572,8 +575,8 @@ export function More({ room, kicker = 'Also', title, lines, onClose }: MoreProps
               line.onPress();
             }}
             style={({ pressed }) => [styles.moreLine, pressed && styles.pressed]}>
-            <Text style={styles.moreLabel}>{line.label}</Text>
-            <Text style={styles.moreDetail}>{line.detail}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.moreLabel}>{line.label}</Text>
+            <Text maxFontSizeMultiplier={PAINTED} style={styles.moreDetail}>{line.detail}</Text>
           </Pressable>
         ))}
       </View>
@@ -624,7 +627,7 @@ const styles = StyleSheet.create({
 
   steps: { gap: 8 },
   step: { flexDirection: 'row', gap: 12 },
-  stepN: { width: 22, fontFamily: font.dmSerif.regular, fontSize: 24, lineHeight: 27, color: ink.tomato, textAlign: 'center' },
+  stepN: { minWidth: 22, fontFamily: font.dmSerif.regular, fontSize: 24, lineHeight: 27, color: ink.tomato, textAlign: 'center' },
   stepText: { flex: 1, fontFamily: font.sofia.medium, fontSize: 16, lineHeight: 22, color: ink.sepia },
   keyKept: { gap: 10, borderLeftWidth: 3, borderColor: ink.bottle, paddingLeft: 10 },
 

@@ -7,6 +7,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import type { SortKey, Stats, Wording } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveText } from '@/ui/a11y/Live';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { TextButton } from '@/ui/sketch/buttons';
 import { colors, minTouch, space, type } from '@/ui/tokens';
 
@@ -143,7 +145,7 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
 
       {open ? (
         <View accessibilityRole="toolbar">
-          <Drawer label="Order" margin={metrics.margin}>
+          <Drawer label="Order" metrics={metrics}>
             {(dueCounts.any || sort === 'due' ? [SORTS[0], 'due' as const, ...SORTS.slice(1)] : SORTS).map((key) => (
               <Choice
                 key={key}
@@ -155,7 +157,7 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
             ))}
           </Drawer>
           {dueCounts.any || due ? (
-            <Drawer label="Due" margin={metrics.margin}>
+            <Drawer label="Due" metrics={metrics}>
               {(['overdue', 'soon'] as const).map((key) => (
                 <Choice
                   key={key}
@@ -171,7 +173,7 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
             </Drawer>
           ) : null}
           {groups.length > 1 ? (
-            <Drawer label="Section" margin={metrics.margin}>
+            <Drawer label="Section" metrics={metrics}>
               {groups.map((name) => (
                 <Choice
                   key={name}
@@ -184,7 +186,7 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
             </Drawer>
           ) : null}
           {tags.length > 1 ? (
-            <Drawer label="Tag" margin={metrics.margin}>
+            <Drawer label="Tag" metrics={metrics}>
               {tags.map((name) => (
                 <Choice
                   key={name}
@@ -201,13 +203,12 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
 
       {notes.length > 0 ? (
         <View style={[styles.line, styles.ruled, styles.notes]}>
-          <Text
-            numberOfLines={1}
+          <LiveText
+            numberOfLines={metrics.large ? undefined : 1}
             maxFontSizeMultiplier={MAX_FONT_SCALE}
-            accessibilityLiveRegion="polite"
             style={[styles.notesText, { marginLeft: metrics.margin + space.md }]}>
             {notes.join(' · ')}
-          </Text>
+          </LiveText>
           <TextButton
             label="Clear"
             accessibilityLabel="Clear the search, sections and order"
@@ -224,18 +225,26 @@ export function Toolbar({ state, stats, wording, metrics }: ToolbarProps) {
   );
 }
 
-function Drawer({ label, margin, children }: { label: string; margin: number; children: ReactNode }) {
+function Drawer({ label, metrics, children }: { label: string; metrics: PageMetrics; children: ReactNode }) {
+  const { margin, large } = metrics;
+  const heading = (
+    <Text
+      maxFontSizeMultiplier={PLAIN}
+      style={[styles.drawerLabel, large ? { marginLeft: margin + space.xs, marginRight: space.sm } : { width: margin }]}>
+      {label}
+    </Text>
+  );
   return (
     <View style={[styles.line, styles.ruled]}>
-      <Text maxFontSizeMultiplier={1.1} style={[styles.drawerLabel, { width: margin }]}>
-        {label}
-      </Text>
+      {large ? null : heading}
       <ScrollView
         horizontal
         style={styles.sideways}
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.tabs}>
+        {/* Too big for the margin, so it goes at the head of its own line. */}
+        {large ? heading : null}
         {children}
       </ScrollView>
     </View>
@@ -293,7 +302,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
-    height: minTouch,
+    minHeight: minTouch,
     padding: 0,
     fontFamily: font.inter.regular,
     fontSize: type.body,

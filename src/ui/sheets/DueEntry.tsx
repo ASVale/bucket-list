@@ -5,8 +5,10 @@ import { dateIn, daysBetween, type CollectionId, type Due, type ItemView } from 
 import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { TextButton } from '../sketch/buttons';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, space } from '../tokens';
 import { CalendarStub, LATE } from './CalendarStub';
 import { DueControl, QuickDays } from './DueControl';
@@ -38,6 +40,7 @@ export function DueEntry({ listId, item, startOpen = false }: DueEntryProps) {
     setOpen(false);
   };
 
+  const { large } = useWordSize();
   const now = new Date();
   const late = item.due === 'overdue';
   const heading = due ? dueSentence(due, now) : 'Due';
@@ -54,7 +57,7 @@ export function DueEntry({ listId, item, startOpen = false }: DueEntryProps) {
             </View>
           </>
         ) : due ? (
-          <View style={styles.stubRow}>
+          <View style={[styles.stubRow, large && styles.wrap]}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${heading}. Change the due date`}
@@ -68,11 +71,11 @@ export function DueEntry({ listId, item, startOpen = false }: DueEntryProps) {
                 tone={late ? 'late' : item.due === 'today' ? 'today' : 'plain'}
               />
             </Pressable>
-            <View style={styles.side}>
+            <View style={large ? styles.sideLarge : styles.side}>
               {daysBetween(dateIn(now), due.on) > 1 ? (
-                <Text style={styles.far}>{howFar(due.on, dateIn(now))}</Text>
+                <Text maxFontSizeMultiplier={PLAIN} style={styles.far}>{howFar(due.on, dateIn(now))}</Text>
               ) : null}
-              {late ? <Text style={styles.late}>Do it, move it, or let it go.</Text> : null}
+              {late ? <Text maxFontSizeMultiplier={PLAIN} style={styles.late}>Do it, move it, or let it go.</Text> : null}
               <View style={styles.row}>
                 <TextButton label="Change" accessibilityLabel="Change the due date" onPress={() => setOpen(true)} />
                 <TextButton destructive label="Clear" accessibilityLabel="Clear the due date" onPress={clear} />
@@ -81,7 +84,7 @@ export function DueEntry({ listId, item, startOpen = false }: DueEntryProps) {
           </View>
         ) : (
           <>
-            <Text style={styles.none}>No date on it. Give it one?</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.none}>No date on it. Give it one?</Text>
             <QuickDays value={null} onChange={set} />
             <TextButton label="Pick another day" onPress={() => setOpen(true)} />
           </>
@@ -99,7 +102,9 @@ export function DueEntry({ listId, item, startOpen = false }: DueEntryProps) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl },
   stubRow: { flexDirection: 'row', alignItems: 'center', gap: space.xl, marginTop: 4 },
+  wrap: { flexWrap: 'wrap', rowGap: space.md },
   side: { flex: 1 },
+  sideLarge: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   far: { fontFamily: font.mono.medium, fontSize: 14, lineHeight: 20, color: colors.pencil },
   late: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: LATE },
   none: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },

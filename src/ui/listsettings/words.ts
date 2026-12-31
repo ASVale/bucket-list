@@ -1,4 +1,4 @@
-import { countOf, type Pace, type ReminderSettings, type Visibility, type Wording } from '@/core';
+import { CAPS, countOf, type Pace, type ReminderSettings, type Visibility, type Wording } from '@/core';
 import type { BackendError } from '@/services/backend/types';
 
 /** What finishing in time takes, in a sentence. */
@@ -53,6 +53,24 @@ export function reminderSentence(settings: ReminderSettings, muted: boolean): st
   return [due, pace].filter(Boolean).join(' ') || 'Every kind of reminder is switched off at the moment.';
 }
 
+/** What is wrong with a list that other people are to see. */
+function cannotBeShown({ items, title, wording }: Extract<BackendError, { kind: 'invalid' }>['fields']): string {
+  const reason = items ?? title ?? wording;
+  const where = items ? 'Something on it' : title ? 'Its name' : 'One of its own words';
+  switch (reason) {
+    case 'too-long':
+      return `There is too much on it to share. ${CAPS.items_on_a_list.toLocaleString('en-GB')} things is the most, with a page or two about each.`;
+    case 'too-many-links':
+      return `${where} has a web address in it, and everybody would see it. Take that out first, or show it only to friends.`;
+    case 'bad-characters':
+      return `${where} has hidden characters in it that turn writing back to front. Type it out afresh first.`;
+    case undefined:
+      return 'That did not work, so nothing was changed. Try again.';
+    default:
+      return `${where} can’t be shown to everybody as it is. Have another look at it first.`;
+  }
+}
+
 /** Why sharing could not be changed. */
 export function sharingProblem(error: BackendError): string {
   switch (error.kind) {
@@ -65,9 +83,12 @@ export function sharingProblem(error: BackendError): string {
     case 'not-found':
       return 'That group is no longer there.';
     case 'not-allowed':
-      return error.reason === 'finish-sign-up'
-        ? 'Finish making your account first: it only needs a username.'
+      if (error.reason === 'finish-sign-up') return 'Finish making your account first: it only needs a username.';
+      return error.reason === 'too-many-lists'
+        ? 'You have put as many lists into groups as one person can. Take one out first.'
         : 'You cannot share it there.';
+    case 'invalid':
+      return cannotBeShown(error.fields);
     default:
       return 'That did not work, so nothing was changed. Try again.';
   }

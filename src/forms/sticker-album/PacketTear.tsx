@@ -14,6 +14,8 @@ import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { BoardSlot } from '../engines/board';
 import { dayMonth } from '../shared/dates';
@@ -167,6 +169,12 @@ export function PacketTear({ slot, sequence, width: w, height: h, top, screen, t
   }));
 
   const { item } = slot;
+  const says = revealed
+    ? `Number ${numberOf(item, slot.position)}, ${item.title}${item.subtitle ? `, ${item.subtitle}` : ''}${
+        slot.got ? `. A double: got it ${dayMonth(item.doneAt)}` : ''
+      }`
+    : undefined;
+  const live = useLive(says);
   const left = (screen.width - w) / 2;
   const packLeft = (screen.width - packW) / 2;
   const packTop = top - (packH - h) / 2;
@@ -177,14 +185,8 @@ export function PacketTear({ slot, sequence, width: w, height: h, top, screen, t
       pointerEvents="none"
       style={StyleSheet.absoluteFill}
       accessible={revealed}
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={
-        revealed
-          ? `Number ${numberOf(item, slot.position)}, ${item.title}${item.subtitle ? `, ${item.subtitle}` : ''}${
-              slot.got ? `. A double: got it ${dayMonth(item.doneAt)}` : ''
-            }`
-          : undefined
-      }>
+      {...live}
+      accessibilityLabel={says}>
       {/* Inside of the packet, seen through the tear behind the sticker. */}
       <Animated.View style={[styles.abs, box, packStyle]}>
         <Animated.View style={[StyleSheet.absoluteFill, bodyStyle]}>
@@ -213,17 +215,18 @@ export function PacketTear({ slot, sequence, width: w, height: h, top, screen, t
           <Animated.View style={[StyleSheet.absoluteFill, sealedStyle]}>
             <PacketArt width={packW} height={packH} ends="top-bottom" />
           </Animated.View>
+          {/* Printed on the packet: part of the picture, so as big as the packet makes it. */}
           <Animated.View style={[styles.label, bodyStyle]}>
-            <Slant size={packW * 0.17} color={C.white} style={styles.labelTitle}>
+            <Slant allowFontScaling={false} size={packW * 0.17} color={C.white} style={styles.labelTitle}>
               {title}
             </Slant>
             <View style={[styles.roundel, { width: packW * 0.44, height: packW * 0.44 }]}>
               <Svg width={packW * 0.3} height={packW * 0.345} viewBox="0 0 40 46" style={styles.roundelShield}>
                 <Path d={SHIELD_PATH} fill="#DCE6FA" />
               </Svg>
-              <Text maxFontSizeMultiplier={1.15} style={[styles.flash, { fontSize: packW * 0.15 }]}>{flash}</Text>
+              <Text allowFontScaling={false} style={[styles.flash, { fontSize: packW * 0.15 }]}>{flash}</Text>
             </View>
-            <Text maxFontSizeMultiplier={1.15} style={[styles.small, { fontSize: packW * 0.058 }]}>One sticker inside</Text>
+            <Text allowFontScaling={false} style={[styles.small, { fontSize: packW * 0.058 }]}>One sticker inside</Text>
           </Animated.View>
         </Animated.View>
       )}
@@ -234,8 +237,8 @@ export function PacketTear({ slot, sequence, width: w, height: h, top, screen, t
 /** Rubber-stamped across a sticker you already have. */
 function GotStamp({ date, width }: { date: string; width: number }) {
   return (
-    <View style={[styles.stamp, { top: width * 0.4 }]}>
-      <Text maxFontSizeMultiplier={1.15} style={[styles.stampText, { fontSize: width * 0.12 }]}>{date ? `Got it · ${date}` : 'Got it'}</Text>
+    <View style={[styles.stamp, { top: width * 0.4, maxWidth: width * 1.06 }]}>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit style={[styles.stampText, { fontSize: width * 0.12 }]}>{date ? `Got it · ${date}` : 'Got it'}</Text>
     </View>
   );
 }

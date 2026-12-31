@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Easing, useAnimatedReaction, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -7,6 +7,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { hasShortlist, type ItemView } from '@/core';
 import { useCamera } from '@/maps/canvas/useCamera';
+import { LiveText } from '@/ui/a11y/Live';
+import { PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -230,7 +232,7 @@ export default function ContourMap(props: ListFormProps) {
         onAdd={actions.flip} onPress={choose} onColour={colourIn} onNext={next_} onOpen={openIt} onPencil={pencil} onRubOut={rubOut}
         onAgain={again} onTogether={together}
       />
-      <Text accessibilityLiveRegion="polite" style={[styles.said, { top: map.h }]}>{said}</Text>
+      <LiveText maxFontSizeMultiplier={PAINTED} style={[styles.said, { top: map.h }]}>{said}</LiveText>
     </View>
   );
 }

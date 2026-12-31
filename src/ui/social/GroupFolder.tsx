@@ -14,6 +14,7 @@ import { MiniChain } from './Chain';
 import { page } from './look';
 import { count, firstName, sentenceList } from './words';
 import { useSession } from '@/state/session';
+import { Lined } from '../Lined';
 
 /** The top edge of a list, sticking up out of the folder. */
 function Sheet({ list, index }: { list: GroupSummary['lists'][number]; index: number }) {
@@ -21,7 +22,7 @@ function Sheet({ list, index }: { list: GroupSummary['lists'][number]; index: nu
   const look = cardLook({ id: list.listId, title: list.title, kind: own?.kind ?? 'queue', wording: own?.wording ?? { noun: '', done: '', todo: '' } });
   return (
     <View style={[styles.sheet, { backgroundColor: look.stock, marginLeft: 10 + ((index * 37) % 30), marginRight: 12 + ((index * 23) % 40), transform: [{ rotate: `${(index % 2 ? 1 : -1) * 0.5}deg` }] }]}>
-      <Text style={styles.sheetTitle} numberOfLines={1}>{list.title}</Text>
+      <Lined style={styles.sheetTitle} numberOfLines={1}>{list.title}</Lined>
       <Text style={styles.sheetCount}>{list.doneCount} of {list.itemCount}</Text>
     </View>
   );
@@ -58,8 +59,8 @@ export function GroupFolder({ group, selected, onPress }: { group: GroupSummary;
         ) : null}
         <View style={[styles.face, selected && { backgroundColor: '#FFE98A' }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.name} numberOfLines={2}>{group.name}</Text>
-            <Text style={styles.who} numberOfLines={2}>{who}</Text>
+            <Lined style={styles.name} numberOfLines={2}>{group.name}</Lined>
+            <Lined style={styles.who} numberOfLines={2}>{who}</Lined>
             <Text style={styles.who}>
               {group.lists.length === 0 ? 'No lists in it yet' : count(group.lists.length, 'list')}{hidden > 0 ? `, ${hidden} tucked behind` : ''}
             </Text>
@@ -74,7 +75,7 @@ export function GroupFolder({ group, selected, onPress }: { group: GroupSummary;
 const styles = StyleSheet.create({
   folder: { marginBottom: space.xl },
   back: { position: 'absolute', left: 0, right: 0, top: 14, bottom: 10, backgroundColor: page.manilaDark, borderRadius: 5, boxShadow: `2px 6px 13px ${page.shadow}` },
-  sheet: { height: 38, marginBottom: -10, paddingHorizontal: 11, paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, borderTopLeftRadius: 2, borderTopRightRadius: 2, boxShadow: '0px -1px 3px rgba(70,44,28,0.18)' },
+  sheet: { minHeight: 38, marginBottom: -10, paddingHorizontal: 11, paddingTop: 5, flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, borderTopLeftRadius: 2, borderTopRightRadius: 2, boxShadow: '0px -1px 3px rgba(70,44,28,0.18)' },
   sheetTitle: { flex: 1, fontFamily: font.inter.semibold, fontSize: 13, lineHeight: 18, color: colors.ink },
   sheetCount: { fontFamily: font.mono.medium, fontSize: 11.5, lineHeight: 18, color: '#5E594F' },
   front: { marginTop: -2, paddingTop: 16 },

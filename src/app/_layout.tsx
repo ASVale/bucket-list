@@ -45,7 +45,7 @@ export default function RootLayout() {
   // Artwork kept for next time (in a browser) is a copy of what the lists say:
   // it goes when the device is cleared, and when anything is taken off a list.
   useEffect(() => {
-    const forget = () => void forgetSaved();
+    const forget = () => void forgetSaved().catch(() => {});
     const stops = [onErase(forgetSaved), watchWording(useStore, forget)];
     return () => stops.forEach((stop) => stop());
   }, []);

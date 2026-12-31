@@ -1,3 +1,5 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
 import { toolHeight } from './size';
 
 /** Every size on the board, from the room it has been given. */
@@ -52,24 +54,26 @@ export function measure(
   { fontScale = 1, total = 99, dated = false }: { fontScale?: number; total?: number; dated?: boolean } = {},
 ): Metrics {
   const compact = height < 640;
-  const text = clamp(fontScale, 1, 1.4);
+  const text = grown(fontScale, PAINTED);
   const side = 10;
   const usable = width - side * 2;
   const solo = total === 1;
 
   // Swing tags need room beside the tools.
   const wide = width >= REGULAR;
-  const least = wide ? 118 * (text > 1.12 ? 1.45 : 1) : (width < 440 ? (dated ? 112 : 98) : dated ? 150 : 118) * (text > 1.12 ? 1.45 : 1);
-  const columns = solo ? 1 : clamp(Math.floor(usable / least), 2, wide ? 6 : 5);
+  const least = wide ? 118 : width < 440 ? (dated ? 112 : 98) : dated ? 150 : 118;
+  const across = (narrowest: number) => (solo ? 1 : clamp(Math.floor(usable / narrowest), 2, wide ? 6 : 5));
+  const columns = across(least * (text > 1.12 ? 1.45 : 1));
   const slot = usable / columns;
 
   const top = Math.max(insets.top, 6);
   const lampW = clamp(width * 0.125, 42, 60);
-  const signH = Math.round((compact ? 57 : 58) * (1 + (text - 1) * 0.6));
+  const signH = Math.round((compact ? 57 : 58) * (1 + (text - 1) * (compact ? 0.6 : 1)));
   const sign = { x: 8, y: top + 2, w: Math.round(width - 8 - lampW * 1.66), h: signH };
-  const railH = Math.round((dated ? (compact ? 42 : 46) : 8) * (dated ? 1 + (text - 1) * 0.6 : 1));
+  // The tags grow with their lettering; the steel showing round them does not.
+  const railH = Math.round(dated ? 9 + (compact ? 33 : 37) * text : 8);
   const ruleW = Math.min(width - 14, 640);
-  const rule = { x: (width - ruleW) / 2, y: sign.y + signH + (compact ? 6 : 9), w: ruleW, h: Math.round((compact ? 35 : 40) * (1 + (text - 1) * 0.6)) };
+  const rule = { x: (width - ruleW) / 2, y: sign.y + signH + (compact ? 6 : 9), w: ruleW, h: Math.round((compact ? 35 : 40) * text) };
   const railY = rule.y + rule.h + (compact ? 7 : 9);
   const boardTop = railY + railH;
 
@@ -82,6 +86,11 @@ export function measure(
   const toolH = toolHeight(toolW);
   const labelH = Math.round((solo ? 86 : 79) * text);
   const labelY = 9 + toolH + 5;
+  // From the slot there would be in usual lettering, so that a tag does not grow twice.
+  const usualSlot = usable / across(least);
+  const tagW = solo ? 66 : clamp(usualSlot * 0.44, 50, 58);
+  // As large as its words ask, while its tool can still be told beside it.
+  const tagged = Math.max(1, Math.min(text, (slot * 0.47) / tagW));
 
   return {
     width, height, compact, text,
@@ -92,15 +101,15 @@ export function measure(
     boardTop,
     side, usable, columns,
     pitch: 19,
-    headHeight: Math.round(33 * (1 + (text - 1) * 0.8)),
+    headHeight: Math.round(33 * text),
     rowHeight: Math.round(labelY + labelH + 12),
     tool: { y: 9, w: toolW, h: toolH },
     label: { y: labelY, h: labelH, font: (solo ? 24 : slot < 108 ? 16.5 : 17.5) * text, longest: Math.min(usable - 7, LABEL * text) },
     tag: {
-      w: Math.round((solo ? 66 : clamp(slot * 0.44, 50, 58)) * (1 + (text - 1) * 0.6)),
-      h: Math.round((solo ? 84 : clamp(slot * 0.62, 71, 82)) * (1 + (text - 1) * 0.6)),
+      w: Math.round(tagW * tagged),
+      h: Math.round((solo ? 84 : clamp(usualSlot * 0.62, 71, 82)) * tagged),
     },
-    disc: Math.round((solo ? 30 : 23) * (1 + (text - 1) * 0.6)),
+    disc: Math.round((solo ? 30 : 23) * text),
     bench,
     covered: bench.h - 12 + Math.round(toolHeight(compact ? 58 : 68) * 0.77) + 10,
   };

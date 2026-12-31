@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { LIMITS, normaliseUsername } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
@@ -20,6 +20,9 @@ import { page } from './look';
 import { personPath } from './paths';
 import { DOLL_RATIO, PaperDoll } from './PaperDoll';
 import { ago, firstName, problemOf, suggestionReason, waitWords } from './words';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
+import { grown, PAINTED, PLAIN } from '../a11y/textScale';
 
 /** Add a friend: by name, from the people you might know, or by giving your own. */
 export function AddFriends() {
@@ -72,16 +75,18 @@ function Ways() {
 
 function Line({ person, under, children }: { person: PersonCard; under?: string; children: React.ReactNode }) {
   const router = useRouter();
+  // Much bigger words put the button under the name, not beside what is left of it.
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, big && { flexWrap: 'wrap' }]}>
       <Avatar id={person.avatarId} size={42} />
-      <View style={{ flex: 1 }}>
-        <Text
+      <View style={[{ flex: 1 }, big && { flexBasis: '70%' }]}>
+        <Lined
           style={styles.name} numberOfLines={1} accessibilityRole="link" accessibilityLabel={`${person.displayName}, @${person.username}. Open their page`}
           onPress={() => router.push(personPath(person.id))}>
           {person.displayName}
-        </Text>
-        <Text style={styles.small} numberOfLines={3}>{[`@${person.username}`, under].filter(Boolean).join('. ')}</Text>
+        </Lined>
+        <Lined style={styles.small} numberOfLines={3}>{[`@${person.username}`, under].filter(Boolean).join('. ')}</Lined>
       </View>
       {children}
     </View>
@@ -139,6 +144,7 @@ function useWait(error: BackendError | null, onOver: () => void): number {
 }
 
 function Search() {
+  const longer = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   const me = useMe();
   const [text, setText] = useState('');
   const [settled, setSettled] = useState('');
@@ -169,14 +175,15 @@ function Search() {
           autoComplete="off"
           spellCheck={false}
           maxLength={LIMITS.username + 1}
-          placeholder="their_username"
+          // A shorter hint once larger words would cut the longer one off.
+          placeholder={longer ? 'username' : 'their_username'}
           placeholderTextColor={colors.pencil}
           returnKeyType="search"
           onSubmitEditing={() => setSettled(text)}
           style={styles.input}
         />
       </View>
-      <View accessibilityLiveRegion="polite">
+      <LiveView arrives={false}>
         {odd ? <Text style={styles.text}>Usernames are letters, numbers and underscores.</Text>
           : typed.length === 0 ? <Text style={styles.text}>The first few letters will do.</Text>
           : typed.length < 2 ? <Text style={styles.text}>One more letter…</Text>
@@ -189,7 +196,7 @@ function Search() {
             </>
           ) : results.status === 'empty' ? <Text style={styles.text}>Nobody’s username starts with “{typed}”. Private people are only found by their whole username.</Text>
           : null}
-      </View>
+      </LiveView>
       {!looking && !odd && typed.length >= 2 && !results.error ? results.data?.map((person) => (
         <Line key={person.id} person={person}>
           {person.id === me?.id ? <Text style={styles.small}>That’s you</Text>
@@ -234,7 +241,7 @@ function CallingCard() {
         <View style={{ width: 74, height: 74 * DOLL_RATIO, marginBottom: -18 }}><PaperDoll id={me.id} avatarId={me.avatarId} width={74} /></View>
         <View style={{ flex: 1 }}>
           <Text style={styles.cardSmall}>{firstName(me.displayName)}, on Bucket List</Text>
-          <Text style={[styles.cardName, { fontSize: Math.min(20, 270 / (me.username.length + 1)) }]} selectable numberOfLines={2}>@{me.username}</Text>
+          <Lined style={[styles.cardName, { fontSize: Math.min(20, 270 / (me.username.length + 1)) }]} selectable numberOfLines={2}>@{me.username}</Lined>
         </View>
       </View>
       <View style={styles.row}>

@@ -64,6 +64,8 @@ export const publicFeed: FilmSource = {
         credentials: 'omit',
         referrerPolicy: 'no-referrer',
         cache: 'no-store',
+        // Not followed anywhere else. A phone that takes no notice of this is caught below.
+        redirect: 'error',
         // In place of what the phone would say about its model, version and language.
         headers: { Accept: 'application/rss+xml', 'Accept-Language': 'en', 'User-Agent': 'BucketList' },
         signal: stop.signal,

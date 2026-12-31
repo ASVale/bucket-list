@@ -15,6 +15,7 @@ import { CellLabel, FELT, Tray } from '../rewards/Tray';
 import { BADGE_TOPICS, TOPIC_NAMES } from '../rewards/words';
 import { Sketch } from '../sketch/Sketch';
 import { BackButton, useBack } from '../social/bits';
+import { useLarger } from '../shell/larger';
 import { colors, minTouch, space } from '../tokens';
 import { cabinetRows, spoken, type Cell, type Row, type Show } from './cabinetRows';
 import { sage, SagePaper } from './look';
@@ -35,13 +36,14 @@ export function Cabinet() {
   const { width: screen, gutter } = useLayout();
   const hydrated = useStore((state) => state.hydrated);
   const state = useRewards();
+  const { k, big } = useLarger();
   const [show, setShow] = useState<Show>('all');
   const [picked, setPicked] = useState<string | null>(null);
 
   const beside = screen >= 1000;
   const side = beside ? 390 : 0;
   const width = Math.min(screen - insets.left - insets.right - gutter * 2 - (beside ? side + 32 : 0), 900);
-  const across = Math.max(3, Math.min(7, Math.floor((width - 20) / 112)));
+  const across = Math.max(big ? 2 : 3, Math.min(7, Math.floor((width - 20) / (112 * k))));
   const rows = useMemo(() => cabinetRows(state, show, across), [state, show, across]);
   // With nothing in it yet, what is nearest is shown instead of what is newest.
   const nearest = useMemo(() => (state.counts.badges === 0 ? nextUp(state, 5).find(({ kind }) => kind === 'badge') : undefined), [state]);
@@ -97,7 +99,7 @@ export function Cabinet() {
               </View>
             </Pressable>
           ) : null}
-          <Filters show={show} onShow={setShow} wrap={width > 560} />
+          <Filters show={show} onShow={setShow} wrap={width > 560 || big} />
         </View>
       }
     />
@@ -183,7 +185,7 @@ const CabinetRow = memo(function CabinetRow({ row, across, width, onPick, picked
           ) : (
             <View style={styles.mat}><LevelObject level={Number(cell.id.slice(6))} size={size - 12} inked={cell.inked} /></View>
           )}
-          <CellLabel note={cell.note} marked={cell.id === picked}>{cell.name}</CellLabel>
+          <CellLabel room={(width - 20) / across - 14} note={cell.note} marked={cell.id === picked}>{cell.name}</CellLabel>
         </Pressable>
       ))}
       {/* Compartments with nothing kept in them. */}
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
   filterText: { fontFamily: font.inter.medium, fontSize: 15.5, lineHeight: 21, color: sage.pencil },
   filterOn: { color: colors.ink, fontFamily: font.inter.bold },
   head: { marginTop: 28, marginBottom: 10 },
-  headRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md },
+  headRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: space.md },
   headName: { flexShrink: 1, fontFamily: font.inter.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.4, color: colors.ink },
   tally: { fontFamily: font.mono.medium, fontSize: 13, lineHeight: 18, color: sage.pencil },
   headLine: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 20, color: sage.pencil },

@@ -5,6 +5,7 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { font } from '@/theme/fonts';
+import { opens } from '@/ui/a11y/useModal';
 
 import type { BoardSlot } from '../engines/board';
 import { haptic } from '../shared/haptics';
@@ -92,6 +93,12 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
   const tool = next ? toolFor(next.item.title, next.item.tags) : null;
   const left = next ? bay : 0;
   const button = w - left;
+  // Set larger, the line under it takes two, and the lettering all the room there is.
+  const large = m.text > 1;
+  const beside = button - (large || button < 210 ? 58 : 74);
+  const under = overDone ? copy.landsDone : copy.lands;
+  // A tenth over, for the space between its letters.
+  const underW = large ? evenWidth(under.toUpperCase(), 13 * m.text * 1.1, beside, 2) : beside;
   const holder = { w: bay - 13, h: box - (m.compact ? 14 : 20) };
   const words = next ? fitLines(next.item.title, { width: holder.w - 12, size: 16 * m.text, height: holder.h - 7 - 13 * m.text, least: 0.72 }) : null;
   return (
@@ -156,7 +163,8 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={overDone ? copy.swingDone : copy.swing}
-        onPress={() => {
+        onPress={(event) => {
+          opens(event);
           haptic.tap();
           onSwing();
         }}
@@ -166,9 +174,9 @@ export function Bench({ metrics: m, overDone, next, out, hanging, hint, onFind, 
         ]}>
         <IconDice5 size={Math.min(27, button * 0.12)} color={C.cream} strokeWidth={1.9} />
         <View style={{ gap: 5 }}>
-          <Stencil text="Swing the lamp" color="#FBEFD2" width={button - (button < 210 ? 58 : 74)} size={m.compact ? 13 : 15} minSize={8} />
-          <Words numberOfLines={1} style={[styles.sub, { fontSize: Math.min(13 * m.text, (button - 56) / 11.2) }]}>
-            {overDone ? copy.landsDone : copy.lands}
+          <Stencil text="Swing the lamp" color="#FBEFD2" width={beside} size={(m.compact ? 13 : 15) * m.text} minSize={8} />
+          <Words numberOfLines={large ? 2 : 1} style={[styles.sub, large ? { width: underW, fontSize: 13 * m.text, lineHeight: 14.5 * m.text } : { fontSize: Math.min(13, (button - 56) / 11.2) }]}>
+            {under}
           </Words>
         </View>
       </Pressable>

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { useClubhouse } from './clubhouse';
 import { Invite } from './Invite';
@@ -37,11 +38,11 @@ function Contents({ row, groups, only, onOnly }: { row: WallRow; groups: Standin
         <View style={[styles.sign, { height: row.h, width: w }]}>
           {row.big ? <View style={styles.stripe} /> : null}
           <View style={styles.line}>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.15} numberOfLines={1} style={[styles.name, row.big && styles.bigName]}>{row.title}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.name, row.big && styles.bigName]}>{row.title}</Text>
             <View style={styles.rule} />
-            {row.note.length < 24 ? <Text maxFontSizeMultiplier={1.15} numberOfLines={1} style={styles.count}>{row.note}</Text> : null}
+            {row.note.length < 24 ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.count}>{row.note}</Text> : null}
           </View>
-          {row.note.length < 24 ? null : <Text maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit style={styles.note}>{row.note}</Text>}
+          {row.note.length < 24 ? null : <Text maxFontSizeMultiplier={PAINTED} numberOfLines={m.grown > 1 && m.width < 350 && row.note.length > 36 ? 2 : 1} adjustsFontSizeToFit style={styles.note}>{row.note}</Text>}
         </View>
       );
     case 'tags': {
@@ -71,14 +72,14 @@ function Contents({ row, groups, only, onOnly }: { row: WallRow; groups: Standin
       return (
         <>
           {row.bare ? <Rail width={w} cell={cell} across={across} /> : null}
-          <Text maxFontSizeMultiplier={1.15} style={styles.say}>{row.text}</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.say, m.grown > 1 && { marginHorizontal: 16 }]}>{row.text}</Text>
         </>
       );
     }
     case 'table':
       return (
         <View style={styles.table}>
-          <Table groups={groups} width={Math.min(w - 40, 330)} only={only} onOnly={onOnly} />
+          <Table groups={groups} width={m.grown > 1 ? Math.min(w - 24, Math.round(330 * m.grown)) : Math.min(w - 40, 330)} only={only} onOnly={onOnly} />
         </View>
       );
     case 'invite':

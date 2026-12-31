@@ -229,7 +229,11 @@ export default function DateDueSlip(props: ListFormProps) {
       <SheetImage sheet={endpaperSheet(width, height)} />
       <PageHead collection={collection} stats={stats} metrics={metrics} onBack={actions.back} onFlip={actions.flip} />
 
-      <Animated.View style={[styles.slip, slip, { transformOrigin: '50% 100%' }, give]}>
+      <Animated.View
+        // Under the veil while a card is out.
+        aria-hidden={librarian.out}
+        importantForAccessibility={librarian.out ? 'no-hide-descendants' : 'auto'}
+        style={[styles.slip, slip, { transformOrigin: '50% 100%' }, give]}>
         <View style={styles.paper} />
         <FeedingPaper metrics={metrics} scrollY={scrollY} />
         <Animated.FlatList
@@ -256,7 +260,7 @@ export default function DateDueSlip(props: ListFormProps) {
         {empty ? (
           <Text
             allowFontScaling={false}
-            style={[styles.note, { top: listTop + rowHeight * 0.9, fontSize: 19 * metrics.s, lineHeight: rowHeight * 0.99 }]}>
+            style={[styles.note, { top: listTop + rowHeight * 0.9, right: metrics.text > 1 ? 14 : 60, fontSize: 19 * metrics.s * metrics.text, lineHeight: rowHeight * 0.99 }]}>
             {words.noneYet}
           </Text>
         ) : null}
@@ -327,5 +331,5 @@ const styles = StyleSheet.create({
     boxShadow: '1px 3px 8px rgba(60,40,10,0.42), 0px 0px 1px rgba(60,40,10,0.5)',
   },
   veil: { flex: 1, backgroundColor: 'rgba(38,24,8,0.4)' },
-  note: { position: 'absolute', left: 14, right: 60, fontFamily: font.caveat.semibold, color: colour.pencil },
+  note: { position: 'absolute', left: 14, fontFamily: font.caveat.semibold, color: colour.pencil },
 });

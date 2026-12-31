@@ -1,3 +1,4 @@
+import { PLAIN } from '@/ui/a11y/textScale';
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -5,9 +6,10 @@ import Svg, { Path } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { Sketch } from '../../sketch/Sketch';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, space } from '../../tokens';
 
-export const SCALE = 1.3;
+export const SCALE = PLAIN;
 
 interface SectionProps {
   title: string;
@@ -40,8 +42,9 @@ const GHOSTS = {
 
 /** The place kept for a chart, and exactly what it is waiting for. */
 export function NotYet({ ghost, text }: { ghost: keyof typeof GHOSTS; text: string }) {
+  const { large } = useWordSize();
   return (
-    <View style={styles.notYet}>
+    <View style={[styles.notYet, large && styles.wrap]}>
       <Sketch mark="box" dashed color={colors.faint} strokeWidth={1.3} seed={text.length} />
       <Svg width={80} height={48} aria-hidden>
         <Path
@@ -53,7 +56,7 @@ export function NotYet({ ghost, text }: { ghost: keyof typeof GHOSTS; text: stri
           fill="none"
         />
       </Svg>
-      <Text maxFontSizeMultiplier={SCALE} style={styles.notYetText}>
+      <Text maxFontSizeMultiplier={SCALE} style={[styles.notYetText, large && styles.beside]}>
         {text}
       </Text>
     </View>
@@ -71,5 +74,7 @@ const styles = StyleSheet.create({
     padding: space.lg,
     backgroundColor: 'rgba(255,255,255,0.7)',
   },
+  wrap: { flexWrap: 'wrap' },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 180 },
   notYetText: { flex: 1, fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },
 });

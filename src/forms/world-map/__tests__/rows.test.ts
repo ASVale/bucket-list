@@ -1,7 +1,9 @@
 import type { ItemView } from '@/core';
 
 import { layoutOf } from '../metrics';
-import { doneRows, offsetsOf, ROW, shortName, todoRows } from '../rows';
+import { doneRows, offsetsOf, rowHeight, shortName, todoRows } from '../rows';
+
+const ROW = { head: rowHeight('head'), link: rowHeight('link'), items: rowHeight('items') };
 
 const item = (id: string, group: string, more: Partial<ItemView> = {}): ItemView =>
   ({ id, title: id, group, status: 'todo', position: 0, ...more }) as ItemView;

@@ -67,7 +67,7 @@ export function QuestsPage() {
                   {all?.tiers.map((tier) => (
                     <View key={tier.tier} style={styles.cell} accessible accessibilityLabel={`${tier.how} ${tier.earned ? 'Earned' : 'Not yet earned'}`}>
                       <Badge id="three-for-three" tier={tier.tier} size={Math.min(84, (side ? width / 2 : width) / 4)} state={tier.earned ? 'earned' : 'blind'} />
-                      <CellLabel>{tier.earned ? 'Earned' : `${Math.min(all.value, tier.goal)} of ${tier.goal}`}</CellLabel>
+                      <CellLabel room={(side ? width / 2 : width) / 3 - 20}>{tier.earned ? 'Earned' : `${Math.min(all.value, tier.goal)} of ${tier.goal}`}</CellLabel>
                     </View>
                   ))}
                 </Tray>

@@ -3,6 +3,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { SheetImage } from '../shared/SheetImage';
 import { swing, useClubhouse } from './clubhouse';
@@ -30,7 +31,7 @@ export function Invite({ item }: { item: ItemView | null }) {
       <Animated.View aria-hidden style={[{ position: 'absolute', left: left + (cell - w) / 2, top: RAIL.hook + 1, width: w, transformOrigin: 'top center' }, sway]}>
         <View style={{ marginTop: STRING, width: w, height: h }}>
           <SheetImage sheet={tagSheet('yellow', w, h, 0)} />
-          <Text allowFontScaling={false} style={[styles.blank, { marginTop: h * 0.38 }]}>?</Text>
+          <Text maxFontSizeMultiplier={PAINTED} style={[styles.blank, { marginTop: h * 0.38 }]}>?</Text>
           {[0.66, 0.8].map((at) => <View key={at} style={[styles.line, { top: h * at }]} />)}
         </View>
         <View style={{ position: 'absolute', left: w / 2 - 11, top: 0 }}>
@@ -38,7 +39,7 @@ export function Invite({ item }: { item: ItemView | null }) {
         </View>
       </Animated.View>
       <View style={[styles.words, { left: left + cell + 6, width: Math.min(m.list.w - left * 2 - cell - 12, 340) }]}>
-        <Text maxFontSizeMultiplier={1.1} style={styles.how}>{words.invite}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={styles.how}>{words.invite}</Text>
         {item ? <Scrawl label={`Start with ${item.title}`} spoken={`${words.add}: ${item.title}`} colour="#8E2333" onPress={() => list(item)} style={styles.start} /> : null}
       </View>
     </>

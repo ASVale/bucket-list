@@ -15,6 +15,7 @@ import { colors, space } from '../tokens';
 import { SHELF, shop } from './look';
 import { objectHeight, shelfLook } from './objects';
 import { countLine, inRows, makerLine, spokenList } from './words';
+import { Lined } from '../Lined';
 
 /** How many objects stand side by side. Never fewer than two. */
 export const across = (width: number) => Math.max(2, Math.floor((width + space.md) / 172));
@@ -120,7 +121,7 @@ export function Tag({ list, opened = false, onDesk = false, note }: {
     <View style={[styles.tag, opened && styles.tagOpened]}>
       <View style={styles.thread} />
       <View style={styles.eyelet} />
-      <Text style={styles.title} numberOfLines={3}>{list.title}</Text>
+      <Lined style={styles.title} numberOfLines={3}>{list.title}</Lined>
       <Text style={styles.count}>{countLine(list.itemCount, list.wording)}</Text>
       {onDesk ? (
         <View style={styles.have}>
@@ -128,7 +129,7 @@ export function Tag({ list, opened = false, onDesk = false, note }: {
           <Text style={[styles.small, { color: '#25634A' }]}>on your desk</Text>
         </View>
       ) : null}
-      {note || !onDesk ? <Text style={styles.small} numberOfLines={2}>{note ?? makerLine(list)}</Text> : null}
+      {note || !onDesk ? <Lined style={styles.small} numberOfLines={2}>{note ?? makerLine(list)}</Lined> : null}
     </View>
   );
 }

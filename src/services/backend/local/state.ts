@@ -70,6 +70,10 @@ export interface Account {
   agreed?: Agreement | null;
   /** Links with demo people, by their id. */
   friendships: Record<string, Friendship>;
+  /** Friend requests that were turned down, for `ASK_AGAIN_MS`. Missing on accounts from before this was kept. */
+  turnedDown?: { requesterId: string; addresseeId: string; at: string }[];
+  /** Friend requests of my own that I took back, for `ASK_AGAIN_AFTER_TAKING_BACK_MS`. Missing likewise. */
+  tookBack?: { addresseeId: string; at: string }[];
   groups: StoredGroup[];
   /** Comments made since sign-up: the person's own and replies to them. */
   comments: StoredComment[];
@@ -236,6 +240,8 @@ function repairAccount(raw: unknown): Account | null {
     agreed: isAgreement ? (agreed as unknown as Agreement) : null,
     profile: repairProfile(raw.profile, id),
     friendships: repairLinks(raw.friendships, id),
+    turnedDown: those(raw.turnedDown, (one) => has(one, 'requesterId', 'addresseeId') && isDate(one.at)),
+    tookBack: those(raw.tookBack, (one) => has(one, 'addresseeId') && isDate(one.at)),
     groups: those<Raw>(raw.groups, (group) => has(group, 'id', 'name', 'ownerId')).map(repairGroup),
     comments: those(raw.comments, (one) =>
       has(one, 'id', 'authorId', 'body', 'about') && isDate(one.at) && isTarget(one.target)),

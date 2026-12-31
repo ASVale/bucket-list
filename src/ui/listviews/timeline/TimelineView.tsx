@@ -20,11 +20,14 @@ import { Paper } from '@/forms/plain/Paper';
 import { haptic } from '@/forms/shared/haptics';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../../layout';
 import { InkButton } from '../../sketch/buttons';
 import { Sketch } from '../../sketch/Sketch';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors, minTouch, space } from '../../tokens';
+import { ExampleNote } from '../ExampleNote';
 import { OfferCorner } from '../OfferCorner';
 import { ViewFrame } from '../ViewFrame';
 import { PaceCard } from './PaceCard';
@@ -54,8 +57,8 @@ function Blank({ listId }: { listId: string }) {
   const router = useRouter();
   return (
     <View style={styles.blank}>
-      <Text style={styles.blankTitle}>Nothing to measure</Text>
-      <Text style={styles.blankText}>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.blankTitle}>Nothing to measure</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.blankText}>
         This tape shows when things are due and when they were done. Write something on the list first.
       </Text>
       <InkButton label="Go to the list" onPress={() => router.dismissTo(`/list/${listId}?side=back`)} />
@@ -68,7 +71,8 @@ function Timeline({ list }: { list: ListState }) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const { size, gutter } = useLayout();
-  const { fontScale, width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth } = useWindowDimensions();
+  const { scale, large } = useWordSize();
   const wide = size === 'regular';
   const { collection, tracker, items, todo } = list;
   const today = dateIn(new Date());
@@ -76,13 +80,12 @@ function Timeline({ list }: { list: ListState }) {
   const [panel, setPanel] = useState<'target' | 'stamp' | null>(null);
 
   const mapped = useMemo(() => hasMap({ id: collection.id, items }), [collection.id, items]);
-  const scale = Math.min(Math.max(fontScale, 1), MAX_SCALE);
   // About how many letters of a note fit on a line beside the tape.
   const column = Math.min((wide ? windowWidth - 350 : windowWidth) - 2 * (wide ? gutter : Math.min(gutter, 20)), 640);
-  const noteChars = Math.max(14, Math.floor((column - 118) / (7.1 * scale)));
+  const noteChars = Math.max(14, Math.floor((column - (large ? 94 : 118)) / (7.1 * scale)));
   const strip = useMemo(
-    () => stripOf({ timeline: timelineOf(tracker, collection), items, today, openYears, scale, noteChars, yearMaps: mapped }),
-    [tracker, collection, items, today, openYears, scale, noteChars, mapped],
+    () => stripOf({ timeline: timelineOf(tracker, collection), items, today, openYears, scale, noteChars, yearMaps: mapped, column: large ? column : undefined }),
+    [tracker, collection, items, today, openYears, scale, noteChars, mapped, large, column],
   );
   const lastDone = useMemo(() => datedDone(items).at(-1)?.on ?? null, [items]);
   const undated = todo.filter((item) => !item.dueOn).length;
@@ -150,6 +153,7 @@ function Timeline({ list }: { list: ListState }) {
 
   const head = (
     <View style={wide ? styles.sideInner : styles.head}>
+      {large ? <ExampleNote tracker={tracker} onPage /> : null}
       <PaceCard list={list} lastDone={lastDone} onEdit={() => setPanel('target')} />
       {undated > 0 ? (
         <UndatedPile count={undated} noun={collection.wording.noun} onPress={() => setPanel('stamp')} />
@@ -217,7 +221,7 @@ function Timeline({ list }: { list: ListState }) {
               styles.toToday,
               { bottom: insets.bottom + space.lg, transform: [{ translateY: pressed ? 2 : 0 }] },
             ]}>
-            <Text style={styles.toTodayText}>{away === 'above' ? '↑' : '↓'} Today</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.toTodayText}>{away === 'above' ? '↑' : '↓'} Today</Text>
           </Pressable>
         ) : null}
       </View>
@@ -230,6 +234,7 @@ function Timeline({ list }: { list: ListState }) {
 
 /** Everything still to do that is not on the tape: a small stack of blank tags. */
 function UndatedPile({ count, noun, onPress }: { count: number; noun: string; onPress: () => void }) {
+  const { large } = useWordSize();
   return (
     <Pressable
       accessibilityRole="button"
@@ -238,12 +243,13 @@ function UndatedPile({ count, noun, onPress }: { count: number; noun: string; on
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => [styles.pile, { opacity: pressed ? 0.6 : 1 }]}>
+      style={({ pressed }) => [styles.pile, large && styles.pileLarge, { opacity: pressed ? 0.6 : 1 }]}>
       {(count > 2 ? [2, 1, 0] : count > 1 ? [1, 0] : [0]).map((depth) => (
         <View
           key={depth}
           style={[
             styles.pileCard,
+            large && { height: 'auto', bottom: -depth * 4 },
             { top: depth * 4, left: depth * 3, right: -depth * 3, transform: [{ rotate: `${depth * 0.7 - 0.4}deg` }] },
           ]}
         />
@@ -280,6 +286,7 @@ const styles = StyleSheet.create({
   },
   toTodayText: { fontFamily: font.inter.semibold, fontSize: 14, color: colors.ink },
   pile: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52, paddingHorizontal: space.lg, marginRight: 6 },
+  pileLarge: { paddingVertical: space.sm, marginBottom: space.sm },
   pileCard: {
     position: 'absolute',
     height: 52,

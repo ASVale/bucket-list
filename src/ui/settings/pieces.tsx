@@ -4,8 +4,10 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { PencilTick } from '@/forms/plain/PencilTick';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { LiveView } from '@/ui/a11y/Live';
 
 import { scrapText } from '../listsettings/scraps';
+import { useLarger } from '../shell/larger';
 import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, minTouch, space } from '../tokens';
@@ -95,9 +97,10 @@ export function Job({ label, line, destructive, last = false, onPress }: {
 
 /** A printed heading and what is written against it. */
 export function Fact({ label, children, last = false }: { label: string; children: ReactNode; last?: boolean }) {
+  const { k } = useLarger();
   return (
     <View style={[styles.fact, last && styles.last]} accessible>
-      <Text style={styles.factLabel}>{label}</Text>
+      <Text style={[styles.factLabel, { width: 104 * k }]}>{label}</Text>
       {typeof children === 'string' ? <Text style={[scrapText.strong, styles.factText]}>{children}</Text> : children}
     </View>
   );
@@ -106,9 +109,9 @@ export function Fact({ label, children, last = false }: { label: string; childre
 /** What came of the last thing done, read out when it appears. */
 export function Outcome({ tone, children }: { tone: 'good' | 'problem'; children: string | null }) {
   return (
-    <View accessibilityLiveRegion="polite">
+    <LiveView says={children}>
       {children ? <Text style={[scrapText[tone], styles.outcome]}>{children}</Text> : null}
-    </View>
+    </LiveView>
   );
 }
 
@@ -158,7 +161,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.rule,
   },
-  factLabel: { width: 104, fontFamily: font.mono.medium, fontSize: 12.5, lineHeight: 20, color: '#5F5A50' },
+  factLabel: { fontFamily: font.mono.medium, fontSize: 12.5, lineHeight: 20, color: '#5F5A50' },
   factText: { flexShrink: 1 },
   outcome: { marginTop: space.md },
   blank: {

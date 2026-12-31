@@ -21,13 +21,13 @@ export function Clips({ tabs, metrics: m, still }: { tabs: FormTabs; metrics: Me
   return (
     <View {...tabs.listProps} pointerEvents="box-none" style={[styles.pair, { top: y, height: h, gap }]}>
       {[tabs.todo, tabs.done].map((tab) => (
-        <Clip key={tab.id} tab={tab} w={w} h={h} still={still} />
+        <Clip key={tab.id} tab={tab} w={w} h={h} grown={m.grown} still={still} />
       ))}
     </View>
   );
 }
 
-function Clip({ tab, w, h, still }: { tab: FormTab; w: number; h: number; still: boolean }) {
+function Clip({ tab, w, h, grown, still }: { tab: FormTab; w: number; h: number; grown: number; still: boolean }) {
   const reduced = useReducedMotion();
   const { selected } = tab;
   const pull = useSharedValue(selected ? 1 : 0);
@@ -38,7 +38,7 @@ function Clip({ tab, w, h, still }: { tab: FormTab; w: number; h: number; still:
   const pulled = useAnimatedStyle(() => ({ transform: [{ translateY: -PULL / 2 + pull.get() * PULL }] }));
 
   const count = String(tab.count);
-  const countW = count.length * 10.5;
+  const countW = count.length * 10.5 * grown;
   const name = fitText(tab.label, { width: w - h * 0.6 - countW - 8, maxLines: 1, max: h * 0.45, min: 12 });
   const line = name.lines[0] ?? '';
   // Clear of the swept top, and of the barley at the foot.

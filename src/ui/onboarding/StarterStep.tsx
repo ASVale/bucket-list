@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { INTERESTS, type CollectionId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
@@ -23,6 +23,7 @@ import { spread } from './spread';
 import { pageWidth, Problem, StepPage, usePagePad } from './StepPage';
 import { TickLine } from './TickLine';
 import { generalProblem } from './words';
+import { grown, PAINTED, PLAIN } from '../a11y/textScale';
 
 const SUGGESTED = 3;
 const MOST = 12;
@@ -122,7 +123,9 @@ export function StarterStep() {
   };
 
   const inner = (wide ? pageWidth(layout) : layout.width) - pad * 2;
-  const columns = inner >= 420 ? 3 : 2;
+  // One to a row once the titles are much bigger, so that no word is broken.
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const columns = inner / big >= 420 ? 3 : big > PAINTED && inner / big < 270 ? 1 : 2;
   const cell = (inner - GAP * (columns - 1)) / columns;
 
   return (

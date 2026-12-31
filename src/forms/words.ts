@@ -28,6 +28,9 @@ export const capital = (text: string): string => text.charAt(0).toUpperCase() + 
 /** "a pub", "an album". */
 export const oneOf = (noun: string): string => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
 
+/** The name of whatever ticks something: what pressing it does, not how things stand. "Mark Salmon teriyaki as cooked". */
+export const markAs = (title: string, done: string): string => `Mark ${title} as ${done}`;
+
 /** Whether a list is about the topic a form is dressed for. */
 export function atHome(collection: Collection, formId: Exclude<FormId, 'plain'>): boolean {
   const topics = [...catalogue[formId].topics, ...(catalogue[formId].alsoAtHome ?? [])];

@@ -5,7 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { font } from '@/theme/fonts';
 
 import { BritainSheet, Contours, MapBorder } from '../art/Ground';
-import { Words } from '../art/Words';
+import { useLettering, Words } from '../art/Words';
 import { progressLine, setName, shortProgress, shortTitle } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -26,12 +26,13 @@ function Cartouche({ width, height }: { width: number; height: number }) {
  * that did the colouring rolls.
  */
 export function ContourMiniature({ collection, stats, next, todo = [], done = [], compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const roll = useAnimatedStyle(() => ({ transform: [{ rotate: `${-58 + press.get() * 9}deg` }, { translateX: press.get() * 3 }] }));
   const plateW = compact ? width - 18 : Math.round(width * 0.46);
   const name = setName(collection.title, {
-    width: plateW - (compact ? 14 : 16), height: compact ? (width < 100 ? 38 : 32) : 62, ratio: 0.55, leading: 1.04, min: compact ? 11 : 12, max: compact ? 16 : 19, lines: compact && width >= 100 ? 2 : 3,
+    width: plateW - (compact ? 14 : 16), height: (compact ? (width < 100 ? 38 : 32) : 62) * k, ratio: 0.55, leading: 1.04, min: compact ? 11 : 12, max: (compact ? 16 : 19) * k, lines: compact && width >= 100 ? 2 : 3,
   });
-  const plateH = Math.round(name.lines * name.size * 1.04 + (compact ? 22 : 27));
+  const plateH = Math.round(name.lines * name.size * 1.04 + (compact ? 22 : 27) * k);
   const sea = compact ? '#EFE6CC' : '#DDE8E1';
   return (
     <View style={{ width, height, transform: [{ rotate: '1.1deg' }] }}>
@@ -49,7 +50,7 @@ export function ContourMiniature({ collection, stats, next, todo = [], done = []
       <MapBorder width={width} height={height} inset={compact ? 3 : 4} />
       <View style={[styles.plate, compact ? { left: 9, top: 9 } : { right: 11, top: 12 }, { width: plateW, height: plateH }]}>
         <Cartouche width={plateW} height={plateH} />
-        <Words face={font.fell.smallCaps} size={name.size} colour="#3A2E1D" leading={1.04} lines={3} align="center">{name.text}</Words>
+        <Words face={font.fell.smallCaps} size={name.size} set colour="#3A2E1D" leading={1.04} lines={3} align="center">{name.text}</Words>
         <Words face={font.mono.medium} size={compact ? 9.5 : 10} colour="#A3301F" leading={1.35} align="center">{compact || plateW < 92 ? shortProgress(stats) : progressLine(stats, collection.wording).replace(collection.wording.done, '').trim()}</Words>
       </View>
       {compact || !next ? null : (

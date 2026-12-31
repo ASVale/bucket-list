@@ -70,6 +70,34 @@ export function fitLettering(text: string, width: number, caps: number[]): Lette
   return best!;
 }
 
+/**
+ * As big as was wanted, or a little smaller to go into `room`: never smaller
+ * than it is written when nobody has asked for bigger words.
+ */
+export function squeezed(text: string, wanted: number, room: number, grown: number): number {
+  return Math.max(wanted / grown, Math.min(wanted, room / (ems(text) * 1.04)));
+}
+
+export interface Fit {
+  /** With a line break in it when it takes two. */
+  text: string;
+  size: number;
+  /** Two lines are written closer together than one would be. */
+  leading?: number;
+}
+
+/** Written a little smaller, as a hand would, when the dish is long for its line; over two lines when words are `grown`. */
+export function fitDish(title: string, wanted: number, room: number, grown: number): Fit {
+  const fits = room / (ems(title) * 1.03);
+  if (grown > 1 && fits < wanted * 0.86 && /\s/.test(title.trim())) {
+    const two = balance(title.trim().split(/\s+/), 2);
+    const size = Math.max(wanted / grown * 0.84, Math.min(wanted, room / (Math.max(...two.map(ems)) * 1.08)));
+    return { text: two.join('\n'), size, leading: Math.round(size) };
+  }
+  // Too long even so: better cut short than too small to read.
+  return { text: title, size: fits < wanted * 0.64 ? wanted * 0.84 : Math.min(wanted, fits) };
+}
+
 export function hash(text: string): number {
   let value = 2166136261;
   for (let at = 0; at < text.length; at++) value = Math.imul(value ^ text.charCodeAt(at), 16777619);
@@ -143,7 +171,7 @@ export type MenuRow =
   | { kind: 'cooked'; key: string; item: ItemView }
   | { kind: 'more'; key: string; count: number };
 
-export const ROW_HEIGHT: Record<MenuRow['kind'], number> = {
+const ROW_HEIGHT: Record<MenuRow['kind'], number> = {
   course: 46,
   dish: 42,
   note: 46,
@@ -153,7 +181,46 @@ export const ROW_HEIGHT: Record<MenuRow['kind'], number> = {
 };
 
 /** Beside the courses on an upright iPad: the name, and the date and score under it. */
-export const COOKED_TWO_LINES = 64;
+const COOKED_TWO_LINES = 64;
+
+/** Room the little recipe card takes up in a line, its gap included. */
+const CARD = 20;
+
+interface Written {
+  scale: number;
+  inner: number;
+  grown: number;
+}
+
+/** What is said at the end of a dish's line. */
+export function asideOf(item: ItemView, first: boolean): string {
+  return (item.due !== 'later' && dueNote(item)) || (first ? 'up next' : cookingTime(item.facts?.minutes));
+}
+
+/** How the name of a dish still to come is written on its line. */
+export function dishFit(item: ItemView, first: boolean, { scale, inner, grown }: Written): Fit {
+  const diet = dietMark(item);
+  const taken = 17 + 14 + 32 + (ems(asideOf(item, first)) * 20 + ems(diet) * 17) * scale + (diet ? 4 : 0) + (first ? 22 : 0) + (hasRecipe(item) ? CARD : 0);
+  return fitDish(item.title, 26 * scale * handOf(item.id).size, inner - taken, grown);
+}
+
+/** And of one that has been cooked: with the day at the end of the line, or under it. */
+export function cookedFit(item: ItemView, { scale, inner, grown }: Written, under: boolean): Fit {
+  const { size } = handOf(item.id);
+  if (under) return fitDish(item.title, 25 * scale * size, inner - 34, grown);
+  const room = inner - 22 - 14 - 38 - (hasRecipe(item) ? CARD : 0) - (ems(dayMonth(item.doneAt)) * 19 + 37) * scale;
+  return fitDish(item.title, 23 * scale * size, room, grown);
+}
+
+/** How tall a row is, worked out rather than measured. */
+export function rowHeight(row: MenuRow, layout: Written, under: boolean): number {
+  const { grown } = layout;
+  const one = Math.round((row.kind === 'cooked' && under ? COOKED_TWO_LINES : ROW_HEIGHT[row.kind]) * grown);
+  if (grown === 1 || (row.kind !== 'dish' && row.kind !== 'cooked')) return one;
+  const { leading } = row.kind === 'dish' ? dishFit(row.item, row.first, layout) : cookedFit(row.item, layout, under);
+  if (!leading) return one;
+  return under && row.kind === 'cooked' ? one + leading - 6 : Math.max(one, leading * 2 + 14);
+}
 
 const LOOSE = '\u0000';
 

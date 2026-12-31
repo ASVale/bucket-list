@@ -16,11 +16,13 @@ import { haptic } from '@/forms/shared/haptics';
 import { getCollection, useStore } from '@/state/store';
 import { useItem } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { MissingCard } from '../sheets/MissingCard';
 import { useCloseSheet } from '../sheets/Sheet';
 import { usePictureUri } from './useArtwork';
 import { picturePaths } from './words';
+import { Lined } from '../Lined';
 
 const CLOSEST = 5;
 
@@ -154,8 +156,8 @@ function Viewer({ listId, itemId, visitId, title, picture, onClose }: {
       <View style={[styles.bar, { paddingTop: insets.top + 8 }]}>
         <Round say="Close the picture" icon={IconX} onPress={onClose} />
         <View style={styles.words}>
-          <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">{title}</Text>
-          <Text style={styles.when} numberOfLines={1} maxFontSizeMultiplier={1.4}>{isExamplePicture(picture.id) ? 'Drawn for the example' : `Added ${dayMonthYear(picture.addedAt)}`}</Text>
+          <Lined style={styles.title} numberOfLines={1} maxFontSizeMultiplier={PLAIN} accessibilityRole="header">{title}</Lined>
+          <Lined style={styles.when} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>{isExamplePicture(picture.id) ? 'Drawn for the example' : `Added ${dayMonthYear(picture.addedAt)}`}</Lined>
         </View>
       </View>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 14 }]}>
@@ -167,7 +169,7 @@ function Viewer({ listId, itemId, visitId, title, picture, onClose }: {
             router.replace(picturePaths(listId, itemId, visitId).edit as never);
           }}
           style={({ pressed }) => [styles.change, pressed && { opacity: 0.6 }]}>
-          <Text style={styles.changeText} maxFontSizeMultiplier={1.5}>Move or change it</Text>
+          <Text style={styles.changeText} maxFontSizeMultiplier={PLAIN}>Move or change it</Text>
         </Pressable>
         <Round say="Closer" icon={IconZoomIn} off={close >= CLOSEST - 0.01} onPress={() => step(1.6)} />
       </View>

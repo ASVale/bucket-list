@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { font } from '@/theme/fonts';
+import { useLive } from '@/ui/a11y/Live';
+import { useModal } from '@/ui/a11y/useModal';
 
 import type { Board, BoardSlot } from '../engines/board';
 import { dayMonthYear } from '../shared/dates';
@@ -55,6 +57,8 @@ export function PickedJob({ board, metrics: m, at, onAccept, onOpen, onAgain, on
   const { slot } = pick;
   const revealed = pick.phase === 'revealed' && slot !== null;
   const { w, h, wide, narrow, tall } = plan(m);
+  const modal = useModal(onClose);
+  useLive(revealed ? slot.item.title : '');
   if (!slot) return null;
 
   const { item, got, isNext } = slot;
@@ -63,7 +67,7 @@ export function PickedJob({ board, metrics: m, at, onAccept, onOpen, onAgain, on
   const title = fitLines(item.title, { width: w - 44, size: (m.compact ? 25 : 28) * m.text, height: (m.compact ? 52 : 62) * m.text });
   const facts = [item.group ?? '', got ? `${words.done} ${dayMonthYear(item.doneAt)}`.trim() : workOf(item)].filter(Boolean).join(' · ');
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+    <View {...modal} aria-label={revealed ? item.title : 'The lamp is choosing'} style={StyleSheet.absoluteFill}>
       <Pressable accessibilityRole="button" accessibilityLabel="Lights back on" onPress={onClose} style={StyleSheet.absoluteFill} />
       {revealed ? (
         <Animated.View
@@ -87,9 +91,10 @@ export function PickedJob({ board, metrics: m, at, onAccept, onOpen, onAgain, on
               label={got ? words.open : isNext ? 'Already next' : words.accept}
               w={wide}
               h={tall}
+              text={m.text}
               onPress={got ? () => onOpen(slot) : isNext ? onClose : onAccept}
             />
-            <Button tone="steel" label={alone ? 'Lights on' : 'Swing again'} w={narrow} h={tall} onPress={alone ? onClose : onAgain} />
+            <Button tone="steel" label={alone ? 'Lights on' : 'Swing again'} w={narrow} h={tall} text={m.text} onPress={alone ? onClose : onAgain} />
           </View>
           <View style={styles.foot} />
           {onTogether ? (
@@ -110,8 +115,8 @@ export function PickedJob({ board, metrics: m, at, onAccept, onOpen, onAgain, on
   );
 }
 
-export function Button({ tone, label, w, h, onPress }: { tone: 'yellow' | 'steel' | 'green'; label: string; w: number; h: number; onPress(): void }) {
-  const size = Math.min(19, (w - 16) / (label.length * 0.5));
+export function Button({ tone, label, w, h, text, onPress }: { tone: 'yellow' | 'steel' | 'green'; label: string; w: number; h: number; text: number; onPress(): void }) {
+  const size = Math.min(19 * text, (w - 16) / (label.length * 0.5));
   return (
     <Pressable
       accessibilityRole="button"

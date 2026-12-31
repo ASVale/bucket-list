@@ -5,6 +5,8 @@ import { capital, oneOf, wordsFor } from '../words';
 /** What the clubhouse says: its own talk only for a list of grounds, and the list's own words for any other. */
 export interface RailWords {
   home: boolean;
+  /** Before the day on a scarf, for whoever cannot see that it is one: "Been Saturday 2 March 2024". */
+  been: string;
   noun: string;
   nouns: string;
   /** Over the scarf held up. `due`: "Sat 14 Mar". */
@@ -51,6 +53,7 @@ export function railWords(collection: Collection): RailWords {
   const we = collection.sharedWith ? 'We’ve' : 'I’ve';
   const shared = {
     home, noun, nouns,
+    been: home ? 'Been' : Done,
     shortlist: 'The shortlist',
     add: 'Put it on the shortlist',
     remove: 'Take it off the shortlist',

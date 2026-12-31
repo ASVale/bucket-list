@@ -89,7 +89,7 @@ We cannot delete files you have exported, or copies in your phone's own backups.
 
 ### Reminders and storage on your phone
 
-The app stores your lists and settings on your phone so that it works. If your phone makes backups, they may include a copy, notes and all.
+The app stores your lists and settings on your phone so that it works. Lists and notes are left out of your phone's own backups. On an iPhone, pictures you have added may be in them.
 
 Some things stay on your phone and are not sent to us: names you type for "Choose together", which memories you were shown lately, and which lists you opened last.
 

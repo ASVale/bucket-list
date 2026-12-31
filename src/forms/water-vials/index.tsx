@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnUI } from 'react-native-worklets';
 
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { useStageDimensions } from '@/ui/shell/stage';
 
 import type { ListFormProps } from '../contract';
@@ -58,14 +59,15 @@ const DOCK_STACKED = 226;
 /** Wild swims as a naturalist's rack: every swim is a corked vial of that water. */
 export default function WaterVials(props: ListFormProps) {
   const { collection, stats, next, done, actions } = props;
-  const { width, height } = useStageDimensions();
+  const { width, height, fontScale } = useStageDimensions();
+  const text = grown(fontScale, PAINTED);
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const soloHeight = stats.total === 1 ? height : 0;
   // On its side an iPad has the notes beside the button, not above it.
   const beside = width >= REGULAR && height < 1000;
   const room = height - insets.top - HEADING - (beside ? DOCK_BESIDE : DOCK_STACKED);
-  const m = useMemo(() => metricsFor(width, soloHeight, room, stats.total), [width, soloHeight, room, stats.total]);
+  const m = useMemo(() => metricsFor(width, soloHeight, room, stats.total, text), [width, soloHeight, room, stats.total, text]);
   const { perShelf } = m;
   const rack = useRack(props, { perShelf, factKey: 'tempC' });
   const { title } = collection;
@@ -111,7 +113,7 @@ export default function WaterVials(props: ListFormProps) {
   }, [phase, clear]);
   const choosing = phase !== 'idle';
   const reveal = phase === 'revealed' && picked;
-  const obstruction = choosing ? TAG_HEIGHT + bottom : dockHeight;
+  const obstruction = choosing ? Math.round(TAG_HEIGHT * text) + bottom : dockHeight;
   useEffect(() => {
     covered.set(obstruction);
   }, [covered, obstruction]);
@@ -259,7 +261,7 @@ export default function WaterVials(props: ListFormProps) {
                 onPress={pickOne}
                 style={({ pressed }) => [styles.pill, pressed && styles.pillPressed]}>
                 <IconDice5 size={22} color="#fff" strokeWidth={1.9} />
-                <Text maxFontSizeMultiplier={1.2} style={styles.pillText}>
+                <Text maxFontSizeMultiplier={PAINTED} style={styles.pillText}>
                   {stats.todo > 0 ? `Pick my next ${words.one}` : 'Pick one to go back to'}
                 </Text>
               </Pressable>

@@ -5,12 +5,13 @@ import IconChevronUp from '@tabler/icons-react-native/IconChevronUp';
 import IconMinus from '@tabler/icons-react-native/IconMinus';
 import IconPlus from '@tabler/icons-react-native/IconPlus';
 import { memo, useEffect, useMemo, type ComponentType } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import type { Direction } from '@/data/terrain/lakes';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED } from '@/ui/a11y/textScale';
 
 import { haptic } from '../shared/haptics';
 import { paper } from './palette';
@@ -51,6 +52,7 @@ interface Props {
 export const Deck = memo(function Deck(props: Props) {
   const { left, width, bottom, w, flight, range, direction, onTurn, guides, groupOf, onGuide, onChase, canChase, reduced } = props;
   const moved = useMoved(flight);
+  const text = grown(useWindowDimensions().fontScale, PAINTED);
   const ahead = useMemo(
     () => (range && moved && guides.length > 1 ? groupAhead(range, moved, flight.lens, groupOf) : undefined),
     [range, guides.length, flight.lens, groupOf, moved],
@@ -61,7 +63,7 @@ export const Deck = memo(function Deck(props: Props) {
     <View pointerEvents="box-none" style={[styles.deck, { left, width, bottom }]}>
       <View pointerEvents="box-none" style={styles.hands}>
         {direction ? <Compass w={w} direction={direction} onTurn={onTurn} reduced={reduced} /> : <View />}
-        {canChase ? <ChaseButton w={w} onPress={onChase} short={width < 384} /> : null}
+        {canChase ? <ChaseButton w={w} onPress={onChase} short={width < 384 * text} /> : null}
         <View style={styles.pad}>
           <View style={styles.padRow}>
             <PadKey Icon={IconMinus} label={w.glide.wider} onPress={() => flight.nudge({ zoom: 1 / 1.35 })} />
@@ -85,14 +87,15 @@ export const Deck = memo(function Deck(props: Props) {
                 key={guide.name}
                 accessibilityRole="button"
                 accessibilityLabel={`${said?.number ? `Book ${said.number}, ` : ''}${said?.name ?? guide.name}: ${w.tally(guide.done, guide.ids.length)}`}
+                hitSlop={{ top: 4, bottom: 4 }}
                 onPress={() => {
                   haptic.tap();
                   onGuide(guide);
                 }}
-                style={({ pressed }) => [styles.guide, on && styles.guideOn, pressed && styles.pressed]}>
-                {said?.number ? <Text maxFontSizeMultiplier={1.1} style={[styles.guideNumber, on && styles.guideNumberOn]}>{said.number}</Text> : null}
-                <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={[styles.guideName, on && styles.guideNameOn]}>{said?.short ?? guide.name}</Text>
-                <Text maxFontSizeMultiplier={1.1} style={[styles.guideTally, on && styles.guideTallyOn]}>{guide.done}/{guide.ids.length}</Text>
+                style={({ pressed }) => [styles.guide, { height: Math.round(36 * text) }, on && styles.guideOn, pressed && styles.pressed]}>
+                {said?.number ? <Text maxFontSizeMultiplier={PAINTED} style={[styles.guideNumber, on && styles.guideNumberOn]}>{said.number}</Text> : null}
+                <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.guideName, on && styles.guideNameOn]}>{said?.short ?? guide.name}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={[styles.guideTally, on && styles.guideTallyOn]}>{guide.done}/{guide.ids.length}</Text>
               </Pressable>
             );
           })}
@@ -107,7 +110,7 @@ function PadKey({ Icon, label, onPress }: { Icon: ComponentType<{ size?: number;
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={3}
+      hitSlop={{ top: 3, bottom: 3, left: 4, right: 4 }}
       onPress={() => {
         haptic.step();
         onPress();
@@ -151,7 +154,7 @@ function Compass({ w, direction, onTurn, reduced }: { w: Wording; direction: Dir
         </Animated.View>
         <View pointerEvents="none" style={styles.lubber} />
       </View>
-      <Text maxFontSizeMultiplier={1.1} style={styles.facing}>{w.quarter(direction)}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={styles.facing}>{w.quarter(direction)}</Text>
     </Pressable>
   );
 }
@@ -172,7 +175,7 @@ export function ChaseButton({ w, onPress, short }: { w: Wording; onPress(): void
         <Circle r={4.6} fill={paper.goldWash} stroke={paper.ink} strokeWidth={1.1} />
         <Path d="M0-9.6V-7M6.8-6.8L5-5M9.6 0H7M-6.8-6.8L-5-5M-9.6 0H-7M-7 7L-2.6 3M-9 9.6L-0.6 6.2" stroke={paper.ink} strokeWidth={1.2} strokeLinecap="round" />
       </Svg>
-      {short ? null : <Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={styles.chaseLabel}>{w.chase}</Text>}
+      {short ? null : <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.chaseLabel}>{w.chase}</Text>}
     </Pressable>
   );
 }
@@ -203,10 +206,11 @@ const styles = StyleSheet.create({
   },
   chaseShort: { width: 44, paddingLeft: 0, paddingRight: 0, justifyContent: 'center' },
   chaseLabel: { flexShrink: 1, fontFamily: font.sofia.bold, fontSize: 14, letterSpacing: 0.7, textTransform: 'uppercase', color: paper.ink },
-  index: { flexGrow: 0 },
-  indexIn: { paddingHorizontal: 10, gap: 6, alignItems: 'center' },
+  // Room above and below for a finger, which takes up none.
+  index: { flexGrow: 0, marginVertical: -4 },
+  indexIn: { paddingHorizontal: 10, paddingVertical: 4, gap: 6, alignItems: 'center' },
   guide: {
-    height: 36, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, borderRadius: 4,
     backgroundColor: glass, borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(16,28,29,0.45)',
   },
   guideOn: { backgroundColor: paper.ink, borderColor: paper.ink },

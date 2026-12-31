@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { font } from '@/theme/fonts';
 
+import { useGrown } from '../engines/useGrown';
 import { haptic } from '../shared/haptics';
 import { brassSheet, type BrassTone } from './draw/fittings';
 import { fitText } from './fitText';
@@ -30,9 +31,10 @@ export interface PlateButtonProps {
   onPress(): void;
 }
 
-/** A push plate, as on a pub door. */
+/** A push plate, as on a pub door. It is made as much taller as its words are bigger. */
 export function PlateButton({ label, says, width, height = 48, tone = 'polished', max = 20, onPress }: PlateButtonProps) {
-  const fitted = fitText(label, { width: width - 20, maxLines: 1, max, min: 11 });
+  const grown = useGrown();
+  const fitted = fitText(label, { width: width - 20, maxLines: 1, max: max * grown, min: 11 });
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,8 +43,8 @@ export function PlateButton({ label, says, width, height = 48, tone = 'polished'
         haptic.tap();
         onPress();
       }}
-      style={({ pressed }) => ({ ...(height < 44 && { paddingVertical: (44 - height) / 2, marginVertical: (height - 44) / 2 }), transform: [{ translateY: pressed ? 1.5 : 0 }, { scale: pressed ? 0.98 : 1 }] })}>
-      <Plate width={width} height={height} tone={tone}>
+      style={({ pressed }) => ({ ...(height * grown < 44 && { paddingVertical: (44 - height) / 2, marginVertical: (height - 44) / 2 }), transform: [{ translateY: pressed ? 1.5 : 0 }, { scale: pressed ? 0.98 : 1 }] })}>
+      <Plate width={width} height={Math.round(height * grown)} tone={tone}>
         <Words style={[styles.engraved, { fontSize: fitted.size, letterSpacing: fitted.size * 0.04 }, tone === 'tarnished' && styles.onDull]}>
           {fitted.lines[0]}
         </Words>

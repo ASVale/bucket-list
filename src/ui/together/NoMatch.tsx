@@ -1,10 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { pluralOf, type Collection, type ItemId, type ItemView, type Tally } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { InkButton } from '../sketch/buttons';
@@ -12,6 +13,7 @@ import { colors } from '../tokens';
 import { ItemObject } from './objects/ItemObject';
 import { type Chosen } from './chosen';
 import { numberWord } from './words';
+import { Lined } from '../Lined';
 
 const TOSSED = [
   { left: 8, top: 34, transform: [{ rotate: '-21deg' }] },
@@ -31,6 +33,7 @@ export function NoMatch({ collection, hand, misses, choosers, onChoose, onDealAg
   onDealAgain: () => void;
   width: number;
 }) {
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > PAINTED;
   const reduced = useReducedMotion();
   const insets = useSafeAreaInsets();
   const { size } = useLayout();
@@ -44,10 +47,10 @@ export function NoMatch({ collection, hand, misses, choosers, onChoose, onDealAg
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.scroll, (regular || misses.length === 0) && styles.centred, { paddingBottom: insets.bottom + 80 }]}>
       <View style={styles.headWords}>
-        <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+        <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
           Not a thing in common
         </Text>
-        <Text style={styles.lead} maxFontSizeMultiplier={1.3}>
+        <Text style={styles.lead} maxFontSizeMultiplier={PLAIN}>
           {misses.length === 0
             ? `Nobody fancied any of those ${numberWord(hand.length)}. Fair enough: it was a poor hand.`
             : `${misses.length === 1 ? 'This came' : 'These came'} closest, with a yes from ${numberWord(yes)} of you${choosers > 2 ? ` out of ${numberWord(choosers)}` : ''}.`}
@@ -76,14 +79,15 @@ export function NoMatch({ collection, hand, misses, choosers, onChoose, onDealAg
               }}
               style={({ pressed }) => [
                 styles.miss,
+                big && styles.missTall,
                 { width: across, transform: [{ rotate: `${[-0.6, 0.5, -0.3][index]}deg` }, { translateY: pressed ? 2 : 0 }] },
               ]}>
               <ItemObject collection={collection} item={item} room={thumb} />
-              <View style={styles.missWords}>
-                <Text style={styles.missTitle} numberOfLines={3} maxFontSizeMultiplier={1.3}>
+              <View style={big ? styles.missUnder : styles.missWords}>
+                <Lined style={styles.missTitle} numberOfLines={3} maxFontSizeMultiplier={PLAIN}>
                   {item.title}
-                </Text>
-                <Text style={styles.missText} maxFontSizeMultiplier={1.3}>
+                </Lined>
+                <Text style={styles.missText} maxFontSizeMultiplier={PLAIN}>
                   {loves > 0 ? 'Somebody gave it their star' : `Talk ${choosers > 2 ? 'the rest' : 'the other one'} round?`}
                 </Text>
               </View>
@@ -119,6 +123,9 @@ const styles = StyleSheet.create({
     boxShadow: '2px 6px 12px rgba(50,38,16,0.22)',
   },
   missWords: { flex: 1, gap: 3 },
+  // For much bigger words the thing goes above its name, which then has the whole slip.
+  missTall: { flexDirection: 'column' },
+  missUnder: { alignSelf: 'stretch', gap: 3 },
   missTitle: { fontFamily: font.inter.bold, fontSize: 18, lineHeight: 23, letterSpacing: -0.3, color: colors.ink },
   missText: { fontFamily: font.inter.medium, fontSize: 14, lineHeight: 19, color: '#57524A' },
   again: { marginTop: 4 },

@@ -1,10 +1,11 @@
+import { grown, PAINTED } from '@/ui/a11y/textScale';
+
 import { TILE } from './measures';
 
 /** From this width the hob has a place of its own, beside the list or over it. */
 export const REGULAR = 600;
 /** Lying down: the hob and the larder on the left, the list on the right. */
 const FLAT = 720;
-const MOST_GROWTH = 1.35;
 
 export interface Box {
   x: number;
@@ -61,47 +62,52 @@ export function layoutHob(
   const wide = width >= REGULAR;
   const flat = wide && width >= FLAT && height < 1000;
   const scale = clamp(width / 393, 0.84, 1.12);
-  const grow = clamp(fontScale || 1, 1, MOST_GROWTH);
+  const grow = grown(fontScale, PAINTED);
   const side = wide ? 18 : width < 350 ? 9 : Math.round(14 * scale);
 
   const top = Math.max(insets.top, wide ? 14 : 6);
-  const title = 44;
-  const signH = Math.round(46 * Math.min(grow, 1.2));
+  // Large, whose kitchen it is goes under the name and not beside it.
+  const title = wide ? Math.max(44, Math.round(36 * grow)) : Math.round(44 * grow);
+  // The enamel and the shelf have room to spare: they need not grow by as much as what is on them.
+  const signH = Math.round(46 * (1 + (grow - 1) * 0.6));
+  const signW = Math.max(336, Math.min(Math.round(336 * grow), Math.round(width * 0.4)));
   // On a wide wall the signs hang beside the name.
   const signs: Box = wide
-    ? { x: width - side - 336, y: top + 2, w: 336, h: signH }
+    ? { x: width - side - signW, y: top + 2, w: signW, h: signH }
     : { x: side, y: top + title + 4, w: width - side * 2, h: signH };
   const under = signs.y + signs.h;
-  const shelfH = wide || !sorted ? 14 : Math.round(66 * Math.min(grow, 1.2));
+  const shelfH = wide || !sorted ? 14 : Math.round(66 * (1 + (grow - 1) * 0.6));
   const wallH = under + shelfH + 6;
   const shelfY = wallH - 13;
 
-  const lipH = Math.round(66 * Math.min(grow, 1.15)) + insets.bottom;
+  const lipH = Math.round(66 * grow) + insets.bottom;
   const room = { y: wallH, h: height - wallH - lipH };
-  const row = Math.round(60 * grow);
+  // On a narrow phone a long name goes on to a third line, sooner than be cut.
+  const row = Math.round(60 * grow) + (grow > 1 && width < 350 ? 20 : 0);
   const pan = 43;
 
   let list: Box;
   let hob: Box;
   let larder: Box | null = null;
   if (flat) {
-    const w = 334;
-    const h = 192;
+    const w = width >= 1000 ? Math.round(334 * (1 + (grow - 1) * 0.4)) : 334;
+    const h = Math.round(192 * grow);
     hob = { x: side, y: room.y + 16, w, h };
     larder = sorted ? { x: side, y: hob.y + h + 24, w, h: room.h - h - 16 - 24 - 10 } : null;
     list = { x: side + w + 18, y: room.y, w: width - side * 2 - w - 18, h: room.h };
   } else if (wide) {
     const w = sorted ? Math.floor((width - side * 2 - 18) / 2) : width - side * 2;
-    const h = sorted ? 430 : 210;
+    const h = sorted ? Math.round(430 * (1 + (grow - 1) * 0.5)) : Math.round(210 * grow);
     hob = { x: side, y: room.y + 16, w, h };
     larder = sorted ? { x: side + w + 18, y: hob.y, w, h } : null;
     list = { x: side, y: hob.y + h + 18, w: width - side * 2, h: room.h - h - 34 };
   } else {
-    hob = { x: side, y: 0, w: width - side * 2, h: Math.round((width < 350 ? 198 : 188) * (1 + (grow - 1) * 0.6)) };
+    hob = { x: side, y: 0, w: width - side * 2, h: Math.round((width < 350 ? 198 : 188) * grow) };
     list = { x: side, y: room.y, w: width - side * 2, h: room.h };
   }
 
-  const columns = list.w >= 540 ? 4 : list.w < 310 ? 2 : 3;
+  // Fewer to a shelf when the names under them are large.
+  const columns = Math.max(2, (list.w >= 540 ? 4 : list.w < 310 ? 2 : 3) - (grow > 1.15 ? 1 : 0));
   const most = Math.round(Math.min(list.w / columns - 20, 128));
   const label = Math.round(66 * grow);
   // A whole number of tiles, so that the wall goes on from one shelf to the next.

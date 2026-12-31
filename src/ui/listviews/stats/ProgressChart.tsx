@@ -5,15 +5,18 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { daysBetween, targetLine, type CalendarDate, type ProgressHistory, type Target } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { MONTHS } from '../../sheets/dateMaths';
 import { dayOf, monthOf, shortDay } from '../../sheets/futureDates';
 import { roughLine } from '../../sketch/paths';
+import { useWordSize } from '../../sketch/useWordSize';
 import { colors } from '../../tokens';
 
-const HEIGHT = 232;
-const TOP = 34;
-const FLOOR = HEIGHT - 26;
+/** How tall the drawing is between its words. */
+const DRAWN = 172;
+/** How wide a letter of the labels is. */
+const LETTER = 6.9;
 const LEFT = 8;
 const RIGHT = 14;
 
@@ -30,6 +33,14 @@ export function ProgressChart({ progress, target, today, doneWord, label }: Prog
   const [width, setWidth] = useState(0);
   const [finger, setFinger] = useState<number | null>(null);
   const { points, total, done, undated } = progress;
+
+  // The words above and below grow, and the drawing keeps its size between them.
+  const { scale } = useWordSize();
+  const TOP = 19 + 15 * scale;
+  const FLOOR = TOP + DRAWN;
+  const HEIGHT = FLOOR + 11 + 15 * scale;
+  /** As big as asked, unless so many letters would then run into each other. */
+  const fit = (letters: number) => Math.max(1, Math.min(scale, (width - LEFT - RIGHT) / (letters * LETTER)));
 
   const start = points[0].on;
   const aim = target ? targetLine(progress, target) : null;
@@ -55,7 +66,13 @@ export function ProgressChart({ progress, target, today, doneWord, label }: Prog
     span > 400 ? `${MONTHS[monthOf(on)]} ${on.slice(0, 4)}` : `${dayOf(on)} ${MONTHS[monthOf(on)]}`;
   const nowX = x(today);
   // Clear of the dashed line, which leaves the dot to the right.
-  const nowLeft = nowX > 90 && (aim !== null || nowX > width * 0.72);
+  const nowLeft = nowX > 90 * scale && (aim !== null || nowX > width * 0.72);
+
+  const finish = aim && end === aim.to.on ? `finish, ${shortDay(aim.to.on, today)}` : null;
+  const last = end === today ? 'today' : day(end);
+  const above = finish ? fit(`all ${total}  ${finish}`.length) : scale;
+  const below = fit(`${day(start)}  ${last}`.length);
+  const holding = Math.max(1, Math.min(scale, width / 180));
 
   return (
     <View
@@ -69,7 +86,7 @@ export function ProgressChart({ progress, target, today, doneWord, label }: Prog
       onResponderMove={feel}
       onResponderRelease={() => setFinger(null)}
       onResponderTerminate={() => setFinger(null)}
-      style={styles.chart}>
+      style={{ height: HEIGHT }}>
       {width > 0 ? (
         <View style={styles.still}>
           <Svg width={width} height={HEIGHT}>
@@ -113,43 +130,48 @@ export function ProgressChart({ progress, target, today, doneWord, label }: Prog
           </Svg>
           {held ? (
             <Text
-              allowFontScaling={false}
-              style={[styles.held, { left: Math.min(Math.max(0, x(held.on) - 90), width - 180) }]}>
+              maxFontSizeMultiplier={holding}
+              style={[
+                styles.held,
+                { width: 180 * holding, left: Math.min(Math.max(0, x(held.on) - 90 * holding), width - 180 * holding) },
+              ]}>
               {shortDay(held.on, today)}: {held.count} {doneWord}
             </Text>
           ) : (
             <>
-              <Text allowFontScaling={false} style={[styles.label, { top: TOP - 19, left: LEFT }]}>
+              <Text maxFontSizeMultiplier={above} style={[styles.label, { top: TOP - 4 - 15 * above, left: LEFT }]}>
                 all {total}
               </Text>
               {done < total ? (
                 <Text
-                  allowFontScaling={false}
+                  maxFontSizeMultiplier={PLAIN}
                   style={[
                     styles.now,
-                    { top: y(done) - (nowLeft ? 22 : 25) },
+                    { top: y(done) - (nowLeft ? 4 : 7) - 18 * scale },
                     nowLeft ? { right: width - nowX + 9, textAlign: 'right' } : { left: nowX - 3 },
                   ]}>
                   {done} now
                 </Text>
               ) : null}
-              {aim && end === aim.to.on ? (
-                <Text allowFontScaling={false} style={[styles.finish, { top: TOP - 19, right: RIGHT - 8 }]}>
-                  finish, {shortDay(aim.to.on, today)}
+              {finish ? (
+                <Text maxFontSizeMultiplier={above} style={[styles.finish, { top: TOP - 4 - 15 * above, right: RIGHT - 8 }]}>
+                  {finish}
                 </Text>
               ) : null}
             </>
           )}
-          <Text allowFontScaling={false} style={[styles.label, { top: FLOOR + 6, left: LEFT }]}>
+          <Text maxFontSizeMultiplier={below} style={[styles.label, { top: FLOOR + 6, left: LEFT }]}>
             {day(start)}
           </Text>
-          {nowX > 130 && nowX < width - 100 ? (
-            <Text allowFontScaling={false} style={[styles.label, styles.middle, { top: FLOOR + 6, left: nowX - 40 }]}>
+          {nowX > 130 * scale && nowX < width - 100 * scale ? (
+            <Text
+              maxFontSizeMultiplier={below}
+              style={[styles.label, styles.middle, { top: FLOOR + 6, width: 80 * scale, left: nowX - 40 * scale }]}>
               today
             </Text>
           ) : null}
-          <Text allowFontScaling={false} style={[styles.label, { top: FLOOR + 6, right: RIGHT - 8 }]}>
-            {end === today ? 'today' : day(end)}
+          <Text maxFontSizeMultiplier={below} style={[styles.label, { top: FLOOR + 6, right: RIGHT - 8 }]}>
+            {last}
           </Text>
         </View>
       ) : null}
@@ -158,16 +180,14 @@ export function ProgressChart({ progress, target, today, doneWord, label }: Prog
 }
 
 const styles = StyleSheet.create({
-  chart: { height: HEIGHT },
   still: { pointerEvents: 'none' },
   label: { position: 'absolute', fontFamily: font.mono.regular, fontSize: 11, lineHeight: 15, color: colors.pencil },
-  middle: { width: 80, textAlign: 'center' },
+  middle: { textAlign: 'center' },
   now: { position: 'absolute', fontFamily: font.mono.bold, fontSize: 14, lineHeight: 18, color: colors.ink },
   finish: { position: 'absolute', fontFamily: font.mono.medium, fontSize: 11, lineHeight: 15, color: colors.ink },
   held: {
     position: 'absolute',
     top: 2,
-    width: 180,
     textAlign: 'center',
     fontFamily: font.mono.bold,
     fontSize: 13,

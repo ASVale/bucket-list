@@ -56,7 +56,7 @@ function letters(word: string, size: number, random: () => number) {
   return [...word].map((letter, at) => {
     press = Math.min(1, Math.max(0.86, press + (random() - 0.5) * 0.1));
     return (
-      <Text key={at} style={{ fontSize: size * (0.965 + random() * 0.075), opacity: press }}>{letter}</Text>
+      <Text key={at} allowFontScaling={false} style={{ fontSize: size * (0.965 + random() * 0.075), opacity: press }}>{letter}</Text>
     );
   });
 }

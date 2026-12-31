@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countOf, outcomeOf, type Ballot, type Collection, type ItemId, type ItemView } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { InkButton } from '../sketch/buttons';
@@ -17,6 +18,7 @@ import { NoMatch } from './NoMatch';
 import { type Chosen } from './chosen';
 import { tintOf } from './tints';
 import { belongingTo, capital, numberWord } from './words';
+import { Lined } from '../Lined';
 
 /** After the last envelope, a breath before what is in them is looked at. */
 const BREATH_MS = 1050;
@@ -85,10 +87,10 @@ export function Reveal({ collection, hand, names, ballots, seen, onChoose, onDea
       ) : (
         <View style={[styles.table, { paddingBottom: insets.bottom + (regular ? 110 : 18) }]}>
           <View style={styles.headWords}>
-            <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={1.3}>
+            <Text style={[styles.title, regular && styles.titleLarge]} accessibilityRole="header" maxFontSizeMultiplier={PLAIN}>
               {opened === 0 ? 'Everybody is in' : allOpen ? 'So, what matches?' : `${capital(numberWord(opened))} open`}
             </Text>
-            <Text style={styles.lead} maxFontSizeMultiplier={1.3}>
+            <Text style={styles.lead} maxFontSizeMultiplier={PLAIN}>
               {opened === 0
                 ? 'Put the phone where everyone can see it.'
                 : allOpen
@@ -190,9 +192,9 @@ function Opening({ name, place, yes, noun, isOpen, next, width, onOpen }: {
           <EnvelopePocket width={width} tint={tint} open={open} name={name} sealed={sealed} />
         </View>
       </View>
-      <Text style={styles.said} numberOfLines={2} maxFontSizeMultiplier={1.25}>
+      <Lined style={styles.said} numberOfLines={2} maxFontSizeMultiplier={PLAIN}>
         {isOpen ? words : ' '}
-      </Text>
+      </Lined>
     </Pressable>
   );
 }

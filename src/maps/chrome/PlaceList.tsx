@@ -1,8 +1,9 @@
 import { memo, useCallback, useMemo } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { ItemView } from '@/core';
 import { dayMonthYear } from '@/forms/shared/dates';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { DressWords, MapDress } from '../dress';
 import { pinArt } from '../pins/art';
@@ -35,6 +36,7 @@ const Row = memo(function Row(props: {
   const { dress, words, item, next, selected, placed, onSelect } = props;
   const { chrome, type } = dress;
   const art = useMemo(() => pinArt(dress, item, next), [dress, item, next]);
+  const lines = useWindowDimensions().fontScale > 1 ? 2 : 1;
   const done = item.status === 'done';
   const state = done ? words.done : next ? words.next : words.todo;
   const when = done ? dayMonthYear(item.doneAt) : '';
@@ -53,18 +55,18 @@ const Row = memo(function Row(props: {
         <SvgArt art={art} size={30} />
       </View>
       <View style={styles.words}>
-        <Text numberOfLines={1} style={[styles.title, { fontFamily: type.label, color: chrome.ink }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.title, { fontFamily: type.label, color: chrome.ink }]}>
           {item.title}
         </Text>
         {item.subtitle || when ? (
-          <Text numberOfLines={1} style={[styles.sub, { fontFamily: type.label, color: chrome.soft }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.sub, { fontFamily: type.label, color: chrome.soft }]}>
             {[item.subtitle, when].filter(Boolean).join(' · ')}
           </Text>
         ) : null}
       </View>
       <View style={styles.state}>
         {done ? <Icon name="tick" color={chrome.done} size={16} weight={2.6} /> : next ? <Icon name="flag" color={chrome.next} size={16} /> : null}
-        <Text style={[styles.stateText, { fontFamily: type.strong, color: done ? chrome.done : next ? chrome.next : chrome.todo }]}>{state}</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.stateText, { fontFamily: type.strong, color: done ? chrome.done : next ? chrome.next : chrome.todo }]}>{state}</Text>
       </View>
     </Pressable>
   );
@@ -83,7 +85,7 @@ export function PlaceList(props: PlaceListProps) {
     ({ item, index }: { item: ItemView; index: number }) => (
       <>
         {index === firstOff ? (
-          <Text accessibilityRole="header" style={[styles.heading, { fontFamily: type.strong, color: chrome.soft, borderBottomColor: chrome.edge }]}>
+          <Text maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={[styles.heading, { fontFamily: type.strong, color: chrome.soft, borderBottomColor: chrome.edge }]}>
             Not on the map
           </Text>
         ) : null}
@@ -102,7 +104,7 @@ export function PlaceList(props: PlaceListProps) {
       windowSize={7}
       contentContainerStyle={{ paddingBottom: bottomInset + 12 }}
       ListEmptyComponent={
-        <Text style={[styles.empty, { fontFamily: type.label, color: chrome.soft }]}>Nothing to show with this filter.</Text>
+        <Text maxFontSizeMultiplier={PAINTED} style={[styles.empty, { fontFamily: type.label, color: chrome.soft }]}>Nothing to show with this filter.</Text>
       }
     />
   );

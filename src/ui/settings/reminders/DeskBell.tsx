@@ -12,6 +12,7 @@ import Svg, { Ellipse, Path } from 'react-native-svg';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
+import { useLarger } from '../../shell/larger';
 import { colors, space } from '../../tokens';
 import { BRASS } from '../wood';
 
@@ -21,6 +22,7 @@ import { BRASS } from '../wood';
  */
 export function DeskBell({ on, busy, onPress }: { on: boolean; busy: boolean; onPress: () => void }) {
   const reduced = useReducedMotion();
+  const { k } = useLarger();
   const cloth = useSharedValue(on ? 0 : 1);
   const swing = useSharedValue(0);
   const ring = useSharedValue(on ? 0.5 : 0);
@@ -82,7 +84,7 @@ export function DeskBell({ on, busy, onPress }: { on: boolean; busy: boolean; on
           </Svg>
         </Animated.View>
       </View>
-      <View style={styles.words}>
+      <View style={[styles.words, { flexBasis: 130 * k }]}>
         <Text style={styles.state}>{busy ? 'Asking…' : on ? 'Reminders are on' : 'Reminders are off'}</Text>
         <Text style={styles.how}>{on ? 'Press the bell to cover it up' : 'Press the bell to uncover it'}</Text>
       </View>
@@ -95,7 +97,7 @@ const styles = StyleSheet.create({
   stage: { width: 132, height: 96 },
   layer: { ...StyleSheet.absoluteFill },
   pivot: { transformOrigin: 'bottom' },
-  words: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
+  words: { flexGrow: 1, flexShrink: 1 },
   state: { fontFamily: font.inter.bold, fontSize: 20, lineHeight: 26, letterSpacing: -0.5, color: colors.ink },
   how: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: '#5F5A50', textDecorationLine: 'underline' },
 });

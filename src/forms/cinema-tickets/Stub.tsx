@@ -8,7 +8,7 @@ import type { FoyerLayout } from './layout';
 import { colour } from './palette';
 import { stubSheet } from './paper';
 import { Paper, Print } from './PaperImage';
-import { fitTitle, serialFor, stockFor, tearFor } from './print';
+import { fitTitle, fitTitleIn, serialFor, stockFor, tearFor } from './print';
 
 export interface StubProps {
   item: ItemView;
@@ -25,15 +25,16 @@ export function StubPaper({ item, layout }: Pick<StubProps, 'item' | 'layout'>) 
 /** The side you see while it is still on the ticket. */
 export function StubFront({ item, collection, layout }: StubProps) {
   const { h, stubW } = layout.ticket;
-  const size = fitTitle(`Tear when ${collection.wording.done}`, h - 30, 1, h > 170 ? h * 0.12 : 19, 10);
+  const { text } = layout;
+  const size = fitTitle(`Tear when ${collection.wording.done}`, text > 1 ? h - 18 : h - 30, 1, (h > 170 ? h * 0.12 : 19) * text, 10);
   return (
     <View style={{ width: h, height: stubW }}>
       <StubPaper item={item} layout={layout} />
       <View style={styles.front}>
-        <Print numberOfLines={1} style={[styles.tear, { fontSize: size, lineHeight: size * 1.15 }]}>
+        <Print numberOfLines={1} style={[styles.tear, text > 1 && styles.tearClose, { fontSize: size, lineHeight: size * 1.15 }]}>
           Tear when {collection.wording.done}
         </Print>
-        <Print style={styles.serial}>{serialFor(item, collection)}</Print>
+        <Print style={[styles.serial, text > 1 && { fontSize: 10 * text }]}>{serialFor(item, collection)}</Print>
       </View>
     </View>
   );
@@ -56,22 +57,30 @@ export function StubBack({
   const one = fitTitle(item.title, h - 28, 1, big, 6);
   // Two lines have to leave room for the date beneath them.
   const twoLines = Math.floor((stubW - 22 - (large ? 24 : stubW > 74 ? 17 : 14)) / 2);
-  const size = one >= big * 0.6 ? one : fitTitle(item.title, h - 26, 2, Math.min(big, twoLines), 10);
+  const usual = one >= big * 0.6 ? one : fitTitle(item.title, h - 26, 2, Math.min(big, twoLines), 10);
+  const { words } = layout.pile;
+  const dateSize = large ? { fontSize: stubW * 0.14, lineHeight: stubW * 0.17 } : stubW > 74 ? styles.dateUsual : styles.dateSmall;
+  const scoreSize = large ? { fontSize: stubW * 0.17, lineHeight: stubW * 0.2 } : stubW > 74 ? styles.scoreUsual : styles.scoreSmall;
+  const grownBy = ({ fontSize, lineHeight }: { fontSize: number; lineHeight: number }) => ({ fontSize: fontSize * words, lineHeight: lineHeight * words });
+  const size =
+    words > 1
+      ? fitTitleIn(item.title, { width: h - 28, height: stubW - 18 - scoreSize.lineHeight * words, lines: 2, leading: 1 }, big * words, 10)
+      : usual;
   const when = dayMonth(date ?? item.doneAt) || collection.wording.done;
   const rated = date === undefined ? score(item.score) : '';
   return (
     <View style={{ width: h, height: stubW }}>
       <StubPaper item={item} layout={layout} />
-      <View style={styles.back}>
+      <View style={[styles.back, words > 1 && styles.backFull]}>
         <Print numberOfLines={2} style={[styles.title, { fontSize: size, lineHeight: size }]}>
           {item.title}
         </Print>
         <View style={styles.foot}>
-          <Print numberOfLines={1} style={[styles.date, stubW <= 74 && styles.dateSmall, large && { fontSize: stubW * 0.14, lineHeight: stubW * 0.17 }]}>
+          <Print numberOfLines={1} style={[styles.date, grownBy(dateSize)]}>
             {when}
           </Print>
           {rated ? (
-            <Print style={[styles.score, stubW <= 74 && styles.scoreSmall, large && { fontSize: stubW * 0.17, lineHeight: stubW * 0.2 }]}>{rated}</Print>
+            <Print style={[styles.score, grownBy(scoreSize)]}>{rated}</Print>
           ) : null}
         </View>
       </View>
@@ -87,6 +96,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
+  // Set closer, for larger letters in the same height.
+  tearClose: { letterSpacing: 0.2 },
   serial: { color: colour.ink, fontFamily: font.mono.regular, fontSize: 10, marginTop: 2 },
   back: {
     flex: 1,
@@ -95,10 +106,13 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 12,
   },
+  backFull: { paddingTop: 8, paddingBottom: 9 },
   title: { color: colour.ink, fontFamily: font.barlow.bold, textTransform: 'uppercase' },
   foot: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  date: { color: colour.ink, fontFamily: font.mono.medium, fontSize: 12.5, lineHeight: 15 },
+  date: { color: colour.ink, fontFamily: font.mono.medium },
+  dateUsual: { fontSize: 12.5, lineHeight: 15 },
   dateSmall: { fontSize: 11, lineHeight: 13 },
-  score: { color: colour.ink, fontFamily: font.mono.bold, fontSize: 16, lineHeight: 18 },
+  score: { color: colour.ink, fontFamily: font.mono.bold },
+  scoreUsual: { fontSize: 16, lineHeight: 18 },
   scoreSmall: { fontSize: 13, lineHeight: 15 },
 });

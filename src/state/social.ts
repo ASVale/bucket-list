@@ -460,6 +460,13 @@ export function useGroupProgress(groupId: string | null, listId: CollectionId): 
   };
 }
 
+/** The same, asked for once by something that reads many lists together. What `useGroupProgress` has already is used. */
+export async function fetchGroupProgress(groupId: string, listId: CollectionId): Promise<CacheEntry<GroupProgress>> {
+  const key = `groups/${groupId}/progress/${listId}`;
+  await socialCache.load(key, () => getBackend().sharing.groupProgress(groupId, listId));
+  return socialCache.read<GroupProgress>(key);
+}
+
 /** A friend's progress on a list, for comparing. */
 export function useFriendProgress(
   friendId: UserId | undefined,

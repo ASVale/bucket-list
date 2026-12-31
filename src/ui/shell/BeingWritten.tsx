@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { font } from '@/theme/fonts';
@@ -21,6 +21,7 @@ export function BeingWritten({ tab: name, lines }: { tab: TabName; lines: readon
   return (
     <View style={[styles.desk, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       <DeskPaper />
+      <ScrollView style={styles.fill} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
       <View style={styles.card}>
         <View style={styles.headRow}>
           <TabIcon tab={tab} size={34} on />
@@ -42,12 +43,15 @@ export function BeingWritten({ tab: name, lines }: { tab: TabName; lines: readon
         <Text style={styles.note}>This page is still being written.</Text>
         <TextButton label="Back to your lists" onPress={() => router.navigate('/')} />
       </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  desk: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper },
+  desk: { flex: 1, backgroundColor: colors.paper },
+  fill: { flex: 1 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   card: {
     width: '86%',
     maxWidth: 440,

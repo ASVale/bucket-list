@@ -63,6 +63,10 @@ describe('reminderSentence', () => {
 test('every sharing problem has a sentence', () => {
   expect(sharingProblem({ kind: 'not-signed-in' })).toMatch(/account/);
   expect(sharingProblem({ kind: 'failed' })).toMatch(/nothing was changed/);
+  expect(sharingProblem({ kind: 'not-allowed', reason: 'too-many-lists' })).toMatch(/as many lists into groups as one person can/);
+  expect(sharingProblem({ kind: 'invalid', fields: { items: 'too-long' } })).toMatch(/2,000 things is the most/);
+  expect(sharingProblem({ kind: 'invalid', fields: { items: 'too-many-links' } })).toMatch(/^Something on it has a web address/);
+  expect(sharingProblem({ kind: 'invalid', fields: { title: 'bad-characters' } })).toMatch(/^Its name has hidden characters/);
 });
 
 describe('export', () => {

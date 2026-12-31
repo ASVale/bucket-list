@@ -8,7 +8,9 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import type { ListState } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
+import { LiveText } from '../a11y/Live';
 import { Print } from '../pictures/Print';
 import { picturePaths } from '../pictures/words';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
@@ -100,7 +102,7 @@ export function WentAgain({ list, item }: { list: ListState; item: ItemView }) {
           onClose={() => setWriting(null)}
         />
       ) : full ? (
-        <Text style={styles.quiet}>That is all {VISIT_LIMITS.perItem} there is room for. Take one off to write another.</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.quiet}>That is all {VISIT_LIMITS.perItem} there is room for. Take one off to write another.</Text>
       ) : (
         <TextButton
           label={visits.length > 0 ? 'And again?' : `${again}?`}
@@ -112,7 +114,7 @@ export function WentAgain({ list, item }: { list: ListState; item: ItemView }) {
         />
       )}
       {refused ? (
-        <Text accessibilityLiveRegion="assertive" style={styles.quiet}>It could not be kept. This device may be short of room.</Text>
+        <LiveText maxFontSizeMultiplier={PLAIN} how="assertive" style={styles.quiet}>It could not be kept. This device may be short of room.</LiveText>
       ) : null}
     </Entry>
   );
@@ -138,9 +140,9 @@ function VisitLine({ visit, title, onEdit, onRemove, onPicture }: {
     <>
       <View style={styles.line}>
         <View style={styles.words}>
-          <Text style={styles.when}>{capitalise(when)}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.when}>{capitalise(when)}</Text>
           {visit.note ? (
-            <Text style={styles.note} numberOfLines={long && !open ? 5 : undefined}>{visit.note}</Text>
+            <Text maxFontSizeMultiplier={PLAIN} style={styles.note} numberOfLines={long && !open ? 5 : undefined}>{visit.note}</Text>
           ) : null}
           {long ? <TextButton label={open ? 'Fold it up' : 'Read it all'} onPress={() => setOpen(!open)} /> : null}
         </View>
@@ -216,7 +218,7 @@ function VisitForm({ title, visit, onSave, onPicture, onClose }: {
         }}
         style={styles.field}
       />
-      {left <= 200 ? <Text accessibilityLiveRegion="polite" style={styles.quiet}>{left} characters left</Text> : null}
+      {left <= 200 ? <LiveText maxFontSizeMultiplier={PLAIN} style={styles.quiet}>{left} characters left</LiveText> : null}
       <InkButton label={visit ? 'Keep the changes' : 'Write it down'} onPress={() => save()} />
       {onPicture ? (
         <PencilButton

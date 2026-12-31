@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
@@ -21,6 +21,7 @@ export function DeskNotice({ mark, title, text, action, onPress, children }: {
   return (
     <View style={styles.desk}>
       <DeskPaper />
+      <ScrollView style={styles.fill} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
       {/* In a View, or a browser paints it under the desk. */}
       <View aria-hidden>
         <Svg width={220} height={150} viewBox="0 0 220 150">
@@ -51,12 +52,15 @@ export function DeskNotice({ mark, title, text, action, onPress, children }: {
       <Text style={styles.text}>{text}</Text>
       <InkButton label={action} onPress={onPress} style={styles.button} />
       {children}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  desk: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl, backgroundColor: colors.paper },
+  desk: { flex: 1, backgroundColor: colors.paper },
+  fill: { flex: 1 },
+  page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: space.xl },
   title: {
     fontFamily: font.inter.bold,
     fontSize: 26,

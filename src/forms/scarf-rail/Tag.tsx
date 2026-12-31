@@ -4,6 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import { SheetImage } from '../shared/SheetImage';
 import { haptic } from '../shared/haptics';
@@ -18,15 +19,16 @@ export const HOLD_MS = 520;
 
 /** The tag itself: what it is printed with, and what somebody has written on it. */
 export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size: TagSize; big: boolean }) {
-  const { hookOf } = useClubhouse();
+  const { m, hookOf } = useClubhouse();
   const { w, h, name, hand } = size;
+  const by = m.grown;
   const hook = hookOf(item);
   const ink = big ? C.shortlistInk : C.manilaInk;
   const day = shortDay(item.dueOn);
-  const type = fitted(item.title, w - 10, name, big ? 3 : 2, 0.5, 10);
+  const type = fitted(item.title, (w - 10) / by, name, big ? 3 : 2, 0.5, 10);
   // What is left for the writing, once the name has gone on one line or two.
-  const over = item.title.length * type * 0.47 > w - 12;
-  const pen = fitted(item.subtitle ?? '', w - 16, hand, over ? 2 : 3, 0.43, 11.5);
+  const over = item.title.length * type * by * 0.47 > w - 12;
+  const pen = fitted(item.subtitle ?? '', (w - 16) / by, hand, over ? 2 : 3, 0.43, 11.5);
   // Written by hand, so never quite level.
   const slope = ((hook * 37) % 7) / 3 - 1;
   return (
@@ -34,7 +36,7 @@ export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size
       <SheetImage sheet={tagSheet(big ? 'yellow' : 'manila', w, h, hook % AGES)} />
       <View style={[styles.words, { paddingTop: eyelet(w) * 2 + 4 }]}>
         <Text
-          maxFontSizeMultiplier={1.1}
+          maxFontSizeMultiplier={PAINTED}
           numberOfLines={big ? 3 : 2}
           adjustsFontSizeToFit
           minimumFontScale={0.7}
@@ -43,16 +45,16 @@ export const Tag = memo(function Tag({ item, size, big }: { item: ItemView; size
         </Text>
         {item.subtitle ? (
           <Text
-            maxFontSizeMultiplier={1.1}
+            maxFontSizeMultiplier={PAINTED}
             numberOfLines={over ? 2 : 3}
             style={[styles.hand, { fontSize: pen, lineHeight: pen * 0.95, transform: [{ rotate: `${slope}deg` }] }]}>
             {item.subtitle}
           </Text>
         ) : null}
       </View>
-      <View style={[styles.foot, { borderTopColor: big ? 'rgba(58,43,6,0.45)' : 'rgba(63,48,24,0.4)' }]}>
-        <Text allowFontScaling={false} numberOfLines={1} style={[styles.number, { color: ink }]}>{`No. ${hook}`}</Text>
-        {day ? <Text allowFontScaling={false} numberOfLines={1} style={styles.day}>{day}</Text> : null}
+      <View style={[styles.foot, { height: 14 * by, borderTopColor: big ? 'rgba(58,43,6,0.45)' : 'rgba(63,48,24,0.4)' }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.number, { color: ink }]}>{`No. ${hook}`}</Text>
+        {day ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={styles.day}>{day}</Text> : null}
       </View>
     </View>
   );
@@ -134,7 +136,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: font.barlow.bold, textTransform: 'uppercase', letterSpacing: 0.3, textAlign: 'center', alignSelf: 'stretch' },
   hand: { fontFamily: font.caveat.bold, color: C.biro, textAlign: 'center', paddingHorizontal: 3, marginTop: 3, alignSelf: 'stretch' },
   foot: {
-    position: 'absolute', left: 6, right: 6, bottom: 4, height: 14, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row',
+    position: 'absolute', left: 6, right: 6, bottom: 4, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row',
     justifyContent: 'space-between', alignItems: 'center',
   },
   number: { fontFamily: font.mono.medium, fontSize: 9, letterSpacing: 0.2, opacity: 0.8 },

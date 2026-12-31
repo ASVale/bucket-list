@@ -15,6 +15,7 @@ import { TextButton } from '../../sketch/buttons';
 import { Sketch } from '../../sketch/Sketch';
 import { colors, minTouch, space } from '../../tokens';
 import { isLong, since } from './words';
+import { Lined } from '../../Lined';
 
 export type Asked = 'delete' | 'remove' | 'report' | 'block';
 
@@ -59,10 +60,10 @@ export function CommentEntry({ comment, now, arrived, canBlock, onAsk }: {
         <View style={styles.names}>
           <View style={styles.who}>
             {arrived ? <Sketch mark="swipe" color={colors.highlighter} seed={author.id.length} style={styles.swipe} /> : null}
-            <Text style={styles.name} numberOfLines={1}>{mine ? 'You' : author.displayName}</Text>
+            <Lined style={styles.name} numberOfLines={1}>{mine ? 'You' : author.displayName}</Lined>
           </View>
           {/* Anyone can take a look-alike name; nobody else has this one. */}
-          {mine ? null : <Text style={styles.username} numberOfLines={1}>@{author.username}</Text>}
+          {mine ? null : <Lined style={styles.username} numberOfLines={1}>@{author.username}</Lined>}
           <Text style={styles.when}>{when}</Text>
         </View>
         {pending ? <View style={styles.more} /> : (
@@ -79,7 +80,7 @@ export function CommentEntry({ comment, now, arrived, canBlock, onAsk }: {
           </Pressable>
         )}
       </View>
-      <Text style={styles.body} numberOfLines={long && !whole ? 6 : undefined} selectable={!pending}>{body}</Text>
+      <Lined style={styles.body} numberOfLines={long && !whole ? 6 : undefined} selectable={!pending}>{body}</Lined>
       {long ? <TextButton label={whole ? 'Fold it up' : 'Read the rest'} onPress={() => setWhole(!whole)} /> : null}
       {open ? (
         <View style={styles.actions}>

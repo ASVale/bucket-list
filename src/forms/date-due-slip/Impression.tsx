@@ -180,10 +180,10 @@ export function PenMark({ score, metrics }: { score: number | undefined; metrics
   }, [given, reduced, written]);
   const width = metrics.columns.mark + 8;
   const style = useAnimatedStyle(() => ({ width: written.get() * width }));
-  const size = 21 * metrics.s;
   if (!given) return <View style={styles.unmarked} />;
   // "9", not "9.0": nobody writes the nought.
   const text = Number.isInteger(score) ? String(score) : score.toFixed(1);
+  const size = Math.max(21 * metrics.s, Math.min(21 * metrics.s * metrics.text, width / (text.length * 0.46)));
   return (
     <Animated.View style={[styles.written, style]}>
       <Text allowFontScaling={false} numberOfLines={1} style={[styles.pen, { width, fontSize: size, lineHeight: size * 1.4 }]}>

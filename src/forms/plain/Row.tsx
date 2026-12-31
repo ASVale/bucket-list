@@ -11,13 +11,14 @@ import { hasRecipe, type ItemView } from '@/core';
 import { dayMonthYear, score } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { LATE } from '@/ui/sheets/CalendarStub';
 import { Print } from '@/ui/pictures/Print';
 import { dueMark, dueSentence } from '@/ui/sheets/futureDates';
 import { Sketch } from '@/ui/sketch/Sketch';
 import { colors, space, type } from '@/ui/tokens';
 
-import { MAX_FONT_SCALE } from './metrics';
+import { armedWords, lost, MAX_FONT_SCALE, SUBTITLE_LINES, TITLE_LINES } from './metrics';
 import { usePage, usePageState } from './pageStore';
 import { PencilTick, TICK_MS } from './PencilTick';
 import { makeNextLabel } from './wording';
@@ -81,13 +82,12 @@ function RowBase({ item, control }: RowProps) {
     }
   };
 
-  const loses = item.score === undefined ? 'its date goes too' : 'its date and score go too';
   const boxLabel = done && page.instant
     ? `Put ${item.title} back, ${wording.todo}`
     : !done
     ? `Tick ${item.title} as ${wording.done}`
     : armed
-      ? `Tap again to rub out the tick on ${item.title}; ${loses}`
+      ? `Tap again to rub out the tick on ${item.title}; ${lost(item)}`
       : `Rub out the tick on ${item.title}`;
 
   const rowLabel = [
@@ -143,34 +143,37 @@ function RowBase({ item, control }: RowProps) {
               style={styles.ring}
             />
           ) : null}
-        <View style={styles.titleWrap}>
-          {next ? (
-            <Sketch
-              mark="swipe"
-              color={colors.highlighter}
-              seed={seedOf(item.id)}
-              style={styles.swipe}
-            />
-          ) : null}
-          <Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            numberOfLines={armed ? 1 : 2}
-            style={[styles.title, next && styles.titleNext, done && styles.titleDone]}>
-            {item.title}
-          </Text>
-        </View>
-        {armed ? (
-          <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={2} style={styles.armed}>
-            Tap the tick again to rub it out; {loses}.
-          </Text>
-        ) : (
-          <SecondLine item={item} next={next} />
-        )}
+          {/* In big words there is only room for one of them. */}
+          {armed && metrics.large ? null : (
+            <View style={styles.titleWrap}>
+              {next ? (
+                <Sketch
+                  mark="swipe"
+                  color={colors.highlighter}
+                  seed={seedOf(item.id)}
+                  style={styles.swipe}
+                />
+              ) : null}
+              <Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                numberOfLines={metrics.large ? TITLE_LINES : armed ? 1 : 2}
+                style={[styles.title, next && styles.titleNext, done && styles.titleDone]}>
+                {item.title}
+              </Text>
+            </View>
+          )}
+          {armed ? (
+            <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={metrics.large ? undefined : 2} style={styles.armed}>
+              {armedWords(item)}
+            </Text>
+          ) : (
+            <SecondLine item={item} next={next} />
+          )}
         </View>
       </Pressable>
 
       {item.picture ? <Print picture={item.picture} size={34} tilt={seedOf(item.id) % 2 ? 2.5 : -2.5} /> : null}
-      {done && item.score !== undefined ? (
+      {done && item.score !== undefined && !(armed && metrics.large) ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.score}>
           {score(item.score)}
         </Text>
@@ -187,16 +190,18 @@ function RowBase({ item, control }: RowProps) {
 
 /** The due date, pencilled under the circle. */
 function DueInMargin({ item }: { item: ItemView }) {
-  const mark = dueMark(item, usePage().today);
+  const { today, metrics: { large } } = usePage();
+  const mark = dueMark(item, today);
   if (!mark) return null;
   return (
-    <View style={styles.due}>
+    <View style={[styles.due, large && styles.dueLarge]}>
       {mark.status === 'today' ? (
         <Sketch mark="swipe" color={colors.highlighter} seed={6} style={styles.dueSwipe} />
       ) : null}
       <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.1}
+        // Bigger, it goes on two short lines: there is only the margin to write in.
+        numberOfLines={large ? 2 : 1}
+        maxFontSizeMultiplier={PLAIN}
         style={[
           styles.dueText,
           mark.status === 'overdue' && styles.dueLate,
@@ -209,14 +214,14 @@ function DueInMargin({ item }: { item: ItemView }) {
 }
 
 function SecondLine({ item, next }: { item: ItemView; next: boolean }) {
-  const { ranked, instant } = usePage();
+  const { ranked, instant, metrics: { large } } = usePage();
   // In a shop, when it was got is noise; how much to get is not.
   const qty = instant ? item.facts?.qty : undefined;
   const date = item.status === 'done' && !instant ? dayMonthYear(item.doneAt) : '';
   const recipe = hasRecipe(item);
   if (!next && !item.subtitle && !date && !item.note && !qty && !recipe) return null;
   return (
-    <View style={styles.second}>
+    <View style={[styles.second, large && styles.secondLarge]}>
       {next ? (
         <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.nextWords}>
           {makeNextLabel(ranked)}
@@ -233,7 +238,7 @@ function SecondLine({ item, next }: { item: ItemView; next: boolean }) {
         </Text>
       ) : null}
       {item.subtitle ? (
-        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={1} style={styles.subtitle}>
+        <Text maxFontSizeMultiplier={MAX_FONT_SCALE} numberOfLines={large ? SUBTITLE_LINES : 1} style={styles.subtitle}>
           {item.subtitle}
         </Text>
       ) : null}
@@ -284,7 +289,7 @@ export function RowControl({ item, grip }: { item: ItemView; grip: boolean }) {
         <IconDots size={20} color={colors.pencil} strokeWidth={1.8} />
       )}
       {grip && page.ranked && item.rank !== undefined ? (
-        <Text maxFontSizeMultiplier={1} style={styles.rank}>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.rank}>
           {item.rank}
         </Text>
       ) : null}
@@ -324,9 +329,10 @@ const styles = StyleSheet.create({
   lifted: { backgroundColor: colors.card, borderBottomColor: 'transparent' },
   selected: { backgroundColor: colors.card },
   box: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  due: { height: 14, paddingHorizontal: 3, justifyContent: 'center', marginTop: -1 },
+  due: { minHeight: 14, paddingHorizontal: 3, justifyContent: 'center', marginTop: -1 },
+  dueLarge: { paddingHorizontal: 0 },
   dueSwipe: { left: -2, right: -2 },
-  dueText: { fontFamily: font.mono.medium, fontSize: 10.5, lineHeight: 13, color: colors.pencil },
+  dueText: { fontFamily: font.mono.medium, fontSize: 10.5, lineHeight: 13, color: colors.pencil, textAlign: 'center' },
   dueLate: { fontFamily: font.mono.bold, color: LATE },
   dueToday: { fontFamily: font.mono.bold, color: colors.ink },
   body: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', paddingLeft: space.md },
@@ -343,6 +349,7 @@ const styles = StyleSheet.create({
   swipe: { left: -7, right: -9, top: -2, bottom: -2 },
   ring: { left: -11, right: -16, top: -10, bottom: -9 },
   second: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: 1 },
+  secondLarge: { flexWrap: 'wrap', rowGap: 0 },
   nextWords: { fontFamily: font.inter.semibold, fontSize: type.label, color: colors.ink },
   subtitle: {
     fontFamily: font.inter.regular,

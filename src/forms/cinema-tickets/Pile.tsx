@@ -23,7 +23,7 @@ import { slotFor, type FoyerLayout } from './layout';
 import { colour } from './palette';
 import { shadowSheet } from './paper';
 import { Paper, Print } from './PaperImage';
-import { hash } from './print';
+import { fitTitleIn, hash } from './print';
 import { StubBack, StubFront } from './Stub';
 import type { Pose } from './tear';
 
@@ -85,6 +85,11 @@ function NoStubs({ layout, collection, from = 0 }: { layout: FoyerLayout; collec
   const { h, stubW } = layout.ticket;
   const { wording } = collection;
   const { scale, capacity } = layout.pile;
+  const first = from === 0 ? `First ${wording.noun || 'one'} ${wording.done} lands here` : 'The next stub lands here';
+  const size =
+    layout.text > 1
+      ? fitTitleIn(first, { width: h * scale - 30, height: stubW * scale - 14, lines: 3, leading: 1.08 }, 14 * layout.text, 11)
+      : 14;
   const count = layout.roomy ? capacity - from : Math.min(6, capacity);
   return Array.from({ length: count }, (_, place) => {
     const index = from + place;
@@ -112,13 +117,13 @@ function NoStubs({ layout, collection, from = 0 }: { layout: FoyerLayout; collec
             style={{
               color: colour.rose,
               fontFamily: font.barlow.semibold,
-              fontSize: 14,
-              lineHeight: 15,
+              fontSize: size,
+              lineHeight: size === 14 ? 15 : size * 1.08,
               letterSpacing: 0.4,
               textAlign: 'center',
               textTransform: 'uppercase',
             }}>
-            {from === 0 ? `First ${wording.noun || 'one'} ${wording.done} lands here` : 'The next stub lands here'}
+            {first}
           </Print>
         ) : null}
       </View>

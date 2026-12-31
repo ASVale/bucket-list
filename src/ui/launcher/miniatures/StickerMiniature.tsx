@@ -4,7 +4,9 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { font } from '@/theme/fonts';
+import { PAINTED } from '@/ui/a11y/textScale';
 
+import { useLettering } from '../art/Words';
 import { BLANK, progressLine, setName, shortProgress, shortTitle, textFact } from '../format';
 import type { MiniatureProps } from '../types';
 
@@ -13,15 +15,16 @@ import type { MiniatureProps } from '../types';
  * the last one got. Held down, it peels up off the page.
  */
 export function StickerMiniature({ collection, stats, next, latest, compact, width, height, press }: MiniatureProps) {
+  const k = useLettering();
   const cardW = Math.min(width - (compact ? 8 : 16), height * 0.84);
   const cardH = height - 8;
   const a = textFact(latest, 'colourA') ?? '#1D4ED8';
   const b = textFact(latest, 'colourB') ?? '#F3F3F3';
   const name = setName(collection.title, {
-    width: cardW - (compact ? 18 : 28), ratio: 0.51, leading: 1.06, min: compact ? 10.5 : 14, max: compact ? 24 : 29, lines: 3,
+    width: cardW - (compact ? 18 : 28), ratio: 0.51, leading: 1.06, min: compact ? 10.5 : 14, max: (compact ? 24 : 29) * k, lines: 3,
     height: cardH * (compact ? 0.34 : 0.3),
   });
-  const shieldH = cardH * ((compact ? 0.42 : 0.4) - (name.lines - 1) * 0.06);
+  const shieldH = cardH * ((compact ? 0.42 : 0.4) - (name.lines - 1) * 0.06 - (k - 1) * 0.2);
 
   const sticker = useAnimatedStyle(() => ({
     transform: [
@@ -48,17 +51,17 @@ export function StickerMiniature({ collection, stats, next, latest, compact, wid
             <Path d="M4 4H82V54Q82 80 43 97Q4 80 4 54Z" fill="none" stroke="#1B1B1B" strokeWidth={2} />
             <Path d="M14 12H34L20 60Q14 54 14 46Z" fill="#FFFFFF" opacity={0.22} />
           </Svg>
-          <Text
+          <Text allowFontScaling={false}
             style={[styles.title, { fontSize: name.size, lineHeight: name.size * (name.lines > 1 ? 1.06 : 1.2) }]}
             numberOfLines={3}>
             {name.text}
           </Text>
-          <Text style={styles.progress} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.progress} numberOfLines={1}>
             {compact ? shortProgress(stats) : progressLine(stats, collection.wording)}
           </Text>
         </LinearGradient>
         {compact ? null : (
-          <Text style={styles.next} numberOfLines={1}>
+          <Text maxFontSizeMultiplier={PAINTED} style={styles.next} numberOfLines={1}>
             {next ? `Next: ${shortTitle(next)}` : BLANK}
           </Text>
         )}

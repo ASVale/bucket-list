@@ -11,6 +11,7 @@ import { Avatar } from '../avatars/Avatar';
 import { colors, minTouch, space } from '../tokens';
 import { useInCommon } from './useInCommon';
 import { inCommonLine } from './words';
+import { Lined } from '../Lined';
 
 const NONE: string[] = [];
 
@@ -38,9 +39,9 @@ export function AddressLine({ person, letter, selected, last, onPress }: {
       <View style={styles.margin} />
       <Avatar id={person.avatarId} size={46} />
       <View style={styles.text}>
-        <Text style={styles.name} numberOfLines={1}>{person.displayName}</Text>
-        {title ? <Text style={styles.small} numberOfLines={1}>{title}</Text> : null}
-        {common ? <Text style={styles.small} numberOfLines={2}>{common}</Text> : null}
+        <Lined style={styles.name} numberOfLines={1}>{person.displayName}</Lined>
+        {title ? <Lined style={styles.small} numberOfLines={1}>{title}</Lined> : null}
+        {common ? <Lined style={styles.small} numberOfLines={2}>{common}</Lined> : null}
       </View>
     </Pressable>
   );

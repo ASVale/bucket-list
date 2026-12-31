@@ -1,3 +1,4 @@
+import { PLAIN } from '@/ui/a11y/textScale';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -13,9 +14,10 @@ import { font } from '@/theme/fonts';
 import { howFar, longDay } from '../sheets/futureDates';
 import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
+import { useWordSize } from '../sketch/useWordSize';
 import { colors, minTouch, space } from '../tokens';
 
-const MAX_SCALE = 1.3;
+const MAX_SCALE = PLAIN;
 
 interface Day {
   on: CalendarDate;
@@ -43,6 +45,7 @@ const clock = (at: Date) =>
  */
 export function UpcomingPlan() {
   const router = useRouter();
+  const { large } = useWordSize();
   const { enabled, muted } = useSettings((state) => state.reminders);
   const setMuted = useSettings((state) => state.setMuted);
   const lists = useStore((state) => state.lists);
@@ -89,7 +92,7 @@ export function UpcomingPlan() {
       ) : null}
       {days.map(({ on, reminders }) => (
         <View key={on}>
-          <View style={styles.day}>
+          <View style={[styles.day, large && styles.wrap]}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={MAX_SCALE} style={styles.dayName}>
               {on === today ? 'Today' : longDay(on, today)}
             </Text>
@@ -102,11 +105,11 @@ export function UpcomingPlan() {
           {reminders.map(({ id, fireAt, title, body, data }) => {
             const list = lists[data.collectionId];
             return (
-              <View key={id} style={styles.reminder}>
+              <View key={id} style={[styles.reminder, large && styles.stack]}>
                 <Text maxFontSizeMultiplier={MAX_SCALE} style={styles.time}>
                   {clock(fireAt)}
                 </Text>
-                <View style={styles.words}>
+                <View style={large ? null : styles.words}>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`${clock(fireAt)}. ${title}. ${body}`}
@@ -131,8 +134,11 @@ export function UpcomingPlan() {
                       accessibilityRole="button"
                       accessibilityLabel={`Mute ${list.title}`}
                       onPress={() => mute(list.id, true)}
-                      style={({ pressed }) => [styles.mute, { opacity: pressed ? 0.5 : 1 }]}>
-                      <Text numberOfLines={1} maxFontSizeMultiplier={MAX_SCALE} style={[styles.small, styles.from]}>
+                      style={({ pressed }) => [styles.mute, large && styles.wrap, { opacity: pressed ? 0.5 : 1 }]}>
+                      <Text
+                        numberOfLines={large ? undefined : 1}
+                        maxFontSizeMultiplier={MAX_SCALE}
+                        style={[styles.small, large ? null : styles.from]}>
                         {/* Most reminders are already headed with their list. */}
                         {list.title === title ? '' : list.title}
                       </Text>
@@ -156,7 +162,7 @@ export function UpcomingPlan() {
           </View>
           {listed.map((id) => (
             <View key={id} style={styles.quiet}>
-              <Text numberOfLines={2} maxFontSizeMultiplier={MAX_SCALE} style={[styles.title, styles.words]}>
+              <Text numberOfLines={large ? undefined : 2} maxFontSizeMultiplier={MAX_SCALE} style={[styles.title, styles.words]}>
                 {lists[id].title}
               </Text>
               <TextButton label="Unmute" accessibilityLabel={`Unmute ${lists[id].title}`} onPress={() => mute(id, false)} />
@@ -198,6 +204,8 @@ const styles = StyleSheet.create({
   reminder: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.rule, paddingTop: space.md },
   time: { width: 74, fontFamily: font.mono.medium, fontSize: 13, lineHeight: 21, color: colors.ink },
   words: { flex: 1 },
+  wrap: { flexWrap: 'wrap' },
+  stack: { flexDirection: 'column' },
   press: { minHeight: minTouch },
   title: { fontFamily: font.inter.semibold, fontSize: 15, lineHeight: 21, color: colors.ink },
   text: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },

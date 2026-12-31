@@ -7,6 +7,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { useArchivedCollections } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { colors, minTouch, space } from '../tokens';
 import { Spine } from './Spine';
@@ -42,7 +43,7 @@ export function ArchiveDrawer({ width, onOpened }: { width: number; onOpened: ()
         }}
         style={({ pressed }) => [styles.front, { transform: [{ translateY: pressed ? 2 : 0 }] }]}>
         <View style={styles.holder}>
-          <Text style={styles.label} maxFontSizeMultiplier={1.3}>
+          <Text style={styles.label} maxFontSizeMultiplier={PLAIN}>
             Put away: {archived.length}
           </Text>
         </View>
@@ -66,7 +67,7 @@ function PutAway({ collection, width }: { collection: Collection; width: number 
           useStore.getState().unarchiveList(collection.id);
         }}
         style={({ pressed }) => [styles.out, { opacity: pressed ? 0.6 : 1 }]}>
-        <Text style={styles.outText} maxFontSizeMultiplier={1.2}>
+        <Text style={styles.outText} maxFontSizeMultiplier={PLAIN}>
           Take out
         </Text>
       </Pressable>
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   out: { width: 84, minHeight: minTouch, alignItems: 'center', justifyContent: 'center' },
-  outText: { fontFamily: font.inter.semibold, fontSize: 14, color: '#FFF6E2', textDecorationLine: 'underline' },
+  outText: { fontFamily: font.inter.semibold, fontSize: 14, color: '#FFF6E2', textAlign: 'center', textDecorationLine: 'underline' },
   front: {
     minHeight: 82,
     borderRadius: 6,

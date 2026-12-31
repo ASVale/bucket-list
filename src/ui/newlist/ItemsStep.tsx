@@ -1,12 +1,13 @@
 import IconPencil from '@tabler/icons-react-native/IconPencil';
 import IconX from '@tabler/icons-react-native/IconX';
 import { memo, useCallback, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, type TextInputInstance, useWindowDimensions } from 'react-native';
 
 import type { Item } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { TEXT_LIMITS } from '@/state/store';
 import { font } from '@/theme/fonts';
+import { grown, PLAIN } from '@/ui/a11y/textScale';
 
 import { InkButton, TextButton } from '../sketch/buttons';
 import { PencilField } from '../sketch/PencilField';
@@ -14,6 +15,8 @@ import { colors, minTouch, space } from '../tokens';
 import { useDraft } from './draft';
 import { readLines, tellLines } from './paste';
 import type { Settled } from './topics';
+import { Lined } from '../Lined';
+import { LiveView } from '../a11y/Live';
 
 const ROW = 48;
 
@@ -55,13 +58,17 @@ export function ItemsStep({
     setTold(null);
   }, []);
 
+  // The ruled lines are further apart for larger words.
+  const big = grown(useWindowDimensions().fontScale, PLAIN);
+  const row = Math.round(ROW * big);
+
   return (
     <FlatList
       ref={page}
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item, index }) => <Line item={item} number={index + 1} inset={inset} onRemove={remove} />}
-      getItemLayout={(_, index) => ({ length: ROW, offset: ROW * index, index })}
+      renderItem={({ item, index }) => <Line item={item} number={index + 1} inset={inset} onRemove={remove} big={big} />}
+      getItemLayout={(_, index) => ({ length: row, offset: row * index, index })}
       windowSize={7}
       style={styles.page}
       contentContainerStyle={{ paddingBottom: space.xl }}
@@ -91,16 +98,16 @@ export function ItemsStep({
               placeholder={items.length === 0 ? `The first ${noun}…` : `Another ${noun}…`}
               placeholderTextColor={colors.pencil}
               accessibilityLabel={`Write a ${noun}. Return adds it. Pasting several lines adds them all.`}
-              maxFontSizeMultiplier={1.3}
-              style={styles.input}
+              maxFontSizeMultiplier={PLAIN}
+              style={[styles.input, { height: Math.round(48 * big) }]}
             />
             {line.trim() ? (
               <InkButton label="Add" onPress={() => take(line)} style={styles.add} />
             ) : null}
           </View>
-          <View accessibilityLiveRegion="polite">
+          <LiveView>
             {told ? <Text style={styles.told}>{told}</Text> : null}
-          </View>
+          </LiveView>
           {items.length === 0 ? (
             <Text style={styles.hint}>
               Return starts the next. Got a list somewhere already? Copy it and paste the lot here, one to a line.
@@ -126,20 +133,22 @@ const Line = memo(function Line({
   number,
   inset,
   onRemove,
+  big,
 }: {
   item: Item;
   number: number;
   inset: number;
   onRemove: (id: string) => void;
+  big: number;
 }) {
   return (
-    <View style={[styles.line, { marginHorizontal: inset }]}>
-      <Text style={styles.number} maxFontSizeMultiplier={1.2}>
+    <View style={[styles.line, { marginHorizontal: inset, height: Math.round(ROW * big) }]}>
+      <Text style={[styles.number, { width: 36 * big }]} maxFontSizeMultiplier={PLAIN}>
         {number}
       </Text>
-      <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+      <Lined style={styles.title} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>
         {item.title}
-      </Text>
+      </Lined>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Take ${item.title} off`}

@@ -3,7 +3,7 @@ import IconPlus from '@tabler/icons-react-native/IconPlus';
 import IconX from '@tabler/icons-react-native/IconX';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { canEditItem, useStore } from '@/state/store';
 import { useListMeta } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 
 import { DISMISS_ON_DRAG } from '../keyboard';
 import { useLayout } from '../layout';
@@ -27,6 +28,9 @@ import { Chalk, Docket, kitchen, Ledge, TinCard, Worktop } from './paint';
 import { PasteBlock } from './PasteBlock';
 import { paths, Room, type AtHand } from './Room';
 import { IngredientLines, StepLines } from './WriteLines';
+import { Lined } from '../Lined';
+import { LiveText, LiveView } from '../a11y/Live';
+import { useModal } from '../a11y/useModal';
 
 /** Writing a recipe down, or changing it, on the card it is kept on. */
 export function EditRecipe({ listId, itemId, paste = false }: { listId: string; itemId: string; paste?: boolean }) {
@@ -88,6 +92,7 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
   const [gone, setGone] = useState<Gone | null>(null);
   const [pasting, setPasting] = useState(paste);
   const [asking, setAsking] = useState<'leave' | 'scrap' | null>(null);
+  const modal = useModal(() => setAsking(null), { open: asking !== null });
   const [checked, setChecked] = useState(false);
 
   const made = useMemo(() => fromDraft(draft), [draft]);
@@ -190,7 +195,11 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
   };
 
   const keep = (what: RecipeDetails | null) => {
-    useStore.getState().setRecipe(listId, item.id, what);
+    // Turned away, and a slip says why. What was written is still here to be put right.
+    if (!useStore.getState().setRecipe(listId, item.id, what)) {
+      haptic.warned();
+      return;
+    }
     // What was ticked off and which step it was at are by number, and the numbers may have moved.
     clearCooking(listId, item.id);
     haptic.thud();
@@ -225,7 +234,7 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
       </View>
       <View style={styles.foot}>
         {gone?.what === 'ingredients' ? <PutBack label={gone.label} onPress={putBack} /> : null}
-        {checked && nameless(draft) ? <Text accessibilityLiveRegion="polite" style={styles.wrong}>One of the amounts has nothing beside it. Say what it is, or take it off.</Text> : null}
+        {checked && nameless(draft) ? <LiveText style={styles.wrong}>One of the amounts has nothing beside it. Say what it is, or take it off.</LiveText> : null}
         {ingredients.length < RECIPE_LIMITS.ingredients ? (
           <InkWords label={ingredients.length ? 'Another ingredient' : 'The first ingredient'} icon={IconPlus} onPress={() => add('ingredients')} />
         ) : (
@@ -288,7 +297,7 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
           style={styles.wideField}
         />
         {badLink(draft) ? (
-          checked || draft.link.length > 12 ? <Text accessibilityLiveRegion="polite" style={styles.wrong}>That isn’t a link that can be kept. It has to be a web address starting https://</Text> : null
+          checked || draft.link.length > 12 ? <LiveText style={styles.wrong}>That isn’t a link that can be kept. It has to be a web address starting https://</LiveText> : null
         ) : made?.sourceUrl ? (
           <Text style={styles.help}>Goes to {hostOf(made.sourceUrl)}, when you press it.</Text>
         ) : null}
@@ -310,6 +319,12 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
     </View>
   ) : null;
 
+  const big = grown(useWindowDimensions().fontScale, PLAIN) > 1;
+  const board = (
+    <View style={[styles.name, big && styles.nameAlone]}>
+      <Chalk accessibilityRole="header" numberOfLines={big ? 2 : 1} size={30}>{item.title}</Chalk>
+    </View>
+  );
   return (
     <View style={styles.room}>
       <View
@@ -319,13 +334,13 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
         importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
         <Worktop />
         <View style={{ height: insets.top }} />
-        <View style={[styles.bar, beside && { paddingHorizontal: 26 }]}>
+        <View style={[styles.bar, big && { justifyContent: 'space-between' }, beside && { paddingHorizontal: 26 }]}>
           <RoundButton say="Leave without saving" icon={IconX} onPress={leave} />
-          <View style={styles.name}>
-            <Chalk accessibilityRole="header" numberOfLines={1} size={30}>{item.title}</Chalk>
-          </View>
+          {big ? null : board}
           <RoundButton say="Paste a recipe in" icon={IconClipboardText} onPress={() => setPasting(true)} />
         </View>
+        {/* Larger words give the name a line to itself, so it is not broken in two. */}
+        {big ? <View style={styles.underBar}>{board}</View> : null}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.fill}>
           <Animated.ScrollView
             ref={scrollRef}
@@ -370,7 +385,7 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
         />
       ) : null}
       {asking ? (
-        <View style={styles.shade} accessibilityViewIsModal>
+        <View {...modal} aria-label={asking === 'leave' ? 'Leave without saving?' : 'Throw this recipe away?'} style={styles.shade}>
           <View style={styles.slip}>
             {asking === 'leave' ? (
               <ConfirmSlip
@@ -404,17 +419,20 @@ function Writing({ list, item, recipe, paste }: AtHand & { paste: boolean }) {
 
 function PutBack({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <View style={styles.putBack} accessibilityLiveRegion="polite">
-      <Text numberOfLines={2} style={[styles.help, styles.fill]}>{label} taken off.</Text>
+    <LiveView says={`${label} taken off.`} style={styles.putBack}>
+      <Lined numberOfLines={2} style={[styles.help, styles.fill]}>{label} taken off.</Lined>
       <TextButton label="Put it back" onPress={onPress} />
-    </View>
+    </LiveView>
   );
 }
 
 function NumberField({ label, unit, value, most, onChange }: { label: string; unit: string; value: string; most: number; onChange: (value: string) => void }) {
   const minutes = unit === 'minutes' && Number(value) >= 60 ? duration(Number(value)) : unit;
+  const { fontScale, width } = useWindowDimensions();
+  // On a narrow phone larger words take the three figures onto two lines.
+  const tight = width < 360 && grown(fontScale, PLAIN) > PAINTED;
   return (
-    <View style={styles.number}>
+    <View style={[styles.number, tight && { flexBasis: 110, flexGrow: 1 }]}>
       <Text style={styles.printed}>{label}</Text>
       <PencilField
         value={value}
@@ -427,7 +445,7 @@ function NumberField({ label, unit, value, most, onChange }: { label: string; un
         placeholderTextColor={kitchen.soft}
         inputMode="numeric"
         maxLength={5}
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={PLAIN}
         style={styles.numberField}
       />
       <Text style={styles.printed}>{minutes}</Text>
@@ -440,6 +458,8 @@ const styles = StyleSheet.create({
   room: { flex: 1, backgroundColor: '#80512E' },
   asking: { flex: 1, justifyContent: 'center', alignSelf: 'center', width: '90%', maxWidth: 420 },
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 8 },
+  underBar: { flexDirection: 'row', paddingHorizontal: 14, paddingBottom: 8 },
+  nameAlone: { marginHorizontal: 6 },
   name: { flex: 1, minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, borderRadius: 4, backgroundColor: kitchen.slate, boxShadow: '0px 0px 0px 4px #93643A, 0px 0px 0px 5px #3F2611, inset 0px 3px 7px rgba(0,0,0,0.5)', marginHorizontal: 6 },
   page: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 30, gap: 24 },
   columns: { flexDirection: 'row', gap: 26, alignItems: 'flex-start' },
@@ -452,7 +472,7 @@ const styles = StyleSheet.create({
   source: { paddingHorizontal: 18, paddingTop: 12 },
   label: { fontFamily: font.inter.semibold, fontSize: 14, lineHeight: 20, color: kitchen.soft, marginTop: 6 },
   wideField: { minHeight: 46, paddingHorizontal: 4, fontFamily: font.inter.medium, fontSize: 16, color: kitchen.print, borderBottomWidth: 1, borderBottomColor: kitchen.ruling, marginBottom: 8 },
-  numbers: { flexDirection: 'row', justifyContent: 'space-around', gap: 8, paddingHorizontal: 12, paddingTop: 20, paddingBottom: 10 },
+  numbers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', gap: 8, paddingHorizontal: 12, paddingTop: 20, paddingBottom: 10 },
   number: { flex: 1, alignItems: 'center' },
   printed: { fontFamily: font.inter.semibold, fontSize: 13, lineHeight: 18, color: kitchen.soft },
   numberField: { width: '84%', maxWidth: 92, minHeight: 46, textAlign: 'center', fontFamily: font.courier.bold, fontSize: 24, color: kitchen.print, borderBottomWidth: 1.4, borderBottomColor: '#B9B2A2' },

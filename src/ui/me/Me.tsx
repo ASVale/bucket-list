@@ -1,11 +1,10 @@
 import { useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BADGES } from '@/core/rewards';
-import { haptic } from '@/forms/shared/haptics';
-import { useRewards, useYearInReview } from '@/state/rewards';
+import { useRewards } from '@/state/rewards';
 import { useSession } from '@/state/session';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
@@ -17,6 +16,7 @@ import { count, rhythmLine } from '../rewards/words';
 import { useContentWidth } from '../shell/room';
 import { TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
+import { MeCard } from '../wrapped/entry/MeCard';
 import { ExampleHistory } from './ExampleHistory';
 import { FirstBadge, isBeginner } from './FirstBadge';
 import { KeptIn } from './KeptIn';
@@ -26,8 +26,6 @@ import { Newest } from './Newest';
 import { NextUp } from './NextUp';
 import { Quests } from './Quests';
 import { Receipt } from './Receipt';
-import { YearCover } from './YearCover';
-import { busyMonth, yearToShow } from './yearText';
 
 /** The Me tab: your card, how you are getting on, and what is in the cabinet. */
 export function Me() {
@@ -71,7 +69,7 @@ export function Me() {
       <Quests side={two && right > 560} />
     </Part>
   );
-  const year = <Year />;
+  const year = <MeCard />;
   const receipt = <Receipt />;
   const links = (
     <View style={styles.links}>
@@ -117,46 +115,11 @@ function Weeks({ width }: { width: number }) {
   );
 }
 
-function Year() {
-  const router = useRouter();
-  const year = yearToShow();
-  const heading = year === new Date().getFullYear() ? `${year} so far` : `Your ${year}`;
-  const review = useYearInReview(year);
-  const busy = busyMonth(review);
-  const line =
-    review.total === 0
-      ? 'Nothing in it yet. The pages are ruled and waiting.'
-      : `${count(review.total, 'thing')} done.${busy && review.total > 2 ? ` ${busy} has been the busiest month.` : ''}`;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${heading}. ${line} Open the year in review`}
-      onPress={() => {
-        haptic.tap();
-        router.push('/me/year' as Href);
-      }}
-      style={({ pressed }) => [styles.year, { opacity: pressed ? 0.85 : 1 }]}>
-      <View style={styles.cover}><YearCover year={year} width={112} /></View>
-      <View style={styles.yearText}>
-        <Text style={styles.yearTitle} accessibilityRole="header">{heading}</Text>
-        <Text style={styles.yearLine}>{line}</Text>
-        <Text style={styles.open}>Read it through</Text>
-      </View>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: sage.paper },
   columns: { flexDirection: 'row', alignItems: 'flex-start' },
   column: { gap: 30 },
   line: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink, marginTop: space.md },
   small: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: sage.pencil, marginTop: 2 },
-  year: { flexDirection: 'row', alignItems: 'center', gap: space.xl },
-  cover: { transform: [{ rotate: '-4deg' }], marginLeft: 6 },
-  yearText: { flex: 1 },
-  yearTitle: { fontFamily: font.inter.bold, fontSize: 22, lineHeight: 28, letterSpacing: -0.5, color: colors.ink },
-  yearLine: { fontFamily: font.inter.regular, fontSize: 15, lineHeight: 21, color: sage.pencil, marginTop: 4 },
-  open: { fontFamily: font.inter.medium, fontSize: 15, lineHeight: 22, color: colors.ink, textDecorationLine: 'underline', marginTop: space.sm },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, justifyContent: 'center' },
 });

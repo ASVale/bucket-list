@@ -1,9 +1,12 @@
 import { useId, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Lined } from '../Lined';
+import { StyleSheet, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { Grain } from '@/forms/shared/Grain';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
+import { LiveText } from '../a11y/Live';
 
 /**
  * What the recipe pages are made of: the same oak and slate as the specials
@@ -141,8 +144,8 @@ function Wiped() {
 /** Written on slate. Caveat's letters lean out of their box, hence the padding. */
 export function Chalk({ size, tone = kitchen.chalk, style, ...text }: TextProps & { size: number; tone?: string; style?: StyleProp<TextStyle> }) {
   return (
-    <Text
-      maxFontSizeMultiplier={1.4}
+    <Lined
+      maxFontSizeMultiplier={PLAIN}
       {...text}
       style={[
         {
@@ -186,9 +189,9 @@ export function TinCard({ tab, tabAt = 18, tilt = 0, splashed = false, children,
   return (
     <View style={[{ transform: [{ rotate: `${tilt}deg` }] }, style]}>
       <View style={[styles.tab, { marginLeft: tabAt }]}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} numberOfLines={1} style={styles.tabText}>
+        <Lined accessibilityRole="header" numberOfLines={1} style={styles.tabText}>
           {tab}
-        </Text>
+        </Lined>
       </View>
       <View style={styles.card}>
         <Grain opacity={0.13} frequency={0.85} seed={11} blendMode="srcOver" style={styles.cardGrain} />
@@ -217,7 +220,7 @@ export function Ledge({ children, foot, notice }: { children: ReactNode; foot: n
   return (
     <View style={[styles.ledge, { paddingBottom: Math.max(foot, 12) }]}>
       <Grain opacity={0.2} frequency={0.55} stretch={16} seed={8} blendMode="srcOver" />
-      {notice ? <Text accessibilityLiveRegion="assertive" style={styles.notice}>{notice}</Text> : null}
+      {notice ? <LiveText how="assertive" style={styles.notice}>{notice}</LiveText> : null}
       <View style={styles.ledgeRow}>{children}</View>
     </View>
   );

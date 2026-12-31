@@ -9,6 +9,7 @@ import { useItem, type ListState } from '@/state/useList';
 import { PictureEntry } from '@/ui/pictures/PictureEntry';
 import { RecipeEntry } from '@/ui/recipes/RecipeEntry';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 import { CalendarStub } from '@/ui/sheets/CalendarStub';
 import { ConfirmSlip } from '@/ui/sheets/ConfirmSlip';
 import { DateControl } from '@/ui/sheets/DateControl';
@@ -23,6 +24,7 @@ import { ScoreMark } from '@/ui/sheets/ScoreMark';
 import { EDGE, Entry, INDENT, Sheet, useCloseSheet, useScrollToFoot } from '@/ui/sheets/Sheet';
 import { capitalise, goesWith, ordinal, sentimentWords, specimenLines } from '@/ui/sheets/words';
 import { InkButton, PencilButton, TextButton } from '@/ui/sketch/buttons';
+import { useWordSize } from '@/ui/sketch/useWordSize';
 import { ItemComments } from '@/ui/social/comments/ItemComments';
 import { colors, space } from '@/ui/tokens';
 
@@ -53,7 +55,7 @@ export default function ItemSheet() {
       title={item.title}
       closeLabel="Close"
       onClose={close}
-      under={item.subtitle ? <Text style={styles.subtitle}>{item.subtitle}</Text> : null}>
+      under={item.subtitle ? <Text maxFontSizeMultiplier={PLAIN} style={styles.subtitle}>{item.subtitle}</Text> : null}>
       {item.picture ? <PictureEntry collection={list.collection} item={item} /> : null}
       <Specimen item={item} />
       {takesRecipe(list.collection, item) ? <RecipeEntry listId={list.collection.id} item={item} /> : null}
@@ -87,6 +89,7 @@ export default function ItemSheet() {
 
 /** Printed particulars, one per ruled line. Nothing is shown if none are known. */
 function Specimen({ item }: { item: ItemView }) {
+  const { scale, large } = useWordSize();
   const lines: [string, string][] = [];
   if (item.group) lines.push(['Section', item.group]);
   lines.push(...specimenLines(item.facts));
@@ -95,9 +98,9 @@ function Specimen({ item }: { item: ItemView }) {
   return (
     <View style={styles.specimen}>
       {lines.map(([label, value]) => (
-        <View key={label} style={styles.line} accessible accessibilityLabel={`${label}: ${value}`}>
-          <Text style={styles.lineLabel}>{label}</Text>
-          <Text style={styles.lineValue}>{value}</Text>
+        <View key={label} style={[styles.line, large && styles.wrap]} accessible accessibilityLabel={`${label}: ${value}`}>
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.lineLabel, { width: 92 + 22 * (scale - 1) }]}>{label}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.lineValue, large && styles.beside]}>{value}</Text>
         </View>
       ))}
     </View>
@@ -123,7 +126,7 @@ function TodoCard({ list, item, dating }: CardProps & { dating: boolean }) {
           // Ranks run through the shortlist first, so its own places are its ranks.
           <QueueStrip rank={item.rank ?? 1} total={list.shortlist.length} where="on the shortlist" />
         ) : (
-          <Text style={styles.notChosen}>Not on the shortlist</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.notChosen}>Not on the shortlist</Text>
         )}
       </Entry>
       <Entry>
@@ -167,6 +170,7 @@ function TodoCard({ list, item, dating }: CardProps & { dating: boolean }) {
 function DoneCard({ list, item }: CardProps) {
   const router = useRouter();
   const [dating, setDating] = useState(false);
+  const { large } = useWordSize();
   const { collection, tracker } = list;
   const words = sentimentWords(collection.wording);
   const doneAt = item.doneAt ? new Date(item.doneAt) : null;
@@ -186,7 +190,7 @@ function DoneCard({ list, item }: CardProps) {
             <TextButton label="That’s the date" onPress={() => setDating(false)} />
           </>
         ) : (
-          <View style={styles.dateRow}>
+          <View style={[styles.dateRow, large && styles.wrap]}>
             {doneAt ? (
               <Pressable
                 accessibilityRole="button"
@@ -206,16 +210,16 @@ function DoneCard({ list, item }: CardProps) {
 
       {collection.kind === 'checklist' ? null : item.score !== undefined && item.sentiment ? (
         <Entry mark="done" label={words[item.sentiment].label}>
-          <View style={styles.scoreRow}>
+          <View style={[styles.scoreRow, large && styles.under]}>
             <ScoreMark value={item.score} />
-            <Text style={styles.scoreText}>
+            <Text maxFontSizeMultiplier={PLAIN} style={[styles.scoreText, large && styles.whole]}>
               {band.length === 1
                 ? 'Out of 10. The only one you’ve put here so far.'
                 : `Out of 10. ${ordinal(band.indexOf(item.id) + 1)} of ${band.length} under “${words[item.sentiment].label}”.`}
             </Text>
           </View>
-          <View style={styles.scoreActions}>
-            <PencilButton label="Rate again" onPress={rate} style={styles.grow} />
+          <View style={[styles.scoreActions, large && styles.wrap]}>
+            <PencilButton label="Rate again" onPress={rate} style={large ? styles.growLarge : styles.grow} />
             <TextButton
               label="Clear rating"
               onPress={() => {
@@ -303,7 +307,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.rule,
     paddingVertical: 8,
   },
-  lineLabel: { fontFamily: font.inter.regular, fontSize: 13, color: colors.pencil, width: 92 },
+  lineLabel: { fontFamily: font.inter.regular, fontSize: 13, color: colors.pencil },
   lineValue: { flex: 1, fontFamily: font.mono.medium, fontSize: 13, lineHeight: 18, color: colors.ink },
   notChosen: { fontFamily: font.inter.semibold, fontSize: 18, lineHeight: 24, color: colors.pencil },
   actions: { gap: space.md },
@@ -312,4 +316,10 @@ const styles = StyleSheet.create({
   scoreText: { flex: 1, fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },
   scoreActions: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.md },
   grow: { flex: 1 },
+  // For words much bigger than usual.
+  wrap: { flexWrap: 'wrap', rowGap: space.sm },
+  beside: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
+  under: { flexDirection: 'column', alignItems: 'flex-start', gap: space.sm },
+  whole: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  growLarge: { flexGrow: 1 },
 });

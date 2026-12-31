@@ -3,9 +3,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChromeButton } from '@/forms/shared/ChromeButton';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { fitSize } from '../launcher/format';
 import { colors } from '../tokens';
+import { useLarger } from './larger';
 
 interface OpeningProps {
   title: string;
@@ -24,6 +26,7 @@ interface OpeningProps {
  */
 export function Opening({ title, line, backdrop, light, width, onBack }: OpeningProps) {
   const insets = useSafeAreaInsets();
+  const { lines } = useLarger();
   const ink = light ? '#F6E9C9' : colors.ink;
   return (
     <View style={[styles.fill, { backgroundColor: backdrop, paddingTop: insets.top + 8 }]}>
@@ -32,13 +35,13 @@ export function Opening({ title, line, backdrop, light, width, onBack }: Opening
         <View style={styles.words}>
           <Text
             accessibilityRole="header"
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.15}
+            numberOfLines={lines(2)}
+            maxFontSizeMultiplier={PLAIN}
             style={[styles.title, { color: ink, fontSize: fitSize(title, width - 120, 0.56, 18, 24) }]}>
             {title}
           </Text>
           {line ? (
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={[styles.line, { color: ink }]}>
+            <Text numberOfLines={lines(1)} maxFontSizeMultiplier={PLAIN} style={[styles.line, { color: ink }]}>
               {line}
             </Text>
           ) : null}

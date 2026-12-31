@@ -27,7 +27,7 @@ it('asks one address, and says nothing about who is asking', async () => {
   expect(asked).toHaveBeenCalledTimes(1);
   const [address, how] = asked.mock.calls[0];
   expect(address).toBe('https://letterboxd.com/dave/rss/');
-  expect(how).toMatchObject({ method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer' });
+  expect(how).toMatchObject({ method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
   expect(how.body).toBeUndefined();
   expect(how.headers).toEqual({ Accept: 'application/rss+xml', 'Accept-Language': 'en', 'User-Agent': 'BucketList' });
 });

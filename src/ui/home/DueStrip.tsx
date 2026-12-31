@@ -6,13 +6,17 @@ import { dateIn, type UpcomingEntry } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import { useUpcoming } from '@/state/useList';
 import { font } from '@/theme/fonts';
+import { PLAIN } from '@/ui/a11y/textScale';
 
 import { MONTHS, WEEKDAYS } from '../sheets/dateMaths';
+import { useLarger } from '../shell/larger';
 import { openOnList } from '../shell/openOnList';
 import { colors, space } from '../tokens';
 import { dueWords } from './dueWords';
 
 const SLIP = { width: 158, height: 92 } as const;
+/** The slip a text size needs. */
+const slipFor = (k: number) => ({ width: SLIP.width + 134 * (k - 1), height: SLIP.height + 66 * (k - 1) });
 /** Past this many, the rest are counted at the end. */
 const MOST = 12;
 
@@ -27,6 +31,7 @@ export const DueStrip = memo(function DueStrip({ width, bleed }: {
   bleed: number;
 }) {
   const { overdue, today, thisWeek } = useUpcoming();
+  const { k } = useLarger();
   const all = [...overdue, ...today, ...thisWeek];
   if (all.length === 0) return null;
   const now = new Date();
@@ -47,18 +52,18 @@ export const DueStrip = memo(function DueStrip({ width, bleed }: {
         style={styles.scroll}
         contentContainerStyle={{ paddingHorizontal: bleed, paddingBottom: 14, gap: 12 }}>
         <View
-          style={styles.leaf}
+          style={[styles.leaf, { width: 60 * k, height: slipFor(k).height - 4 }]}
           accessible
           accessibilityLabel={`Today is ${WEEKDAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`}>
           <View style={styles.month}>
-            <Text style={styles.monthText} allowFontScaling={false}>
+            <Text style={styles.monthText} maxFontSizeMultiplier={PLAIN}>
               {MONTHS[now.getMonth()].toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.day} allowFontScaling={false}>
+          <Text style={styles.day} maxFontSizeMultiplier={PLAIN}>
             {now.getDate()}
           </Text>
-          <Text style={styles.weekday} allowFontScaling={false}>
+          <Text style={styles.weekday} maxFontSizeMultiplier={PLAIN}>
             {WEEKDAYS[now.getDay()].slice(0, 3)}
           </Text>
         </View>
@@ -71,8 +76,8 @@ export const DueStrip = memo(function DueStrip({ width, bleed }: {
           />
         ))}
         {more > 0 ? (
-          <View style={styles.more}>
-            <Text style={styles.moreText}>and {more} more by the end of the week</Text>
+          <View style={[styles.more, { width: 116 * k }]}>
+            <Text style={styles.moreText} maxFontSizeMultiplier={PLAIN}>and {more} more by the end of the week</Text>
           </View>
         ) : null}
       </ScrollView>
@@ -81,8 +86,7 @@ export const DueStrip = memo(function DueStrip({ width, bleed }: {
 });
 
 /** The foot of each slip is torn, never the same way twice. */
-function tornPath(index: number): string {
-  const { width: w, height: h } = SLIP;
+function tornPath(index: number, { width: w, height: h }: { width: number; height: number }): string {
   const teeth = 11;
   let edge = '';
   for (let i = teeth; i >= 0; i--) {
@@ -95,7 +99,8 @@ function tornPath(index: number): string {
 function Slip({ entry, when, index }: { entry: UpcomingEntry; when: string; index: number }) {
   const late = entry.status === 'overdue';
   const title = entry.kind === 'target' ? 'Finish the list' : entry.title;
-  const path = tornPath(index);
+  const slip = slipFor(useLarger().k);
+  const path = tornPath(index, slip);
   return (
     <Pressable
       accessibilityRole="button"
@@ -105,27 +110,27 @@ function Slip({ entry, when, index }: { entry: UpcomingEntry; when: string; inde
         openOnList(entry.collectionId, entry.itemId);
       }}
       style={({ pressed }) => [
-        SLIP,
+        slip,
         {
           transformOrigin: 'top center',
           transform: [{ rotate: `${((index * 7) % 5) * 0.5 - 1}deg` }, { translateY: pressed ? 4 : 0 }],
         },
       ]}>
-      <Svg width={SLIP.width + 8} height={SLIP.height + 10} style={styles.paper}>
+      <Svg width={slip.width + 8} height={slip.height + 10} style={styles.paper}>
         <Path d={path} fill="#3C2814" opacity={0.08} transform="translate(3 7)" />
         <Path d={path} fill="#3C2814" opacity={0.12} transform="translate(1 3)" />
         <Path d={path} fill={late ? '#FBE3DC' : colors.card} />
       </Svg>
       <View style={styles.whenRow}>
         {entry.status === 'today' ? <View style={styles.swipe} /> : null}
-        <Text style={[styles.when, late && styles.late]} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+        <Text style={[styles.when, late && styles.late]} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>
           {when}
         </Text>
       </View>
-      <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={1.15}>
+      <Text style={styles.title} numberOfLines={2} maxFontSizeMultiplier={PLAIN}>
         {title}
       </Text>
-      <Text style={styles.from} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+      <Text style={styles.from} numberOfLines={1} maxFontSizeMultiplier={PLAIN}>
         {entry.listTitle}
       </Text>
     </Pressable>
@@ -146,8 +151,6 @@ const styles = StyleSheet.create({
   shine: { position: 'absolute', left: 6, right: 0, top: 2, height: 2.5, borderRadius: 2, backgroundColor: '#E9ECEE' },
   scroll: { marginTop: -4 },
   leaf: {
-    width: 60,
-    height: SLIP.height - 4,
     backgroundColor: colors.card,
     borderBottomLeftRadius: 4,
     borderBottomRightRadius: 4,
@@ -188,6 +191,6 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
     marginBottom: 9,
   },
-  more: { width: 116, justifyContent: 'center' },
+  more: { justifyContent: 'center' },
   moreText: { fontFamily: font.inter.medium, fontSize: 12.5, lineHeight: 17, color: colors.pencil },
 });

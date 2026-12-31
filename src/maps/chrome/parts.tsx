@@ -1,8 +1,9 @@
 import { memo, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { haptic } from '@/forms/shared/haptics';
+import { PAINTED } from '@/ui/a11y/textScale';
 
 import type { DressWords, MapDress } from '../dress';
 import { scaleBar } from '../geo/scaleBar';
@@ -16,7 +17,7 @@ export function Knob(props: {
   dress: MapDress;
   icon: IconName;
   label: string;
-  onPress(): void;
+  onPress(event: GestureResponderEvent): void;
   selected?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -31,9 +32,9 @@ export function Knob(props: {
       aria-disabled={!!disabled}
       disabled={disabled}
       hitSlop={4}
-      onPress={() => {
+      onPress={(event) => {
         haptic.tap();
-        onPress();
+        onPress(event);
       }}
       style={({ pressed }) => [
         styles.knob,
@@ -90,10 +91,12 @@ export const Cartouche = memo(function Cartouche(props: { dress: MapDress; title
   const { dress, title, subtitle, maxWidth } = props;
   const { chrome, type, cartouche } = dress;
   const text = type.titleUpper ? title.toUpperCase() : title;
+  const larger = useWindowDimensions().fontScale > 1;
   const size = Math.min(type.titleSize, maxWidth < 190 ? type.titleSize - 4 : type.titleSize);
 
   const titleLine = (color: string) => (
     <Text
+      maxFontSizeMultiplier={PAINTED}
       numberOfLines={1}
       adjustsFontSizeToFit
       minimumFontScale={0.7}
@@ -103,7 +106,7 @@ export const Cartouche = memo(function Cartouche(props: { dress: MapDress; title
     </Text>
   );
   const subLine = (color: string) => (
-    <Text numberOfLines={1} style={{ fontFamily: type.mono, fontSize: 10, lineHeight: 13, letterSpacing: 0.6, color }}>
+    <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} adjustsFontSizeToFit={larger} minimumFontScale={0.75} style={{ fontFamily: type.mono, fontSize: 10, lineHeight: 13, letterSpacing: 0.6, color }}>
       {subtitle.toUpperCase()}
     </Text>
   );
@@ -213,10 +216,11 @@ export const Key = memo(function Key(props: {
   const { chrome, type } = dress;
   const label = { all: words.all, done: words.done, todo: words.todo };
   const count = { all: total, done, todo: total - done };
+  const lines = useWindowDimensions().fontScale > 1 ? 2 : 1;
   return (
     <View style={[styles.key, { backgroundColor: chrome.card, borderColor: chrome.edge, borderRadius: chrome.radius, boxShadow: lift }]}>
       <View style={styles.keyHead}>
-        <Text numberOfLines={1} style={[styles.keyProgress, { fontFamily: type.strong, color: chrome.ink }]}>
+        <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.keyProgress, { fontFamily: type.strong, color: chrome.ink }]}>
           {words.progress(done, total)}
         </Text>
         <View style={[styles.bar, { backgroundColor: chrome.edge }]}>
@@ -242,11 +246,11 @@ export const Key = memo(function Key(props: {
                 { borderColor: chrome.edge, backgroundColor: selected ? chrome.accent : 'transparent' },
               ]}>
               <Swatch dress={dress} kind={option} />
-              <Text numberOfLines={1} style={[styles.keyLabel, { fontFamily: type.label, color: selected ? chrome.accentInk : chrome.ink }]}>
+              <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.keyLabel, { fontFamily: type.label, color: selected ? chrome.accentInk : chrome.ink }]}>
                 {label[option]}
               </Text>
               {upright ? (
-                <Text style={[styles.keyCount, { fontFamily: type.mono, color: selected ? chrome.accentInk : chrome.soft }]}>{count[option]}</Text>
+                <Text maxFontSizeMultiplier={PAINTED} style={[styles.keyCount, { fontFamily: type.mono, color: selected ? chrome.accentInk : chrome.soft }]}>{count[option]}</Text>
               ) : null}
             </Pressable>
           );
@@ -259,10 +263,10 @@ export const Key = memo(function Key(props: {
           onPress={next.onPress}
           style={[styles.keyRowUpright, { borderTopWidth: StyleSheet.hairlineWidth, borderColor: chrome.edge }]}>
           <Swatch dress={dress} kind="next" />
-          <Text numberOfLines={1} style={[styles.keyLabel, { fontFamily: type.label, color: chrome.ink }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.keyLabel, { fontFamily: type.label, color: chrome.ink }]}>
             {words.next}
           </Text>
-          <Text numberOfLines={1} style={[styles.keyNext, { fontFamily: type.label, color: chrome.soft }]}>
+          <Text maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.keyNext, { fontFamily: type.label, color: chrome.soft }]}>
             {next.title}
           </Text>
         </Pressable>
@@ -283,6 +287,7 @@ export function PillButton(props: {
   const { dress, label, icon, onPress, quiet, disabled, grow } = props;
   const { chrome, type } = dress;
   const ink = quiet ? chrome.ink : chrome.accentInk;
+  const larger = useWindowDimensions().fontScale > 1;
   return (
     <Pressable
       accessibilityRole="button"
@@ -305,7 +310,7 @@ export function PillButton(props: {
         },
       ]}>
       {icon ? <Icon name={icon} color={ink} size={18} /> : null}
-      <Text numberOfLines={1} style={[styles.pillText, { fontFamily: type.strong, color: ink }]}>
+      <Text maxFontSizeMultiplier={PAINTED} numberOfLines={larger ? 2 : 1} style={[styles.pillText, larger && styles.pillWraps, { fontFamily: type.strong, color: ink }]}>
         {label}
       </Text>
     </Pressable>
@@ -337,13 +342,13 @@ export const ScaleBar = memo(function ScaleBar(props: { metresPerPoint: number; 
   const width = Math.max(metric.length, imperial.length) + 2;
   return (
     <View accessible accessibilityLabel={`Scale: this bar is ${metric.label}`} style={styles.scale}>
-      <Text style={[styles.scaleText, { fontFamily: font, color }]}>{metric.label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.scaleText, { fontFamily: font, color }]}>{metric.label}</Text>
       <Svg width={width} height={11} viewBox={`0 0 ${width} 11`}>
         <Rect x={1} y={2} width={metric.length / 2} height={3} fill={color} />
         <Rect x={1 + metric.length / 2} y={2} width={metric.length / 2} height={3} fill={paper} />
         <Path d={`M1 2h${metric.length}v3H1zM1 5.5h${imperial.length}M1 5.5V9M${1 + imperial.length} 5.5V9`} fill="none" stroke={color} strokeWidth={1} />
       </Svg>
-      <Text style={[styles.scaleText, { fontFamily: font, color }]}>{imperial.label}</Text>
+      <Text maxFontSizeMultiplier={PAINTED} style={[styles.scaleText, { fontFamily: font, color }]}>{imperial.label}</Text>
     </View>
   );
 });
@@ -382,6 +387,7 @@ const styles = StyleSheet.create({
 
   pill: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 16, borderWidth: 1 },
   pillText: { fontSize: 15, lineHeight: 19 },
+  pillWraps: { flexShrink: 1, textAlign: 'center' },
 
   scale: { alignItems: 'flex-start' },
   scaleText: { fontSize: 9.5, lineHeight: 12, letterSpacing: 0.3 },

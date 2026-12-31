@@ -147,7 +147,7 @@ export interface MarqueeProps {
 }
 
 export function Marquee({ layout, collection, stats, onBack, onFlip }: MarqueeProps) {
-  const { marquee, left, column } = layout;
+  const { marquee, left, column, text } = layout;
   const w = column - CHROME * 2;
   const h = marquee.h;
   const still = useReducedMotion();
@@ -160,11 +160,11 @@ export function Marquee({ layout, collection, stats, onBack, onFlip }: MarqueePr
       : withRepeat(withTiming(PHASES, { duration: 2700, easing: Easing.linear }), -1, false);
   }, [chase, still]);
 
-  const roomy = h > 74;
+  const roomy = h / text > 74.4;
   const large = column >= 600;
   // Two lines and the count have to stand clear of the bulbs above and below.
   const name = setName(collection.title, {
-    width: w - 44, height: h - (roomy ? 47 : 35), ratio: 0.52, leading: 1.03, min: 11.5, max: large ? 42 : roomy ? 29 : 21, lines: 2,
+    width: w - 44, height: h - (roomy ? 47 : 35) * text, ratio: 0.52, leading: 1.03, min: 11.5, max: (large ? 42 : roomy ? 29 : 21) * text, lines: 2,
   });
   const count =
     stats.total === 0
@@ -192,7 +192,7 @@ export function Marquee({ layout, collection, stats, onBack, onFlip }: MarqueePr
             style={[styles.title, { fontSize: name.size, lineHeight: name.size * 1.03 }]}>
             {name.text}
           </Print>
-          <Print numberOfLines={1} style={[styles.count, { fontSize: large ? 14 : roomy ? 11.5 : 9.5, lineHeight: large ? 18 : roomy ? 15 : 12 }]}>
+          <Print grows numberOfLines={1} style={[styles.count, { fontSize: large ? 14 : roomy ? 11.5 : 9.5, lineHeight: large ? 18 : roomy ? 15 : 12 }]}>
             {count}
           </Print>
         </View>
