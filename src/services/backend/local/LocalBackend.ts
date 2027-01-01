@@ -4,7 +4,7 @@
  */
 import { DEFAULT_FILTER_RULES } from '@/core';
 
-import type { Backend } from '../types';
+import type { Backend, Result } from '../types';
 import { createAuth, type DemoInbox } from './auth';
 import { communityIndex } from './community';
 import { createActivity, createComments, createCommunity } from './contentAreas';
@@ -15,6 +15,7 @@ import { storeLists } from './lists';
 import { ownRewards, resetOtherStores, stopReminders } from './otherStores';
 import { createFriends, createInterests, createModeration, createProfiles } from './peopleAreas';
 import { deviceCrypto, deviceStorage, sessionSlot } from './ports';
+import { demoLeft, putAwayDemo } from './putAway';
 import { World } from './world';
 
 export class LocalBackend implements Backend {
@@ -37,6 +38,9 @@ export class LocalBackend implements Backend {
    * be able to do this. Gone after a reload, when a new code must be asked for.
    */
   readonly demoInbox: () => DemoInbox | null;
+  /** For when there is a server: see `putAway.ts`. */
+  readonly putAwayDemo: () => Promise<Result<null>>;
+  readonly demoLeft: () => Promise<boolean>;
 
   constructor(options: Partial<LocalOptions> = {}) {
     const storage = options.storage ?? deviceStorage;
@@ -53,6 +57,7 @@ export class LocalBackend implements Backend {
       rewards: ownRewards,
       resetOtherStores,
       stopReminders,
+      company: true,
       ...options,
     });
     const world = new World(engine);
@@ -61,6 +66,11 @@ export class LocalBackend implements Backend {
     const groupLists = createGroupLists(engine, world);
 
     this.auth = auth.area;
+    this.putAwayDemo = () => engine.run(() => putAwayDemo(engine));
+    this.demoLeft = async () => {
+      const left = await engine.run(() => demoLeft(engine));
+      return left.ok && left.value;
+    };
     this.demoInbox = auth.demoInbox;
     this.profiles = createProfiles(engine, world, auth.onProfileChanged);
     this.friends = createFriends(engine, world);

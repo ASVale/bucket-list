@@ -17,8 +17,15 @@ import type { IconName } from './look';
 import type { Spot } from './menu';
 
 export interface MenuChoice {
-  icon: IconName;
+  /** Missing: room is kept for one, as beside those that are not chosen. */
+  icon?: IconName;
   label: string;
+  /** Beside it, what it is now. */
+  now?: string;
+  /** One of several, and whether it is the one: then the menu is a question. */
+  chosen?: boolean;
+  /** It goes on to more choices, and the slip of card stays. */
+  stays?: boolean;
   onPress: () => void;
 }
 
@@ -26,8 +33,10 @@ const WIDTH = 224;
 const EDGE = 12;
 
 /** What can be done with one list, on a slip of card by the finger that asked. */
-export function ListMenu({ collection, at, choices, onClose }: {
+export function ListMenu({ collection, title, at, choices, onClose }: {
   collection: Collection;
+  /** Instead of the list's name at the head. */
+  title?: string;
   at?: Spot;
   choices: readonly MenuChoice[];
   onClose: () => void;
@@ -50,7 +59,7 @@ export function ListMenu({ collection, at, choices, onClose }: {
   }, [onClose]);
 
   const width = Math.min(WIDTH * Math.min(k, 1.4), window.width - EDGE * 2);
-  const height = 44 * k + choices.length * Math.max(48, 30 * k + 14) + 12;
+  const height = 44 * k + choices.reduce((sum, { now }) => sum + Math.max(48, (now ? 58 : 30) * k + 14), 0) + 12;
   const box = page ?? { x: 0, y: 0, width: window.width, height: window.height };
   const spot = at ? { x: at.pageX - box.x, y: at.pageY - box.y } : { x: box.width / 2, y: box.height / 2 - height / 2 };
   const top = insets.top + EDGE;
@@ -72,21 +81,25 @@ export function ListMenu({ collection, at, choices, onClose }: {
       {page ? (
         <Animated.View entering={reduced ? undefined : ZoomIn.duration(150)} style={[styles.card, { left, top: y, width, maxHeight: foot - top }]}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} numberOfLines={2} style={styles.title}>
-            {collection.title}{pinned ? ', pinned' : ''}
+            {title ?? `${collection.title}${pinned ? ', pinned' : ''}`}
           </Text>
-          {choices.map(({ icon, label, onPress }) => (
+          {choices.map(({ icon, label, now, chosen, stays, onPress }) => (
             <Pressable
               key={label}
-              accessibilityRole="button"
-              accessibilityLabel={label}
+              accessibilityRole={chosen === undefined ? 'button' : 'radio'}
+              aria-checked={chosen}
+              accessibilityLabel={now ? `${label}. Now ${now}` : label}
               onPress={() => {
                 haptic.tap();
-                onClose();
+                if (!stays) onClose();
                 onPress();
               }}
               style={({ pressed }) => [styles.choice, pressed && styles.pressed]}>
-              <Icon name={icon} size={21} />
-              <Text maxFontSizeMultiplier={PLAIN} style={styles.label}>{label}</Text>
+              {icon ? <Icon name={icon} size={21} /> : <View style={styles.noIcon} />}
+              <View style={styles.labels}>
+                <Text maxFontSizeMultiplier={PLAIN} style={styles.label}>{label}</Text>
+                {now ? <Text maxFontSizeMultiplier={PLAIN} style={styles.now}>{now}</Text> : null}
+              </View>
             </Pressable>
           ))}
         </Animated.View>
@@ -111,5 +124,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.inter.semibold, fontSize: 13.5, lineHeight: 18, color: colors.pencil, paddingHorizontal: space.lg, paddingTop: 13, paddingBottom: 9 },
   choice: { minHeight: Math.max(48, minTouch), flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: space.lg, paddingVertical: 7, borderTopWidth: 1, borderTopColor: colors.rule },
   pressed: { backgroundColor: colors.paper },
+  noIcon: { width: 21 },
+  labels: { flex: 1, minWidth: 0 },
+  now: { fontFamily: font.inter.regular, fontSize: 13.5, lineHeight: 18, color: colors.pencil },
   label: { flexShrink: 1, fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
 });

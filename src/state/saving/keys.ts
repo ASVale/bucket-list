@@ -11,6 +11,8 @@
  */
 export const INDEX_KEY = 'bucket-list/lists';
 const LIST_KEYS = 'bucket-list/list/';
+/** The lists as they were just before they first went to an account: see `src/services/sync/copy.ts`. */
+export const COPY_KEYS = 'bucket-list/list-copy/';
 /** Everything together, as it was kept until 29 December 2026. Read once, and then removed. */
 export const LEGACY_KEY = 'bucket-list/trackers';
 
@@ -37,4 +39,4 @@ export function parseKey(key: string): ListKey | null {
 
 /** The key holds lists, or says something about them. */
 export const isListKey = (key: string) =>
-  key === INDEX_KEY || key === LEGACY_KEY || key.startsWith(LIST_KEYS);
+  key === INDEX_KEY || key === LEGACY_KEY || key.startsWith(LIST_KEYS) || key.startsWith(COPY_KEYS);

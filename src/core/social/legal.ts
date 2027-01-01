@@ -6,7 +6,7 @@ import type { Checked } from './validate';
  * At most 40 characters (the database refuses more).
  */
 export const TERMS_VERSION = 'draft-2026-12-29';
-export const PRIVACY_NOTICE_VERSION = 'draft-2026-12-31';
+export const PRIVACY_NOTICE_VERSION = 'draft2-2026-12-31';
 
 /** Letters, digits, `_` and `-`, at most 40: the database refuses anything else. */
 export function validateNoticeVersion(input: string): Checked<string> {

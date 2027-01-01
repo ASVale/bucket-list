@@ -106,7 +106,9 @@ function Kept({ guest }: { guest: boolean }) {
         <Text style={[scrapText.body, styles.said]}>
           {flags.demoBackend
             ? 'On this device. This preview has no server. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'
-            : 'Your lists are on this device. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'}
+            : guest
+              ? 'On this device, and nowhere else. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'
+              : 'On this device and in your account, which Supabase holds for us in London. Pictures, and names typed for “Choose together”, are only on this device. An iPhone’s own backup may include your pictures; the lists and notes are left out. On Android nothing here is backed up.'}
         </Text>
       </Fact>
     </Card>
@@ -192,7 +194,7 @@ function PageChoices() {
           onChange={(shareActivity) => void save({ shareActivity })}
         />
         <Text style={[scrapText.quiet, styles.after]}>
-          Each list has its own “Who can see it”, in that list’s settings. They all start private.
+          Each list has its own “Who can see it”, in that list’s settings. They all start as “My groups”: only people in a group with the same list see what you do on it. “Private” shows it to nobody.
         </Text>
       </Card>
       <Outcome tone="problem">{problem}</Outcome>

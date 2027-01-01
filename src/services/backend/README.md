@@ -1,15 +1,20 @@
 # Backend
 
-Accounts, friends, groups, sharing, community lists, comments and activity, behind one interface. Today it runs entirely on the device with invented people in it. Nothing leaves the phone and no email is sent.
+Accounts, friends, groups, sharing, community lists, comments and activity, behind one interface. There are two of them, and `src/config/server.ts` says which is used:
+
+- **No address there** (as it is now): `LocalBackend`. It all runs on the device, with invented people in it.
+- **An address there**: `SupabaseBackend`. Real people, and nobody invented. Whoever has no account is still answered on the device, by a `LocalBackend` with `company: false`.
 
 | File | Holds |
 |---|---|
 | `types.ts` | The `Backend` interface and everything it returns. Start here |
-| `index.ts` | `getBackend()`, `demoInboxOf()`, `onErase()` |
+| `index.ts` | `getBackend()`, which chooses; `demoInboxOf()`, `onErase()` |
 | `targets.ts` | What a comment is about |
 | `cache.ts` | The cache behind the hooks |
 | `testing.ts` | A backend in memory with a clock to move, for tests |
-| `local/` | `LocalBackend`, the on-device demo |
+| `profileChanges.ts`, `ownActivity.ts` | Rules that both have |
+| `local/` | `LocalBackend`, on the device |
+| `supabase/` | `SupabaseBackend`, with a server |
 
 Screens use the hooks in `src/state/session.ts` and `src/state/social.ts`, not the backend directly.
 
@@ -41,54 +46,38 @@ Signing out switches reminders off and cancels them (`stopReminders` in `otherSt
 
 Anything kept about the person must be in the export (`personalData.ts`) or named in its `omitted` list with the reason.
 
-## Moving to Supabase
+## Inside `supabase/`
 
-1. Set up the project (`supabase/README.md`).
-2. Write `supabase/SupabaseBackend.ts` here, implementing `Backend`.
-3. Change the marked line in `index.ts`. `demoInboxOf()` then returns null and the demo inbox disappears.
-
-How the areas map to the functions in `supabase/migrations/0006_functions.sql` and `0007_privacy_rights.sql`:
-
-| Here | There |
+| File | Holds |
 |---|---|
-| `auth.requestEmailCode` | `supabase.auth.signInWithOtp({ email })`; return `delivery: 'email'` |
-| `auth.verifyEmailCode` | `supabase.auth.verifyOtp({ email, token, type: 'email' })` |
-| `auth.confirmAgeAndTerms`, first username | `complete_sign_up` (username, name and age go in one call, so hold the username until the age step). Pass `TERMS_VERSION` and `PRIVACY_NOTICE_VERSION` from `@/core`: both are recorded, with the time, in `account_private` |
-| `auth.acknowledgePrivacyNotice` | `acknowledge_privacy_notice` |
-| `auth.abandonSignUp` | **Missing.** `delete_my_account` needs a profile, which an unfinished account does not have. It needs a function that deletes the caller's `auth.users` row when there is no profile |
-| `auth.exportMyData`, `deleteAccount` | `export_my_data`, `delete_my_account`, then the same clean-up on the device as `personalData.ts` |
-| `profiles` | `update_profile`, `username_available`, `get_profile_cards`, `search_people` |
-| `friends` | `send_friend_request`, `accept_friend_request`, `block_user`, `my_blocked_people`, `friend_suggestions` |
-| `groups` | `create_group`, `invite_to_group`, `accept_group_invite`, `leave_group`, `remove_group_member`, `my_groups` |
-| `sharing` | Tables read under row-level security. `groupProgress`: the group's `entries`, `group_done_themselves`, and `group_list_links` for `personalId` |
-| `groupLists` | `share_list_with_group`, `add_ready_made_to_group`, `create_list` with `p_group`, `keep_personal_copy`, `link_group_list`; `takeOut` deletes the group's `trackers` row. `comments.counts` is `group_list_comments` |
-| `community` | `browse_community` (always with `p_sort => 'new'`), `save_community_list`, `publish_list`, `unpublish_list`. Never pass on `save_count`, except as `takenCount` on the caller's own lists |
-| `subscribe` | Broadcast with authorisation; see "Live updates" in `supabase/README.md` |
+| `SupabaseBackend.ts` | Puts the areas together, sends guests to the device, starts and stops the lists' sync, tells others of a new level or badge |
+| `create.ts` | The real things it stands on. The tests hand it others |
+| `contract.ts` | What the three parts (areas, way in, sync) expect of each other |
+| `ask.ts` | Every question to the database: the time limit (15 seconds), no retries, and which of its refusals is which `BackendError`. A new `raise exception` in the SQL needs a line here |
+| `here.ts` | Who is asking, and what a list is called here and there. `whole()` is for a change to whole lists |
+| `shapes.ts` | From the database's rows to the interface's types |
+| `people.ts`, `groups.ts`, `content.ts` | The methods |
+| `draft.ts` | The answers to signing up, until `complete_sign_up` takes them all at once |
+| `auth.ts`, `client.ts`, `address.ts`, `invitation.ts`, `device.ts`, `exported.ts` | Signing in with Google, by invitation; the end of an account; the copy of everything |
 
-Things that need work beyond mapping:
+Rules that are easy to break:
 
-- **Do not copy `local/demoSeed.ts`.** Finishing sign-up in the demo adds three friends and shares some of the person's lists with a group, without asking. That is only for show. A real account starts with no friends, and every list private until its owner shares it.
-- **Lists have to be uploaded.** Today they live only in the list store. A synchronising step is needed, using `ListSource` in `local/lists.ts` as its view of the device.
-- **Ids differ.** The database uses its own ids; the app's lists and items use short names. The upload has to keep a table of which is which.
-- **Session storage.** Give the Supabase client a storage adapter over secure storage, not AsyncStorage. A session can be larger than the 2,048 bytes some iOS versions accept, so test this on a phone.
-- **Guests** have no counterpart. Keep `LocalBackend` for guests, or let them read community lists only.
+- **Only `src/services/sync` writes lists, items, ticks, notes and ratings.** The adapter changes the list on the device and lets it be sent.
+- **A change the database makes to whole lists goes through `Here.whole()`**: leaving a group, taking a list out, linking, publishing, who can see a list. It sends what is waiting first, and does nothing if that fails. Otherwise a tick made a moment ago could be missing from the copy somebody keeps. Nobody waits longer than the time limit for the lists: `Here.inStep()` then counts as no connection, and the sending carries on behind it.
+- **A list has two names.** The device has its own ids (`films`), the database a `trackers` id. `sync.trackerIdOf` and `listIdOf` go between them. Somebody else's list is called by one's own id for it if there is one, so that the two can be compared.
+- **The app's ready-made lists are not in the database.** `collections.ready_made_id` says which one a copy is of, and all copies of the same one share an origin. Comments on them and reports of them go by that id.
+- **Nothing is logged.** An error from the database can quote somebody.
 
-### Note for the database author: newer fields
+Nothing is pushed to the app. `Backend.refresh()` sends and fetches the lists, then has what is on the screen asked for again. `src/state/live.ts` calls it when a page is come to, and every 20 seconds while a group's page or list is in front and the app can be seen.
 
-Nothing in `supabase/` has been changed for the first three.
+Without a connection whatever needs the server gives `offline`. Discover still shows the app's own lists, and saving one of them works.
 
-1. **`PersonProfile.level` and `badges`: undecided.** The two sides disagree. The demo shows them to anyone who can see the full profile; the database lets only their owner read `reward_events`. **Alex has to decide who sees levels and badges** (L7 in `docs/privacy/gaps.md`): only you, friends, or whoever sees the full profile. Until then leave the policies alone. If the answer is "only you", drop both fields for other people in `peopleAreas.ts`. If they are to be shared, the rest of this item applies.
-   - There is no function for a full profile's extras. It needs one like the mutual friends function, returning rows only when the full profile is visible (`canSeeProfile` in `visibility.ts`; nothing across a block), so not `get_profile_cards`, which anyone may call.
-   - Return at most four badges, rarest tier first, as `local/badges.ts` does. Return each badge once, with its best tier. `reward_events.ref` therefore has to say which tier was earned; its comment shows only the badge id.
-   - Never return a hidden badge. The database does not know which are hidden, so it needs a list of them, kept in step with `hidden: true` in `src/core/rewards/catalogue/badges.ts`. `private.record_reward` has the same gap today: it writes hidden badges into friends' feeds.
-   - Return the date only when `account_private.share_activity` is on.
-   - The level comes from points (`src/core/rewards/levels.ts`). Return the number only, not the points. Points and badges are sent by the phone, so treat them as decoration, not proof.
-2. **`Activity.sentiment` on ticks.** Read it from `entries.sentiment` through `activity (tracker_id, item_id)` when the feed is read. Do not copy it into `activity`: a copy would outlive a changed rating. The tick's own rule decides who sees it, and `entries` must be readable to the same people. Leave it out for ticks on group lists. Never select notes with it.
-3. **`SharedListSummary.wording`.** Already stored as `wording_done`, `wording_todo` and `wording_noun` on `collections`; include them wherever a shared list is summarised.
+`supabase/tests/adapter.dbtest.ts` runs all of this against the real migrations, as several people at once. `supabase/tests/client.ts` stands in for supabase-js there, and has only what the app uses.
 
-4. **`takenCount`.** Only the author may know how many copies of a list were taken. The database still shows `save_count` to anyone who can read the list, and sorts by it by default. See the comment on the column in `0003_groups_and_lists.sql`.
-5. **`publish_list`** refuses with `unsafe_text` what `publish` here refuses as `invalid` (`items`, `wording`): links in small print and direction overrides. It does not clean other invisible characters out of items, as the app does, so clean with `cleanLine` before uploading.
-6. **`comments.canRemove`.** The policy already lets a list's author delete comments on it. It also lets the owner of a shared list, or of a group, delete comments on its items, which the app does not offer yet.
+### Where the two differ
+
+- A profile's level and badges are what that person's own device last said, so they are decoration, not proof. Dates go with them only if the person shares activity. **Who may see them is still Alex's to decide** (L7 in `docs/privacy/gaps.md`). As it stands it is whoever sees the full profile, as in the demo.
+- The database also lets the owner of a shared list, or of a group, delete comments on it. `canRemove` does not offer that, as the interface says it is for one's own comments and those on a list one published.
 
 ## Limits of the demo
 
@@ -101,9 +90,11 @@ Nothing in `supabase/` has been changed for the first three.
 
 ### A group's lists and a person's own
 
-They are two lists, linked. The rules are in `src/core/social/groupLists.ts` (pure, with the reasons), the device follows them in the list store, and `0015_group_lists.sql` has the same ones for the server.
+They are two lists, linked. The rules are in `src/core/social/groupLists.ts` (pure, with the reasons), the device follows them in the list store, and `0015_group_lists.sql` and `0016_group_words.sql` have the same ones for the server.
 
-- A tick on the group's ticks every member's linked list, once. Taken off there it stays off. A tick on a person's own never ticks the group's: the group sees who has done it themselves and when (`GroupProgress.doneThemselves`), and nothing else of it.
+- A tick on the group's ticks every member's linked list, once. Taken off there it stays off. A tick on a person's own never ticks the group's: the group sees who has done it themselves and when (`GroupProgress.doneThemselves`), and how they rated it and what they wrote (`GroupProgress.words`). Never pictures or later visits.
+- Who can see a list is `meta.visibility`. `private` tells a group nothing, though a tick for the group still reaches it. `groups` is the default. Friends and the public never read a note.
+- `Entry.copied` marks a rating or note that came from the other of the two lists, and `Entry.held` one from before groups could see them (`unasked`, or `kept` when its writer said no). Neither is told to a group from there: `src/core/social/told.ts`. `answerOlderWords` is the one question about them.
 - On the device the person's own lists and their groups' lists are all in the list store (`meta.visibility === 'group'` with `groupId`, `originId` and `personalId`), so every screen works on both. `world.syncGroup` keeps a group's list there in step with the group.
 - `Entry.viaGroup` is `entries.via_group`. `Entry.passedOn` (this tick is counted on the other list) stays on the device and has no column.
 - A rating of something on a group's list goes in `group_ratings`, never on `entries`, which the whole group reads. The database clears one sent there.
@@ -111,6 +102,6 @@ They are two lists, linked. The rules are in `src/core/social/groupLists.ts` (pu
 
 ### Later visits and the shortlist
 
-`entries.shortlisted` is `Tracker.shortlist` (ready-made sets only), and `entry_visits` is `Entry.visits`: day and comment. Both belong to the person alone, exactly as `entry_notes` do: no friend, group or public query may read them, and `publish`, `friendProgress` and `groupProgress` never carry them. A visit's picture stays on the device, so there is no column for one.
+`entries.shortlisted` is `Tracker.shortlist` (ready-made sets only), and `entry_visits` is `Entry.visits`: day and comment. Both belong to the person alone, and unlike notes no group sees them either: no friend, group or public query may read them, and `publish`, `friendProgress` and `groupProgress` never carry them. A visit's picture stays on the device, so there is no column for one.
 
 `Tracker.shortlistedAt`, when each thing was put on the shortlist, stays on the device too and has no column. If it is ever given one, it must not be on `entries`: the date outlives the tick, and friends may read the rows of what is done. Keep it apart, as visits are.

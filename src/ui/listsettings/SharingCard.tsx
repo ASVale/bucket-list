@@ -1,5 +1,5 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Visibility } from '@/core';
@@ -10,44 +10,61 @@ import type { ListMeta } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 
-import { LiveView } from '../a11y/Live';
+import { LiveText, LiveView } from '../a11y/Live';
 import { Sketch } from '../sketch/Sketch';
 import { useWordSize } from '../sketch/useWordSize';
 import { TextButton } from '../sketch/buttons';
-import { LinkCard, LinkedGroups } from '../social/group/LinkCard';
+import { InGroups, LinkCard } from '../social/group/LinkCard';
+import { takenBack } from '../social/group/words';
 import { colors, minTouch, space } from '../tokens';
 import { Scrap, scrapText } from './scraps';
-import { ONLY_ME_LINKED, SHARING, sharingProblem } from './words';
+import { SHARING, sharingProblem } from './words';
 import { BucketLine, BucketMark } from '../brand/BucketLoad';
 
-/** Who can see this list, and what a group it is linked to sees of it. */
+/**
+ * Who can see this list: the one setting for it. Under it are the groups that have the
+ * same list, which it decides for as well, and the way to put it in one.
+ */
 export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }) {
   const router = useRouter();
+  const { tried } = useLocalSearchParams<{ tried?: string }>();
   const [choosingGroup, setChoosingGroup] = useState(false);
   const [busy, setBusy] = useState<Visibility | null>(null);
   const [error, setError] = useState<BackendError | null>(null);
-  const shown = busy ?? (choosingGroup ? 'group' : meta.visibility);
+  const [gone, setGone] = useState<string[] | null>(null);
+  const shown = busy && busy !== 'group' ? busy : meta.visibility;
   const inGroups = useSharing(listId).data?.inGroups.map((one) => one.groupId) ?? [];
+  const groups = useGroups().data;
+  const names = inGroups.flatMap((id) => groups?.find((group) => group.id === id)?.name ?? []);
 
   const share = async (visibility: Visibility, groupId?: string) => {
     setBusy(visibility);
     setError(null);
+    setGone(null);
     const result = await groupActions.setVisibility(listId, visibility, groupId);
     setBusy(null);
     if (result.ok) {
       setChoosingGroup(false);
+      if (visibility === 'private' && names.length) setGone(names);
       haptic.thud();
     } else {
       haptic.warned();
       setError(result.error);
     }
   };
+  // It was chosen while the list was being made, and could not be done: say why, where it can be put right.
+  const again = useRef<Visibility | null>(tried === 'friends' || tried === 'public' ? tried : null);
+  useEffect(() => {
+    const visibility = again.current;
+    again.current = null;
+    if (visibility) void share(visibility);
+  });
 
   if (meta.visibility === 'group') {
     return (
       <Scrap title="Who can see it">
         <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>
-          This is a group’s list. Everyone in the group can see it, change it and tick things, and each tick says who made it. Your notes, ratings and pictures are never shown to them.
+          This is a group’s list. Everyone in the group can see it, change it and tick things, and each tick says who made it. They see each other’s ratings and notes too. Your pictures are never shown to them.
         </Text>
         <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={[scrapText.strong, styles.after]}>Your own list</Text>
         {meta.groupId ? <LinkCard groupId={meta.groupId} listId={listId} /> : null}
@@ -59,9 +76,7 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
     <Scrap title="Who can see it">
       <View style={styles.topRule} />
       <View accessibilityRole="radiogroup" accessibilityLabel="Who can see this list">
-        {SHARING.map(({ visibility, title, who: usual }) => {
-          // Not nobody at all, when a group has one linked to it.
-          const who = visibility === 'private' && inGroups.length ? ONLY_ME_LINKED : usual;
+        {SHARING.map(({ visibility, title, who }) => {
           const on = shown === visibility;
           return (
             <View key={visibility} style={styles.row}>
@@ -74,11 +89,7 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
                 onPress={() => {
                   haptic.step();
                   setError(null);
-                  if (visibility === 'group') setChoosingGroup(true);
-                  else {
-                    setChoosingGroup(false);
-                    if (visibility !== meta.visibility) void share(visibility);
-                  }
+                  if (visibility !== meta.visibility) void share(visibility);
                 }}
                 style={styles.press}>
                 <View style={styles.box}>
@@ -97,14 +108,10 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
                   <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>{who}</Text>
                 </View>
               </Pressable>
-              {visibility === 'group' && shown === 'group' ? (
-                <GroupChoice current={inGroups} busy={busy !== null} onChoose={(id) => void share('group', id)} />
-              ) : null}
             </View>
           );
         })}
       </View>
-      <LinkedGroups listId={listId} />
       {error ? (
         <LiveView style={styles.after}>
           <Text maxFontSizeMultiplier={PLAIN} style={scrapText.problem}>{sharingProblem(error)}</Text>
@@ -113,9 +120,19 @@ export function SharingCard({ listId, meta }: { listId: string; meta: ListMeta }
           ) : null}
         </LiveView>
       ) : null}
+      {gone && meta.visibility === 'private' ? <LiveText style={[scrapText.quiet, styles.after]}>{takenBack(gone)}</LiveText> : null}
       <Text maxFontSizeMultiplier={PLAIN} style={[scrapText.quiet, styles.after]}>
-        Your notes and pictures are never shown to anyone, whichever you choose.
+        Your pictures are never shown to anyone, whichever you choose, nor when you went again.
       </Text>
+      <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={[scrapText.strong, styles.groupsHead]}>Groups with this list</Text>
+      {inGroups.length ? <InGroups listId={listId} isPrivate={meta.visibility === 'private'} /> : (
+        <Text maxFontSizeMultiplier={PLAIN} style={scrapText.quiet}>None yet. A group gets a list of its own like this one, with nothing ticked, and yours stays as it is.</Text>
+      )}
+      {choosingGroup ? (
+        <GroupChoice current={inGroups} busy={busy !== null} onChoose={(id) => void share('group', id)} />
+      ) : (
+        <TextButton label={inGroups.length ? 'Put it in another group' : 'Put it in a group'} onPress={() => setChoosingGroup(true)} />
+      )}
       <TextButton
         label="Share with the community"
         accessibilityLabel="Share with the community: put a copy where anyone can find it"
@@ -200,7 +217,8 @@ const styles = StyleSheet.create({
   name: { alignSelf: 'flex-start' },
   swipe: { left: -5, right: -6 },
   after: { marginTop: space.md },
-  groups: { paddingLeft: 36, paddingBottom: space.sm },
+  groupsHead: { marginTop: space.lg },
+  groups: { paddingBottom: space.sm },
   group: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, gap: space.md },
   groupName: { flex: 1, fontFamily: font.inter.medium, fontSize: 15, color: colors.ink },
   count: { fontFamily: font.mono.medium, fontSize: 13, color: colors.pencil },

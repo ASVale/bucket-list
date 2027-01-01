@@ -7,7 +7,7 @@ import { font } from '@/theme/fonts';
 import { InkButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { colors, space } from '../tokens';
-import { pathTo } from './flow';
+import { firstPage, hasServer, pathTo } from './flow';
 
 /**
  * For anyone using the app without an account: a blank card to fill in, and
@@ -31,8 +31,12 @@ export function AccountPrompt({ reason }: { reason?: string }) {
         </View>
       </View>
       <Text style={styles.reason}>{reason ?? 'Make an account to add friends and share lists.'}</Text>
-      <Text style={styles.kept}>The lists you have now come with you. All it takes is an email address.</Text>
-      <InkButton label="Make an account" onPress={() => router.push(pathTo('age'))} style={styles.button} />
+      <Text style={styles.kept}>
+        {hasServer()
+          ? 'The lists you have now come with you. All it takes is an invitation, and a Google account to sign in with.'
+          : 'The lists you have now come with you. All it takes is an email address.'}
+      </Text>
+      <InkButton label={hasServer() ? 'Sign in, or make an account' : 'Make an account'} onPress={() => router.push(pathTo(firstPage()))} style={styles.button} />
     </View>
   );
 }

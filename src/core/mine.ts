@@ -11,8 +11,9 @@
  * The rule: such an entry carries `from`. Any change the person makes to it (a
  * rating, a note, a picture, a date, un-ticking) makes the whole entry theirs, for good.
  */
+import { exampleWords, writtenHere } from './social/told';
 import type { TrackerSeed } from './tracker';
-import type { CollectionId, Entry, ItemId, Tracker } from './types';
+import type { Collection, CollectionId, Entry, ItemId, Tracker } from './types';
 
 const isDone = (entry: Entry | undefined): entry is Entry => entry?.status === 'done';
 
@@ -66,11 +67,16 @@ export function claim(before: Tracker, after: Tracker, itemId?: ItemId): Tracker
       entries ??= { ...after.entries };
       entries[id] = theirs;
     }
+    if (entry !== old && (entry.copied || entry.held)) {
+      const now: Tracker['entries'] = entries ?? after.entries;
+      const marked = writtenHere(old, now[id], id === itemId && entry.sentiment !== undefined);
+      if (marked !== now[id]) entries = { ...now, [id]: marked };
+    }
     if (!entry.from || entry === old || !old?.from) continue;
     if (id !== itemId && same(entry, old)) continue;
     entries ??= { ...after.entries };
-    const { from: _notTheirs, ...theirs } = entries[id];
-    entries[id] = theirs;
+    const { from, ...theirs } = entries[id];
+    entries[id] = from === 'example' ? exampleWords(old, theirs, id === itemId && entry.sentiment !== undefined) : theirs;
   }
   return entries ? { ...after, entries } : after;
 }
@@ -112,4 +118,49 @@ export function ownTrackers(
   return once(caches[withExamples ? 'withExamples' : 'own'], trackers, () =>
     Object.fromEntries(Object.entries(trackers).map(([id, tracker]) => [id, ownProgress(tracker, withExamples)])),
   );
+}
+
+/** As much as is read here of what a device knows about a list. The list store's `ListMeta` has all of it. */
+export interface KeptAs {
+  origin: string;
+  visibility: string;
+  archived: boolean;
+}
+
+const alike = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+/** There is nothing on it, apart from a date to do it by. */
+const isBlank = (entry: Entry | undefined): boolean =>
+  !entry || (entry.status === 'todo' && Object.entries(entry).every(([key, value]) => key === 'itemId' || key === 'status' || key === 'due' || value === undefined));
+
+/**
+ * Whether a list is one of the app's examples and the person has done nothing with it at
+ * all, so that it can go, or be left out of their account, and nobody would miss it.
+ * Anything that is not plainly as it came counts as touched.
+ * @param shipped the same list as it comes with the app: undefined if it does not
+ * @param pinned whether they have pinned it to their home page
+ */
+export function isUntouchedExample(
+  here: { collection: Collection; tracker: Tracker; meta: KeptAs }, shipped: { collection: Collection; tracker: Tracker } | undefined, pinned: boolean,
+): boolean {
+  const { collection, tracker, meta } = here;
+  if (!shipped || pinned || meta.origin !== 'sample' || meta.archived !== false || meta.visibility !== 'groups') return false;
+  const came = shipped.tracker;
+  const sameList = (['id', 'title', 'kind', 'formId', 'ranked', 'sharedWith', 'items'] as const).every((field) => alike(collection[field], shipped.collection[field]))
+    && (['done', 'todo', 'noun'] as const).every((word) => collection.wording[word] === shipped.collection.wording[word]);
+  if (!sameList) return false;
+  const sameProgress = (['queue', 'customItems', 'order', 'target', 'rounds', 'lookBack', 'shortlistedAt'] as const).every((field) => alike(tracker[field], came[field]))
+    && (['loved', 'liked', 'meh'] as const).every((band) => alike(tracker.ratings[band], came.ratings[band]))
+    && alike([...(tracker.shortlist ?? [])].sort(), [...(came.shortlist ?? [])].sort());
+  if (!sameProgress) return false;
+  // Whatever they touch loses its mark: see `claim`. When it was done is not compared, as some of the dates move with the day.
+  const moved = new Set<string>();
+  const untouched = [...new Set([...Object.keys(tracker.entries), ...Object.keys(came.entries)])].every((id) => {
+    const [now, then] = [tracker.entries[id], came.entries[id]];
+    if (now?.from === 'example') return then?.from === 'example';
+    if (!isBlank(now) || !isBlank(then)) return false;
+    if (now?.due || then?.due) moved.add(now?.due && then?.due ? `${Date.parse(now.due.on) - Date.parse(then.due.on)}${now.due.at === then.due.at ? '' : ' at another time'}` : 'one only');
+    return true;
+  });
+  // Nor are dates to do things by, which are so long after the day the app was first opened. But they have all moved alike.
+  return untouched && (moved.size === 0 || (moved.size === 1 && /^-?\d+$/.test([...moved][0])));
 }

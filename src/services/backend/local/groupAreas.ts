@@ -1,5 +1,5 @@
 /** Groups, and sharing lists with friends and groups. */
-import { allItems, isListVisibility, overlap, publicDetails, validateGroupName } from '@/core';
+import { allItems, canTellGroups, isListVisibility, isOpenToOthers, overlap, publicDetails, validateGroupName } from '@/core';
 
 import {
   MAX_GROUP_MEMBERS,
@@ -174,10 +174,14 @@ export function createSharing(engine: Engine, world: World, addToGroup: ReturnTy
     if (!own) throw notFound();
     // A group from another account on this device, or one I have left.
     const inGroup = me.groups.some((group) => group.id === own.groupId && isMember(group, me.id));
-    if (own.visibility === 'group' && !inGroup) return { listId, visibility: 'private', groupId: null, inGroups: [] };
+    if (own.visibility === 'group' && !inGroup) return { listId, visibility: 'private', groupId: null, inGroups: [], readers: [] };
     const inGroups = me.groups.flatMap((group) => group.lists.flatMap((list) =>
       isMember(group, me.id) && world.linkedTo(list.listId)?.collection.id === listId ? [{ groupId: group.id, listId: list.listId }] : []));
-    return { listId, visibility: own.visibility, groupId: own.groupId, inGroups };
+    // A Private list tells its groups nothing, so nobody reads what is written on it.
+    const readIn = own.visibility === 'group' ? [own.groupId] : canTellGroups(own.visibility) ? inGroups.map(({ groupId }) => groupId) : [];
+    const others = me.groups.filter(({ id }) => readIn.includes(id)).flatMap(({ members }) => members.map(({ userId }) => userId));
+    const readers = [...new Set(others)].filter((id) => id !== me.id).flatMap((id) => world.card(me, id) ?? []).sort(byName);
+    return { listId, visibility: own.visibility, groupId: own.groupId, inGroups, readers };
   }
 
   async function progress(me: Account, group: StoredGroup, listId: string): Promise<GroupProgress> {
@@ -201,6 +205,7 @@ export function createSharing(engine: Engine, world: World, addToGroup: ReturnTy
         })
         .sort((a, b) => byName(a.person, b.person)),
       doneThemselves: await world.doneThemselves(me, group, shared, items),
+      words: await world.words(me, group, shared, items),
       personalId: world.linkedTo(listId)?.collection.id ?? null,
     };
   }
@@ -211,7 +216,8 @@ export function createSharing(engine: Engine, world: World, addToGroup: ReturnTy
     setVisibility: (listId, visibility, groupId) =>
       engine.run(async () => {
         if (!isListVisibility(visibility)) throw invalid('visibility', 'malformed');
-        const me = await (visibility === 'private' ? engine.anyone() : engine.member());
+        // Neither of the first two shows it to anybody who could open it.
+        const me = await (isOpenToOthers(visibility) ? engine.member() : engine.anyone());
         const before = sharingOf(me, listId);
         if ((visibility === 'group') !== (groupId !== undefined)) throw invalid('groupId', 'group-needed');
         if (groupId !== undefined) {
@@ -221,7 +227,7 @@ export function createSharing(engine: Engine, world: World, addToGroup: ReturnTy
         if (before.visibility === 'group') throw notAllowed('group-list');
         const own = lists.get(listId);
         // One that is shared already may be over by now, and must not be stuck where it is.
-        if (own && visibility !== 'private' && before.visibility === 'private') checkSize(own);
+        if (own && isOpenToOthers(visibility) && !isOpenToOthers(before.visibility)) checkSize(own);
         if (own && visibility === 'public') {
           checkPublic(own.collection, allItems(own.collection, own.tracker), engine.options.filterRules);
         }

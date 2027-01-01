@@ -121,7 +121,7 @@ function TryOut() {
   const openInbox = () => {
     const inbox = demoInboxOf(getBackend());
     const waiting = inbox?.();
-    if (!inbox) setMail('There is no demo inbox: codes are sent by email.');
+    if (!inbox) setMail('There is no demo inbox: people sign in with Google.');
     else setMail(waiting ? `For ${waiting.to}: ${waiting.code}` : 'Empty. A code waits here for ten minutes after someone asks for one.');
   };
   return (

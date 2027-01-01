@@ -19,27 +19,31 @@ export function paceSentence(pace: Pace, { noun, done }: Wording): string {
   return `${sentence(rate)} gets you there.${standing}`;
 }
 
-export const SHARING: readonly { visibility: Visibility; title: string; who: string }[] = [
-  { visibility: 'private', title: 'Only me', who: 'Nobody else can see it, or that it exists.' },
+/** What a list of one's own can be, from the fewest people to the most. */
+export type OwnVisibility = Exclude<Visibility, 'group'>;
+export const SHARING: readonly { visibility: OwnVisibility; title: string; short: string; who: string }[] = [
+  { visibility: 'private', title: 'Private', short: 'Nobody but you, your groups included.', who: 'Nobody sees anything on it, your groups included.' },
+  {
+    visibility: 'groups',
+    title: 'My groups',
+    short: 'Only a group of yours that has the same list.',
+    who: 'If a group of yours has the same list, people in it see what you have done and when, with your ratings and notes.',
+  },
   {
     visibility: 'friends',
     title: 'Friends',
-    who: 'People you have both agreed to be friends with see what is on it, what you have ticked and when, and how you rated it.',
-  },
-  {
-    visibility: 'group',
-    title: 'A group',
-    who: 'The group gets a list of its own like this one, with nothing ticked. What is ticked there is ticked here too. They see what you have done yourself, and when.',
+    short: 'Your friends, and your groups with the same list.',
+    who: 'Friends see what is on it, what you have ticked and when, and how you rated it. Your groups see your notes too.',
   },
   {
     visibility: 'public',
-    title: 'Anyone',
-    who: 'Anybody using the app can see what is on it, what you have ticked and when, and how you rated it.',
+    title: 'Everyone',
+    short: 'Anybody using the app.',
+    who: 'Anybody using the app sees what is on it, what you have ticked and when, and how you rated it. Your groups see your notes too.',
   },
 ];
 
-/** Beside "Only me" when a group has a list linked to it. */
-export const ONLY_ME_LINKED = 'Nobody else can open it. A group with a list linked to it sees what you have ticked, as it says below.';
+export const sharingName = (visibility: OwnVisibility): string => SHARING.find((one) => one.visibility === visibility)!.title;
 
 /** What reminders this list will bring, given the choices made for the whole app. */
 export function reminderSentence(settings: ReminderSettings, muted: boolean): string {

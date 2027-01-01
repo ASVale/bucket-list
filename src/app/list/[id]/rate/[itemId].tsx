@@ -192,7 +192,7 @@ function RatingCard({ list, item, onClose }: { list: ListState; item: ItemView; 
       ) : null}
 
       <Entry mark={item.note ? 'done' : 'open'} label="Anything to remember?">
-        <NoteField listId={collection.id} item={item} />
+        <NoteField listId={collection.id} item={item} toRate />
       </Entry>
       <PictureOffer list={list} item={item} />
 

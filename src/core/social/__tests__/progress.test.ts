@@ -100,8 +100,14 @@ describe('rankSuggestions', () => {
     expect(ranked[0]).toEqual({
       id: 'cat',
       mutualFriendIds: ['x', 'y'],
+      mutualUnnamed: false,
       sharedInterests: ['films', 'pubs'],
     });
+    // Hidden friends are neither named nor counted, and the order does not tell.
+    const hidden = rankSuggestions({ friendIds: ['x', 'y'], interests: [] }, [
+      { ...person('two', [], ['x', 'y']), hidesFriends: true }, { ...person('one', [], ['x']), hidesFriends: true }, { ...person('none', [], ['z']), hidesFriends: true },
+    ]);
+    expect(hidden).toEqual(['one', 'two'].map((id) => ({ id, mutualFriendIds: [], mutualUnnamed: true, sharedInterests: [] })));
   });
 });
 

@@ -363,6 +363,14 @@ export const PACKAGES: PackageCredit[] = [
     ]
   },
   {
+    "name": "@supabase/supabase-js",
+    "version": "2.121.0",
+    "licence": "MIT",
+    "notices": [
+      "Copyright (c) 2020 Supabase"
+    ]
+  },
+  {
     "name": "@tabler/icons-react-native",
     "version": "3.63.0",
     "licence": "MIT",

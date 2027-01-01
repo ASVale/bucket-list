@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FormId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
+import { groupActions } from '@/state/social';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { DeskPaper } from '@/ui/launcher/DeskPaper';
@@ -139,6 +140,8 @@ export function NewList() {
       ranked: list.ranked,
       wording: list.wording,
       items: titles,
+      // Friends and everyone are asked for once it is there, and until then it is for no more than groups.
+      visibility: current.visibility === 'private' ? 'private' : 'groups',
     });
     // No room for it, and a slip on the desk says so. What was written is still here.
     if (!id) return setMaking('no');
@@ -147,7 +150,16 @@ export function NewList() {
     haptic.slam();
     // An empty list opens on its plain side, with the first line ready.
     const href = titles.length === 0 ? `/list/${id}?side=back&write=1` : `/list/${id}`;
-    leaving.current = setTimeout(() => router.replace(href), reduced ? 0 : MADE_MS);
+    const leave = () => {
+      leaving.current = setTimeout(() => router.replace(href), reduced ? 0 : MADE_MS);
+    };
+    const { visibility } = current;
+    if (visibility !== 'friends' && visibility !== 'public') return leave();
+    void groupActions.setVisibility(id, visibility).then((result) => {
+      if (result.ok) leave();
+      // It is made, and its settings say why not everybody can see it.
+      else router.replace(`/list/${id}/settings?tried=${visibility}` as Href);
+    });
   }, [router, reduced]);
 
   const askToMake = () => {

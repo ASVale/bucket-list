@@ -2,21 +2,23 @@ import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { INTERESTS, type CollectionId } from '@/core';
+import { countOf, INTERESTS, type CollectionId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import type { CommunityListSummary } from '@/services/backend';
+import { untouchedExamples } from '@/state/examples';
 import { useSession } from '@/state/session';
-import { communityActions, useCommunity } from '@/state/social';
+import { communityActions, useCommunity, useGroups } from '@/state/social';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 
 import { miniatureFor } from '../launcher/miniatures';
+import { useHome } from '../home/homeStore';
 import { useLayout } from '../layout';
 import { InkButton, TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { MiniObject } from '../styles/MiniObject';
 import { colors, space } from '../tokens';
-import { HOME, useFlow } from './flow';
+import { FRIENDS, hasServer, HOME, useFlow } from './flow';
 import { PencilTick } from './PencilTick';
 import { communityLook, exampleThing } from './looks';
 import { spread } from './spread';
@@ -40,8 +42,13 @@ interface Shelf {
 /** With nothing to go on, a bit of everything. */
 const ALL = INTERESTS.map((interest) => interest.id);
 
-/** The ids of the example lists still here, as they were when this page opened. */
+/**
+ * The example lists that go if they start without them, as they were when this page opened.
+ * With a server the lists here are somebody's own from now on, so only those they have done
+ * nothing with; in the preview, all of them.
+ */
 function exampleIds(): CollectionId[] {
+  if (hasServer()) return untouchedExamples();
   const { order, meta } = useStore.getState();
   return order.filter((id) => meta[id]?.origin === 'sample');
 }
@@ -55,7 +62,10 @@ export function StarterStep() {
   const lists = useStore((state) => state.lists);
   const interests = useSession((state) => state.profile?.interests) ?? NONE;
   const matching = useCommunity({ interests });
-  const [keep, setKeep] = useState(true);
+  const groups = useGroups();
+  const server = hasServer();
+  const [keep, setKeep] = useState(!server);
+  const pinsKnown = useHome((state) => state.hydrated);
   /** Null until the person changes anything: then the suggestions stand. */
   const [picked, setPicked] = useState<string[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -65,7 +75,9 @@ export function StarterStep() {
    * being added, the page shows this instead.
    */
   const [adding, setAdding] = useState<Shelf | null>(null);
-  const examples = useMemo(() => (hydrated ? exampleIds() : []), [hydrated]);
+  const examples = useMemo(() => (hydrated && (!server || pinsKnown) ? exampleIds() : []), [hydrated, server, pinsKnown]);
+  /** Examples they have made their own, which stay whatever they choose. */
+  const theirs = useStore((state) => state.order.filter((id) => state.meta[id]?.origin === 'sample').length) - examples.length;
 
   const offered = spread(matching.items, interests.length > 0 ? interests : ALL).slice(0, MOST);
   // With the examples kept, they have some of these already.
@@ -94,7 +106,8 @@ export function StarterStep() {
 
   const finish = () => {
     useSession.getState().finishStep('starter');
-    router.replace(HOME);
+    // Somebody asked them into a group: that is where the question is.
+    router.replace(server && groups.data?.some((group) => group.myRole === 'invited') ? FRIENDS : HOME);
   };
 
   const add = async () => {
@@ -193,14 +206,21 @@ export function StarterStep() {
             The example lists
           </Text>
           <Text style={styles.about}>
-            This preview comes with {examples.length} lists already made and partly ticked off, so you can see how it all
-            looks in use.
+            {server
+              ? `The app came with ${countOf(examples.length, 'list')} already made and partly ticked off, to show how it looks in use. None of those ticks are yours.`
+              : `This preview comes with ${examples.length} lists already made and partly ticked off, so you can see how it all looks in use.`}
           </Text>
           <TickLine radio label="Keep them" on={keep} onChange={() => !adding && setKeep(true)} />
           <TickLine
             radio
-            label="Start with no lists"
-            note="Takes the examples away, with anything you’ve ticked on them."
+            label={server ? 'Start without them' : 'Start with no lists'}
+            note={
+              !server
+                ? 'Takes the examples away, with anything you’ve ticked on them.'
+                : theirs > 0
+                  ? `Only the ones you haven’t touched go. ${theirs === 1 ? 'The one' : `The ${theirs}`} you’ve ticked, written on or changed ${theirs === 1 ? 'is' : 'are'} yours and ${theirs === 1 ? 'stays' : 'stay'}.`
+                  : 'You haven’t touched any of these. Lists of your own stay, whatever you choose.'
+            }
             on={!keep}
             onChange={() => !adding && setKeep(false)}
           />

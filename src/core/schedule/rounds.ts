@@ -1,5 +1,6 @@
 import { picturePart } from '../pictures';
 import { reorder } from '../rank';
+import { keepMarks } from '../social/told';
 import { allItems, emptyRatings, untick } from '../tracker';
 import type { Collection, Entry, Item, ItemId, Tracker } from '../types';
 
@@ -53,7 +54,7 @@ export function startAgain(tracker: Tracker, collection: Collection, now: Date):
     const entry: Entry = { itemId, status: 'todo', ...picturePart(before) };
     if (note) entry.note = note;
     if (due && status === 'todo') entry.due = due;
-    if (entry.note || entry.due || entry.pictures || entry.visits) entries[itemId] = entry;
+    if (entry.note || entry.due || entry.pictures || entry.visits) entries[itemId] = keepMarks(before, entry);
   }
 
   const times = doneEntries.map((entry) => Date.parse(entry.doneAt ?? '')).filter((t) => !Number.isNaN(t));

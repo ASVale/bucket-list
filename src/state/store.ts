@@ -12,8 +12,10 @@ import { persist } from 'zustand/middleware';
 import { plain } from '@/services/lookup/match';
 import {
   addItem as addItemTo,
+  allItems,
   addVisit as addVisitTo,
   allPassedOn,
+  answerOlder,
   applyRating,
   asExample,
   CAPS,
@@ -32,10 +34,14 @@ import {
   hasLink,
   hasLinkInSmallPrint,
   hasShortlist,
+  holdBack,
   isGroupList,
+  isOpenToOthers,
+  letBeTold,
   letGo,
   link,
   listOrder,
+  markCopies,
   markUntouched,
   normaliseParagraphs,
   overfullItem,
@@ -56,6 +62,7 @@ import {
   setPictureOffered,
   setPictures as setPicturesIn,
   setTarget as setTargetIn,
+  setWhoSees,
   shortlist as shortlistIn,
   startAgain as startAgainIn,
   tickedByAnother,
@@ -81,6 +88,7 @@ import {
   type OneList,
   type RecipeDetails,
   type ShoppingLine,
+  type Telling,
   type Tracker,
   type TrackerSeed,
   type Visibility,
@@ -92,12 +100,14 @@ import type { Arrival } from '@/core/import/build';
 import type { Film } from '@/core/letterboxd/film';
 import { mergeFilms, type Fate } from '@/core/letterboxd/merge';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
+import { beforeGoing, clock, neverAdded, noteDeletion, noticed } from '@/services/sync/record';
+import type { Synced } from '@/services/sync/types';
 
 import { eraseSaved, INDEX_KEY, listStorage, mayAdd, tooMuch, type IndexRow, type Piece, type SampleChange, type Saved } from './saving';
 import { useSettings } from './settings';
 
 /** Bump when the saved shape changes, and teach `migrate` the step. */
-export const STORAGE_VERSION = 5;
+export const STORAGE_VERSION = 6;
 
 /** Longest text kept, in characters. Anything over is cut off, not refused. */
 export const TEXT_LIMITS = {
@@ -140,6 +150,8 @@ export interface ListMeta {
   originId?: CollectionId;
   /** On a group's list, the person's own list it is linked to. Null once they have chosen to keep the two apart. See `core/social/groupLists.ts`. */
   personalId?: CollectionId | null;
+  /** On a list of their own, what they have taken off it: no group's list puts one of these back. */
+  tookOff?: readonly ItemId[];
   archived: boolean;
   /**
    * A ready-made set (The 92, every Tube station): its items stay as they came,
@@ -149,6 +161,8 @@ export interface ListMeta {
   fixed?: boolean;
   /** ISO 8601. Missing on sample lists, which were never added by anyone. */
   addedAt?: string;
+  /** Once it is in the person's account: which it is there, and what has not been sent yet. Only for `src/services/sync`. */
+  sync?: Synced;
 }
 
 /** Details of an item that its owner can change. `undefined` removes one. */
@@ -167,6 +181,8 @@ export interface NewList {
   wording: Wording;
   /** Titles, or items without ids. Blank titles are skipped. */
   items?: readonly (string | Omit<Item, 'id'>)[];
+  /** `groups` unless it is said. Friends and everyone are for `groupActions.setVisibility`, which checks. */
+  visibility?: 'private' | 'groups';
 }
 
 interface Lists {
@@ -328,7 +344,14 @@ interface StoreState extends Lists {
    * backend to call, which tells the group. Returns the person's own list that has it all, if any.
    */
   letGoOf(groupListId: CollectionId, always: boolean): CollectionId | null;
-  /** A private copy with the same items and no progress; returns its id. */
+  /**
+   * The person has been asked about notes and ratings from before groups could see them:
+   * share them all, or keep them to themselves for good. Only what has not been asked about.
+   */
+  answerOlderWords(share: boolean): void;
+  /** Let the groups that see this list see one note, or one rating, that is being kept from them. */
+  tellGroups(collectionId: CollectionId, itemId: ItemId, field: Telling): void;
+  /** A copy with the same items and no progress; returns its id. */
   duplicateList(collectionId: CollectionId): CollectionId | null;
   archiveList(collectionId: CollectionId): void;
   unarchiveList(collectionId: CollectionId): void;
@@ -352,7 +375,7 @@ const comesFixed = (origin: ListMeta['origin'], { kind }: Pick<Collection, 'kind
   origin !== 'own' && kind === 'set';
 const sampleMeta = (sample: Collection): ListMeta => ({
   origin: 'sample',
-  visibility: 'private',
+  visibility: 'groups',
   archived: false,
   fixed: comesFixed('sample', sample),
 });
@@ -435,7 +458,9 @@ function cleanItem<T extends Omit<Item, 'id'>>(item: T): T {
   return Object.assign(cleaned, positionOf({ lat, lng }));
 }
 
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase() || (plain(a) !== '' && plain(a) === plain(b));
+/** Greek has two small sigmas, and the database does not choose between them as this does. */
+const lower = (text: string) => text.toLowerCase().replace(/ς/g, 'σ');
+const sameName = (a: string, b: string) => lower(a) === lower(b) || (plain(a) !== '' && plain(a) === plain(b));
 
 /** Facts with `looked` cut down to the keys kept, or gone. */
 function markedAs(facts: NonNullable<Item['facts']>, keep: (key: string) => boolean): NonNullable<Item['facts']> {
@@ -542,10 +567,35 @@ export function toSaved({ trackers, lists, meta, order }: Lists): Saved {
  *  - 4 → 5: ready-made sets have a shortlist. One that came with the app is given
  *    what it now ships with that is still to do; any other starts empty. Whatever
  *    the person typed onto a set themselves is on it either way.
+ *  - 5 → 6: groups see the ratings and notes on their members' own lists of the same
+ *    things. A list that only its owner saw is for their groups from now on, unless they
+ *    had stopped it being linked to one: that stays Private. Whatever was written before
+ *    this was promised to nobody, so it is held back until they have been asked.
  */
 export function migrate(saved: unknown, version: number): Partial<Saved> {
-  if (version >= 5) return isRecord(saved) ? (saved as Partial<Saved>) : {};
-  return withShortlists(toVersion4(saved, version));
+  if (version >= 6) return isRecord(saved) ? (saved as Partial<Saved>) : {};
+  if (version === 5) return forGroups(isRecord(saved) ? (saved as Partial<Saved>) : {});
+  return forGroups(withShortlists(toVersion4(saved, version)));
+}
+
+function forGroups(saved: Partial<Saved>): Partial<Saved> {
+  const meta = Object.fromEntries(records(saved.meta));
+  const stopped = new Set(Object.keys(meta).filter((id) => isGroupList(meta[id]) && meta[id].personalId === null).map((id) => originOf(meta, id)));
+  const sharing = Object.entries(meta).map(([id, one]): [string, ListMeta] => {
+    const { visibility = 'private' } = one;
+    return [id, visibility !== 'private' ? one : { ...one, visibility: stopped.has(originOf(meta, id)) ? 'private' : 'groups' }];
+  });
+  const trackers = Object.fromEntries(records(saved.trackers).map(([id, tracker]) => [id, isTracker(tracker) ? holdBack(tracker) : tracker]));
+  for (const [id, { personalId }] of Object.entries(meta)) {
+    const group = own(trackers, id);
+    const mine = own(trackers, personalId ?? undefined);
+    if (group && mine && isTracker(group) && isTracker(mine)) trackers[id] = markCopies(group, mine);
+  }
+  return {
+    ...saved,
+    ...(saved.meta && { meta: Object.fromEntries(sharing) }),
+    ...(saved.trackers && { trackers }),
+  };
 }
 
 function withShortlists(saved: Partial<Saved>): Partial<Saved> {
@@ -689,11 +739,14 @@ function fromSaved(saved: Partial<Saved>): Lists {
 
 export const useStore = create<StoreState>()(
   persist(
-    (set, get) => {
+    (put, get) => {
+      /** Whatever a list in an account is changed to is written down with it, to be sent. */
+      const set = (change: Partial<StoreState>) => put(noticed(get(), change));
+
       /**
        * Whether a list may become this, by the rules the shared database keeps
        * (`CAPS`). If not, a slip says so, with what it was that was not kept. A
-       * list that nobody else sees may be longer than the database would take,
+       * list that nobody else can open may be longer than the database would take,
        * such as every film from Letterboxd: that is looked at when it is shared.
        */
       const mayBecome = (collectionId: CollectionId, what: string, next: OneList, was?: OneList): boolean => {
@@ -703,7 +756,7 @@ export const useStore = create<StoreState>()(
           [...next.collection.items, ...next.tracker.customItems].some((item) => !known.has(item) && hasLinkInSmallPrint(item));
         const large = overfullItem(next, was);
         const why = large ? 'item'
-          : visibility === 'private' ? null
+          : !isOpenToOthers(visibility) ? null
           : overfullList(next, was) ?? (visibility === 'public' && hasNewLink() ? 'link' : null);
         if (why) tooMuch({ what: large ? `“${large.title}”` : what, why });
         return !why;
@@ -746,6 +799,14 @@ export const useStore = create<StoreState>()(
         set({ lists: lists[list.id] === list ? lists : shelf.lists, trackers: follow(shelf, list.id, trackers[list.id], new Date(), how) });
       };
 
+      /** Before things go from a list. What the person wrote about one on a group's list is kept on their own. */
+      const seeTo = (collectionId: CollectionId, itemIds: readonly ItemId[], see: typeof beforeGoing = beforeGoing) => {
+        const { lists, trackers, meta, order } = get();
+        const { trackers: kept, meta: about } = see({ lists, trackers, meta, order }, collectionId, itemIds, clock);
+        // Past `set`: what of that is to be sent is written down already.
+        if (kept !== trackers || about !== meta) put({ trackers: kept, meta: about as Lists['meta'] });
+      };
+
       const updateList = (collectionId: CollectionId, change: Partial<Collection>) => {
         const { lists } = get();
         const list = own(lists, collectionId);
@@ -769,7 +830,7 @@ export const useStore = create<StoreState>()(
           trackers: { ...trackers, [list.id]: tracker },
           meta: {
             ...meta,
-            [list.id]: { origin, visibility: 'private', archived: false, fixed: comesFixed(origin, list), addedAt, ...sharing },
+            [list.id]: { origin, visibility: 'groups', archived: false, fixed: comesFixed(origin, list), addedAt, ...sharing },
           },
           order: [list.id, ...order.filter((id) => id !== list.id)],
         });
@@ -892,8 +953,10 @@ export const useStore = create<StoreState>()(
           if (arriving.some(({ due }) => due)) useSettings.getState().dated(collectionId);
           return arriving.map(({ item }) => item.id);
         },
-        removeMany: (collectionId, itemIds) =>
-          update(collectionId, (tracker) => sendBack(tracker, itemIds)),
+        removeMany: (collectionId, itemIds) => {
+          seeTo(collectionId, itemIds, neverAdded);
+          update(collectionId, (tracker) => sendBack(tracker, itemIds));
+        },
         addFilms: (collectionId, films, whole) => {
           const { lists, trackers, meta } = get();
           const collection = own(lists, collectionId);
@@ -908,10 +971,13 @@ export const useStore = create<StoreState>()(
         putBack: (collection, tracker) => {
           const { lists, trackers } = get();
           if (!own(lists, collection.id) || !own(trackers, collection.id)) return;
+          const stays = new Set(allItems(collection, tracker).map(({ id }) => id));
+          seeTo(collection.id, allItems(lists[collection.id], trackers[collection.id]).flatMap(({ id }) => (stays.has(id) ? [] : [id])), neverAdded);
           setTracker(collection, tracker);
         },
         removeItem: (collectionId, itemId) => {
           if (!canEditItem(collectionId, itemId)) return;
+          seeTo(collectionId, [itemId]);
           const { lists, trackers } = get();
           const list = lists[collectionId];
           if (!list.items.some((item) => item.id === itemId)) {
@@ -1024,7 +1090,7 @@ export const useStore = create<StoreState>()(
             startAgainIn(tracker, collection, new Date()),
           ),
 
-        createList: ({ title, kind, formId, ranked, wording, items = [] }) => {
+        createList: ({ title, kind, formId, ranked, wording, items = [], visibility = 'groups' }) => {
           const cleaned = clean(title, TEXT_LIMITS.listTitle);
           if (!cleaned || !mayMake(`“${cleaned}”`) || !mayAdd(`“${cleaned}”`)) return null;
           const id = makeId('list');
@@ -1038,7 +1104,7 @@ export const useStore = create<StoreState>()(
             return kept.title ? addItemTo(current, { ...kept, id: makeId('custom') }) : current;
           }, createTracker(list));
           if (!mayBecome(id, `“${cleaned}”`, { collection: list, tracker })) return null;
-          insert(list, tracker, 'own');
+          insert(list, tracker, 'own', { visibility });
           return id;
         },
         renameList: (collectionId, title) => {
@@ -1047,8 +1113,10 @@ export const useStore = create<StoreState>()(
         },
         deleteList: (collectionId) => {
           if (!own(get().lists, collectionId)) return;
+          const was = { list: get().lists[collectionId], tracker: get().trackers[collectionId], meta: get().meta[collectionId] };
           const { lists, trackers, meta } = withoutList(get(), collectionId);
           set({ lists, trackers, meta, order: get().order.filter((id) => id !== collectionId) });
+          noteDeletion(collectionId, was);
         },
         setForm: (collectionId, formId) => updateList(collectionId, { formId }),
         setListDetails: (collectionId, { kind, ranked, wording }) => {
@@ -1098,10 +1166,15 @@ export const useStore = create<StoreState>()(
             const { trackers, meta } = release(get(), collectionId);
             set({ trackers, meta });
           }
-          updateMeta(collectionId, visibility === 'group'
-            ? { visibility, groupId, originId: originOf(get().meta, collectionId) }
-            : { visibility });
+          if (visibility === 'group') {
+            updateMeta(collectionId, { visibility, groupId, originId: originOf(get().meta, collectionId) });
+            return;
+          }
+          const { trackers, meta } = setWhoSees(get(), collectionId, visibility, new Date());
+          set({ trackers, meta });
         },
+        answerOlderWords: (share) => set({ trackers: answerOlder(get(), share) }),
+        tellGroups: (collectionId, itemId, field) => set({ trackers: letBeTold(get(), collectionId, itemId, field).trackers }),
         addGroupList: (collection, { groupId, originId, personalId }) => {
           if (own(get().lists, collection.id)) return;
           const list = cleanCollection(collection);
@@ -1179,6 +1252,8 @@ export const useStore = create<StoreState>()(
               ...(chosen && { shortlist: [...new Set([...chosen, ...(tracker.shortlist ?? [])])] }),
             }, new Date()),
             'own',
+            // What was kept to oneself stays so.
+            { visibility: own(get().meta, collectionId)?.visibility === 'private' ? 'private' : 'groups' },
           );
           return id;
         },
@@ -1195,6 +1270,11 @@ export const useStore = create<StoreState>()(
             delete fresh.trackers[id];
             delete fresh.lists[id];
             delete fresh.meta[id];
+          }
+          // In an account it is the same list as before, put back, and not another.
+          for (const [id, about] of Object.entries(fresh.meta)) {
+            const sync = own(meta, id)?.sync;
+            if (sync) fresh.meta[id] = { ...about, sync };
           }
           set({
             trackers: { ...trackers, ...fresh.trackers },

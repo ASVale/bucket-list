@@ -57,7 +57,7 @@ export function ListMenu({ list, groupId, onClose }: { list: ListState; groupId:
       {collection.formId === 'plain' ? <Go label="See it as a plain list" onPress={go(() => showAs(id, 'dressed'))} /> : null}
       {views.map((view) => <Go key={view.id} label={view.label} onPress={go(view.onPress)} />)}
       <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.title}>Your own list</Text>
-      <LinkCard groupId={groupId} listId={id} />
+      <LinkCard groupId={groupId} listId={id} onLeave={onClose} />
       {summary?.canTakeOut ? (
         <View style={styles.out}><TextButton label="Take it out of the group" destructive onPress={() => setAsking(true)} /></View>
       ) : null}

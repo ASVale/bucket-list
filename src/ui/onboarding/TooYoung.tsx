@@ -2,12 +2,13 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { getBackend } from '@/services/backend';
 import { useSession } from '@/state/session';
 import { font } from '@/theme/fonts';
 
 import { InkButton, TextButton } from '../sketch/buttons';
 import { colors, space } from '../tokens';
-import { HOME, pathTo, resetFlow } from './flow';
+import { firstPage, hasServer, HOME, pathTo, resetFlow } from './flow';
 import { Problem, StepPage } from './StepPage';
 import { generalProblem } from './words';
 import { LiveText } from '../a11y/Live';
@@ -24,15 +25,19 @@ export function TooYoung({ onMistake }: { onMistake: () => void }) {
   const [cleared, setCleared] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const begun = useRef(false);
+  /** The invitation they came with goes too, unless the answer was a mistake. */
+  const held = useRef<string | null>(null);
 
   useEffect(() => {
     if (begun.current) return;
     begun.current = true;
     resetFlow();
-    void useSession
-      .getState()
-      .abandonSignUp()
-      .then((result) => (result.ok ? setCleared(true) : setProblem(generalProblem(result.error))));
+    void (async () => {
+      held.current = (await getBackend().auth.invitations?.held()) ?? null;
+      const result = await useSession.getState().abandonSignUp();
+      if (result.ok) setCleared(true);
+      else setProblem(generalProblem(result.error));
+    })();
   }, []);
 
   /** Nobody leaves this page with an account still behind them. */
@@ -55,9 +60,10 @@ export function TooYoung({ onMistake }: { onMistake: () => void }) {
   const mistake = async () => {
     setProblem(null);
     if (!(await clear())) return;
+    if (held.current) await getBackend().auth.invitations?.hold(held.current);
     onMistake();
-    // The question is asked again, and a yes there leads on to the email page.
-    router.replace(pathTo('age'));
+    // The question is asked again, and a yes there leads on. With Google it comes after signing in, so that is first.
+    router.replace(pathTo(firstPage()));
   };
 
   return (
@@ -78,7 +84,9 @@ export function TooYoung({ onMistake }: { onMistake: () => void }) {
         </Text>
         {started && cleared ? (
           <LiveText style={styles.body}>
-            The account you had started is gone, and your email address with it.
+            {hasServer()
+              ? 'The account you had started is gone, and what Google told us with it.'
+              : 'The account you had started is gone, and your email address with it.'}
           </LiveText>
         ) : null}
       </View>

@@ -157,7 +157,7 @@ const TARGETS_BUILT_IN: readonly Target[] = [
   {
     id: 'note',
     label: 'Note',
-    hint: 'Your own words about it. Only you see these.',
+    hint: 'Your own words about it. Only a group with the same list can read them.',
     headings: ['note', 'notes', 'comment', 'comments', 'review', 'thoughts', 'my thoughts', 'remarks', 'memo', 'description', 'why'],
     alone: 0.62,
     fits: (cells) => share(cells, isWords) * (0.5 + 0.5 * Math.min(1, cells.reduce<number>((sum, cell) => sum + lengthIn(cell), 0) / Math.max(1, cells.length) / 30)),

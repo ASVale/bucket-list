@@ -28,6 +28,7 @@ const SUPABASE_STAND_IN = `
     email text unique,
     email_confirmed_at timestamptz,
     last_sign_in_at timestamptz,
+    raw_user_meta_data jsonb,
     created_at timestamptz not null default now()
   );
   create table auth.sessions (
@@ -77,9 +78,15 @@ export interface TestDatabase {
   close(): Promise<void>;
 }
 
-export async function startDatabase(): Promise<TestDatabase> {
+/** A project as Supabase hands it over, with nothing of ours in it. */
+export async function startEmpty(): Promise<PGlite> {
   const pg = await PGlite.create();
   await pg.exec(SUPABASE_STAND_IN);
+  return pg;
+}
+
+export async function startDatabase(): Promise<TestDatabase> {
+  const pg = await startEmpty();
   await pg.exec('set role migrator');
   for (const file of readdirSync(MIGRATIONS).sort()) {
     try {
@@ -148,6 +155,8 @@ export interface World {
   gemma: Actor;
   /** Has signed in but not finished signing up. */
   newt: Actor;
+  /** What Newt was sent: good for one account. */
+  invitation: string;
   /** Olive's lists (tracker ids), one of each visibility. */
   lists: { private: string; friends: string; public: string; group: string };
   group: string;
@@ -156,15 +165,20 @@ export interface World {
   official: string;
 }
 
+/** An invitation from nobody, as the owner makes one in the dashboard. Good until the next one is made. */
+export const foundersCode = (db: TestDatabase): Promise<string> =>
+  db.admin.value('select private.make_founder_invitation()');
+
 export async function addPerson(db: TestDatabase, n: number, username: string): Promise<Actor> {
   const person = db.user(uuid(n));
   await db.admin.run(
     'insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())',
     [person.id, `${username}@example.test`],
   );
-  const answer = await person.value(`select complete_sign_up($1, $2, 'fox', true, 'terms-1', 'privacy-1')`, [
+  const answer = await person.value(`select complete_sign_up($1, $2, 'fox', true, 'terms-1', 'privacy-1', $3)`, [
     username,
     `${username[0]!.toUpperCase()}${username.slice(1)}`,
+    await foundersCode(db),
   ]);
   if (answer !== 'ok') throw new Error(`${username}: ${answer}`);
   return person;
@@ -217,6 +231,8 @@ export async function buildWorld(db: TestDatabase): Promise<World> {
     public: await createList(olive, 'OLIVE-PUBLIC'),
     group: await createList(olive, 'OLIVE-GROUP', group),
   };
+  // A new list is for its owner's groups.
+  await olive.run(`update trackers set visibility = 'private' where id = $1`, [lists.private]);
   await olive.run(`update trackers set visibility = 'friends' where id = $1`, [lists.friends]);
   await olive.run(`update trackers set visibility = 'public' where id = $1`, [lists.public]);
   for (const [name, id] of Object.entries(lists)) {
@@ -250,7 +266,8 @@ export async function buildWorld(db: TestDatabase): Promise<World> {
   );
 
   await olive.run('select block_user($1)', [blake.id]);
-  return { olive, fern, sid, blake, gemma, newt, lists, group, community, official };
+  const invitation = await foundersCode(db);
+  return { olive, fern, sid, blake, gemma, newt, invitation, lists, group, community, official };
 }
 
 /** Refused: a permission error, a policy violation, or one of our own codes. */

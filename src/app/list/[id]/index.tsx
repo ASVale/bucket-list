@@ -15,6 +15,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { moment } from '@/forms/shared/moments';
 import { whenStill } from '@/forms/shared/turns';
 import { usePicker } from '@/forms/useFormProps';
+import { useKeepInStep } from '@/services/sync/useKeepInStep';
 import { carriedOver } from '@/state/carriedOver';
 import { useRewardsStore } from '@/state/rewards';
 import { useStore } from '@/state/store';
@@ -31,6 +32,7 @@ import { fetchListSheets } from '@/ui/shell/ahead';
 import { useTellFrontUp } from '@/ui/shell/stage';
 import { GroupList } from '@/ui/social/group/GroupList';
 import { InFull, useTellTicked } from '@/ui/social/group/InFull';
+import { useGoing } from '@/ui/social/group/useGoing';
 import { useGroupView } from '@/ui/social/group/view';
 
 /** How long a form's "done" state is left on show before the rating sheet rises. */
@@ -41,6 +43,7 @@ export default function ListScreen() {
   const { id, write } = useLocalSearchParams<{ id: string; write?: string }>();
   const meta = useListMeta(id);
   const groupId = meta?.visibility === 'group' ? meta.groupId : undefined;
+  useKeepInStep();
   const view = useGroupView(groupId !== undefined, id);
   if (!groupId) return <OpenList />;
   if (view === 'shared') return <GroupList key={id} listId={id} groupId={groupId} writing={write === '1'} />;
@@ -190,6 +193,7 @@ function OpenList() {
     (itemId: ItemId) => useStore.getState().removeItem(id, itemId),
     [id],
   );
+  const lossOf = useGoing(id);
   const customIds = useMemo(
     () => new Set(list?.tracker.customItems.map((item) => item.id) ?? []),
     [list?.tracker.customItems],
@@ -279,6 +283,7 @@ function OpenList() {
           onReorder={onReorder}
           onAddItem={onAddItem}
           onRemoveItem={onRemoveItem}
+          lossOf={lossOf}
           isCustom={isCustom}
           dates={dates}
           rounds={rounds}
@@ -287,7 +292,7 @@ function OpenList() {
           onAddFromLetterboxd={onAddFromLetterboxd}
         />
       ) : null,
-    [Form, formProps, backWanted, frontName, onReorder, onAddItem, onRemoveItem, isCustom, dates, rounds, startWriting, onAddFromSheet, onAddFromLetterboxd],
+    [Form, formProps, backWanted, frontName, onReorder, onAddItem, onRemoveItem, lossOf, isCustom, dates, rounds, startWriting, onAddFromSheet, onAddFromLetterboxd],
   );
   // The side that is face down keeps up too, but only once the tap is dealt with.
   const frontInTime = useDeferredValue(front);

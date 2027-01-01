@@ -12,6 +12,7 @@ import { useArchivedCollections } from '@/state/useList';
 
 import { TextButton } from '../../sketch/buttons';
 import { colors, space } from '../../tokens';
+import { InAccount } from '../InAccount';
 import { SettingsPage } from '../SettingsPage';
 import { restoreDeletedSamples } from '../data/samples';
 import { Card, Choice, Fact, Job, Outcome, scrapText, Toggle } from '../pieces';
@@ -33,6 +34,7 @@ export function ListsScreen() {
       title="Lists"
       left={
         <>
+          <InAccount />
           <Archived />
           <Samples />
         </>

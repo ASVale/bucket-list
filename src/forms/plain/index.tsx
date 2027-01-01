@@ -56,7 +56,7 @@ const PUT_BACK_MS = 6000;
  */
 export default function PlainList(props: PlainListProps) {
   const { collection, items, stats, actions, frontName } = props;
-  const { onReorder, onAddItem, onRemoveItem, isCustom } = props;
+  const { onReorder, onAddItem, onRemoveItem, lossOf, isCustom } = props;
   const { views, dates, rounds, startWriting, onAddFromSheet, onAddFromLetterboxd } = props;
   const { wording, ranked } = collection;
   const checklist = collection.kind === 'checklist';
@@ -556,6 +556,7 @@ export default function PlainList(props: PlainListProps) {
                 first={selectedAt === 0}
                 last={selectedAt === main.length - 1}
                 custom={isCustom(selected.id)}
+                loss={lossOf?.([selected])}
                 onDue={dates && ((next) => dates.set(selected.id, next))}
                 onPickDay={dates && (() => dates.pickDay(selected.id))}
                 onMakeNext={() => {

@@ -114,3 +114,51 @@ it('keeps a copy of my own of what the group has, linked, and leaves without one
   expect(s().meta.walks).toMatchObject({ visibility: 'private' });
   expect(isDone('walks', 'lomond')).toBe(true);
 });
+
+describe('taking a thing off the group’s list', () => {
+  const titles = (list: string) => allItems(s().lists[list]!, s().trackers[list]!).map(({ title }) => title);
+
+  it('keeps my note and rating on my own, and takes it from the group’s', () => {
+    const id = s().addItem('shared-1', 'Cat Bells')!;
+    s().tick('shared-1', id, at);
+    s().setNote('shared-1', id, 'Busy by ten');
+    expect(titles('hills')).not.toContain('Cat Bells');
+    s().removeItem('shared-1', id);
+    expect(titles('shared-1')).not.toContain('Cat Bells');
+    expect(titles('hills').filter((title) => title === 'Cat Bells')).toHaveLength(1);
+    expect(entry('hills', id)).toMatchObject({ status: 'done', doneAt: at.toISOString(), note: 'Busy by ten' });
+    expect(counted()).toEqual({ calendar: [id], total: 1 });
+  });
+
+  it('leaves what is on my own as it was', () => {
+    s().tick('shared-1', 'nevis', at);
+    s().setNote('shared-1', 'nevis', 'Cloud all day');
+    const mine = entry('hills', 'nevis');
+    expect(mine).toMatchObject({ status: 'done', note: 'Cloud all day' });
+    s().removeItem('shared-1', 'nevis');
+    expect(titles('shared-1')).not.toContain('nevis');
+    expect(entry('hills', 'nevis')).toEqual(mine);
+  });
+
+  it('does not bring back what I took off my own, even after the app is opened again', async () => {
+    const walks: Collection = { ...hills, id: 'walks', kind: 'queue' };
+    s().addList(walks);
+    s().addGroupList({ ...walks, id: 'shared-2' }, { groupId: 'g1', originId: 'walks', personalId: 'walks' });
+    s().removeItem('walks', 'nevis');
+    expect(titles('walks')).toEqual(['macdui', 'lomond']);
+    s().setNote('shared-2', 'nevis', 'Cloud all day');
+    await flushSaves();
+    await relaunch();
+    s().removeItem('shared-2', 'nevis');
+    expect([titles('walks'), titles('shared-2')]).toEqual([['macdui', 'lomond'], ['macdui', 'lomond']]);
+  });
+
+  it('undoing what was just brought in leaves nothing on my own', () => {
+    const before = titles('hills');
+    const id = s().addItem('shared-1', 'Cat Bells')!;
+    s().setNote('shared-1', id, 'From the sheet');
+    s().removeMany('shared-1', [id]);
+    expect(titles('shared-1')).not.toContain('Cat Bells');
+    expect(titles('hills')).toEqual(before);
+  });
+});

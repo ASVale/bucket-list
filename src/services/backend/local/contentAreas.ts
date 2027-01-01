@@ -5,6 +5,7 @@ import {
   canSeeComment,
   foldForSearch,
   INTERESTS,
+  isOpenToOthers,
   paginate,
   validateComment,
   validateDescription,
@@ -26,6 +27,7 @@ import type {
   CommunityListSummary,
   ModerationArea,
 } from '../types';
+import { ownActivity } from '../ownActivity';
 import { commentTargetKey } from '../targets';
 import { isPublicBadge } from './badges';
 import { onCommented } from './behaviour';
@@ -60,7 +62,7 @@ export function createComments(engine: Engine, world: World) {
     const key = commentTargetKey(target, me.id);
     // The demo people know a group's list by the one it was made from.
     const demoKey = 'groupId' in target ? commentTargetKey({ ...target, listId: world.originOf(target.listId) }, me.id) : key;
-    const demo = demoCommentsOn(demoKey).map(({ id, authorId, body, daysAgo }) => ({
+    const demo = (engine.options.company ? demoCommentsOn(demoKey) : []).map(({ id, authorId, body, daysAgo }) => ({
       id,
       authorId,
       body,
@@ -107,7 +109,7 @@ export function createComments(engine: Engine, world: World) {
     } else if (target.owner === 'me' || target.owner === me.id) {
       const own = engine.options.lists.get(target.listId);
       if (!own) throw notFound();
-      if (own.visibility === 'private') throw notAllowed('not-shared');
+      if (!isOpenToOthers(own.visibility)) throw notAllowed('not-shared');
       collection = { ...own.collection, items: allItems(own.collection, own.tracker) };
     } else {
       world.visibleList(me, target.owner, target.listId);
@@ -442,27 +444,7 @@ export function createActivity(engine: Engine, world: World): ActivityArea {
 
   function myActivity(me: Account): Activity[] {
     const person = world.myCard(me);
-    const feed: Activity[] = [];
-    // Only what I did, once: not the examples, nor what is counted on another of my lists.
-    for (const { collection, mine: tracker } of engine.options.lists.all()) {
-      const list = { id: collection.id, title: collection.title, wording: collection.wording };
-      const items = allItems(collection, tracker);
-      const dates: string[] = [];
-      for (const item of items) {
-        const entry = tracker.entries[item.id];
-        if (entry?.status !== 'done' || !entry.doneAt) continue;
-        dates.push(entry.doneAt);
-        feed.push({
-          id: `${me.id}:${collection.id}:${item.id}`,
-          person, at: entry.doneAt, kind: 'ticked', list, item: { id: item.id, title: item.title },
-          ...(entry.sentiment ? { sentiment: entry.sentiment } : {}),
-        });
-      }
-      if (items.length > 0 && dates.length === items.length) {
-        const at = dates.sort((a, b) => Date.parse(a) - Date.parse(b))[dates.length - 1]!;
-        feed.push({ id: `${me.id}:${collection.id}`, person, at, kind: 'completed', list });
-      }
-    }
+    const feed = ownActivity(person, engine.options.lists.all());
     for (const list of me.published) {
       feed.push({
         id: `${me.id}#${list.id}`, person, at: list.publishedAt, kind: 'published',

@@ -52,13 +52,13 @@ describe('a new install', () => {
 });
 
 describe('making lists', () => {
-  it('creates a private list at the front with tidied items', () => {
+  it('creates a list for my groups at the front with tidied items', () => {
     const id = s().createList(diy)!;
     expect(getCollection(id)).toMatchObject({ title: 'DIY', kind: 'queue', items: [] });
     expect(titlesOf(id)).toEqual(['Paint', 'Gate']);
     expect(queueOf(id)).toHaveLength(2);
     expect(s().order[0]).toBe(id);
-    expect(s().meta[id]).toMatchObject({ origin: 'own', visibility: 'private', archived: false });
+    expect(s().meta[id]).toMatchObject({ origin: 'own', visibility: 'groups', archived: false });
   });
 
   it('refuses a blank title and cuts long ones', () => {
@@ -96,7 +96,7 @@ describe('making lists', () => {
     expect(titlesOf(copy)).toEqual(['Paint', 'Gate']);
     expect(s().trackers[copy].entries).toEqual({});
     expect(queueOf(copy)).toHaveLength(2);
-    expect(s().meta[copy].visibility).toBe('private');
+    expect(s().meta[copy].visibility).toBe('groups');
     expect(s().duplicateList('nope')).toBeNull();
   });
 });
@@ -120,7 +120,7 @@ describe('changing lists', () => {
   it('shares with a group only when told which', () => {
     const [first] = s().order;
     s().setVisibility(first, 'group');
-    expect(s().meta[first].visibility).toBe('private');
+    expect(s().meta[first].visibility).toBe('groups');
     s().setVisibility(first, 'group', 'g1');
     expect(s().meta[first]).toMatchObject({ visibility: 'group', groupId: 'g1' });
     s().setVisibility(first, 'friends', 'g1');
@@ -477,7 +477,7 @@ describe('saving and loading', () => {
       expect(s().trackers[films.id]).toEqual(filmsTracker);
       expect(s().trackers[other.id].queue.length).toBeGreaterThan(0);
       expect(s().order).toEqual(sampleCollections.map((sample) => sample.id));
-      expect(s().meta[films.id]).toMatchObject({ origin: 'sample', visibility: 'private' });
+      expect(s().meta[films.id]).toMatchObject({ origin: 'sample', visibility: 'groups' });
       await relaunch();
       expect(await AsyncStorage.getItem(LEGACY_KEY)).toBeNull();
       expect(s().trackers[films.id]).toEqual(filmsTracker);
@@ -496,6 +496,70 @@ describe('saving and loading', () => {
     const done = Object.values(s().trackers[films.id].entries).filter(({ status }) => status === 'done');
     expect(done.filter(({ from }) => !from)).toEqual([expect.objectContaining({ doneAt: new Date(0).toISOString() })]);
     expect(done.filter(({ from }) => from === 'example')).toHaveLength(sampleSeeds[films.id].done!.length);
+  });
+
+  describe('from version 5, when nobody saw a note or a rating', () => {
+    const items = [{ id: 'dove', title: 'The Dove' }, { id: 'swan', title: 'The Swan' }];
+    const wording = { done: 'visited', todo: 'to visit', noun: 'pub' };
+    const list = (id: string): Collection => ({ id, title: id, formId: 'plain', kind: 'queue', ranked: true, wording, items });
+    const written = (id: string, note: string) => {
+      const done = tick(createTracker(list(id)), 'dove', new Date(0));
+      return { ...done, entries: { dove: { ...done.entries.dove, note, sentiment: 'loved' as const } }, ratings: { ...done.ratings, loved: ['dove'] } };
+    };
+    const own = { origin: 'own', visibility: 'private', archived: false };
+    const group = { origin: 'own', visibility: 'group', groupId: 'g', archived: false };
+    const saved = {
+      lists: Object.fromEntries(['mine', 'ours', 'apart', 'theirs', 'open'].map((id) => [id, list(id)])),
+      meta: {
+        mine: own, ours: { ...group, originId: 'mine', personalId: 'mine' },
+        apart: own, theirs: { ...group, originId: 'apart', personalId: null },
+        open: { ...own, visibility: 'friends' },
+      },
+      trackers: {
+        mine: written('mine', 'Same'), ours: written('ours', 'Same'), apart: written('apart', 'Mine'), theirs: written('theirs', 'Ours'), open: written('open', 'Open'),
+      },
+      order: ['mine', 'ours', 'apart', 'theirs', 'open'],
+    };
+    const entry = (id: string) => s().trackers[id].entries.dove;
+
+    it('gives each list the setting that is nearest to what its owner had chosen', async () => {
+      await relaunchWith(saved, 5);
+      const sees = Object.fromEntries(saved.order.map((id) => [id, s().meta[id].visibility]));
+      expect(sees).toEqual({ mine: 'groups', ours: 'group', apart: 'private', theirs: 'group', open: 'friends' });
+      expect(s().meta.theirs.personalId).toBeNull();
+    });
+
+    it('holds back everything that was written, until it has been asked about', async () => {
+      await relaunchWith(saved, 5);
+      for (const id of saved.order) expect(entry(id).held).toEqual({ note: 'unasked', sentiment: 'unasked' });
+      expect(entry('ours').copied).toEqual(expect.arrayContaining(['note', 'sentiment']));
+      expect(entry('mine').copied).toBeUndefined();
+      s().answerOlderWords(false);
+      await relaunch();
+      expect(entry('mine').held).toEqual({ note: 'kept', sentiment: 'kept' });
+      // Once is enough, whatever is asked again.
+      s().answerOlderWords(true);
+      expect(entry('mine').held).toEqual({ note: 'kept', sentiment: 'kept' });
+      s().tellGroups('mine', 'dove', 'note');
+      expect(entry('mine').held).toEqual({ sentiment: 'kept' });
+    });
+
+    it('takes back only what came from a list that is made private', async () => {
+      await relaunchWith(saved, 5);
+      s().answerOlderWords(true);
+      expect(entry('mine').held).toBeUndefined();
+      s().setNote('ours', 'swan', 'Written for them');
+      s().setVisibility('mine', 'private');
+      expect(entry('ours').note).toBeUndefined();
+      expect(s().trackers.ours.ratings.loved).toEqual([]);
+      expect(s().trackers.ours.entries.swan.note).toBe('Written for them');
+      expect(entry('mine')).toMatchObject({ note: 'Same', sentiment: 'loved' });
+      // Nothing goes out, and a tick of the group's still comes in.
+      s().setNote('mine', 'dove', 'Only for me');
+      s().tick('ours', 'swan');
+      expect(entry('ours').note).toBeUndefined();
+      expect(s().trackers.mine.entries.swan).toMatchObject({ status: 'done', viaGroup: 'ours' });
+    });
   });
 
   it('opens without the albums list that used to come with the app, and keeps one somebody made', async () => {

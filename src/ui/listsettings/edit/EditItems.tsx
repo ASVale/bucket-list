@@ -21,6 +21,7 @@ import { InkButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
 import { LiveView } from '../../a11y/Live';
 import { fitted, useWordSize } from '../../sketch/useWordSize';
+import { useGoing } from '../../social/group/useGoing';
 import { colors, space } from '../../tokens';
 import { editRows, finds, sectionsOf, tagsOf, toggleAll, withTag, type EditRow } from './bulk';
 import { ItemRow, MARGIN, SectionRow } from './EditRow';
@@ -74,6 +75,7 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
 
   /** A ready-made set, until it is made the person's own. */
   const fixed = useListMeta(id)?.fixed ?? false;
+  const going = useGoing(id);
   const [making, setMaking] = useState<'asking' | 'made' | null>(null);
 
   const free = useMemo(
@@ -149,6 +151,7 @@ function Page({ list, onLeave }: { list: ListState; onLeave: () => void }) {
         onMove={move}
         onTag={tag}
         onDelete={remove}
+        loss={job === 'delete' ? going?.(chosen) : undefined}
         onClear={letGo}
         standing={beside}
       />

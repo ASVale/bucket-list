@@ -1,6 +1,6 @@
 /** For tests only: a `LocalBackend` with everything around it in memory, and a clock to move. */
 import {
-  allPassedOn, asExample, createTracker, follow, letGo, link, ownProgress, personalCopy, personalCopyOf, personalOf, tickedByAnother, tickOn, untickOn,
+  allPassedOn, asExample, createTracker, follow, letGo, link, ownProgress, personalCopy, personalCopyOf, personalOf, setWhoSees, tickedByAnother, tickOn, untickOn,
   type Collection, type CollectionId, type Shelf, type Tracker,
 } from '@/core';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
@@ -60,7 +60,7 @@ export function memoryLists(): ListSource & { own: Map<CollectionId, OwnList> } 
   });
   const make = (collection: Collection, seeded: boolean): OwnList =>
     withTracker(
-      { collection, visibility: 'private', groupId: null, originId: collection.id },
+      { collection, visibility: 'groups', groupId: null, originId: collection.id },
       asExample(createTracker(collection, seeded ? sampleSeeds[collection.id] : {})),
     );
   const shelve = (): Shelf => {
@@ -96,8 +96,10 @@ export function memoryLists(): ListSource & { own: Map<CollectionId, OwnList> } 
       putBack({ ...now, trackers: follow(now, id, was, new Date(START), how) });
       return other && !before && isTicked() ? { listId: other, title: lists.own.get(other)!.collection.title, itemId } : null;
     },
-    setVisibility: (id: CollectionId, visibility: OwnList['visibility'], groupId: string | null) =>
-      void lists.own.set(id, { ...lists.own.get(id)!, visibility, groupId }),
+    setVisibility: (id: CollectionId, visibility: OwnList['visibility'], groupId: string | null) => {
+      if (visibility === 'group' || lists.own.get(id)!.visibility === 'group') lists.own.set(id, { ...lists.own.get(id)!, visibility, groupId });
+      else putBack(setWhoSees(shelve(), id, visibility, new Date(START)));
+    },
     add: (collection: Collection) => {
       const known = personalCopyOf(shelve(), collection.id);
       if (known) return known;
@@ -114,7 +116,7 @@ export function memoryLists(): ListSource & { own: Map<CollectionId, OwnList> } 
       const { collection, tracker, originId } = lists.own.get(id)!;
       const readyMade = original && !lists.own.has(original.id) ? original : undefined;
       const copy = personalCopy(collection, tracker, readyMade?.id ?? `my-${id}`, readyMade);
-      lists.own.set(copy.list.id, withTracker({ collection: copy.list, visibility: 'private', groupId: null, originId }, copy.tracker));
+      lists.own.set(copy.list.id, withTracker({ collection: copy.list, visibility: 'groups', groupId: null, originId }, copy.tracker));
       lists.own.set(id, withTracker({ ...lists.own.get(id)!, personalId: copy.list.id }, allPassedOn(tracker)));
       return copy.list.id;
     },

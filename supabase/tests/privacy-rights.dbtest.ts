@@ -94,7 +94,7 @@ describe('export my data', () => {
       await db.admin.rows(`select distinct c.conrelid::regclass::text as name from pg_constraint c
         where c.contype = 'f' and c.confrelid = 'public.profiles'::regclass`)
     ).map((row) => row.name);
-    const source = await db.admin.value(`select prosrc from pg_proc where proname = 'export_my_data' and prosecdef`);
+    const source = await db.admin.value(`select string_agg(prosrc, ' ') from pg_proc where proname in ('export_my_data', 'export_without_devices', 'export_way_in') and prosecdef`);
     expect(pointing.length).toBeGreaterThan(12);
     expect(pointing.filter((name) => !source.includes(name.includes('.') ? name : `public.${name}`))).toEqual([]);
   });
@@ -173,7 +173,7 @@ describe('delete my account', () => {
   test('a sign-in token that outlives the account can write nothing and cannot sign up again', async () => {
     await w.olive.run(`select delete_my_account('olive')`);
     await refused(w.olive.run(`select create_list('x', 'set', 'plain')`), 'not_signed_in');
-    await refused(w.olive.run(`select complete_sign_up('olive', 'Olive', null, true, 'x', 'x')`), 'not_signed_in');
+    await refused(w.olive.run(`select complete_sign_up('olive', 'Olive', null, true, 'x', 'x', '${w.invitation}')`), 'not_signed_in');
     await refused(w.olive.run('insert into comments (community_list_id, body) values ($1, $2)', [w.official, 'x']), /foreign key/);
     expect(await w.olive.rows('select * from trackers')).toEqual([]);
   });
@@ -192,9 +192,9 @@ describe('delete my account', () => {
 describe('giving up part way through signing up', () => {
   test('under 16: a no stores nothing, and abandoning leaves nothing behind', async () => {
     await db.admin.run('insert into auth.sessions (user_id) values ($1)', [w.newt.id]);
-    await w.newt.run(`select username_available('young_one')`);
-    expect(await w.newt.value(`select complete_sign_up('olive', 'Newt', null, true, 'x', 'x')`)).toBe('username_unavailable');
-    await refused(w.newt.run(`select complete_sign_up('young_one', 'Newt', null, false, 'x', 'x')`), 'age_not_confirmed');
+    await w.newt.run(`select username_available('young_one', '${w.invitation}')`);
+    expect(await w.newt.value(`select complete_sign_up('olive', 'Newt', null, true, 'x', 'x', '${w.invitation}')`)).toBe('username_unavailable');
+    await refused(w.newt.run(`select complete_sign_up('young_one', 'Newt', null, false, 'x', 'x', '${w.invitation}')`), 'age_not_confirmed');
     // The sign-in, its session, and the two questions counted.
     expect(await mentions(w.newt.id)).toHaveLength(4);
     const others = await db.admin.value('select count(*)::int from auth.users');
@@ -207,7 +207,7 @@ describe('giving up part way through signing up', () => {
 
     // The old token can do nothing more, and asking twice does no harm.
     await w.newt.run('select abandon_sign_up()');
-    await refused(w.newt.run(`select complete_sign_up('young_one', 'Newt', null, true, 'x', 'x')`), 'not_signed_in');
+    await refused(w.newt.run(`select complete_sign_up('young_one', 'Newt', null, true, 'x', 'x', '${w.invitation}')`), 'not_signed_in');
   });
 
   test('is refused for a finished account, which keeps everything', async () => {

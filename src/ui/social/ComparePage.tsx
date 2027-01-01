@@ -16,7 +16,7 @@ import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useLayout } from '../layout';
 import { AccountPrompt } from '../onboarding/AccountPrompt';
-import { HOME, pathTo } from '../onboarding/flow';
+import { hasServer, HOME, pathTo } from '../onboarding/flow';
 import { InkButton, TextButton } from '../sketch/buttons';
 import { listPath } from '../shell/openOnList';
 import { colors, space } from '../tokens';
@@ -82,7 +82,7 @@ function NoAccount({ title, half, onBack }: { title?: string; half: boolean; onB
               <>
                 <AccountPrompt reason="Make an account to put your marks beside a friend’s." />
                 {/* Signing in is by email too: the email page asks the age question first if need be. */}
-                <TextButton label="I have one" accessibilityLabel="I have an account already" onPress={() => router.push(pathTo('email'))} style={{ marginTop: space.md }} />
+                <TextButton label="I have one" accessibilityLabel="I have an account already" onPress={() => router.push(pathTo(hasServer() ? 'sign-in' : 'email'))} style={{ marginTop: space.md }} />
               </>
             )}
           </View>

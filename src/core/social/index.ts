@@ -15,5 +15,6 @@ export * from './rateLimit';
 export * from './shared';
 export * from './suggest';
 export * from './text';
+export * from './told';
 export * from './validate';
 export * from './visibility';

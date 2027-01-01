@@ -40,3 +40,23 @@ test('signing out leaves everything as it was when they would not go, and does n
   expect((await signOut('keep')).ok).toBe(true);
   expect(await getBackend().auth.currentSession()).toEqual({ ok: true, value: null });
 });
+
+test('with a server, no list goes from the device before the account has it all', async () => {
+  stuck = false;
+  const { auth } = getBackend();
+  const played = auth as { google?: unknown };
+  const saveAll = jest.fn(async () => false);
+  played.google = { saveAll };
+  useSession.setState({ status: 'signed-in' });
+  try {
+    const lists = useStore.getState().order.length;
+    expect(await signOut('remove')).toEqual({ ok: false, error: { kind: 'offline' } });
+    expect(useStore.getState().order).toHaveLength(lists);
+    expect(await auth.currentSession()).toMatchObject({ value: expect.anything() });
+    saveAll.mockResolvedValue(true);
+    expect((await signOut('remove')).ok).toBe(true);
+    expect(saveAll).toHaveBeenCalledTimes(2);
+  } finally {
+    delete played.google;
+  }
+});

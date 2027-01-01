@@ -32,7 +32,7 @@ describe('the films list shared with Rachel', () => {
     expect(tally.map((one) => [one.person.username, one.count]).sort()).toEqual([['alex_t', 0], ['rachel_m', 12]]);
     expect(ticks['past-lives']!.by!.id).toBe(RACHEL);
     expect(await good(t.backend.sharing.get('films'))).toEqual({
-      listId: 'films', visibility: 'group', groupId: RACHEL_GROUP, inGroups: [],
+      listId: 'films', visibility: 'group', groupId: RACHEL_GROUP, inGroups: [], readers: [expect.objectContaining({ id: RACHEL })],
     });
   });
 
@@ -76,7 +76,7 @@ describe('the films list shared with Rachel', () => {
 
 it('shares every list that says it is shared with Rachel, and the pubs beside my own', async () => {
   for (const { collection, visibility } of t.lists.all()) {
-    expect(visibility).toBe(collection.sharedWith === 'Rachel' || collection.id === RACHEL_PUBS ? 'group' : 'private');
+    expect(visibility).toBe(collection.sharedWith === 'Rachel' || collection.id === RACHEL_PUBS ? 'group' : 'groups');
   }
 });
 
@@ -134,7 +134,7 @@ describe('groups', () => {
     expect(await good(groups.rename(group.id, 'Afters'))).toMatchObject({ name: 'Afters' });
     expect(await good(groups.removeMember(group.id, PRIYA))).toHaveLength(1);
     await good(groups.leave(group.id));
-    expect(await good(sharing.get('diy'))).toEqual({ listId: 'diy', visibility: 'private', groupId: null, inGroups: [] });
+    expect(await good(sharing.get('diy'))).toEqual({ listId: 'diy', visibility: 'groups', groupId: null, inGroups: [], readers: [] });
     expect(t.lists.get(summary.lists[0]!.listId)).toBeNull();
   });
 

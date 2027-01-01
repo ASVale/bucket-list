@@ -18,7 +18,7 @@ const setProfile = (visibility: string) =>
 
 describe('signing up', () => {
   const finish = (who = w.newt, name = 'newt', age: boolean | null = true, display = 'Newt') =>
-    who.value(`select complete_sign_up($1, $2, null, $3, 'terms-1', 'privacy-1')`, [name, display, age]);
+    who.value(`select complete_sign_up($1, $2, null, $3, 'terms-1', 'privacy-1', '${w.invitation}')`, [name, display, age]);
 
   test('needs a yes to the age question, and stores nothing on a no', async () => {
     await refused(finish(w.newt, 'newt', false), 'age_not_confirmed');
@@ -63,7 +63,7 @@ describe('signing up', () => {
   );
 
   test('allows innocent names that only contain a reserved word', async () => {
-    expect(await w.newt.value(`select username_available('badminton_fan')`)).toBe(true);
+    expect(await w.newt.value(`select username_available('badminton_fan', '${w.invitation}')`)).toBe(true);
     await finish(w.newt, 'badminton_fan');
   });
 
@@ -107,8 +107,8 @@ describe('signing up', () => {
     const uses = (who: string, count: number) =>
       db.admin.run(`insert into private.rate_events (user_id, action) select $1, 'search' from generate_series(1, $2::int)`, [who, count]);
     await uses(w.newt.id, 59);
-    expect(await w.newt.value(`select username_available('olive')`)).toBe(false);
-    await refused(w.newt.run(`select username_available('olive')`), 'too_many_requests');
+    expect(await w.newt.value(`select username_available('olive', '${w.invitation}')`)).toBe(false);
+    await refused(w.newt.run(`select username_available('olive', '${w.invitation}')`), 'too_many_requests');
     // Signing up asked once as well.
     await uses(w.sid.id, 58);
     await w.sid.run(`select username_available('olive')`);
@@ -117,7 +117,7 @@ describe('signing up', () => {
   });
 
   test('usernames are unique, and a taken one is reported as such', async () => {
-    expect(await w.newt.value(`select username_available('olive')`)).toBe(false);
+    expect(await w.newt.value(`select username_available('olive', '${w.invitation}')`)).toBe(false);
     expect(await finish(w.newt, 'olive')).toBe('username_unavailable');
   });
 
@@ -127,7 +127,7 @@ describe('signing up', () => {
     await refused(w.newt.run(`select * from search_people('oli')`), 'not_signed_in');
     await refused(
       w.newt.run('insert into comments (community_list_id, body) values ($1, $2)', [w.community, 'hi']),
-      /foreign key/,
+      /row-level security/,
     );
   });
 });
@@ -210,7 +210,7 @@ describe('guessing usernames by trying to take them', () => {
 
   test('is counted when refused, while signing up and afterwards', async () => {
     const signUp = (name: string, display = 'Newt') =>
-      w.newt.value(`select complete_sign_up($1, $2, null, true, 'terms-1', 'privacy-1')`, [name, display]);
+      w.newt.value(`select complete_sign_up($1, $2, null, true, 'terms-1', 'privacy-1', '${w.invitation}')`, [name, display]);
     for (let n = 1; n <= 3; n += 1) {
       expect(await signUp('olive')).toBe('username_unavailable');
       expect(await counted(w.newt.id)).toBe(n);
@@ -235,9 +235,9 @@ describe('guessing usernames by trying to take them', () => {
   test('an error never says whether the name was taken', async () => {
     // Otherwise a deliberate mistake would undo the count and still answer.
     for (const username of ['olive', 'nobody_has_this']) {
-      await refused(w.newt.run(`select complete_sign_up($1, '', null, true, 'x', 'x')`, [username]), /check constraint/);
-      await refused(w.newt.run(`select complete_sign_up($1, 'Newt', null, true, null, 'x')`, [username]), /not-null constraint/);
-      await refused(w.newt.run(`select complete_sign_up($1, 'Newt', null, true, 'x', null)`, [username]), /not-null constraint/);
+      await refused(w.newt.run(`select complete_sign_up($1, '', null, true, 'x', 'x', '${w.invitation}')`, [username]), /check constraint/);
+      await refused(w.newt.run(`select complete_sign_up($1, 'Newt', null, true, null, 'x', '${w.invitation}')`, [username]), /not-null constraint/);
+      await refused(w.newt.run(`select complete_sign_up($1, 'Newt', null, true, 'x', null, '${w.invitation}')`, [username]), /not-null constraint/);
       await refused(w.sid.run('select update_profile($1)', [{ username, bio: 'x'.repeat(161) }]), /check constraint/);
       await refused(w.sid.run('select update_profile($1)', [{ username, interests: ['made-up'] }]), /foreign key/);
       await refused(w.sid.run('select update_profile($1)', [{ username, shareActivity: 'maybe' }]), /invalid input syntax/);

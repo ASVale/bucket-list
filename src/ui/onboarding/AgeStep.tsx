@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { InkButton, PencilButton } from '../sketch/buttons';
 import { space } from '../tokens';
-import { pathTo, useFlow } from './flow';
+import { hasServer, pathTo, useFlow } from './flow';
 import { PageLink, Small } from './PlainWords';
 import { StepPage } from './StepPage';
 import { TooYoung } from './TooYoung';
@@ -17,6 +17,7 @@ import { TooYoung } from './TooYoung';
 export function AgeStep() {
   const router = useRouter();
   const [young, setYoung] = useState(false);
+  const server = hasServer();
   if (young) return <TooYoung onMistake={() => setYoung(false)} />;
   return (
     <StepPage
@@ -28,7 +29,7 @@ export function AgeStep() {
             label="Yes, 16 or over"
             onPress={() => {
               useFlow.setState({ ofAge: true });
-              router.push(pathTo('email'));
+              router.push(pathTo(server ? 'username' : 'email'));
             }}
           />
           <PencilButton
@@ -41,7 +42,9 @@ export function AgeStep() {
         </View>
       }>
       <Small>
-        We ask before we take your email address, so that nothing is collected from anyone younger. More on{' '}
+        {server
+          ? 'If you’re not, what Google has just told us about you is deleted at once. More on '
+          : 'We ask before we take your email address, so that nothing is collected from anyone younger. More on '}
         <PageLink to="privacy-policy">the privacy page</PageLink>.
       </Small>
     </StepPage>

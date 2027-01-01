@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { haptic } from '@/forms/shared/haptics';
 import type { GroupSummary } from '@/services/backend/types';
+import { useLive } from '@/state/live';
 import { groupListActions, useGroupMembers, useGroups } from '@/state/social';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
@@ -56,6 +57,7 @@ export function GroupPage({ id, onBack, onPerson, onGone, adding = false }: Page
 function Inside({ group, onBack, onPerson, onGone, adding, refreshing, refresh }: PageProps & {
   group: GroupSummary; onGone: () => void; adding: boolean; refreshing: boolean; refresh: () => void;
 }) {
+  useLive(true);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { scale, large } = useWordSize();

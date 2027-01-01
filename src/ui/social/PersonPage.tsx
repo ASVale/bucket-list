@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { overlapLines } from '@/core';
+import { isOpenToOthers, overlapLines } from '@/core';
 import { LEVELS, titleById } from '@/core/rewards';
 import { dayMonthYear } from '@/forms/shared/dates';
 import { haptic } from '@/forms/shared/haptics';
@@ -304,19 +304,19 @@ function Others({ lists, person, name }: { lists: SharedListSummary[]; person: P
   );
 }
 
-const SEEN_BY = { friends: 'Friends can see this', group: 'Shared with a group', public: 'Anyone can see this', private: '' } as const;
+const SEEN_BY = { friends: 'Friends can see this', group: 'Shared with a group', public: 'Anyone can see this', groups: '', private: '' } as const;
 
 /** On your own page: exactly which of your lists other people can see. */
 function WhatFriendsSee() {
   const router = useRouter();
   const lists = useCollections();
   const meta = useStore((state) => state.meta);
-  const shared = lists.filter((list) => meta[list.id] && meta[list.id].visibility !== 'private');
+  const shared = lists.filter((list) => isOpenToOthers(meta[list.id]?.visibility));
   return (
     <View style={styles.block}>
       <Heading note={count(shared.length, 'list')}>Your lists others can see</Heading>
       <View style={styles.sheet}>
-        {shared.length === 0 ? <Text style={styles.fact}>None. Every list is private until you share it, from that list’s own settings.</Text> : null}
+        {shared.length === 0 ? <Text style={styles.fact}>None. A list is for you and your groups until you choose otherwise, in that list’s own settings.</Text> : null}
         {shared.map((list) => (
           <View key={list.id} style={styles.ruled}>
             <OwnRow id={list.id} title={list.title} line={SEEN_BY[meta[list.id].visibility]} />

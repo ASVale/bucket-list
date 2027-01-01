@@ -49,7 +49,11 @@ const BOXES = {
   pub: { width: 264, height: 176, fit: 'cover' },
 } as const;
 
-export function RealPicture({ list, item }: { list: ListState; item: ItemView }) {
+/**
+ * `forGroup`: on a group's list's card, which has no margin line and no picture of
+ * the person's own at its head, and where taking it off is for every member.
+ */
+export function RealPicture({ list, item, forGroup }: { list: ListState; item: ItemView; forGroup?: boolean }) {
   const { collection } = list;
   useLookedUpOnce(list, item);
   const has = useHasArt(collection, item);
@@ -58,10 +62,10 @@ export function RealPicture({ list, item }: { list: ListState; item: ItemView })
   if (!art) return null;
   const box = BOXES[topic as keyof typeof BOXES] ?? BOXES.film;
   // Beside the person's own picture it is the smaller of the two.
-  const size = item.picture ? 0.6 : 1;
+  const size = item.picture && !forGroup ? 0.6 : 1;
   const saved = item.facts?.art;
   return (
-    <View style={styles.entry}>
+    <View style={[styles.entry, forGroup && styles.centred]}>
       {/* Some crests are white: they need a darker card behind them. */}
       <View style={[styles.mount, topic === 'ground' && styles.crest]}>
         <RealArt
@@ -85,7 +89,7 @@ export function RealPicture({ list, item }: { list: ListState; item: ItemView })
       </Pressable>
       {typeof saved === 'string' && canEditItem(collection.id, item.id) ? (
         <TextButton
-          label="Wrong picture? Take it off"
+          label={forGroup ? 'Wrong picture? Take it off for everyone in the group' : 'Wrong picture? Take it off'}
           onPress={() => void useStore.getState().fillIn(collection.id, item.id, { facts: { art: saved } }, true)}
         />
       ) : null}
@@ -95,6 +99,7 @@ export function RealPicture({ list, item }: { list: ListState; item: ItemView })
 
 const styles = StyleSheet.create({
   entry: { alignItems: 'center', paddingLeft: INDENT, paddingRight: EDGE, marginTop: space.md, marginBottom: space.md },
+  centred: { paddingLeft: 0, paddingRight: 0 },
   // A print laid on the card, a little askew.
   mount: {
     padding: 7, backgroundColor: '#FFFDF8', borderWidth: StyleSheet.hairlineWidth, borderColor: colors.faint,

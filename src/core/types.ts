@@ -163,6 +163,9 @@ export interface ItemPicture {
   addedAt: string;
 }
 
+/** `unasked` until the person has said whether their groups may see it, then `kept` if not. */
+export type HeldBack = 'unasked' | 'kept';
+
 export interface Entry {
   itemId: ItemId;
   status: Status;
@@ -184,6 +187,10 @@ export interface Entry {
   viaGroup?: CollectionId;
   /** On a group's list: the person's own list has been told of this tick, once, and that is where it is counted. */
   passedOn?: true;
+  /** Which of what is written on it is a copy from the other of two linked lists, and so not told to a group from here. See `social/told.ts`. */
+  copied?: ('note' | 'sentiment' | 'pictures' | 'visits')[];
+  /** Its note or rating is from before a group could see them, and no group is told of it. */
+  held?: { note?: HeldBack; sentiment?: HeldBack };
   /** What Letterboxd last said about this film, so that only what changes there is brought over again. */
   letterboxd?: FromLetterboxd;
 }
@@ -219,8 +226,12 @@ export interface Rounds {
   left: ItemId[];
 }
 
-/** Who can see a list's progress. `private` unless the user chooses otherwise. */
-export type Visibility = 'private' | 'friends' | 'group' | 'public';
+/**
+ * Who can see a list. `private`: nobody, groups included. `groups`: the groups that have
+ * the same list, which is how a list starts. `friends` and `public`: they can as well.
+ * `group`: it is a group's own list, not one person's.
+ */
+export type Visibility = 'private' | 'groups' | 'friends' | 'group' | 'public';
 
 export interface Tracker {
   collectionId: CollectionId;

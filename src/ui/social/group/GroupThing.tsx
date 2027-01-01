@@ -1,4 +1,4 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { takesRecipe, type AlsoTicked, type ItemView } from '@/core';
 import { getForm } from '@/forms/registry';
 import { haptic } from '@/forms/shared/haptics';
+import { useLive } from '@/state/live';
 import { useGroups } from '@/state/social';
 import { canEditItem, useStore } from '@/state/store';
 import type { ListState } from '@/state/useList';
@@ -21,11 +22,10 @@ import { OnLetterboxd } from '../../letterboxd/OnLetterboxd';
 import { PictureEntry } from '../../pictures/PictureEntry';
 import { RecipeEntry } from '../../recipes/RecipeEntry';
 import { ConfirmSlip } from '../../sheets/ConfirmSlip';
-import { NoteField } from '../../sheets/NoteField';
-import { ScoreMark } from '../../sheets/ScoreMark';
-import { EDGE, Entry, INDENT, useCloseSheet } from '../../sheets/Sheet';
+import { RealPicture } from '../../sheets/RealPicture';
+import { EDGE, INDENT, useCloseSheet } from '../../sheets/Sheet';
 import { WentAgain } from '../../sheets/WentAgain';
-import { goesWith, sentimentWords, specimenLines } from '../../sheets/words';
+import { specimenLines } from '../../sheets/words';
 import { openOnList } from '../../shell/openOnList';
 import { InkButton, PencilButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
@@ -36,6 +36,8 @@ import { dressOf, facesOf, SHEET } from './dress';
 import { useFace, usePeople } from './people';
 import { Artwork, MarkButton, TickBox } from './pieces';
 import { SayBox } from './SayBox';
+import { Thoughts } from './Thoughts';
+import { useGoing } from './useGoing';
 import { alsoLine, takeOffLine, useGroupList } from './useGroupList';
 import { capital, doneFor, doneThemselves, nameOf, onDay, sayTo, seenBy, tickedBy, tickFor } from './words';
 
@@ -44,10 +46,11 @@ const TOP = 172;
 const ONE = 76;
 
 /**
- * One thing on a group's list. Over the line is everybody's: who ticked it, and what
- * they have said. Under it is the person's own, which nobody else is shown.
+ * One thing on a group's list: who ticked it, what each of them thought of it and what
+ * they have said. On a card at the foot is the person's own, which nobody else is shown.
  */
 export function GroupThing({ list, item, groupId }: { list: ListState; item: ItemView; groupId: string }) {
+  useLive(true);
   const { collection } = list;
   const insets = useSafeAreaInsets();
   const close = useCloseSheet(collection.id);
@@ -81,10 +84,12 @@ export function GroupThing({ list, item, groupId }: { list: ListState; item: Ite
           <View style={styles.pad}>
             <Text maxFontSizeMultiplier={1.6} accessibilityRole="header" style={[styles.title, { fontFamily: lettered ? dress.names : font.inter.bold }]}>{item.title}</Text>
             {under ? <Text maxFontSizeMultiplier={PLAIN} style={styles.under}>{under}</Text> : null}
+            <RealPicture list={list} item={item} forGroup />
             {facts.map(([label, value]) => <Text key={label} maxFontSizeMultiplier={PLAIN} style={styles.under}>{label}: {value}</Text>)}
             <Status list={list} item={item} groupId={groupId} />
           </View>
           {takesRecipe(collection, item) ? <RecipeEntry listId={collection.id} item={item} /> : null}
+          <View style={[styles.pad, styles.thoughts]}><Thoughts list={list} item={item} groupId={groupId} /></View>
           <View style={styles.pad}>
             <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.head}>Comments</Text>
             <Text maxFontSizeMultiplier={PLAIN} style={styles.who}>{people.company ? seenBy(people.others, group) : 'Everyone in the group can read these.'}</Text>
@@ -174,35 +179,20 @@ function Status({ list, item, groupId }: { list: ListState; item: ItemView; grou
   );
 }
 
-/** The person's own: a rating, a note, a picture. On a card of its own, which says so. */
+/** The person's own: pictures, and going again. On a card of its own, which says so. */
 function Mine({ list, item }: { list: ListState; item: ItemView }) {
-  const router = useRouter();
   const { collection } = list;
-  const words = sentimentWords(collection.wording);
-  const rate = () => router.push(`/list/${collection.id}/rate/${item.id}`);
-  const done = item.status === 'done';
+  const again = item.status === 'done' && collection.kind !== 'checklist';
   return (
     <View style={styles.mine}>
       <View style={[styles.margin, { left: INDENT - 14 }]} />
       <View style={styles.mineHead}>
         <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.mineTitle}>Only for you</Text>
-        <Text maxFontSizeMultiplier={PLAIN} style={styles.mineWho}>Nobody in the group sees your rating, note or picture.</Text>
+        <Text maxFontSizeMultiplier={PLAIN} style={styles.mineWho}>Nobody in the group sees your pictures{again ? ', or when you went again' : ''}.</Text>
       </View>
-      {done && collection.kind !== 'checklist' ? (
-        <Entry label={item.score !== undefined && item.sentiment ? words[item.sentiment].label : 'Your rating'}>
-          {item.score !== undefined && item.sentiment ? (
-            <View style={styles.score}>
-              <ScoreMark value={item.score} />
-              <TextButton label="Rate again" onPress={rate} />
-              <TextButton label="Clear" accessibilityLabel="Clear your rating" onPress={() => { useStore.getState().unrate(collection.id, item.id); haptic.warned(); }} />
-            </View>
-          ) : <PencilButton label="Rate it" accessibilityLabel={`Rate ${item.title}`} onPress={rate} style={{ alignSelf: 'flex-start' }} />}
-        </Entry>
-      ) : null}
       <OnLetterboxd list={list} itemId={item.id} />
-      <Entry label="Your note"><NoteField listId={collection.id} item={item} /></Entry>
       <PictureEntry collection={collection} item={item} />
-      {done && collection.kind !== 'checklist' ? <WentAgain list={list} item={item} /> : null}
+      {again ? <WentAgain list={list} item={item} /> : null}
     </View>
   );
 }
@@ -214,6 +204,7 @@ function Change({ list, item, people, onGone }: { list: ListState; item: ItemVie
   const [doing, setDoing] = useState<'edit' | 'remove' | null>(null);
   const [title, setTitle] = useState(item.title);
   const [line, setLine] = useState(item.subtitle ?? '');
+  const going = useGoing(listId);
   const all = people > 1 ? ' for everyone' : '';
   const button = (label: string, node: ReactNode) => <View key={label}>{node}</View>;
   if (doing === 'edit') {
@@ -244,7 +235,7 @@ function Change({ list, item, people, onGone }: { list: ListState; item: ItemVie
       <View style={[styles.pad, styles.change]}>
         <ConfirmSlip
           question={`Remove ${item.title}${all}?`}
-          consequence={`It goes from the group’s list, with its tick and its comments. ${goesWith(item) ?? ''} Lists of your own stay as they are.`.replace(/ {2,}/g, ' ')}
+          consequence={going?.([item]) ?? ''}
           confirmLabel="Remove" cancelLabel="Keep it" onCancel={() => setDoing(null)}
           onConfirm={() => {
             haptic.warned();
@@ -285,13 +276,13 @@ const styles = StyleSheet.create({
   ownState: { fontFamily: font.mono.medium, fontSize: 12.5, lineHeight: 18, color: colors.pencil },
   head: { fontFamily: font.inter.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: colors.ink, marginTop: space.lg },
   who: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil, marginBottom: space.sm },
+  thoughts: { marginTop: space.xl, marginBottom: space.sm },
   comments: { paddingLeft: 12 },
   mine: { marginTop: space.xxl, marginHorizontal: 12, paddingBottom: space.xl, backgroundColor: '#FBF6EA', borderRadius: 4, borderWidth: 1, borderColor: colors.rule, overflow: 'hidden' },
   margin: { position: 'absolute', top: 0, bottom: 0, width: 1, backgroundColor: colors.margin, opacity: 0.7 },
   mineHead: { paddingTop: space.lg, paddingLeft: INDENT, paddingRight: EDGE },
   mineTitle: { fontFamily: font.inter.bold, fontSize: 18, lineHeight: 24, letterSpacing: -0.4, color: colors.ink },
   mineWho: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: colors.pencil },
-  score: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.lg },
   change: { marginTop: space.xl },
   quiet: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl },
   label: { fontFamily: font.inter.semibold, fontSize: 14, lineHeight: 20, color: colors.ink, marginTop: space.md, marginBottom: 6 },

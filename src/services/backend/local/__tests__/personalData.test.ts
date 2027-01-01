@@ -228,7 +228,7 @@ describe('deleting', () => {
     for (const trace of ['SECRET', 'alex', '"enabled":true']) expect(left).not.toContain(trace);
     expect(useStore.getState().lists[listId]).toBeUndefined();
     expect(useStore.getState().trackers.pubs!.entries['the-dove']?.note).toBeUndefined();
-    expect(useStore.getState().meta.films).toMatchObject({ visibility: 'private' });
+    expect(useStore.getState().meta.films).toMatchObject({ visibility: 'groups' });
     expect(useSettings.getState().reminders).toEqual(useSettings.getInitialState().reminders);
     expect(useSettings.getState().decided).toEqual([]);
     expect(useEntitlements.getState().interest).toBeNull();

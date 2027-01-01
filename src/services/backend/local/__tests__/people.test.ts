@@ -301,6 +301,11 @@ describe('suggestions', () => {
     const joss = suggestions.find((one) => one.person.id === JOSS)!;
     expect(joss.sharedInterests).toEqual(['pubs']);
     expect(ids(joss.mutualFriends).sort()).toEqual([PRIYA, TOMASZ].sort());
+    expect(joss.mutualUnnamed).toBe(false);
+    // Whoever shows the rest of their profile to friends only is suggested without saying who the friend in common is.
+    const unnamed = suggestions.filter((one) => demoPerson(one.person.id)!.profileVisibility === 'friends');
+    expect(unnamed.length).toBeGreaterThan(0);
+    for (const one of unnamed) expect(one).toMatchObject({ mutualFriends: [], mutualUnnamed: true, sharedInterests: [] });
     // Bea likes gardening but shows that to friends only.
     await good(t.backend.profiles.update({ interests: ['gardening'] }));
     const bea = (await good(t.backend.friends.suggestions())).find((one) => one.person.id === 'demo-bea-and-beans');

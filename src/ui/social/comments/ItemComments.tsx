@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { isOpenToOthers } from '@/core';
 import { itemCommentTarget } from '@/services/backend';
 import { useGroups, useSharing } from '@/state/social';
 import { useListMeta } from '@/state/useList';
@@ -12,10 +13,10 @@ import { readers } from './words';
 
 /**
  * Comments under one thing on a list, on its card. Nothing at all, and nothing
- * asked of the backend, while the list is private.
+ * asked of the backend, while nobody else can open the list.
  */
 export function ItemComments({ listId, itemId }: { listId: string; itemId: string }) {
-  const shared = (useListMeta(listId)?.visibility ?? 'private') !== 'private';
+  const shared = isOpenToOthers(useListMeta(listId)?.visibility);
   return shared ? <Shared listId={listId} itemId={itemId} /> : null;
 }
 

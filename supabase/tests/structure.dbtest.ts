@@ -37,17 +37,15 @@ test('the two checks above do notice a forgotten table', async () => {
   await db.admin.run('drop table public.forgotten');
 });
 
-test('every policy names the signed-in role, and only the interests list is open to all', async () => {
+test('every policy names the signed-in role, and nothing is open to all', async () => {
   expect(
     await names(`select tablename, policyname from pg_policies
       where schemaname in ('public', 'private') and roles <> '{authenticated}'`),
   ).toEqual([]);
-  expect(await names(`select tablename from pg_policies where qual = 'true' or with_check = 'true'`)).toEqual([
-    'interests',
-  ]);
+  expect(await names(`select tablename from pg_policies where qual = 'true' or with_check = 'true'`)).toEqual([]);
 });
 
-test('a visitor who is not signed in has no permission on any table or function', async () => {
+test('a visitor who is not signed in has no permission on any table, nor any function but the two for opening an invitation', async () => {
   expect(
     await names(`select c.oid::regclass, p from pg_class c join pg_namespace n on n.oid = c.relnamespace,
       unnest(array['select','insert','update','delete','truncate','references','trigger']) p
@@ -56,9 +54,10 @@ test('a visitor who is not signed in has no permission on any table or function'
   ).toEqual([]);
   expect(
     await names(`select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute')`),
-  ).toEqual([]);
-  expect(await db.admin.value(`select has_schema_privilege('anon', 'private', 'usage')`)).toBe(false);
+      where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'execute') order by n.nspname, p.proname`),
+  ).toEqual([
+    'private.begin_sign_up(text)', 'private.look_at_invitation(text)', 'begin_sign_up(text)', 'look_at_invitation(text)',
+  ]);
 });
 
 test('tables created later start with no access for the app', async () => {
@@ -119,7 +118,8 @@ test('internal helpers that take a user id cannot be called by signed-in people'
     await names(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'private' and has_function_privilege('authenticated', p.oid, 'execute')
         and p.proname in ('rate_limit', 'rate_check', 'is_username_free', 'hand_over_group', 'is_blocked_between', 'insert_items', 'copy_items',
-          'copy_as_personal', 'run_retention', 'require_user')`),
+          'copy_as_personal', 'run_retention', 'require_user', 'open_invitation', 'use_invitation', 'asks_into_group',
+          'make_founder_invitation', 'only_invited', 'hash_code', 'new_code', 'keep_from_thing', 'sync_said')`),
   ).toEqual([]);
 });
 

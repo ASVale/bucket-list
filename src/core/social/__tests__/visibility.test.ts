@@ -6,7 +6,9 @@ import {
   canSeeGroup,
   canSeeProfile,
   canSeeTracker,
+  canTellGroups,
   DEFAULT_PRIVACY,
+  isOpenToOthers,
   type ListVisibility,
   type ProfileVisibility,
   type Relationship,
@@ -95,4 +97,14 @@ it('hides comments by blocked people and on hidden things', () => {
   expect(canSeeComment({ relationship: 'stranger' }, true)).toBe(true);
   expect(canSeeComment({ relationship: 'blocked' }, true)).toBe(false);
   expect(canSeeComment({ relationship: 'friend' }, false)).toBe(false);
+});
+
+it('a list for groups tells them of it, and opens to nobody', () => {
+  const all: (ListVisibility | undefined)[] = ['private', 'groups', 'friends', 'public', 'group', undefined, 'all' as ListVisibility];
+  expect(all.map(canTellGroups)).toEqual([false, true, true, true, false, false, false]);
+  expect(all.map(isOpenToOthers)).toEqual([false, false, true, true, true, false, false]);
+  for (const relationship of ['friend', 'stranger', 'blocked'] as const) {
+    expect(canSeeTracker({ relationship, inGroup: true }, 'groups')).toBe(false);
+  }
+  expect(canSeeTracker({ relationship: 'self' }, 'groups')).toBe(true);
 });

@@ -17,6 +17,11 @@ export function generalProblem(error: BackendError): string {
       return 'You seem to be offline. Try again when you have a signal; nothing you typed is lost.';
     case 'rate-limited':
       return `That’s a lot of tries. You can have another go in ${waitWords(error.retryAfterMs)}.`;
+    case 'not-allowed':
+      if (error.reason === 'needs-invitation') {
+        return 'The invitation you came with doesn’t work any more. Ask whoever sent it for another, and open that.';
+      }
+      return 'Something went wrong at our end. Try again in a moment.';
     case 'not-signed-in':
       return 'You have been signed out. Go back and sign in again.';
     default:

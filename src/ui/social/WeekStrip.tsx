@@ -73,7 +73,7 @@ export function WeekStrip({ feed }: { feed: readonly Activity[] }) {
         </View>
       ))}
       {!shares && lines.some((line) => line.id === 'me') ? (
-        <Text style={styles.note}>Only you can see your marks. Sharing what you do is off, in Settings.</Text>
+        <Text style={styles.note}>Your line here is only for you. Sharing what you do is off, in Settings.</Text>
       ) : null}
     </Stuck>
   );

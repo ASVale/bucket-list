@@ -7,10 +7,12 @@ import {
   CAPS,
   canSeeCard,
   canSeeTracker,
+  canTellGroups,
   countsForMember,
   doneThemselves,
   looksBack,
   reconcileShared,
+  wordsForGroup,
   type Collection,
   type CollectionId,
   type Item,
@@ -20,11 +22,13 @@ import {
   type Sentiment,
   type SharedTick,
   type Viewer,
+  type Words,
 } from '@/core';
 import { sampleCollections, sampleSeeds } from '@/data/sample';
 
-import type { CommentTarget, PersonCard, ProfileBadge, SharedListSummary, Standing } from '../types';
+import type { CommentTarget, GroupWords, PersonCard, ProfileBadge, SharedListSummary, Standing } from '../types';
 import type { CommunityIndexEntry } from './community';
+import { demoWords, feelingAbout } from './demoWords';
 import { notFound, type Engine } from './engine';
 import { fraction } from './hash';
 import type { OwnList } from './lists';
@@ -414,7 +418,7 @@ export class World {
 
   /**
    * Who in the group has done what themselves, on a list of their own that is linked to
-   * the group's: the person and the day, and nothing else of theirs. Not anybody blocked.
+   * the group's: the person and the day. Not anybody blocked, nor from a list that is Private.
    */
   async doneThemselves(me: Account, group: StoredGroup, shared: StoredGroupList, items: readonly Item[]): Promise<Record<ItemId, { person: PersonCard; at: string }[]>> {
     const originId = shared.originId ?? shared.listId;
@@ -424,14 +428,12 @@ export class World {
       if (!person) continue;
       if (userId === me.id) {
         const own = this.linkedTo(shared.listId);
-        if (own) rows.push({ person, dates: doneThemselves(own.tracker) });
+        if (own && canTellGroups(own.visibility)) rows.push({ person, dates: doneThemselves(own.tracker) });
         continue;
       }
-      const who = demoPerson(userId);
-      const list = who && this.listsOf(who).find((one) => one.listId === originId);
-      const original = list && (await this.original(originId));
-      if (!list || !original) continue;
-      const dates = Object.entries(this.progress(userId, list, original.items)).flatMap(([itemId, { doneAt }]) => {
+      const own = await this.theirOwn(userId, originId);
+      if (!own) continue;
+      const dates = Object.entries(own).flatMap(([itemId, { doneAt }]) => {
         // What the group had done by then came to their list from the group's.
         const tick = ownValue(shared.ticks, itemId);
         return tick && tick.at <= doneAt ? [] : [[itemId, doneAt] as const];
@@ -443,6 +445,49 @@ export class World {
       const those = rows.flatMap(({ person, dates }) => {
         const at = ownValue(dates, id);
         return at ? [{ person, at }] : [];
+      });
+      return those.length > 0 ? [[id, those]] : [];
+    }));
+  }
+
+  /** What a demo person has done on their own list like a group's. Null without one, or when it is Private. */
+  private async theirOwn(userId: string, originId: CollectionId): Promise<Record<ItemId, DoneEntry> | null> {
+    const who = demoPerson(userId);
+    const list = who && this.listsOf(who).find((one) => one.listId === originId);
+    if (!list || !canTellGroups(list.visibility)) return null;
+    const original = await this.original(originId);
+    return original && this.progress(userId, list, original.items);
+  }
+
+  /**
+   * How everybody in the group rated what is on its list, and what they wrote: `wordsForGroup`
+   * for me, and made up for the demo people. Not anybody blocked.
+   */
+  async words(me: Account, group: StoredGroup, shared: StoredGroupList, items: readonly Item[]): Promise<Record<ItemId, GroupWords[]>> {
+    const originId = shared.originId ?? shared.listId;
+    const rows: { person: PersonCard; words: Record<ItemId, Words> }[] = [];
+    for (const { userId } of group.members) {
+      const person = this.card(me, userId);
+      if (!person) continue;
+      if (userId === me.id) {
+        const here = this.engine.options.lists.get(shared.listId);
+        const own = this.linkedTo(shared.listId);
+        if (here) rows.push({ person, words: wordsForGroup(here.tracker, own && canTellGroups(own.visibility) ? own.tracker : null) });
+        continue;
+      }
+      const own = await this.theirOwn(userId, originId);
+      const done = new Map(Object.entries(own ?? {}).map(([itemId, { sentiment }]) => [itemId, sentiment ?? null]));
+      // What the group did, as far as they have had the time to say how it was.
+      for (const [itemId, { at }] of Object.entries(shared.ticks)) {
+        if (!done.has(itemId) && Date.parse(at) <= this.engine.data.demoEpoch) done.set(itemId, feelingAbout(`${userId}:${originId}:${itemId}`));
+      }
+      rows.push({ person, words: demoWords(person, originId, done) });
+    }
+    rows.sort((a, b) => byName(a.person, b.person));
+    return Object.fromEntries(items.flatMap(({ id }) => {
+      const those = rows.flatMap(({ person, words }) => {
+        const said = ownValue(words, id);
+        return said ? [{ person, ...said }] : [];
       });
       return those.length > 0 ? [[id, those]] : [];
     }));

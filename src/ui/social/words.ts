@@ -1,6 +1,6 @@
 /** Everything these screens say that depends on data. Pure, and tested. */
 import { INTERESTS, type FormId, type Wording } from '@/core';
-import type { BackendError, NotAllowedReason, ReportReason, Standing } from '@/services/backend/types';
+import type { BackendError, FriendSuggestion, NotAllowedReason, ReportReason, Standing } from '@/services/backend/types';
 
 const PAST: Record<string, string> = {
   given: 'gave', swum: 'swam', seen: 'saw', done: 'did', 'eaten at': 'ate at', eaten: 'ate',
@@ -69,9 +69,11 @@ export function interestWord(id: string): string {
 export const interestName = (id: string) => interestNames.get(id) ?? '';
 
 /** Why someone is suggested: "Friends with Rachel. You both like films and pubs." */
-export function suggestionReason(mutual: readonly string[], interests: readonly string[]): string {
+export function suggestionReason({ mutualFriends, mutualUnnamed, sharedInterests: interests }: Pick<FriendSuggestion, 'mutualFriends' | 'mutualUnnamed' | 'sharedInterests'>): string {
   const lines: string[] = [];
-  if (mutual.length > 0) {
+  const mutual = mutualFriends.map((one) => one.displayName);
+  if (mutualUnnamed) lines.push('You have a friend in common');
+  else if (mutual.length > 0) {
     const names = mutual.slice(0, 2).map(firstName);
     const rest = mutual.length - names.length;
     lines.push(`Friends with ${sentenceList(rest > 0 ? [...names, `${rest} more`] : names)}`);
@@ -120,6 +122,8 @@ const REFUSED: Partial<Record<NotAllowedReason, string>> = {
   'group-list': 'That is a group’s list, so it stays with that group.',
   'not-yours-to-take-out': 'Only whoever put it here, or whoever runs the group, can take it out.',
   'nothing-in-common': 'Those two lists have nothing the same on them.',
+  'own-invitation': 'That is your own invitation. Send it to a friend.',
+  'too-many-invitations': 'You have ten out already, which is the most there can be. Withdraw one that you no longer need, or wait until one is used.',
   'too-many-lists': 'There is no room for another list. Take away one you have finished with first.',
 };
 

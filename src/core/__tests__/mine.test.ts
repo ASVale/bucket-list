@@ -1,4 +1,4 @@
-import { applyRating, asExample, beginRating, claim, createTracker, examplesOn, markUntouched, ownProgress, ownTrackers, setNote, tick, tickedByAnother, untick, type Collection } from '..';
+import { applyRating, asExample, beginRating, claim, createTracker, examplesOn, isUntouchedExample, markUntouched, ownProgress, ownTrackers, setNote, tick, tickedByAnother, untick, type Collection, type Tracker } from '..';
 
 const list: Collection = {
   id: 'l', title: 'L', kind: 'queue', formId: 'plain', ranked: true,
@@ -58,4 +58,44 @@ it('knows the examples on a list saved before they were marked, and leaves the r
   old = setNote(old, 'b', 'Mine');
   expect(done(ownProgress(markUntouched(old, seed)))).toEqual(['b', 'c']);
   expect(done(ownProgress(markUntouched(tick(untick(old, 'a'), 'a', at), seed)))).toEqual(['a', 'b', 'c']);
+});
+
+describe('an example that nobody has touched', () => {
+  const due = { due: [{ itemId: 'c', on: '2026-12-20' }, { itemId: 'd', on: '2026-12-25', at: '10:00' }] };
+  const comes = (days: number) => ({
+    collection: list,
+    tracker: asExample(createTracker(list, { ...seed, due: due.due.map((one) => ({ ...one, on: new Date(Date.parse(one.on) + days * 86_400_000).toISOString().slice(0, 10) })) })),
+  });
+  const meta = { origin: 'sample', visibility: 'groups', archived: false };
+  const ask = (change: Partial<{ collection: Collection; tracker: Tracker; meta: typeof meta }> = {}, pinned = false) =>
+    isUntouchedExample({ ...comes(0), meta, ...change }, comes(9), pinned);
+  const { tracker } = comes(0);
+
+  it('is one as it came, however long ago', () => {
+    expect(ask()).toBe(true);
+    // Read back from the device it is not the same object, and a thing once opened may have an empty entry.
+    expect(ask(JSON.parse(JSON.stringify({ tracker, collection: list })))).toBe(true);
+  });
+
+  it.each<[string, Parameters<typeof ask>[0]]>([
+    ['pictured, noted or dated', { tracker: setNote(tracker, 'c', 'Soon') }],
+    ['ticked', { tracker: tick(tracker, 'c', at) }],
+    ['un-ticked', { tracker: untick(tracker, 'a') }],
+    ['noted on what came done', { tracker: claim(tracker, setNote(tracker, 'a', 'Mine')) }],
+    ['put in another order', { tracker: { ...tracker, queue: ['d', 'c'] } }],
+    ['given another day for one thing', { tracker: { ...tracker, entries: { ...tracker.entries, c: { itemId: 'c', status: 'todo', due: { on: '2026-12-21' } } } } }],
+    ['given another time', { tracker: { ...tracker, entries: { ...tracker.entries, d: { itemId: 'd', status: 'todo', due: { on: '2026-12-25' } } } } }],
+    ['cleared of one day', { tracker: { ...tracker, entries: { ...tracker.entries, c: { itemId: 'c', status: 'todo' } } } }],
+    ['given a day to finish by', { tracker: { ...tracker, target: { finishBy: '2027-01-01', setOn: '2026-12-01' } } }],
+    ['renamed', { collection: { ...list, title: 'Mine' } }],
+    ['shorter', { collection: { ...list, items: list.items.slice(1) } }],
+    ['archived', { meta: { ...meta, archived: true } }],
+    ['private', { meta: { ...meta, visibility: 'private' } }],
+    ['made their own', { meta: { ...meta, origin: 'own' } }],
+  ])('is not one that was %s', (_, change) => expect(ask(change)).toBe(false));
+
+  it('is not one that is pinned, or that the app does not come with', () => {
+    expect(ask({}, true)).toBe(false);
+    expect(isUntouchedExample({ ...comes(0), meta }, undefined, false)).toBe(false);
+  });
 });

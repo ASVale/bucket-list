@@ -2,13 +2,17 @@
 import { CAPS, countOf, type CollectionId } from '@/core';
 import type { Damage, Over } from '@/state/saving';
 
+import { howItStands } from '../settings/inAccountWords';
+
 export type Trouble =
   | { kind: 'refused'; what: string }
   | ({ kind: 'over' } & Over)
   | { kind: 'unsaved'; ids: CollectionId[]; full: boolean }
   | { kind: 'unread' }
   | { kind: 'damaged'; damage: Damage }
-  | { kind: 'low' };
+  | { kind: 'low' }
+  /** Something about the account that waits for the person: see `src/services/sync`. */
+  | { kind: 'account'; why: 'signed-out' | 'others-lists' | 'no-copy' | 'refused' };
 
 const named = (titles: readonly string[]) =>
   titles.length === 0 ? 'your lists'
@@ -81,6 +85,10 @@ export function troubleWords(trouble: Trouble, titleOf: (id: CollectionId) => st
         title: `Part of “${title}” is damaged`,
         text: `${found} Your other lists are fine. The damaged copy has been kept, and is let go once you carry on with what is here.`,
       };
+    }
+    case 'account': {
+      const { title, text } = howItStands({ state: 'problem', trouble: trouble.why });
+      return { title, text };
     }
     case 'low':
       return {

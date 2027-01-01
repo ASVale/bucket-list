@@ -115,6 +115,18 @@ export function SavingNote({ trouble, overTabs, onAside }: {
           <TextButton key="later" label="Keep it for now" accessibilityLabel="Keep the damaged copy for now. Ask me next time" onPress={onAside} />,
         ];
       }
+      case 'account':
+        return [
+          <>
+            {notNow('Not now', 'Not now. Tell me next time')}
+            <InkButton
+              label={trouble.why === 'refused' ? 'See which' : 'What to do'}
+              onPress={() => router.push(trouble.why === 'refused' || trouble.why === 'no-copy' ? '/settings/lists' : '/settings/account')}
+              style={styles.button}
+            />
+          </>,
+          trouble.why === 'no-copy' ? pictures : null,
+        ];
       case 'low':
         return [
           <>

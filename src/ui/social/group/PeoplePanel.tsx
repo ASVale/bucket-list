@@ -18,6 +18,7 @@ import { InkButton, PencilButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
 import { colors, space } from '../../tokens';
 import { ProblemLine, SmallButton, useAct } from '../bits';
+import { canInvite, InviteLink } from '../invite/InviteLink';
 import { firstName, sentenceList } from '../words';
 import { useFace, usePeople } from './people';
 import { Rise, WideButton } from './pieces';
@@ -208,12 +209,17 @@ function Invite({ group, members, onClose, onBack }: { group: GroupSummary; memb
       ))}
       {friends.data && free.length === 0 ? (
         <Text maxFontSizeMultiplier={PLAIN} style={[styles.text, { marginTop: space.md }]}>
-          {all.length === 0 ? 'You have no friends here yet. Add one, and then you can ask them in.' : 'Every friend you have is in, or has been asked.'}
+          {all.length === 0 ? (canInvite() ? 'You have no friends here yet.' : 'You have no friends here yet. Add one, and then you can ask them in.') : 'Every friend you have is in, or has been asked.'}
         </Text>
       ) : null}
       {waiting.length ? <Text maxFontSizeMultiplier={PLAIN} style={[styles.text, { marginTop: space.md }]}>Waiting to hear from {sentenceList(waiting.map(({ person }) => firstName(person.displayName)))}.</Text> : null}
       <ProblemLine error={problem ?? (friends.data ? null : friends.error)} />
-      <TextButton label="Add a friend" onPress={() => { onClose(); router.push('/friends/add' as Href); }} style={{ marginTop: space.sm }} />
+      {canInvite() ? (
+        <View style={{ marginTop: space.lg }}>
+          <Text maxFontSizeMultiplier={PLAIN} style={[styles.name, { marginBottom: space.xs }]} accessibilityRole="header">Not on Bucket List yet?</Text>
+          <InviteLink group={group} />
+        </View>
+      ) : <TextButton label="Add a friend" onPress={() => { onClose(); router.push('/friends/add' as Href); }} style={{ marginTop: space.sm }} />}
     </Rise>
   );
 }

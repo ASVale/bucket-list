@@ -6,6 +6,7 @@
 import { useSegments } from 'expo-router';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
+import { useSyncStatus } from '@/services/sync/status';
 import { LOW_ROOM, useSaving } from '@/state/saving';
 import { useStore } from '@/state/store';
 
@@ -21,6 +22,7 @@ const LOOK_MS = 150;
 function useTroubles(): Trouble[] {
   const { refused, over, unsaved, unread, damaged, left } = useSaving();
   const hydrated = useStore((state) => state.hydrated);
+  const account = useSyncStatus((status) => (status.state === 'problem' && status.trouble !== 'server' ? status.trouble : null));
   if (!hydrated) return [];
   return [
     ...(unread ? [{ kind: 'unread' } as const] : []),
@@ -28,6 +30,8 @@ function useTroubles(): Trouble[] {
     ...(over ? [{ kind: 'over', ...over } as const] : []),
     ...(unsaved ? [{ kind: 'unsaved', ...unsaved } as const] : []),
     ...damaged.map((damage) => ({ kind: 'damaged', damage }) as const),
+    // What mends itself is not worth saying.
+    ...(account ? [{ kind: 'account', why: account } as const] : []),
     ...(left !== null && left < LOW_ROOM && !unsaved ? [{ kind: 'low' } as const] : []),
   ];
 }

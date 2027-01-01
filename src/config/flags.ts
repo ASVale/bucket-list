@@ -3,6 +3,8 @@
  * is read from the network or from the user. `demoHistory` and `letterboxdFeed`
  * can also be set from outside, by a variable given to the build.
  */
+import { server } from './server';
+
 export const flags = {
   /**
    * Advertising. OFF by decision of the owner (28 Dec 2026): "the ability to
@@ -20,9 +22,10 @@ export const flags = {
   /**
    * Demo backend. True while the app runs against the on-device stand-in
    * (`LocalBackend`): sign-in codes are shown in a "demo inbox" strip because
-   * no email can be sent, and the people in the app are fictional.
+   * no email can be sent, and the people in the app are fictional. Off as soon as
+   * there is a server: see `server.ts`.
    */
-  demoBackend: true,
+  demoBackend: server === null,
   /**
    * Demo history. The example lists arrive with things already ticked, and none
    * of it counts as the person's own doing. While this is on it does, so that

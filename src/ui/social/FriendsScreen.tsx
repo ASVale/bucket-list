@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { flags } from '@/config/flags';
 import { haptic } from '@/forms/shared/haptics';
 import type { Activity, PersonCard } from '@/services/backend/types';
+import { useLive } from '@/state/live';
 import { useSession } from '@/state/session';
 import { useFeed, useFriends, useGroups, useRequests, useSuggestions } from '@/state/social';
 import { font } from '@/theme/fonts';
@@ -24,6 +25,7 @@ import { GroupCard } from './group/GroupCard';
 import { WideButton } from './group/pieces';
 import { lastDid } from './group/words';
 import { GuestCard, useCanMeet } from './Guest';
+import { canInvite } from './invite/InviteLink';
 import { Lately } from './Lately';
 import { page } from './look';
 import { groupPath, personPath, type Selected } from './paths';
@@ -41,6 +43,7 @@ type Shown = Selected | { lately: true };
  * it too, with something `selected` already.
  */
 export function FriendsScreen({ selected: given, onBack }: { selected?: Selected; onBack?: () => void }) {
+  useLive(false);
   const router = useRouter();
   const { size, width } = useLayout();
   const status = useSession((state) => state.status);
@@ -184,7 +187,7 @@ function Everyone({ inset, onPerson, open, selected, onBack }: {
               {friends.status === 'empty' ? <Suggested /> : null}
               {people.map((person) => <PersonRow key={person.id} person={person} did={lastDid(last.get(person.id), now)} selected={chosen === person.id} onPress={() => onPerson(person)} />)}
               {friends.error && friends.data ? <ProblemLine error={friends.error} /> : null}
-              {friends.data ? <View style={{ marginTop: space.xl }}><WideButton label="Add a friend" outline onPress={add} /></View> : null}
+              {friends.data ? <View style={{ marginTop: space.xl }}><WideButton label={canInvite() ? 'Add or invite a friend' : 'Add a friend'} outline onPress={add} /></View> : null}
               <View style={styles.links}>
                 {sent > 0 ? <TextButton label={sent === 1 ? '1 request you’ve sent' : `${sent} requests you’ve sent`} onPress={add} /> : null}
                 <TextButton label="People you’ve blocked" onPress={() => router.push('/friends/blocked' as Href)} />
@@ -218,12 +221,12 @@ function Suggested() {
   return (
     <View>
       <Text maxFontSizeMultiplier={PLAIN} style={styles.text}>Nobody yet. Add someone and you’ll see what they’ve been doing, and can keep lists together.</Text>
-      {(suggestions.data ?? []).slice(0, 3).map(({ person, mutualFriends, sharedInterests }) => (
+      {(suggestions.data ?? []).slice(0, 3).map(({ person, ...why }) => (
         <View key={person.id} style={styles.person}>
           <Avatar id={person.avatarId} size={42} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Lined style={styles.name} numberOfLines={1}>{person.displayName}</Lined>
-            <Lined style={styles.under} numberOfLines={3}>@{person.username}. {suggestionReason(mutualFriends.map((one) => one.displayName), sharedInterests)}</Lined>
+            <Lined style={styles.under} numberOfLines={3}>@{person.username}. {suggestionReason(why)}</Lined>
           </View>
           <Ask person={person} />
         </View>

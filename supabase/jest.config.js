@@ -3,6 +3,8 @@
 module.exports = {
   testEnvironment: 'node',
   testMatch: ['**/tests/**/*.dbtest.ts'],
+  // The app's own code, where it is tested against the database. None of it may need React Native.
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/../src/$1' },
   transform: {
     '\\.ts$': [
       'babel-jest',

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 import type { FormId, Item, ListKind, Wording } from '@/core';
 
+import type { OwnVisibility } from '../listsettings/words';
 import type { Choices } from './topics';
 
 export const STEPS = ['name', 'sort', 'style', 'items'] as const;
@@ -12,6 +13,7 @@ interface DraftState extends Choices {
   items: Item[];
   /** Half-typed line on the "first things" page. */
   line: string;
+  visibility: OwnVisibility;
   setTitle(title: string): void;
   /** Fill the name in from a ready-written label, forgetting earlier choices. */
   startFrom(title: string, topicId: string): void;
@@ -20,13 +22,14 @@ interface DraftState extends Choices {
   setRanked(ranked: boolean): void;
   setWording(wording: Wording): void;
   setForm(formId: FormId): void;
+  setVisibility(visibility: OwnVisibility): void;
   setLine(line: string): void;
   addItems(titles: readonly string[]): void;
   removeItem(id: string): void;
   clear(): void;
 }
 
-const BLANK: Choices & { step: Step; items: Item[]; line: string } = {
+const BLANK: Choices & { step: Step; items: Item[]; line: string; visibility: OwnVisibility } = {
   title: '',
   topicId: null,
   kind: null,
@@ -36,6 +39,7 @@ const BLANK: Choices & { step: Step; items: Item[]; line: string } = {
   step: 'name',
   items: [],
   line: '',
+  visibility: 'groups',
 };
 
 let serial = 0;
@@ -55,6 +59,7 @@ export const useDraft = create<DraftState>()((set) => ({
   setRanked: (ranked) => set({ ranked }),
   setWording: (wording) => set({ wording }),
   setForm: (formId) => set({ formId }),
+  setVisibility: (visibility) => set({ visibility }),
   setLine: (line) => set({ line }),
   addItems: (titles) =>
     set((state) => ({

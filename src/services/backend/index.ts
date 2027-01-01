@@ -2,12 +2,15 @@
  * The one way in to accounts and social features.
  *
  * Screens use the hooks in `src/state/session.ts` and `src/state/social.ts`;
- * those use `getBackend()`. Changing to a hosted service means changing the one
- * line marked below.
+ * those use `getBackend()`. With a server set in `src/config/server.ts` it is that
+ * one; without, the app runs by itself on the device.
  */
+import { server } from '@/config/server';
+
 import type { DemoInbox } from './local/auth';
 import { DEMO_COMPANY } from './local/demoSeed';
 import { LocalBackend } from './local/LocalBackend';
+import { createServerBackend } from './supabase/create';
 import type { Backend } from './types';
 
 export type { DemoInbox };
@@ -18,7 +21,7 @@ export * from './types';
 let backend: Backend | null = null;
 
 export function getBackend(): Backend {
-  backend ??= new LocalBackend(); // ← the line to change
+  backend ??= server ? createServerBackend(server) : new LocalBackend();
   return backend;
 }
 

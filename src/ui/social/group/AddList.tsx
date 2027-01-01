@@ -4,9 +4,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { looksBack, personalCopyOf, type Collection, type FormId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import type { CommunityListSummary, GroupSummary } from '@/services/backend/types';
-import { groupListActions, useCommunity } from '@/state/social';
+import { groupActions, groupListActions, useCommunity } from '@/state/social';
 import { useStore } from '@/state/store';
-import { useCollections } from '@/state/useList';
+import { useCollections, useListMeta } from '@/state/useList';
 import { font } from '@/theme/fonts';
 
 import { PLAIN } from '../../a11y/textScale';
@@ -21,7 +21,7 @@ import { BucketLine } from '../../brand/BucketLoad';
 import { colors, minTouch, space } from '../../tokens';
 import { ProblemLine, ProblemSlip, useAct } from '../bits';
 import { Artwork, Rise, Tile, TickBox, WideButton } from './pieces';
-import { SHARE_ONE, SHOWN } from './words';
+import { OWN_PRIVATE, SHARE_ONE, SHOWN } from './words';
 
 export interface Added {
   listId: string;
@@ -83,21 +83,16 @@ function Choose({ group, onPane }: { group: GroupSummary; onPane: (pane: Pane) =
   );
 }
 
-/** What sharing one of yours means, and whether they see what you have done on it. */
+/** What sharing one of yours means, and whether they see what you have done on it: the list's own "Who can see it". */
 function Yours({ group, list, onAdded }: { group: GroupSummary; list: Collection; onAdded: (list: Added) => void }) {
-  const [link, setLink] = useState(true);
+  const was = useListMeta(list.id)?.visibility ?? 'groups';
+  const [seen, setSeen] = useState(was !== 'private');
   const { busy, problem, run } = useAct();
   const add = async () => {
-    const result = await run(async () => {
-      const added = await groupListActions.add(group.id, list.id);
-      // Never linked, as they asked. If that does not go through it is said, and can be put right in the list's menu.
-      if (added.ok && !link && added.value.personalId) {
-        const apart = await groupListActions.link(group.id, added.value.listId, null);
-        if (!apart.ok) return apart;
-      }
-      return added;
-    });
-    if (!result?.ok || !('listId' in result.value)) return;
+    // Before it goes in, so that nothing is seen for a moment.
+    if (seen !== (was !== 'private') && !(await run(() => groupActions.setVisibility(list.id, seen ? 'groups' : 'private')))?.ok) return;
+    const result = await run(() => groupListActions.add(group.id, list.id));
+    if (!result?.ok) return;
     haptic.thud();
     onAdded({ listId: result.value.listId, title: list.title });
   };
@@ -108,12 +103,12 @@ function Yours({ group, list, onAdded }: { group: GroupSummary; list: Collection
       <Point>The group gets one of its own, with the same things on it and nothing ticked.</Point>
       <Point>{looksBack(list) ? 'A tick there means you did it together, so it’s ticked on yours too. You can take it off yours if you weren’t there.' : 'What you tick there yourself is ticked on yours too.'}</Point>
       <Pressable
-        accessibilityRole="switch" aria-checked={link} accessibilityLabel={`Link it to my own list. ${SHOWN}`}
-        onPress={() => { haptic.step(); setLink(!link); }} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-        <TickBox ticked={link} />
+        accessibilityRole="switch" aria-checked={seen} accessibilityLabel={`Let them see mine. ${seen ? SHOWN : OWN_PRIVATE}`}
+        onPress={() => { haptic.step(); setSeen(!seen); }} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+        <TickBox ticked={seen} />
         <View style={{ flex: 1 }}>
-          <Text maxFontSizeMultiplier={PLAIN} style={styles.strong}>Link it to my own list</Text>
-          <Text maxFontSizeMultiplier={PLAIN} style={styles.small}>{link ? SHOWN : 'Kept apart. They won’t see what you’ve done yourself, and their ticks won’t reach yours.'}</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.strong}>Let them see mine</Text>
+          <Text maxFontSizeMultiplier={PLAIN} style={styles.small}>{seen ? SHOWN : `Your own list is kept private: people in the group see nothing on it. They see what you write and rate on the group’s.`}</Text>
         </View>
       </Pressable>
       <WideButton label={busy ? 'Adding it…' : `Add it to ${group.name}`} busy={busy} onPress={() => void add()} />
@@ -205,7 +200,8 @@ function Ready({ query, onQuery, onOne }: { query: string; onQuery: (query: stri
 
 function One({ group, list, onAdded }: { group: GroupSummary; list: CommunityListSummary; onAdded: (list: Added) => void }) {
   const { busy, problem, run } = useAct();
-  const own = useStore((state) => personalCopyOf(state, list.id) !== null);
+  const own = useStore((state) => personalCopyOf(state, list.id));
+  const isPrivate = useListMeta(own ?? undefined)?.visibility === 'private';
   const add = async () => {
     const result = await run(() => groupListActions.addReadyMade(group.id, list.id));
     if (!result?.ok) return;
@@ -217,7 +213,7 @@ function One({ group, list, onAdded }: { group: GroupSummary; list: CommunityLis
       <View style={styles.art}><Artwork listId={list.id} title={list.title} formId={list.formId} kind={list.kind} wording={list.wording} width={204} height={154} /></View>
       <Text maxFontSizeMultiplier={PLAIN} style={[styles.strong, styles.name]}>{list.title}</Text>
       <Point>{`The group gets it with nothing ticked${list.kind === 'checklist' ? '' : ', and one tick there is for everyone'}.`}</Point>
-      {own ? <Point>{`You have this one yourself, so the two are linked. Yours stays as it is. ${SHOWN}`}</Point> : null}
+      {own ? <Point>{`You have this one yourself, so the two are linked. Yours stays as it is. ${isPrivate ? OWN_PRIVATE : SHOWN}`}</Point> : null}
       <View style={{ height: space.md }} />
       <WideButton label={busy ? 'Adding it…' : `Add it to ${group.name}`} busy={busy} onPress={() => void add()} />
       <ProblemLine error={problem} />

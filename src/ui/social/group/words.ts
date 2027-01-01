@@ -1,5 +1,5 @@
 /** What a group's screens say that depends on data. Pure, and tested. */
-import type { Wording } from '@/core';
+import type { Crossing, ItemView, Telling, Visibility, whoIsTold, Wording } from '@/core';
 import { dayMonth, dayMonthYear } from '@/forms/shared/dates';
 import type { Activity } from '@/services/backend/types';
 
@@ -93,17 +93,128 @@ export function lastHappened(
  * (`src/ui/settings/legal/privacyPolicy.ts`): change one and change the other.
  */
 export const SHARE_ONE = 'Yours stays as it is. The group’s starts with nothing ticked, and what you do together is ticked on yours too.';
-export const SHOWN = 'People in the group can see which of these you’ve done yourself, and when. They never see your notes or ratings.';
-export const shownBy = (group: string): string =>
-  `This is linked to a list in ${group}. People in that group can see which things you’ve ticked here, and when. They never see your notes or ratings.`;
+export const SHOWN = 'People in the group can see which of these you’ve done yourself, and when, with your ratings and notes. They don’t see your pictures.';
+/** Instead of the above, when the person's own list is Private. */
+export const OWN_PRIVATE = 'Your own list is private, so people in the group see nothing on it. They see what you write and rate on the group’s.';
+/** On a person's own list, under the groups that have it too. */
+export const shownThere = (isPrivate: boolean): string => (isPrivate
+  ? 'What’s ticked there is ticked here too. Nobody there sees anything on yours.'
+  : 'What’s ticked there is ticked here too. People there see what you’ve done on yours, and when, with your ratings and notes. They don’t see your pictures.');
 /** A list by its name, without saying "list" twice: "London pubs list", "Shopping list". */
 export const asList = (title: string): string => (/\blist$/i.test(title.trim()) ? title.trim() : `${title.trim()} list`);
 export const linkedTo = (mine: string): string => `Linked to your own ${asList(mine)}. What’s ticked here is ticked there too.`;
 export const NOT_SHOWN = 'Kept apart from your own lists. The group can’t see what you’ve done yourself, and what’s ticked here isn’t ticked on yours.';
-export const NO_OWN = 'You have no list of your own like this one. Keep one and what’s ticked here is ticked there too, and the group can see what you’ve done yourself, and when.';
-/** Said once it has been stopped, from the person's own list. */
-export const stoppedFor = (group: string): string =>
-  `${group} can’t see it any more, and what’s ticked there won’t be ticked on yours. Your list stays exactly as it is. You can link the two again in the settings of the group’s list.`;
+export const NO_OWN = 'You have no list of your own like this one. Keep one and what’s ticked here is ticked there too. The group sees what you’ve done yourself, and when, with your ratings and notes, unless you make yours private.';
+/** Said once a list has been made Private: what the groups with one like it no longer see. */
+export const takenBack = (groups: readonly string[]): string =>
+  `Private now. What you did, rated and wrote on this list is no longer shown in ${sentenceList(groups.map((one) => `“${one}”`))}. Anything you wrote on the group’s own list is still there.`;
+
+/**
+ * Asked before things are taken off a group's list. What becomes of other people's words is said of anybody: whether
+ * somebody has a list of their own linked to this one is theirs to tell, and the same is said whoever is in the group.
+ * @param alone nobody else has joined
+ * @param kept whether what the person wrote will be on their own list. Null when they have none linked to this one
+ */
+export function goingFromGroup(
+  things: readonly Pick<ItemView, 'id' | 'status' | 'score' | 'note' | 'picture' | 'visits' | 'dueOn' | 'details'>[],
+  { alone, kept }: { alone: boolean; kept: ((itemId: string, field: Crossing) => boolean) | null },
+): string {
+  const many = things.length > 1;
+  const s = many ? 's' : '';
+  const some = (has: (thing: (typeof things)[number]) => unknown, name: string) => (things.some(has) ? [name + s] : []);
+  const goes = [
+    ...some(({ status }) => status === 'done', 'tick'), ...some(({ dueOn }) => dueOn, 'due date'),
+    ...some(({ details }) => details?.kind === 'recipe', 'recipe'), 'comments',
+  ];
+  const mine = ([
+    ['note', `note${s}`, ({ note }) => note],
+    ['sentiment', `rating${s}`, ({ score }) => score !== undefined],
+    ['pictures', `picture${s}`, ({ picture }) => picture],
+    ['visits', things.some(({ visits }) => many || (visits?.length ?? 0) > 1) ? 'later visits' : 'later visit', ({ visits }) => visits?.length],
+  ] as [Crossing, string, (thing: (typeof things)[number]) => unknown][]).flatMap(([field, name, has]) => {
+    const on = things.filter(has);
+    return on.length === 0 ? [] : [{ name, stays: on.every(({ id }) => kept?.(id, field)) }];
+  });
+  const said = (stays: boolean) => mine.filter((one) => one.stays === stays).map(({ name }) => name);
+  const one = (names: string[]) => names.length === 1 && !many && names[0] !== 'later visits';
+  const [staying, going] = [said(true), said(false)];
+  return [
+    `${many ? 'They go' : 'It goes'} from the group’s list, with ${many ? 'their' : 'its'} ${sentenceList(goes)}.`,
+    !alone && 'Notes and ratings are kept on people’s own lists. Anyone with no list linked to this one loses theirs.',
+    staying.length > 0 && `Your ${sentenceList(staying)} ${one(staying) ? 'stays' : 'stay'} on your own list.`,
+    going.length > 0 && (kept === null
+      ? `You have no list linked to this one, so your ${sentenceList(going)} ${one(going) ? 'goes' : 'go'} too.`
+      : many ? `Not all of your ${sentenceList(going)} can be kept on your own list.` : `Your ${sentenceList(going)} ${one(going) ? 'goes' : 'go'} with it.`),
+    alone && mine.length === 0 && kept !== null && 'Your own list stays as it is.',
+    'It cannot be undone.',
+  ].filter(Boolean).join(' ');
+}
+
+// --- What each of them thought ----------------------------------------------------------
+
+const those = (names: readonly string[]): string =>
+  names.length === 0 ? 'People in the group' : names.length > 3 ? `${names.length} people in your groups` : sentenceList(names);
+
+/** When the thing is done, and the others have neither rated it nor written about it. */
+export const nothingFrom = (others: readonly string[]): string =>
+  others.length > 3 ? 'Nothing from anybody else yet.' : `Nothing from ${sentenceList(others).replace(' and ', ' or ')} yet.`;
+
+type Heard = ReturnType<typeof whoIsTold>;
+export interface Reading {
+  /** The others who could read it, by first name. */
+  names: readonly string[];
+  /** Who can see the list it is written on. */
+  visibility: Visibility;
+  /** Whether a group has a list linked to this one, and whether the person is in any group at all. */
+  linked: boolean;
+  inGroup: boolean;
+  /** Who is told of the note that is there, and of the rating: `whoIsTold`. */
+  note: Heard;
+  rating: Heard;
+  /** It is being rated at this moment. */
+  toRate?: boolean;
+}
+
+export const ONLY_YOU_PRIVATE = 'Only you can read this. This list is private.';
+export const ONLY_YOU_YET = 'Only you can read this, until a group of yours has the same list.';
+export const NOBODY_YET = 'Nobody else is in the group yet. Whoever joins can read this.';
+
+/** Under the field for a note: who can read it, and what they may be told of after all. Null where there is nobody it could be. */
+export function whoReads({ names, visibility, linked, inGroup, note, rating, toRate = false }: Reading): { says: string; offer: Telling[]; seen: boolean } | null {
+  const only = (says: string) => ({ says, offer: [], seen: false });
+  if (visibility === 'private') {
+    return only([note, rating].some((one) => one === 'all' || one === 'some')
+      ? 'You wrote this on a group’s list, so they can see it there. What you change here is only for you.' : ONLY_YOU_PRIVATE);
+  }
+  const open = visibility === 'friends' ? 'Friends can see how you rate it, but not this.' : visibility === 'public' ? 'Anyone can see how you rate it, but not this.' : '';
+  if (visibility !== 'group' && !linked) return open ? only(`Only you can read this. ${open}`) : inGroup ? only(ONLY_YOU_YET) : null;
+  if (note === 'example') return only('This came with the example, and only you see it.');
+  const who = those(names);
+  const offer: Telling[] = [...(note === 'none' ? ['note' as const] : []), ...(rating === 'none' && !toRate ? ['sentiment' as const] : [])];
+  if (offer.length > 0) {
+    const what = offer.length > 1 ? 'your note or your rating' : offer[0] === 'note' ? 'this note' : 'your rating';
+    const write = note === null ? ` ${names.length === 1 ? names[0] : 'They'} can read a note you write now.` : '';
+    return { says: `${who} can’t see ${what}. ${offer.length > 1 ? 'They’re' : 'It’s'} from before groups could.${write}`, offer, seen: false };
+  }
+  if (note === 'some' || rating === 'some') return { says: 'You wrote this on one group’s list, and only that group can see it.', offer: [], seen: false };
+  if (names.length === 0) return only(NOBODY_YET);
+  const see = rating || toRate ? ' and see your rating' : '';
+  return { says: `${who} can read this${see}.${open ? ` ${open}` : ''}`, offer: [], seen: true };
+}
+/** "Let Rachel see it" */
+export const letThemSee = (names: readonly string[], many: boolean): string =>
+  `Let ${names.length === 0 || names.length > 3 ? 'my groups' : sentenceList(names)} see ${many ? 'them' : 'it'}`;
+
+/** "8.7 out of 10 between you", for a screen reader. */
+export const between = (score: string, people: number): string => (people > 1 ? `Rated ${score} out of 10 between ${people} of you` : `Rated ${score} out of 10`);
+
+/** Asked once, about what was written before 31 December 2026. */
+export const OLDER_HEAD = 'Your older notes and ratings';
+export function olderWords({ notes, ratings }: { notes: number; ratings: number }): string {
+  const of = (many: number, one: string) => (many ? [`${many} ${one}${many === 1 ? '' : 's'}`] : []);
+  const one = notes + ratings === 1;
+  return `People in a group can now see each other’s notes and ratings. You wrote ${sentenceList([...of(notes, 'note'), ...of(ratings, 'rating')])} when we said nobody would see ${one ? 'it' : 'them'}, so nobody has. Should groups with the same list see ${one ? 'it' : 'them'} now?`;
+}
 
 /** What a new group could be called, from who is asked in: "Rachel and me". Null when it is for them to think of. */
 export const suggestedName = (names: readonly string[]): string | null =>
@@ -122,7 +233,7 @@ export function lastDid(did: Activity | undefined, now: Date): string | null {
 }
 
 /** Said before joining, since a list like one of theirs is linked by itself: now, and any put in later. */
-export const ON_JOINING = 'If you have a list like one of the group’s, the two are linked: they can see which of those things you’ve done yourself, and when. They never see your notes or ratings, and you can stop it in either list’s settings.';
+export const ON_JOINING = 'If you have a list like one of the group’s, the two are linked: they can see which of those things you’ve done yourself, and when, with your ratings and notes. If you’d rather they didn’t, make your list private in its settings.';
 
 /** While nobody else has joined: "Rachel has been asked, and hasn’t answered yet." */
 export const waitingFor = (names: readonly string[]): string =>

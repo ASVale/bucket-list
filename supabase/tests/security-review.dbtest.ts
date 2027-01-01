@@ -570,7 +570,7 @@ test('11: somebody who has not finished signing up, and so not said they are 16,
   for (const table of ['trackers', 'entries']) expect([table, await everyRow(w.newt, table)]).toEqual([table, 0]);
   expect(await w.newt.rows('select 1 from collections where id = $1', [collection])).toEqual([]);
   expect(await w.newt.rows('select 1 from items where collection_id = $1', [collection])).toEqual([]);
-  await w.newt.run(`select complete_sign_up('newt', 'Newt', null, true, 'terms-1', 'privacy-1')`);
+  await w.newt.run(`select complete_sign_up('newt', 'Newt', null, true, 'terms-1', 'privacy-1', '${w.invitation}')`);
   expect(await w.newt.rows('select id from shared_lists($1)', [w.olive.id])).toEqual([{ id: w.lists.public }]);
   expect(await w.newt.rows('select title from collections where id = $1', [collection])).toHaveLength(1);
 });
@@ -581,10 +581,11 @@ test('11: nor anybody’s page, public or not, until they have finished', async 
   expect(await seen(w.sid)).toEqual([{ bio: 'Hello' }]);
   expect(await everyRow(w.newt, 'profiles')).toBe(0);
   expect(await everyRow(w.newt, 'profile_interests')).toBe(0);
-  // What signing up needs: the topics to choose from, and whether a name is free.
-  expect(await everyRow(w.newt, 'interests')).toBeGreaterThan(0);
-  expect(await w.newt.value(`select username_available('olive')`)).toBe(false);
-  await w.newt.run(`select complete_sign_up('newt', 'Newt', null, true, 'terms-1', 'privacy-1')`);
+  // The app has its own copy of the topics to choose from.
+  expect(await everyRow(w.newt, 'interests')).toBe(0);
+  // What signing up needs: whether a name is free.
+  expect(await w.newt.value(`select username_available('olive', '${w.invitation}')`)).toBe(false);
+  await w.newt.run(`select complete_sign_up('newt', 'Newt', null, true, 'terms-1', 'privacy-1', '${w.invitation}')`);
   expect(await w.newt.value('select username from profiles where id = $1', [w.newt.id])).toBe('newt');
   expect(await seen(w.newt)).toEqual([{ bio: 'Hello' }]);
 });

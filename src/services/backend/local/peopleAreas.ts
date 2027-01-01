@@ -5,22 +5,15 @@ import {
   canBeDiscovered,
   canSeeProfile,
   INTERESTS,
-  isProfileVisibility,
   normaliseUsername,
   rankSuggestions,
   stepFriendship,
-  validateBio,
-  validateDisplayName,
-  validateInterests,
-  validatePlainId,
   validateReportDetails,
   validateUsername,
   type FriendAction,
 } from '@/core';
 
 import type {
-  Field,
-  FieldReason,
   FriendsArea,
   InterestsArea,
   ModerationArea,
@@ -30,11 +23,12 @@ import type {
   ReportSubject,
   Standing,
 } from '../types';
+import { checkProfile } from '../profileChanges';
 import { bestBadges } from './badges';
 import { onRequestSent, wasTurnedDown } from './behaviour';
 import { invalid, need, notAllowed, notFound, Refusal, type Engine } from './engine';
 import { demoFriendsOf, demoPerson, PEOPLE, type DemoPerson } from './people';
-import { myProfile, ownValue, type Account, type StoredProfile } from './state';
+import { myProfile, ownValue, type Account } from './state';
 import { byName, cardOf, type World } from './world';
 
 const SEARCH_RESULTS = 20;
@@ -120,64 +114,19 @@ export function createProfiles(
     update: (changes) =>
       engine.run(async () => {
         const me = await engine.anyone();
-        const next: StoredProfile = { ...me.profile };
-        const fields: Partial<Record<Field, FieldReason>> = {};
-        const check = <T>(
-          field: Field,
-          checked: { ok: true; value: T } | { ok: false; reason: FieldReason },
-          apply: (value: T) => void,
-        ) => {
-          if (checked.ok) apply(checked.value);
-          else fields[field] = checked.reason;
-        };
-
-        const rules = engine.options.filterRules;
-        if (changes.username !== undefined) {
-          if (me.kind === 'guest') throw new Refusal({ kind: 'not-signed-in' });
-          check('username', validateUsername(changes.username, rules), (username) => {
-            // Being told that a name is taken is an answer too.
-            if (username !== me.profile.username) engine.checkLimit('peopleSearch', me.id);
-            if (isTaken(username, me)) {
-              engine.countUse('peopleSearch', me.id);
-              fields.username = 'taken';
-            } else next.username = username;
-          });
-        }
-        if (changes.displayName !== undefined) {
-          check('displayName', validateDisplayName(changes.displayName, rules), (value) => {
-            next.displayName = value;
-          });
-        }
-        if (changes.bio !== undefined) {
-          check('bio', validateBio(changes.bio, rules), (value) => {
-            next.bio = value;
-          });
-        }
-        if (changes.interests !== undefined) {
-          check('interests', validateInterests(changes.interests), (value) => {
-            next.interests = value;
-          });
-        }
-        for (const field of ['avatarId', 'titleId'] as const) {
-          const id = changes[field];
-          if (id === null) next[field] = null;
-          else if (id !== undefined) {
-            check(field, validatePlainId(id), (value) => {
-              next[field] = value;
-            });
+        if (changes.username !== undefined && me.kind === 'guest') throw new Refusal({ kind: 'not-signed-in' });
+        const { next, fields } = checkProfile(changes, engine.options.filterRules);
+        if (next.username !== undefined) {
+          // Being told that a name is taken is an answer too.
+          if (next.username !== me.profile.username) engine.checkLimit('peopleSearch', me.id);
+          if (isTaken(next.username, me)) {
+            engine.countUse('peopleSearch', me.id);
+            fields.username = 'taken';
           }
-        }
-        if (changes.profileVisibility !== undefined) {
-          if (isProfileVisibility(changes.profileVisibility)) next.profileVisibility = changes.profileVisibility;
-          else fields.profileVisibility = 'malformed';
-        }
-        if (changes.shareActivity !== undefined) {
-          if (typeof changes.shareActivity === 'boolean') next.shareActivity = changes.shareActivity;
-          else fields.shareActivity = 'malformed';
         }
         if (Object.keys(fields).length > 0) throw new Refusal({ kind: 'invalid', fields });
 
-        me.profile = next;
+        me.profile = { ...me.profile, ...next };
         onChanged(me);
         engine.touch();
         return myProfile(me);
@@ -295,15 +244,15 @@ export function createFriends(engine: Engine, world: World): FriendsArea {
         const cards = (ids: string[]) => ids.map((id) => cardOf(demoPerson(id) as DemoPerson));
         return rankSuggestions(
           { friendIds: world.friendsOf(me).map((friend) => friend.id), interests: me.profile.interests },
-          candidates.map((person) => ({
-            ...person,
-            friendIds: demoFriendsOf(person.id),
-            // Only what a stranger may see: naming an interest gives it away.
-            interests: canSeeProfile(world.viewerOf(me, person.id), person) ? person.interests : [],
-          })),
-        ).map(({ id, mutualFriendIds, sharedInterests }) => ({
+          candidates.map((person) => {
+            // Only what a stranger may see: naming an interest, or a friend, gives it away.
+            const shows = canSeeProfile(world.viewerOf(me, person.id), person);
+            return { ...person, friendIds: demoFriendsOf(person.id), hidesFriends: !shows, interests: shows ? person.interests : [] };
+          }),
+        ).map(({ id, mutualFriendIds, mutualUnnamed, sharedInterests }) => ({
           person: cards([id])[0]!,
           mutualFriends: cards(mutualFriendIds),
+          mutualUnnamed,
           sharedInterests,
         }));
       }),

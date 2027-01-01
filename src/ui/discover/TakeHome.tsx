@@ -16,7 +16,7 @@ import { AccountPrompt } from '../onboarding/AccountPrompt';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
 import { Done, ProblemLine, ProblemSlip } from '../social/bits';
-import { SHOWN } from '../social/group/words';
+import { OWN_PRIVATE, SHOWN } from '../social/group/words';
 import { useCanMeet } from '../social/Guest';
 import { count } from '../social/words';
 import { BucketLine, BucketMark } from '../brand/BucketLoad';
@@ -66,7 +66,7 @@ export function TakeHome({ list, formId, onStyle }: {
   const add = () => during(async () => {
     if (!(await take())) return;
     haptic.slam();
-    setSaid('Added to your lists. Only you can see it.');
+    setSaid('Added to your lists.');
   });
   const open = () => during(async () => {
     // Your own published list is among your lists under another id.
@@ -152,7 +152,7 @@ function Groups({ listId, ownId, looksBack, busy, onChoose, onClose }: {
       <ConfirmSlip
         tone="offer"
         question={`Add it to ${asking.name}?`}
-        consequence={`The group gets a list of its own, with nothing ticked. ${looksBack ? 'One tick there is for everyone. ' : ''}${ownId ? `It’s linked to yours, which stays as it is: ${SHOWN.charAt(0).toLowerCase()}${SHOWN.slice(1)}` : 'It doesn’t go in your own lists.'}`}
+        consequence={`The group gets a list of its own, with nothing ticked. ${looksBack ? 'One tick there is for everyone. ' : ''}${ownId ? `It’s linked to yours, which stays as it is. ${meta[ownId]?.visibility === 'private' ? OWN_PRIVATE : SHOWN}` : 'It doesn’t go in your own lists.'}`}
         confirmLabel={busy ? 'Adding it…' : 'Add it'} cancelLabel="Not now"
         onCancel={() => setAsking(null)} onConfirm={() => onChoose(asking)}
       />

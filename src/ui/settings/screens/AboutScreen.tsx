@@ -7,7 +7,7 @@ import { font } from '@/theme/fonts';
 import { colors, space } from '../../tokens';
 import { appVersion } from '../about/version';
 import { SettingsPage } from '../SettingsPage';
-import { Blank, Card, Fact, Job, scrapText } from '../pieces';
+import { Card, Fact, Job, scrapText } from '../pieces';
 
 export function AboutScreen() {
   const router = useRouter();
@@ -35,7 +35,7 @@ export function AboutScreen() {
                 </Fact>
               ) : null}
               <Fact label="Contact" last>
-                <Blank>[CONTACT EMAIL], still to be supplied</Blank>
+                as.vale@outlook.com
               </Fact>
             </View>
           </Card>

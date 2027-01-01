@@ -10,8 +10,13 @@
  *    Each tick is told to it once (`passedOn`), so one taken off there stays off.
  *  - A tick on a person's own list never ticks the group's.
  *  - Un-ticking on the group's takes back only a tick that came from there (`viaGroup`).
- *  - A note, a rating, a picture or a later visit is the person's, and is on both. All
- *    of it stays on their device: nothing here goes to the group.
+ *  - A note, a rating, a picture or a later visit is the person's, and is on both. The
+ *    group sees the notes and ratings, and never the pictures or visits: see `told.ts`.
+ *  - A Private list gets all that and gives nothing: a tick on the group's still ticks it,
+ *    and nothing written on it reaches the group's. Making a list Private takes back what
+ *    came from it and leaves what was written on the group's.
+ *  - Taking a thing off the group's list takes it from everybody's view of that list, and nobody's
+ *    words with it: whatever a member wrote about it there, or gave it, is kept on their own.
  *  - A thing done is counted once. A tick with `passedOn` is counted on the other list,
  *    or nowhere if it was taken off there: see `ownProgress`.
  *
@@ -20,8 +25,10 @@
 import { listOrder, untickInPlace } from '../schedule/rounds';
 import { withShortlistDates } from '../shortlist';
 import { addItem, allItems, reconcile, setDoneAt, tick, untick } from '../tracker';
-import type { Collection, CollectionId, Entry, ItemId, Sentiment, Tracker, Visibility } from '../types';
+import type { Collection, CollectionId, Entry, HeldBack, ItemId, Sentiment, Tracker, Visibility } from '../types';
+import { answerHeld, CROSSING, heldOf, isCopy, isTold, markWords, stopHolding, tell, unasked, type Crossing, type Telling } from './told';
 import { LIMITS } from './validate';
+import { canTellGroups } from './visibility';
 
 /** What is known of whose a list is. The list store's `ListMeta` has all of it. */
 export interface Sharing {
@@ -32,6 +39,8 @@ export interface Sharing {
   originId?: CollectionId;
   /** On a group's list, the person's own list it is linked to. Null: they chose to keep the two apart. Missing: they have none. */
   personalId?: CollectionId | null;
+  /** On a person's own list, what they have taken off it. That is final: no group's list puts one of these back. */
+  tookOff?: readonly ItemId[];
 }
 
 /** The lists on a device, or as much of them as these rules read. */
@@ -97,6 +106,9 @@ export function inCommon(one: [Collection, Tracker], other: [Collection, Tracker
 export const countsForMember = (tick: { by: string; at: string }, myId: string, since: string, looksBack: boolean): boolean =>
   tick.by === myId || (looksBack && Date.parse(tick.at) > Date.parse(since));
 
+/** Whether what is on this list of the person's own may reach a group's. */
+const tellsGroups = (meta: Shelf['meta'], ownId: CollectionId): boolean => has(meta, ownId) && canTellGroups(meta[ownId].visibility);
+
 // --- One item --------------------------------------------------------------------
 
 /** Tick, remembering where it was on a list that starts again. */
@@ -117,9 +129,10 @@ function patch(tracker: Tracker, itemId: ItemId, change: Partial<Entry>): Tracke
 /** Tick a person's own list because of the group's. Something they had already done keeps its date. */
 function giveTick(collection: Collection, own: Tracker, itemId: ItemId, { doneAt, from }: Entry, groupListId: CollectionId): Tracker {
   const old = own.entries[itemId];
-  // An example's tick gives way to a real one.
+  // An example's tick gives way to a real one, and so do its note and the rest, which nobody wrote.
   if (isDone(old) && (!old.from || from)) return own;
-  const clear = isDone(old) ? untickOn(collection, own, itemId) : own;
+  const clear = !isDone(old) ? own
+    : patch(untickOn(collection, own, itemId), itemId, { note: undefined, pictures: undefined, visits: undefined });
   return patch(tickOn(collection, clear, itemId, new Date(doneAt ?? 0)), itemId, { viaGroup: groupListId, from });
 }
 
@@ -159,33 +172,62 @@ function setSentiment(tracker: Tracker, itemId: ItemId, sentiment: Sentiment | u
   return { ...patch(tracker, itemId, { sentiment }), ratings };
 }
 
-/** `itemId` was changed on one list: change it on the other, unless something else is written there. */
-function shareWords(was: Tracker, now: Tracker, other: Tracker, itemId: ItemId): Tracker {
+const markOn = (tracker: Tracker, itemId: ItemId, field: Crossing, copy: boolean, heldBack?: HeldBack): Tracker =>
+  ({ ...tracker, entries: { ...tracker.entries, [itemId]: markWords(tracker.entries[itemId], field, copy, heldBack) } });
+
+/** Put one thing written on `from` on the other list too, or take it off there, and say that it is a copy. */
+function copyWord(from: Tracker, to: Tracker, itemId: ItemId, field: Crossing): Tracker {
+  const entry = from.entries[itemId];
+  const next = field === 'sentiment' ? setSentiment(to, itemId, entry?.sentiment, from.ratings) : patch(to, itemId, { [field]: entry?.[field] });
+  return markOn(next, itemId, field, true, heldOf(entry, field));
+}
+
+/**
+ * `itemId` was changed on one list: change it on the other, unless something else is
+ * written there. A group's list is given only what was written on the person's own: what
+ * they wrote in another group stays with that one.
+ */
+function shareWords(was: Tracker, now: Tracker, other: Tracker, itemId: ItemId, toGroup: boolean): Tracker {
   const before = was.entries[itemId];
   const after = now.entries[itemId];
+  const stays = (field: Crossing) => toGroup && isCopy(after, field);
   let next = other;
   for (const field of WRITTEN) {
-    if (same(before?.[field], after?.[field])) continue;
+    if (same(before?.[field], after?.[field]) || stays(field)) continue;
     const there = next.entries[itemId]?.[field];
-    if (there === undefined || same(there, before?.[field])) next = patch(next, itemId, { [field]: after?.[field] });
+    if (there === undefined ? after?.[field] !== undefined : same(there, before?.[field])) next = copyWord(now, next, itemId, field);
   }
   const theirs = next.entries[itemId];
-  if (!isDone(before) || !isDone(after) || !isDone(theirs)) return next;
+  if (!isDone(before) || !isDone(after) || !isDone(theirs) || stays('sentiment')) return next;
   const rated = before.sentiment !== after.sentiment || (after.sentiment && was.ratings !== now.ratings);
-  if (rated && (!theirs.sentiment || theirs.sentiment === before.sentiment)) next = setSentiment(next, itemId, after.sentiment, now.ratings);
+  if (rated && (!theirs.sentiment || theirs.sentiment === before.sentiment)) next = copyWord(now, next, itemId, 'sentiment');
   return next;
 }
 
 /** Whatever is written on one list and blank on the other. What came with an example is not the person's. */
-function fillWords(from: Tracker, to: Tracker, itemId: ItemId): Tracker {
+function fillWords(from: Tracker, to: Tracker, itemId: ItemId, toGroup: boolean): Tracker {
   const entry = from.entries[itemId];
   if (!entry || entry.from) return to;
+  const goes = (field: Crossing) => entry[field] !== undefined && !(toGroup && isCopy(entry, field));
   let next = to;
   for (const field of WRITTEN) {
-    if (entry[field] !== undefined && next.entries[itemId]?.[field] === undefined) next = patch(next, itemId, { [field]: entry[field] });
+    if (goes(field) && next.entries[itemId]?.[field] === undefined) next = copyWord(from, next, itemId, field);
   }
   const there = next.entries[itemId];
-  return isDone(entry) && entry.sentiment && isDone(there) && !there.sentiment ? setSentiment(next, itemId, entry.sentiment, from.ratings) : next;
+  return isDone(entry) && goes('sentiment') && isDone(there) && !there.sentiment ? copyWord(from, next, itemId, 'sentiment') : next;
+}
+
+/** A group's list without what came to it from the person's own. */
+function takeBack(group: Tracker): Tracker {
+  let next = group;
+  for (const [itemId, entry] of Object.entries(group.entries)) {
+    for (const field of CROSSING) {
+      if (!isCopy(entry, field)) continue;
+      next = field === 'sentiment' ? setSentiment(next, itemId, undefined, next.ratings) : patch(next, itemId, { [field]: undefined });
+      next = markOn(next, itemId, field, false);
+    }
+  }
+  return next;
 }
 
 // --- After a change ------------------------------------------------------------------
@@ -201,6 +243,7 @@ function fromGroupList(shelf: Shelf, id: CollectionId, was: Tracker, touched: It
   const { lists, trackers } = shelf;
   let group = trackers[id];
   let own = trackers[ownId];
+  const tells = tellsGroups(shelf.meta, ownId);
   const onOwn = idsOn(lists[ownId], own);
   const onGroup = idsOn(lists[id], group);
   for (const itemId of touched) {
@@ -214,14 +257,14 @@ function fromGroupList(shelf: Shelf, id: CollectionId, was: Tracker, touched: It
     if (ticked || claimed) {
       if (!how.early) own = giveTick(lists[ownId], own, itemId, after, id);
       group = patch(group, itemId, { passedOn: true });
-      group = fillWords(own, group, itemId);
+      if (tells) group = fillWords(own, group, itemId, true);
     } else if (isDone(before) && !isDone(after)) {
       own = takeTick(shelf, own, itemId, before, id, ownId, how.byAnother === true);
     } else if (isDone(before) && isDone(after) && before.doneAt !== after.doneAt && after.doneAt) {
       const there = own.entries[itemId];
       if (there?.viaGroup === id && there.doneAt === before.doneAt) own = setDoneAt(own, itemId, new Date(after.doneAt));
     }
-    own = shareWords(was, group, own, itemId);
+    own = shareWords(was, group, own, itemId, false);
   }
   if (own === trackers[ownId]) return group === trackers[id] ? trackers : { ...trackers, [id]: group };
   own = withShortlistDates(lists[ownId], trackers[ownId], own, now);
@@ -229,18 +272,19 @@ function fromGroupList(shelf: Shelf, id: CollectionId, was: Tracker, touched: It
   return fromOwnList(next, ownId, trackers[ownId], changedItems(trackers[ownId], own));
 }
 
-/** Only what is written, and only onto what is there: never a tick. */
+/** Only what is written, and only onto what is there: never a tick. From a Private list, nothing. */
 function fromOwnList(shelf: Shelf, id: CollectionId, was: Tracker, touched: ItemId[]): Trackers {
   let { trackers } = shelf;
   let own = trackers[id];
+  const tells = tellsGroups(shelf.meta, id);
   const onOwn = idsOn(shelf.lists[id], own);
   for (const groupListId of groupListsOf(shelf, id)) {
     let group = trackers[groupListId];
     const onGroup = idsOn(shelf.lists[groupListId], group);
     for (const itemId of touched) {
       if (!onOwn.has(itemId) || !onGroup.has(itemId)) continue;
-      if (isDone(own.entries[itemId]) && !isDone(was.entries[itemId])) own = fillWords(group, own, itemId);
-      group = shareWords(was, own, group, itemId);
+      if (isDone(own.entries[itemId]) && !isDone(was.entries[itemId])) own = fillWords(group, own, itemId, false);
+      if (tells) group = shareWords(was, own, group, itemId, true);
     }
     if (group !== trackers[groupListId]) trackers = { ...trackers, [groupListId]: group };
   }
@@ -286,7 +330,8 @@ export function follow(shelf: Shelf, id: CollectionId, was: Tracker, now: Date, 
 
 /**
  * A group's list has just been linked to one of the person's own, as `meta` says. What the group did that counts for them is ticked there; what it had done
- * before they joined is not. Both then have whatever they had written on either.
+ * before they joined is not. Both then have whatever they had written on either, but
+ * nothing of a Private list's is on the group's.
  */
 function joinUp(shelf: Shelf, groupListId: CollectionId, now: Date): Trackers {
   const ownId = personalOf(shelf, groupListId);
@@ -294,6 +339,7 @@ function joinUp(shelf: Shelf, groupListId: CollectionId, now: Date): Trackers {
   if (!ownId) return countOnce(shelf, groupListId, Object.keys(trackers[groupListId].entries));
   let group = trackers[groupListId];
   let own = trackers[ownId];
+  const tells = tellsGroups(shelf.meta, ownId);
   const onOwn = idsOn(lists[ownId], own);
   for (const itemId of idsOn(lists[groupListId], group)) {
     if (!onOwn.has(itemId)) continue;
@@ -302,8 +348,8 @@ function joinUp(shelf: Shelf, groupListId: CollectionId, now: Date): Trackers {
       if (!entry.from) own = giveTick(lists[ownId], own, itemId, entry, groupListId);
       group = patch(group, itemId, { passedOn: true });
     }
-    own = fillWords(group, own, itemId);
-    group = fillWords(own, group, itemId);
+    own = fillWords(group, own, itemId, false);
+    if (tells) group = fillWords(own, group, itemId, true);
   }
   own = withShortlistDates(lists[ownId], trackers[ownId], own, now);
   return { ...trackers, [groupListId]: group, [ownId]: own };
@@ -315,14 +361,80 @@ function notTheirs(group: Tracker, own: Tracker): Tracker {
     (next, { itemId, passedOn }) => (passedOn && !counts(own.entries[itemId]) ? patch(next, itemId, { passedOn: undefined, from: 'shared' }) : next), group);
 }
 
-/** Link a group's list to one of the person's own, or to none from now on. What is ticked on either stays. */
+/** Link a group's list to one of the person's own, or to none from now on. What is ticked on either stays; what was written on the one it was linked to stays there and goes from the group's. */
 export function link<S extends Shelf>(shelf: S, groupListId: CollectionId, personalId: CollectionId | null, now: Date): S {
   const before = personalOf(shelf, groupListId);
   const trackers = !before || before === personalId ? shelf.trackers
-    : { ...shelf.trackers, [groupListId]: notTheirs(shelf.trackers[groupListId], shelf.trackers[before]) };
+    : { ...shelf.trackers, [groupListId]: takeBack(notTheirs(shelf.trackers[groupListId], shelf.trackers[before])) };
   const next = { ...shelf, trackers, meta: { ...shelf.meta, [groupListId]: { ...shelf.meta[groupListId], personalId } } };
   return { ...next, trackers: joinUp(next, groupListId, now) };
 }
+
+/**
+ * The person says who can see a list of their own. Made Private, everything that came from
+ * it is taken off the groups' lists. Made anything else, what is written on it goes there
+ * again, and to a group they had kept it apart from too: it says that all of them see it.
+ */
+export function setWhoSees<S extends Shelf>(shelf: S, id: CollectionId, visibility: Exclude<Visibility, 'group'>, now: Date): S {
+  if (!has(shelf.meta, id) || isGroupList(shelf.meta[id])) return shelf;
+  const told = tellsGroups(shelf.meta, id);
+  let next: S = { ...shelf, meta: { ...shelf.meta, [id]: { ...shelf.meta[id], visibility } } };
+  if (told === canTellGroups(visibility)) return next;
+  const linked = groupListsOf(next, id);
+  if (told) return { ...next, trackers: { ...next.trackers, ...Object.fromEntries(linked.map((one) => [one, takeBack(next.trackers[one])])) } };
+  for (const one of linked) next = { ...next, trackers: joinUp(next, one, now) };
+  for (const one of Object.keys(next.meta)) {
+    const { personalId } = next.meta[one];
+    if (isGroupList(next.meta[one]) && personalId === null && has(next.trackers, one) && personalCopyOf(next, originOf(next.meta, one)) === id) next = link(next, one, id, now);
+  }
+  return next;
+}
+
+/** What a group is told that the person wrote about this thing, or how they rated it: `wordsForGroup`, of one. */
+function toldTo(shelf: Shelf, id: CollectionId, itemId: ItemId, field: Telling): string | undefined {
+  const own = personalOf(shelf, id);
+  const entries = [id, ...(own && tellsGroups(shelf.meta, own) ? [own] : [])].map((one) => shelf.trackers[one]?.entries[itemId]);
+  return entries.find((entry) => isTold(entry, field))?.[field];
+}
+
+/**
+ * Who is told of what is written about a thing on one list, or of its rating. For a group's
+ * list that is the group; for the person's own, every group whose list is linked to it.
+ * Null: there is nothing to tell. "example": it came with the list and is nobody's to tell.
+ * "none" as well when no group has it.
+ */
+export function whoIsTold(shelf: Shelf, id: CollectionId, itemId: ItemId, field: Telling): 'all' | 'some' | 'none' | 'example' | null {
+  const entry = shelf.trackers[id]?.entries[itemId];
+  const written = entry?.[field];
+  if (written === undefined) return null;
+  if (entry.from) return 'example';
+  const groups = isGroupList(shelf.meta[id]) ? [id] : groupListsOf(shelf, id);
+  const told = groups.filter((one) => toldTo(shelf, one, itemId, field) === written).length;
+  return told === 0 ? 'none' : told === groups.length ? 'all' : 'some';
+}
+
+/** The person says that they may be told of this one after all. */
+export function letBeTold<S extends Shelf>(shelf: S, id: CollectionId, itemId: ItemId, field: Telling): S {
+  const own = isGroupList(shelf.meta[id]) ? personalOf(shelf, id) : null;
+  const trackers = { ...shelf.trackers };
+  for (const one of [id, ...(own ? [own] : groupListsOf(shelf, id))]) if (has(trackers, one)) trackers[one] = stopHolding(trackers[one], itemId, field);
+  const next = { ...shelf, trackers };
+  return whoIsTold(next, id, itemId, field) === 'all' ? next : { ...next, trackers: { ...trackers, [id]: tell(trackers[id], itemId, field) } };
+}
+
+/** What was written before groups could see it and has not been asked about, on every list that is not Private. */
+export function olderWords(shelf: Pick<Shelf, 'trackers' | 'meta'>): { notes: number; ratings: number } {
+  const all = Object.keys(shelf.trackers).filter((id) => shelf.meta[id]?.visibility !== 'private').map((id) => unasked(shelf.trackers[id]));
+  return { notes: all.reduce((sum, { notes }) => sum + notes, 0), ratings: all.reduce((sum, { ratings }) => sum + ratings, 0) };
+}
+
+/**
+ * They have been asked, once. A no is for every list, for good. A yes is only for those it
+ * was asked of: `public.answer_older_words` in the database does the same.
+ */
+export const answerOlder = ({ trackers, meta }: Pick<Shelf, 'trackers' | 'meta'>, share: boolean): Trackers =>
+  Object.fromEntries(Object.entries(trackers).map(([id, tracker]) =>
+    [id, share && meta[id]?.visibility === 'private' ? tracker : answerHeld(tracker, share)]));
 
 /** Run after a list has gone or changed hands: whatever was made from the same one may be counted elsewhere now. */
 function recount<S extends Shelf>(shelf: S, originId: CollectionId): S {
@@ -365,6 +477,26 @@ export function release<S extends Shelf>(shelf: S, id: CollectionId): S {
   return recount({ ...shelf, trackers: { ...shelf.trackers, [id]: tracker }, meta }, originId);
 }
 
+/**
+ * What was written on a group's list, put to what is written on the person's own, where both have
+ * something and neither is a copy of the other: both were written before they were linked. Some of it was for
+ * that group, so no other is told of it.
+ */
+function putBeside(own: Tracker, itemId: ItemId, entry: Entry): Tracker {
+  const there = own.entries[itemId];
+  let next = own;
+  if (entry.note && there?.note && !isCopy(entry, 'note') && !there.note.includes(entry.note)) {
+    const note = `${there.note}\n\n${entry.note}`;
+    if (note.length <= LIMITS.note) next = markOn(patch(next, itemId, { note }), itemId, 'note', true, heldOf(there, 'note') ?? heldOf(entry, 'note'));
+  }
+  for (const field of ['pictures', 'visits'] as const) {
+    const mine: readonly { id: string }[] = there?.[field] ?? [];
+    const more = (entry[field] ?? []).filter((one) => !mine.some(({ id }) => id === one.id));
+    if (mine.length > 0 && more.length > 0) next = patch(next, itemId, { [field]: [...mine, ...more] });
+  }
+  return next;
+}
+
 /** Before a linked list of a group's goes: whatever of the person's was only there, onto their own list. */
 function bringHome(shelf: Shelf, id: CollectionId, ownId: CollectionId, now: Date): Trackers {
   const { lists, trackers } = shelf;
@@ -378,21 +510,72 @@ function bringHome(shelf: Shelf, id: CollectionId, ownId: CollectionId, now: Dat
       own = addItem(own, item);
       if (counts(entry)) own = giveTick(lists[ownId], own, item.id, entry, id);
     } else if (entry && !entry.from) {
-      const there = own.entries[item.id];
-      // Written on both before they were linked.
-      if (entry.note && there?.note && !there.note.includes(entry.note)) {
-        const note = `${there.note}\n\n${entry.note}`;
-        if (note.length <= LIMITS.note) own = patch(own, item.id, { note });
-      }
-      for (const field of ['pictures', 'visits'] as const) {
-        const mine: readonly unknown[] = there?.[field] ?? [];
-        const more = (entry[field] ?? []).filter((one) => !mine.some((other) => same(one, other)));
-        if (mine.length > 0 && more.length > 0) own = patch(own, item.id, { [field]: [...mine, ...more] });
-      }
+      own = putBeside(own, item.id, entry);
     }
-    own = fillWords(group, own, item.id);
+    own = fillWords(group, own, item.id, false);
   }
   return { ...trackers, [ownId]: withShortlistDates(lists[ownId], trackers[ownId], own, now) };
+}
+
+/** Whether what is written in this field about this thing is meant. */
+export type Which = (itemId: ItemId, field: Crossing) => boolean;
+
+/**
+ * These things are about to go from a group's list, for everybody. What the person wrote about them there, and
+ * how they rated them, is kept on their own list that it is linked to. One that list does not have is put on it, with its
+ * tick, unless they took it off themselves. What their own list says already stays as it is.
+ * `private.keep_from_thing` in the database does the same for every member.
+ * @param fills what may go where their own list says nothing
+ * @param joins what may be put to something else that is written there
+ */
+export function keepWritten<S extends Shelf>(
+  shelf: S, groupListId: CollectionId, itemIds: Iterable<ItemId>, now: Date, { fills = () => true, joins = fills }: { fills?: Which; joins?: Which } = {},
+): S {
+  const ownId = personalOf(shelf, groupListId);
+  if (!ownId) return shelf;
+  const { lists } = shelf;
+  const group = shelf.trackers[groupListId];
+  const was = shelf.trackers[ownId];
+  let trackers = shelf.trackers;
+  let own = was;
+  const items = new Map(allItems(lists[groupListId], group).map((item) => [item.id, item]));
+  const onOwn = idsOn(lists[ownId], own);
+  for (const itemId of itemIds) {
+    const [item, entry] = [items.get(itemId), group.entries[itemId]];
+    if (!item || !entry || entry.from === 'example') continue;
+    /** Only what is theirs and was written there. What came from their own list is on it. */
+    const only = (which: Which): Entry => {
+      const { from: _whose, ...said } = entry;
+      for (const field of CROSSING) if (isCopy(entry, field) || !which(itemId, field)) delete said[field];
+      return said;
+    };
+    const said = only(fills);
+    if (!CROSSING.some((field) => said[field] !== undefined)) continue;
+    if (onOwn.has(itemId)) {
+      own = putBeside(own, itemId, only(joins));
+      // A rating goes with its tick, which may not have reached their own list yet.
+      if (said.sentiment && counts(entry)) own = giveTick(lists[ownId], own, itemId, entry, groupListId);
+    } else {
+      if (shelf.meta[ownId].tookOff?.includes(itemId)) continue;
+      own = addItem(own, item);
+      // It may have been done in another of their groups too, and is counted here from now on.
+      for (const id of [groupListId, ...groupListsOf(shelf, ownId).filter((one) => one !== groupListId)]) {
+        const ticked = trackers[id].entries[itemId];
+        if (!counts(ticked)) continue;
+        own = giveTick(lists[ownId], own, itemId, ticked, id);
+        trackers = { ...trackers, [id]: patch(trackers[id], itemId, { passedOn: true }) };
+      }
+    }
+    own = fillWords({ ...group, entries: { [itemId]: said } }, own, itemId, false);
+  }
+  return own === was ? shelf : { ...shelf, trackers: { ...trackers, [ownId]: withShortlistDates(lists[ownId], was, own, now) } };
+}
+
+/** The person took these off a list of their own, and no group's list is to put them back on it. */
+export function rememberOff<S extends Shelf>(shelf: S, id: CollectionId, itemIds: readonly ItemId[]): S {
+  const meta = has(shelf.meta, id) ? shelf.meta[id] : undefined;
+  if (!meta || isGroupList(meta)) return shelf;
+  return { ...shelf, meta: { ...shelf.meta, [id]: { ...meta, tookOff: [...new Set([...(meta.tookOff ?? []), ...itemIds])] } } };
 }
 
 /**
@@ -416,6 +599,7 @@ export function letGo<S extends Shelf>(shelf: S, id: CollectionId, now: Date, al
  * The person's own copy of a group's list: the same things, and everything on it as
  * it stands, theirs from then on. `original` is the ready-made list it comes from,
  * when the copy is to be that list: what the group added to it goes with what is typed in.
+ * What they wrote on the group's was for that group, so on this it is a copy.
  */
 export function personalCopy(
   group: Collection, tracker: Tracker, id: CollectionId, original?: Collection,
@@ -424,10 +608,61 @@ export function personalCopy(
   const list: Collection = original ? { ...original, title: group.title, formId: group.formId, id } : { ...rest, id };
   const shipped = new Set(list.items.map((item) => item.id));
   const customItems = allItems(group, tracker).filter((item) => !shipped.has(item.id));
-  const entries = Object.fromEntries(Object.entries(tracker.entries).map(([itemId, { passedOn: _counted, ...entry }]) =>
-    [itemId, isDone(entry) ? { ...entry, viaGroup: group.id } : entry]));
+  const entries = Object.fromEntries(Object.entries(tracker.entries).map(([itemId, { passedOn: _counted, ...entry }]) => {
+    const theirs = entry.from ? entry : CROSSING.reduce((next: Entry, field) => markWords(next, field, true, heldOf(next, field)), entry);
+    return [itemId, isDone(theirs) ? { ...theirs, viaGroup: group.id } : theirs];
+  }));
   const { target: _target, rounds: _rounds, ...progress } = tracker;
   return { list, tracker: reconcile(list, { ...progress, collectionId: id, entries, customItems }) };
+}
+
+/**
+ * Every tracker with what each device works out for itself: which ticks on a group's list
+ * are counted on another, and whose doing those are that came to the person's own. For
+ * lists that have just come from the server, which passes the ticks on itself.
+ */
+export function settle(shelf: Shelf): Trackers {
+  let { trackers } = shelf;
+  for (const id of Object.keys(shelf.meta)) {
+    if (!isGroupList(shelf.meta[id]) || !has(trackers, id)) continue;
+    const ownId = personalOf(shelf, id);
+    const onOwn = ownId ? idsOn(shelf.lists[ownId], trackers[ownId]) : null;
+    const was = trackers[id];
+    let group = was;
+    for (const [itemId, entry] of Object.entries(was.entries)) {
+      const passedOn = (isDone(entry) && onOwn?.has(itemId)) || undefined;
+      if (entry.passedOn !== passedOn) group = patch(group, itemId, { passedOn });
+    }
+    trackers = { ...trackers, [id]: group };
+    if (!ownId) trackers = countOnce({ ...shelf, trackers }, id, Object.keys(group.entries));
+    else {
+      let own = trackers[ownId];
+      for (const [itemId, entry] of Object.entries(own.entries)) {
+        if (entry.viaGroup !== id || !isDone(entry) || !isDone(group.entries[itemId])) continue;
+        // What they have written about is theirs, whoever did it first.
+        const theirs = entry.note || entry.sentiment || entry.pictures?.length || entry.visits?.length;
+        const from = !theirs && group.entries[itemId].from === 'shared' ? 'shared' : undefined;
+        if (entry.from !== from) own = patch(own, itemId, { from });
+      }
+      trackers = { ...trackers, [ownId]: own };
+    }
+    if (same(trackers[id].entries, was.entries)) trackers = { ...trackers, [id]: was };
+  }
+  return trackers;
+}
+
+/** These things have just been ticked on a group's list, or the list just linked: both then have what was written on either. */
+export function shareWritten(shelf: Shelf, groupListId: CollectionId, items: Iterable<ItemId>): Trackers {
+  const ownId = personalOf(shelf, groupListId);
+  if (!ownId) return shelf.trackers;
+  let { [groupListId]: group, [ownId]: own } = shelf.trackers;
+  const onOwn = idsOn(shelf.lists[ownId], own);
+  for (const itemId of items) {
+    if (!onOwn.has(itemId)) continue;
+    own = fillWords(group, own, itemId, false);
+    if (tellsGroups(shelf.meta, ownId)) group = fillWords(own, group, itemId, true);
+  }
+  return { ...shelf.trackers, [groupListId]: group, [ownId]: own };
 }
 
 /** Everything done on a group's list is counted on the person's own list. */
@@ -436,7 +671,7 @@ export function allPassedOn(tracker: Tracker): Tracker {
     (next, [itemId, entry]) => (isDone(entry) && !entry.passedOn ? patch(next, itemId, { passedOn: true }) : next), tracker);
 }
 
-/** What somebody has done themselves on their own list, and when: the only thing a group is told of it. */
+/** What somebody has done themselves on their own list, and when. A group is told of it unless the list is Private. */
 export function doneThemselves(tracker: Tracker): Record<ItemId, string> {
   return Object.fromEntries(Object.entries(tracker.entries).flatMap(([itemId, entry]) =>
     isDone(entry) && !entry.from && !entry.viaGroup && entry.doneAt ? [[itemId, entry.doneAt]] : []));

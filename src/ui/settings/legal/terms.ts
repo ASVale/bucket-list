@@ -8,13 +8,13 @@ export const terms: LegalPage = {
   title: 'Bucket List terms',
   blocks: [
     { kind: 'text', text: 'Version [NUMBER], [DATE]' },
-    { kind: 'text', text: 'These terms are an agreement between you and [LEGAL NAME], who runs Bucket List. By making an account you agree to them. How we use your data is in our privacy policy.' },
+    { kind: 'text', text: 'These terms are an agreement between you and Alex Vale, who runs Bucket List. By making an account you agree to them. How we use your data is in our privacy policy.' },
     { kind: 'heading', text: '1. Your account' },
     {
       kind: 'bullets',
       items: [
         'You must be 16 or over.',
-        'Use an email address that is yours. Keep your sign-in codes to yourself.',
+        'Sign in with a Google account that is yours, and use an invitation only if it was meant for you.',
         'Your display name need not be your real one, but do not pretend to be somebody else.',
         'You can use the app as a guest, without an account. Then your lists are only on your device, and we cannot recover them.',
       ],
@@ -40,13 +40,13 @@ export const terms: LegalPage = {
     {
       kind: 'bullets',
       items: [
-        '**To report something**, use Report next to it, or email [CONTACT EMAIL]. You can also block people.',
+        '**To report something**, use Report next to it, or email as.vale@outlook.com. You can also block people.',
         '**We aim to look within 24 hours**, and sooner if someone may be in danger.',
         '**Illegal content:** when we find it or are told about it, we take it down quickly. We deal first with terrorism, child sexual abuse and threats to life. We report child sexual abuse to the National Crime Agency. We remove accounts run by or for banned terrorist organisations.',
         '**Children:** the same rules protect younger users. We also take down lawful content that could seriously harm someone under 18, such as content that encourages self-harm or eating disorders.',
         '**Other broken rules:** we may remove the content, warn you, or close your account.',
         '**Automatic checks:** the app refuses some words and text with too many links. It does nothing else by itself.',
-        '**If you disagree**, reply to us or email [CONTACT EMAIL]. We will look again, tell you the result, and put things back if we were wrong.',
+        '**If you disagree**, reply to us or email as.vale@outlook.com. We will look again, tell you the result, and put things back if we were wrong.',
       ],
     },
     { kind: 'heading', text: '5. Published lists' },

@@ -1,5 +1,5 @@
 /** "Give me everything" and "forget everything". */
-import { ASK_AGAIN_AFTER_TAKING_BACK_MS, ASK_AGAIN_MS, hasShortlist, isExamplePicture, pictureFile, toViews, visitsOf, type Entry, type ItemPicture, type RecipeDetails } from '@/core';
+import { ASK_AGAIN_AFTER_TAKING_BACK_MS, ASK_AGAIN_MS, hasShortlist, isCopy, isExamplePicture, pictureFile, toViews, visitsOf, type Entry, type ItemPicture, type RecipeDetails, type Telling } from '@/core';
 
 import { WEB_NAMES as MAP_NAMES } from '@/forms/table-map/keyRules';
 import { NO_CHOICES, readChoices as readMapChoices } from '@/forms/table-map/keyStore';
@@ -10,7 +10,7 @@ import type { Engine } from './engine';
 import type { OwnList } from './lists';
 import { demoCommentAuthor } from './demoComments';
 import { demoPerson } from './people';
-import { KEY_PREFIX, STATE_KEY, WEB_SESSION_KEY } from './ports';
+import { INVITATION_KEY, KEY_PREFIX, SERVER_SESSION_KEY, STATE_KEY, WEB_SESSION_KEY } from './ports';
 import type { Account } from './state';
 import type { World } from './world';
 
@@ -97,7 +97,14 @@ function exportVisits(title: string, entry: Entry | undefined): Pick<ExportedLis
   return visits.length > 0 ? { visits } : {};
 }
 
-function exportList(own: OwnList): ExportedList {
+function exportMarks(entry: Entry | undefined): Pick<ExportedList['items'][number], 'keptFromGroups' | 'copied'> {
+  const named = (is: (field: Telling) => boolean) => [...(is('note') ? ['note' as const] : []), ...(is('sentiment') ? ['rating' as const] : [])];
+  const keptFromGroups = named((field) => entry?.held?.[field] !== undefined);
+  const copied = named((field) => isCopy(entry, field));
+  return { ...(keptFromGroups.length > 0 && { keptFromGroups }), ...(copied.length > 0 && { copied }) };
+}
+
+export function exportList(own: OwnList): ExportedList {
   const typedIn = new Set(own.tracker.customItems.map((item) => item.id));
   const shortlistedAt = new Map(Object.entries((hasShortlist(own.collection) && own.tracker.shortlistedAt) || {}));
   return {
@@ -110,6 +117,7 @@ function exportList(own: OwnList): ExportedList {
       ...(view.doneAt ? { doneAt: view.doneAt } : {}),
       ...(view.sentiment ? { howWasIt: view.sentiment } : {}),
       ...(view.note ? { note: view.note } : {}),
+      ...exportMarks(own.tracker.entries[view.id]),
       ...exportPicture(view.title, view.picture),
       // From the entry and not the view, so that any kept from before a tick was undone are there too.
       ...exportVisits(view.title, own.tracker.entries[view.id]),
@@ -124,7 +132,7 @@ function exportList(own: OwnList): ExportedList {
 }
 
 /** Held, but not exported. Shown to the person as it is, so in plain words. */
-const OMITTED: DataExport['omitted'] = [
+export const OMITTED: DataExport['omitted'] = [
   {
     what: 'The token that keeps you signed in',
     why: 'Anyone who had it could sign in as you.',
@@ -159,6 +167,36 @@ const OMITTED: DataExport['omitted'] = [
   },
 ];
 
+/** Whatever else is kept here, by key, without the secrets. */
+export async function storedOnDevice({ storage, lists }: Pick<Engine['options'], 'storage' | 'lists'>): Promise<Record<string, unknown>> {
+  const stored: Record<string, unknown> = {};
+  for (const key of (await storage.getAllKeys()).filter((one) => one.startsWith(KEY_PREFIX))) {
+    // The first is written out in readable form elsewhere; the others keep somebody signed in.
+    if (key === STATE_KEY || key === WEB_SESSION_KEY || key.startsWith(SERVER_SESSION_KEY)) continue;
+    // Whoever has it can use it: it is for one person.
+    if (key === INVITATION_KEY) continue;
+    // A Google Maps key (in a browser it is kept here; on a phone, in the keychain): never exported.
+    if (key === MAP_NAMES.key) continue;
+    // In many pieces, some of them out of reach from here: see below.
+    if (isListKey(key)) continue;
+    const value = await storage.getItem(key);
+    if (value === null) continue;
+    try {
+      stored[key] = JSON.parse(value);
+    } catch {
+      stored[key] = value;
+    }
+  }
+  // Which map was chosen for a list of places: on a phone it is in the keychain, beside the key.
+  const mapChoices = await readMapChoices();
+  if (!(MAP_NAMES.choices in stored) && JSON.stringify(mapChoices) !== JSON.stringify(NO_CHOICES)) {
+    stored[MAP_NAMES.choices] = mapChoices;
+  }
+  const storedLists = await lists.stored();
+  if (storedLists) stored[INDEX_KEY] = storedLists;
+  return stored;
+}
+
 export async function exportEverything(engine: Engine, world: World, me: Account): Promise<DataExport> {
   const session = engine.session!;
   const { ageConfirmedAt, createdAt, ...profile } = me.profile;
@@ -173,29 +211,7 @@ export async function exportEverything(engine: Engine, world: World, me: Account
   };
   const pendingCode = me.emailHash ? engine.data.codes[me.emailHash] : undefined;
 
-  const otherStoredData: Record<string, unknown> = {};
-  for (const key of await ourKeys(engine)) {
-    // The first is written out in readable form above; the second is a secret.
-    if (key === STATE_KEY || key === WEB_SESSION_KEY) continue;
-    // A Google Maps key (in a browser it is kept here; on a phone, in the keychain): never exported.
-    if (key === MAP_NAMES.key) continue;
-    // In many pieces, some of them out of reach from here: see below.
-    if (isListKey(key)) continue;
-    const value = await engine.options.storage.getItem(key);
-    if (value === null) continue;
-    try {
-      otherStoredData[key] = JSON.parse(value);
-    } catch {
-      otherStoredData[key] = value;
-    }
-  }
-  // Which map was chosen for a list of places: on a phone it is in the keychain, beside the key.
-  const mapChoices = await readMapChoices();
-  if (!(MAP_NAMES.choices in otherStoredData) && JSON.stringify(mapChoices) !== JSON.stringify(NO_CHOICES)) {
-    otherStoredData[MAP_NAMES.choices] = mapChoices;
-  }
-  const storedLists = await engine.options.lists.stored();
-  if (storedLists) otherStoredData[INDEX_KEY] = storedLists;
+  const otherStoredData = await storedOnDevice(engine.options);
 
   const groups = await Promise.all(
     me.groups.map(async (group) => {

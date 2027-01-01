@@ -49,6 +49,8 @@ export function readers(visibility: ListSharing['visibility'], group?: string): 
     case 'group': return group ? `Everyone in “${group}” can read these.` : 'Everyone in the group can read these.';
     case 'friends': return 'Your friends can read these.';
     case 'public': return 'Anyone who can see this list can read these.';
+    // Nobody can open it, so there is nowhere to write.
+    case 'groups':
     case 'private': return '';
   }
 }

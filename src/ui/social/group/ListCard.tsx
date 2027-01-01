@@ -24,12 +24,18 @@ export interface CardSize {
 
 /** A list of a group's by its picture, with the last thing that happened on it. */
 export function ListCard({ groupId, list, myId, now, size, edge }: { groupId: string; list: GroupListSummary; myId: string; now: Date; size: CardSize; edge: number }) {
-  const { data } = useGroupProgress(groupId, list.listId);
-  const happened = useMemo(() => lastHappened(data, list.addedBy, myId), [data, list.addedBy, myId]);
-  const latestTick = happened.kind === 'ticked' ? Object.entries(data?.ticks ?? {}).find(([, tick]) => tick.at === happened.at) : undefined;
-  const said = useLatestComment(groupId, list.listId, latestTick?.[0]);
+  const { lastTick, lastComment } = list;
+  // A server sends the last of each with the list. Without one, all of the list is asked for.
+  const sent = lastTick !== undefined;
+  const { data } = useGroupProgress(sent ? null : groupId, list.listId);
+  const shown = useMemo(() => (lastTick
+    ? { list: { items: [{ id: lastTick.itemId, title: lastTick.title }] }, ticks: { [lastTick.itemId]: lastTick } } : data), [lastTick, data]);
+  const happened = useMemo(() => lastHappened(shown, list.addedBy, myId), [shown, list.addedBy, myId]);
+  const latestTick = happened.kind === 'ticked' ? Object.entries(shown?.ticks ?? {}).find(([, tick]) => tick.at === happened.at) : undefined;
+  const found = useLatestComment(sent ? null : groupId, list.listId, latestTick?.[0]);
+  const said = lastComment ? { itemId: lastComment.itemId, comment: { ...lastComment, mine: lastComment.author.id === myId } } : found;
   const face = useFace(latestTick ? latestTick[1].by : happened.kind === 'added' ? list.addedBy : null);
-  const about = said && said.itemId !== latestTick?.[0] ? data?.list.items.find((item) => item.id === said.itemId)?.title : undefined;
+  const about = said && said.itemId !== latestTick?.[0] ? lastComment?.title ?? data?.list.items.find((item) => item.id === said.itemId)?.title : undefined;
   const line = happened.kind === 'ticked' ? `${happened.who} ticked ${happened.what}` : `${happened.who} added this list`;
   const when = happened.kind === 'ticked' ? onDay(happened.at, now) : '';
   const quote = said ? `${said.comment.mine ? 'You' : nameOf(said.comment.author, myId)} said${about ? ` of ${about}` : ''}: ${said.comment.body}` : '';
@@ -40,7 +46,7 @@ export function ListCard({ groupId, list, myId, now, size, edge }: { groupId: st
       onPress={() => openOnList(list.listId)}
       style={size.under ? { width: size.width, gap: space.md } : [styles.row, { paddingHorizontal: edge }]}>
       <View style={size.under ? styles.below : styles.words}>
-        {data ? (
+        {sent || data ? (
           <>
             <View style={styles.when}>
               <Avatar id={face} size={24} />

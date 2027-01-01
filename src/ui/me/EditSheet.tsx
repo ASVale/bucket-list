@@ -195,7 +195,7 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
             <View accessibilityRole="radiogroup">
               {WHO.map(({ id, label, note }) => <TickLine key={id} radio label={label} note={note} on={who === id} onChange={() => setWho(id)} />)}
             </View>
-            <Text style={styles.note}>Each list has its own setting, and notes and pictures are never shown to anyone.</Text>
+            <Text style={styles.note}>Each list has its own setting. Only people in your groups can see your notes, and your pictures are never shown to anyone.</Text>
           </Entry>
           <Entry label="Your news">
             <TickLine

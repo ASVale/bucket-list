@@ -16,6 +16,7 @@ import { colors, minTouch, space } from '../tokens';
 import { Done, ProblemLine, SmallButton, useAct, useBack } from './bits';
 import { useMe } from './Chain';
 import { GuestCard, useCanMeet } from './Guest';
+import { canInvite, InviteLink } from './invite/InviteLink';
 import { page } from './look';
 import { personPath } from './paths';
 import { DOLL_RATIO, PaperDoll } from './PaperDoll';
@@ -45,7 +46,8 @@ function Ways() {
   const shown = more ? people : people.slice(0, 5);
   return (
     <>
-      <Entry label="If you know their username"><Search /></Entry>
+      {canInvite() ? <Entry label="If they’re not here yet"><InviteLink /></Entry> : null}
+      <Entry label={canInvite() ? 'If they’re here already' : 'If you know their username'}><Search /></Entry>
       <Entry label="Or give them yours"><CallingCard /></Entry>
       {sent.length > 0 ? (
         <Entry label="Waiting for an answer" mark="open">
@@ -63,9 +65,9 @@ function Ways() {
           </>
         ) : null}
         {suggestions.status === 'empty' ? <Text style={styles.text}>Nobody new for now. Choosing a few interests on your profile helps.</Text> : null}
-        {shown.map(({ person, mutualFriends, sharedInterests }) => (
-          <Line key={person.id} person={person} under={suggestionReason(mutualFriends.map((one) => one.displayName), sharedInterests)}>
-            <Ask person={person} />
+        {shown.map((one) => (
+          <Line key={one.person.id} person={one.person} under={suggestionReason(one)}>
+            <Ask person={one.person} />
           </Line>
         ))}
         {people.length > shown.length ? <TextButton label={`Show ${people.length - shown.length} more`} onPress={() => setMore(true)} /> : null}
@@ -216,7 +218,7 @@ function CallingCard() {
   const me = useMe();
   const [said, setSaid] = useState<string | null>(null);
   if (!me) return null;
-  // The username and the app's name, and nothing else: there is no link yet.
+  // The username and the app's name, and nothing else. A link is for somebody who is not here yet: see InviteLink.
   const message = `I’m @${me.username} on Bucket List.`;
   const web = Platform.OS === 'web';
   const share = async () => {

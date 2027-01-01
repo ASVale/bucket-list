@@ -1,9 +1,10 @@
-import { ownProgress } from '../../mine';
+import { claim, ownProgress } from '../../mine';
 import { beginRating } from '../../rating';
 import { addItem, applyRating, createTracker, setDoneAt, setNote, tick, untick } from '../../tracker';
 import type { Collection, Tracker } from '../../types';
 import {
-  allPassedOn, countsForMember, doneThemselves, follow, link, personalCopy, personalCopyOf, personalOf, letGo, release, tickOn, untickOn, withoutList,
+  allPassedOn, answerOlder, countsForMember, doneThemselves, follow, keepWritten, letBeTold, letGo, link, olderWords, personalCopy, personalCopyOf, personalOf, release, rememberOff,
+  setWhoSees, tickOn, untickOn, whoIsTold, withoutList,
   type Arrived, type Shelf,
 } from '../groupLists';
 import { reconcileShared } from '../shared';
@@ -24,7 +25,7 @@ class Desk {
       lists,
       trackers: { mine: createTracker(lists.mine), ours: createTracker(lists.ours), theirs: createTracker(lists.theirs) },
       meta: {
-        mine: { visibility: 'private' },
+        mine: { visibility: 'groups' },
         ours: { visibility: 'group', groupId: 'g1', originId: 'mine', ...('ours' in link && { personalId: link.ours }) },
         theirs: { visibility: 'group', groupId: 'g2', originId: 'mine', ...('theirs' in link && { personalId: link.theirs }) },
       },
@@ -32,7 +33,7 @@ class Desk {
   }
   change(id: string, to: (tracker: Tracker) => Tracker, how?: Arrived) {
     const was = this.shelf.trackers[id];
-    const shelf = { ...this.shelf, trackers: { ...this.shelf.trackers, [id]: to(was) } };
+    const shelf = { ...this.shelf, trackers: { ...this.shelf.trackers, [id]: claim(was, to(was)) } };
     this.shelf = { ...shelf, trackers: follow(shelf, id, was, NOW, how) };
     return this;
   }
@@ -168,9 +169,10 @@ describe('notes and ratings', () => {
     expect(desk.entry('ours', 'dove').sentiment).toBe('loved');
     desk.change('ours', (one) => setNote(one, 'dove', 'Sit outside'));
     expect(desk.entry('mine', 'dove').note).toBe('Sit outside');
-    expect(desk.entry('theirs', 'dove').note).toBe('Sit outside');
+    // Written in one group, it is not for the other.
+    expect(desk.entry('theirs', 'dove')?.note).toBeUndefined();
     desk.change('mine', (one) => setNote(one, 'dove', 'Sit inside'));
-    expect(desk.entry('ours', 'dove').note).toBe('Sit inside');
+    for (const id of ['ours', 'theirs']) expect(desk.entry(id, 'dove').note).toBe('Sit inside');
     desk.change('mine', rate('liked', 'dove'));
     expect(desk.shelf.trackers.ours.ratings).toEqual({ loved: [], liked: ['dove'], meh: [] });
   });
@@ -248,7 +250,7 @@ describe('linking', () => {
   it('can be undone: nothing goes across after that, and nothing counts twice', () => {
     const desk = new Desk().tick('ours', 'dove').tick('ours', 'angel').untick('mine', 'angel');
     desk.shelf = link(desk.shelf, 'ours', null, NOW);
-    desk.tick('ours', 'swan').change('ours', (one) => setNote(one, 'angel', 'Shut'));
+    desk.tick('ours', 'swan').change('ours', (one) => setNote(one, 'swan', 'Shut'));
     expect(desk.done('mine')).toEqual(['dove']);
     expect(desk.counted()).toEqual(['dove', 'swan']);
     desk.shelf = link(desk.shelf, 'ours', 'mine', NOW);
@@ -340,4 +342,122 @@ it('tells the group of a date the person who ticked has changed, and of nobody e
   const next = reconcileShared(ticks, mine, ['dove', 'swan'], 'me');
   expect(next.ticks.dove.at).toBe(day(1).toISOString());
   expect(next.ticks.swan.at).toBe(day(3).toISOString());
+});
+
+test('what came with an example is never told in the person’s name', () => {
+  const desk = new Desk();
+  const { mine } = desk.shelf.trackers;
+  desk.shelf.trackers.mine = setNote(tick(mine, 'dove', day(1)), 'dove', 'Not theirs');
+  desk.shelf.trackers.mine = { ...desk.shelf.trackers.mine, entries: { dove: { ...desk.entry('mine', 'dove'), from: 'example' } } };
+  expect(whoIsTold(desk.shelf, 'mine', 'dove', 'note')).toBe('example');
+  desk.tick('ours', 'dove');
+  expect([desk.entry('mine', 'dove').note, desk.entry('ours', 'dove').note]).toEqual([undefined, undefined]);
+});
+
+describe('who is told of a note, as the page says it', () => {
+  const both = () => new Desk('queue', { ours: 'mine', theirs: 'mine' });
+  const told = (desk: Desk, id: string, item = 'dove') => whoIsTold(desk.shelf, id, item, 'note');
+  const write = (desk: Desk, id: string, note = 'Go early') => desk.change(id, (one) => setNote(one, 'dove', note));
+
+  test('from one’s own list, every group that has it; from a group’s, that group', () => {
+    const own = write(both(), 'mine');
+    expect([told(own, 'mine'), told(own, 'ours'), told(own, 'theirs'), told(own, 'mine', 'swan')]).toEqual(['all', 'all', 'all', null]);
+    const group = write(both(), 'ours');
+    expect([told(group, 'ours'), told(group, 'mine'), told(group, 'theirs')]).toEqual(['all', 'some', null]);
+    group.shelf = letBeTold(group.shelf, 'mine', 'dove', 'note');
+    expect(told(group, 'mine')).toBe('all');
+  });
+
+  test('from a private list nobody, though a group still has what was written there', () => {
+    const own = write(both(), 'mine');
+    own.shelf = setWhoSees(own.shelf, 'mine', 'private', NOW);
+    expect([told(own, 'mine'), told(own, 'ours')]).toEqual(['none', null]);
+    const group = write(both(), 'ours');
+    group.shelf = setWhoSees(group.shelf, 'mine', 'private', NOW);
+    expect([told(group, 'mine'), told(group, 'ours')]).toEqual(['some', 'all']);
+    // Changed on the private one since: they still have what was written for them, and not this.
+    write(group, 'mine', 'Only for me');
+    expect([told(group, 'mine'), told(group, 'ours'), group.entry('ours', 'dove').note]).toEqual(['none', 'all', 'Go early']);
+  });
+
+  test('one that is held back is let go on both lists, from either', () => {
+    for (const from of ['mine', 'ours']) {
+      const desk = write(new Desk(), 'mine');
+      for (const id of ['mine', 'ours']) {
+        const entry = { ...desk.entry(id, 'dove'), held: { note: 'kept' as const } };
+        desk.shelf.trackers[id] = { ...desk.shelf.trackers[id], entries: { ...desk.shelf.trackers[id].entries, dove: entry } };
+      }
+      expect([told(desk, 'mine'), told(desk, 'ours')]).toEqual(['none', 'none']);
+      desk.shelf = letBeTold(desk.shelf, from, 'dove', 'note');
+      expect([told(desk, 'mine'), told(desk, 'ours'), desk.entry('ours', 'dove').copied]).toEqual(['all', 'all', ['note']]);
+    }
+  });
+
+  test('a copy whose own list has gone is told of once they say so', () => {
+    const desk = write(new Desk(), 'mine');
+    desk.shelf = { ...desk.shelf, meta: { ...desk.shelf.meta, ours: { ...desk.shelf.meta.ours, personalId: null } } };
+    expect(told(desk, 'ours')).toBe('none');
+    desk.shelf = letBeTold(desk.shelf, 'ours', 'dove', 'note');
+    expect(told(desk, 'ours')).toBe('all');
+  });
+
+  test('what is older is asked about once, and a yes is not for a private list', () => {
+    const desk = write(new Desk('queue', {}), 'mine');
+    const old = (tracker: Tracker): Tracker => ({ ...tracker, entries: { ...tracker.entries, dove: { ...tracker.entries.dove, held: { note: 'unasked' } } } });
+    const { shelf } = desk;
+    const open = { ...shelf, trackers: { ...shelf.trackers, mine: old(shelf.trackers.mine) } };
+    const shut = { ...open, meta: { ...shelf.meta, mine: { visibility: 'private' as const } } };
+    expect([olderWords(open), olderWords(shut)]).toEqual([{ notes: 1, ratings: 0 }, { notes: 0, ratings: 0 }]);
+    const held = (from: typeof open, share: boolean) => answerOlder(from, share).mine.entries.dove.held;
+    expect([held(open, true), held(open, false), held(shut, true), held(shut, false)]).toEqual([undefined, { note: 'kept' }, { note: 'unasked' }, { note: 'kept' }]);
+  });
+});
+
+describe('a thing taken off the group’s list', () => {
+  const extra = { id: 'extra', title: 'The Extra' };
+  /** On the group's list and not on one's own. */
+  const typed = (desk: Desk) => desk.change('ours', (one) => addItem(one, extra));
+  const keep = (desk: Desk, item: string) => {
+    desk.shelf = keepWritten(desk.shelf, 'ours', [item], NOW);
+    return desk.entry('mine', item);
+  };
+  const onMine = (desk: Desk) => desk.shelf.trackers.mine.customItems.map(({ id }) => id);
+
+  it('goes on one’s own list with what one wrote, how one rated it and its tick', () => {
+    const desk = typed(new Desk()).tick('ours', 'extra');
+    desk.change('ours', (one) => applyRating(setNote(one, 'extra', 'Go early'), beginRating(one.ratings, 'extra', 'loved')));
+    expect(onMine(desk)).toEqual([]);
+    expect(keep(desk, 'extra')).toMatchObject({ status: 'done', doneAt: day(10).toISOString(), note: 'Go early', sentiment: 'loved' });
+    expect(onMine(desk)).toEqual(['extra']);
+    // Counted once, and once more changes nothing.
+    expect(ownProgress(desk.shelf.trackers.ours).entries.extra?.status).not.toBe('done');
+    const { mine } = desk.shelf.trackers;
+    keep(desk, 'extra');
+    expect(desk.shelf.trackers.mine).toBe(mine);
+  });
+
+  it('does not go there if nothing was written on it, or if one took it off oneself', () => {
+    const ticked = typed(new Desk()).tick('ours', 'extra');
+    expect(keep(ticked, 'extra')).toBeUndefined();
+    const desk = typed(new Desk()).change('ours', (one) => setNote(one, 'extra', 'Go early'));
+    desk.shelf = rememberOff(desk.shelf, 'mine', ['extra']);
+    expect(keep(desk, 'extra')).toBeUndefined();
+    expect(onMine(desk)).toEqual([]);
+    // A group's list remembers nothing of the kind.
+    expect(rememberOff(desk.shelf, 'ours', ['extra'])).toBe(desk.shelf);
+  });
+
+  it('never takes the place of what is written on one’s own', () => {
+    const desk = new Desk('queue', { ours: null });
+    desk.change('mine', (one) => setNote(one, 'dove', 'Mine')).change('ours', (one) => setNote(one, 'dove', 'For them'));
+    desk.shelf = { ...desk.shelf, meta: { ...desk.shelf.meta, ours: { ...desk.shelf.meta.ours, personalId: 'mine' } } };
+    const older = keepWritten(desk.shelf, 'ours', ['dove'], NOW, { joins: () => false });
+    expect(older.trackers.mine.entries.dove.note).toBe('Mine');
+    expect(keep(desk, 'dove').note).toBe('Mine\n\nFor them');
+  });
+
+  it('changes nothing for somebody with no list of their own linked to it', () => {
+    const desk = new Desk('queue', { ours: null }).change('ours', (one) => setNote(one, 'dove', 'Go early'));
+    expect(keepWritten(desk.shelf, 'ours', ['dove'], NOW)).toBe(desk.shelf);
+  });
 });

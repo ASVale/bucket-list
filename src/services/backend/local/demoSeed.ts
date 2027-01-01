@@ -38,7 +38,7 @@ export function seedDemoFriendsAndSharing(engine: Engine, world: World, account:
   account.groups = world.welcomeGroups(account);
   const { lists } = engine.options;
   for (const listId of listsWithRachel) {
-    if (lists.get(listId)?.visibility === 'private') lists.setVisibility(listId, 'group', RACHEL_GROUP);
+    if (lists.get(listId)?.visibility === 'groups') lists.setVisibility(listId, 'group', RACHEL_GROUP);
   }
   for (const group of account.groups) {
     if (group.members.some((member) => member.userId === account.id)) world.syncGroup(account, group);

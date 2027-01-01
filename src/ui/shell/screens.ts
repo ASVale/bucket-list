@@ -6,7 +6,7 @@ export type Presentation = 'page' | 'sheet' | 'modal' | 'full' | 'list';
 
 /** Small jobs done over the top of what you were doing. */
 const SHEETS = [
-  'friends/add', 'group/new', 'me/edit', 'me/avatar', 'me/titles',
+  'friends/add', 'friends/invitation', 'group/new', 'me/edit', 'me/avatar', 'me/titles',
   // Inside list/[id]:
   'add', 'item/[itemId]', 'rate/[itemId]', 'recipe/[itemId]/shop',
 ];
@@ -55,6 +55,7 @@ const DETENTS: Record<string, number[]> = {
   'item/[itemId]': [0.62, 0.95],
   'rate/[itemId]': [0.7, 0.95],
   'friends/add': [0.75, 0.95],
+  'friends/invitation': [0.6, 0.95],
 };
 
 /**

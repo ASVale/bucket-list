@@ -4,7 +4,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { runEraseHooks } from '@/services/backend';
+import { getBackend, runEraseHooks } from '@/services/backend';
 import { resetOtherStores } from '@/services/backend/local/otherStores';
 import type { Result } from '@/services/backend/types';
 import { forgetLookups } from '@/services/lookup';
@@ -62,7 +62,13 @@ export async function eraseDevice(): Promise<Result<null>> {
  */
 export async function signOut(lists: 'keep' | 'remove'): Promise<Result<null>> {
   // First, while there is still a page to say that it did not work.
-  if (lists === 'remove' && !(await keptIsGone())) return { ok: false, error: { kind: 'failed' } };
+  if (lists === 'remove') {
+    // With a server the account holds a copy: not one of them goes from here before it is there.
+    const { google } = getBackend().auth;
+    const member = useSession.getState().status === 'signed-in';
+    if (google && member && !(await google.saveAll())) return { ok: false, error: { kind: 'offline' } };
+    if (!(await keptIsGone())) return { ok: false, error: { kind: 'failed' } };
+  }
   const result = await useSession.getState().signOut();
   if (!result.ok) return result;
   // These go either way: a file holding the email address, other people's names

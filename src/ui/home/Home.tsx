@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { lazy, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +14,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import type { Collection } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
+import { groupActions } from '@/state/social';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
@@ -21,6 +22,7 @@ import { PLAIN } from '@/ui/a11y/textScale';
 import { BucketLoad } from '../brand/BucketLoad';
 import { Paper } from '../launcher/Paper';
 import { useLayout } from '../layout';
+import { SHARING, sharingName, type OwnVisibility } from '../listsettings/words';
 import { LIST_SORTS } from '../listSorts';
 import { useLarger } from '../shell/larger';
 import { listPath } from '../shell/openOnList';
@@ -168,7 +170,7 @@ function Lists() {
   // ---- what can be done with a list ----
 
   const [arranging, setArranging] = useState<{ chosen: string | null } | null>(null);
-  const [menu, setMenu] = useState<{ collection: Collection; at?: Spot } | null>(null);
+  const [menu, setMenu] = useState<{ collection: Collection; at?: Spot; seeing?: boolean } | null>(null);
   const [slip, setSlip] = useState<SlipWords | null>(null);
   const openMenu = useCallback<OpenMenu>((collection, at) => {
     haptic.thud();
@@ -190,7 +192,22 @@ function Lists() {
   }, [isArranging, wanted]);
 
   const choices: MenuChoice[] = [];
-  if (menu) {
+  const see = async (id: string, title: string, to: OwnVisibility, was: OwnVisibility) => {
+    if (to === was) return;
+    const result = await groupActions.setVisibility(id, to);
+    // Said there, with what can be done about it.
+    if (!result.ok) return router.push(`${listPath(id)}/settings?tried=${to}` as Href);
+    setSlip({ key: slipKey(), title, line: `Who can see it: ${sharingName(to)}`, undo: () => void groupActions.setVisibility(id, was) });
+  };
+  if (menu?.seeing) {
+    const { id, title } = menu.collection;
+    const was = useStore.getState().meta[id]?.visibility ?? 'groups';
+    if (was !== 'group') {
+      for (const { visibility, title: label, short } of SHARING) {
+        choices.push({ icon: visibility === was ? 'tick' : undefined, label, now: short, chosen: visibility === was, onPress: () => void see(id, title, visibility, was) });
+      }
+    }
+  } else if (menu) {
     const { id, title } = menu.collection;
     const tab = sortOf(id);
     const isPinned = useHome.getState().pinned.includes(id);
@@ -211,8 +228,12 @@ function Lists() {
         useStore.getState().archiveList(id);
         setSlip({ key: slipKey(), title, line: 'Archived, with nothing lost', undo: () => useStore.getState().unarchiveList(id) });
       } },
-      { icon: 'settings', label: 'Settings', onPress: () => router.push(`${listPath(id)}/settings`) },
     );
+    const sees = useStore.getState().meta[id]?.visibility ?? 'groups';
+    if (sees !== 'group' && !isArranging) {
+      choices.push({ icon: 'eye', label: 'Who can see it', now: sharingName(sees), stays: true, onPress: () => setMenu({ ...menu, seeing: true }) });
+    }
+    choices.push({ icon: 'settings', label: 'Settings', onPress: () => router.push(`${listPath(id)}/settings`) });
   }
 
   // ---- how much room each part has ----
@@ -339,7 +360,7 @@ function Lists() {
       </View>
 
       {slip ? <Slip key={slip.key} words={slip} bottom={insets.bottom + 14} onGone={slipGone} /> : null}
-      {menu ? <ListMenu collection={menu.collection} at={menu.at} choices={choices} onClose={closeMenu} /> : null}
+      {menu ? <ListMenu collection={menu.collection} title={menu.seeing ? `Who can see ${menu.collection.title}` : undefined} at={menu.at} choices={choices} onClose={closeMenu} /> : null}
     </>
   );
 }

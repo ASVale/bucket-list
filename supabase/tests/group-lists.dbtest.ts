@@ -3,13 +3,14 @@ import { addPerson, befriend, buildWorld, createList, refused, startDatabase, ty
 
 let db: TestDatabase;
 let w: World;
-/** Olive's private list, in the group. */
+/** Olive's list that nobody else can open, in the group. */
 let shared: string;
 beforeAll(async () => {
   db = await startDatabase();
 }, 60000);
 beforeEach(async () => {
   w = await buildWorld(db);
+  await w.olive.run(`update trackers set visibility = 'groups' where id = $1`, [w.lists.private]);
   shared = await share(w.olive, w.lists.private);
 }, 30000);
 afterAll(() => db.close());

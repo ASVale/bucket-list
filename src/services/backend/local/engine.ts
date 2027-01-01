@@ -4,12 +4,13 @@
  */
 import { RATE_LIMITS, recordUse, waitFor, type RateLimitedAction, type TextFilterRules } from '@/core';
 
-import type { BackendError, ChangeTopic, Field, FieldReason, NotAllowedReason, Result, Session } from '../types';
+import type { ChangeTopic, Result, Session } from '../types';
 import { settle } from './behaviour';
 import type { CommunityIndexEntry } from './community';
 import type { ListSource } from './lists';
 import type { OwnRewards } from './otherStores';
 import { randomId, STATE_KEY, type CryptoPort, type KeyValueStorage, type SecretSlot } from './ports';
+import { invalid, need, notAllowed, notFound, Refusal } from './refusal';
 import { parseState, type Account, type LocalState } from './state';
 
 export interface LocalOptions {
@@ -30,28 +31,14 @@ export interface LocalOptions {
   resetOtherStores: () => Promise<void>;
   /** Switch reminders off and cancel those planned with the phone. */
   stopReminders: () => Promise<void>;
+  /**
+   * Whether there are invented people. False where a server has the real ones, and this is
+   * only for using the app without an account: there are guests then and nobody else.
+   */
+  company: boolean;
 }
 
-/** Thrown inside an operation to end it with a typed error. */
-export class Refusal extends Error {
-  constructor(readonly error: BackendError) {
-    super(error.kind);
-  }
-}
-
-export const notFound = () => new Refusal({ kind: 'not-found' });
-export const notAllowed = (reason: NotAllowedReason) => new Refusal({ kind: 'not-allowed', reason });
-export const invalid = (field: Field, reason: FieldReason) =>
-  new Refusal({ kind: 'invalid', fields: { [field]: reason } });
-
-/** Unwrap a checked field, or refuse with its reason. */
-export function need<T>(
-  field: Field,
-  checked: { ok: true; value: T } | { ok: false; reason: FieldReason },
-): T {
-  if (!checked.ok) throw invalid(field, checked.reason);
-  return checked.value;
-}
+export { invalid, need, notAllowed, notFound, Refusal };
 
 /** What is kept in secure storage. The only place the email address exists. */
 interface SessionRecord extends Session {
@@ -108,6 +95,7 @@ export class Engine {
     try {
       if (this.options.isOffline()) return { ok: false, error: { kind: 'offline' } };
       await this.load();
+      if (!this.options.company) await this.leaveCompany();
       const account = await this.account();
       if (account) {
         topics = settle(account, this.now());
@@ -255,6 +243,21 @@ export class Engine {
       throw notAllowed('finish-sign-up');
     }
     return account;
+  }
+
+  /**
+   * Somebody signed in to the demo opens the app, and it has a server now: they carry on
+   * as a guest, with their name, picture and lists. The groups stay as well until
+   * `putAwayDemo`, which they are told about first.
+   */
+  private async leaveCompany(): Promise<void> {
+    const account = await this.account();
+    if (account?.kind !== 'account' || !this.record) return;
+    Object.assign(account, { kind: 'guest', emailHash: null, agreed: null, friendships: {}, comments: [], published: [], planned: [] });
+    Object.assign(account.profile, { username: null, ageConfirmedAt: null });
+    this.record = { ...this.record, kind: 'guest', email: null };
+    await this.options.session.write(JSON.stringify(this.record));
+    this.touch();
   }
 
   // --- Rate limits -------------------------------------------------------------

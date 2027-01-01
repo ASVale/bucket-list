@@ -433,10 +433,10 @@ export const groupActions = {
   rename: (groupId: string, name: string) => andReload(getBackend().groups.rename(groupId, name), 'groups/'),
   invite: (groupId: string, friendId: UserId) =>
     andReload(getBackend().groups.invite(groupId, friendId), 'groups/'),
-  accept: (groupId: string) => andReload(getBackend().groups.accept(groupId), 'groups/', 'feed/'),
+  accept: (groupId: string) => andReload(getBackend().groups.accept(groupId), 'groups/', 'sharing/', 'feed/'),
   leave: (groupId: string) => andReload(getBackend().groups.leave(groupId), 'groups/', 'sharing/', 'feed/'),
   removeMember: (groupId: string, userId: UserId) =>
-    andReload(getBackend().groups.removeMember(groupId, userId), 'groups/'),
+    andReload(getBackend().groups.removeMember(groupId, userId), 'groups/', 'sharing/'),
   /**
    * Who sees one of the person's own lists. Use this rather than the list store's
    * `setVisibility`: it checks. With a group it is `groupListActions.add`.

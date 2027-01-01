@@ -9,7 +9,7 @@ import { grown, PLAIN } from '@/ui/a11y/textScale';
 import { Avatar } from '../avatars';
 import { Sketch } from '../sketch/Sketch';
 import { colors, space } from '../tokens';
-import { BOX_OF, BOXES, useFlow, type Page } from './flow';
+import { BOX_OF, boxes as boxNames, useFlow, type Page } from './flow';
 import { InterestSticker } from './InterestSticker';
 import { Landing } from './Landing';
 import { PencilTick } from './PencilTick';
@@ -44,6 +44,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
   const interests = flow.interests ?? profile?.interests ?? [];
   const title = titles.get(profile?.titleId ?? DEFAULT_TITLE) ?? '';
 
+  const names = boxNames();
   const current = BOX_OF[page];
   // Passed over is not the same as done: it gets a dash, and can be done later.
   const boxes: ('done' | 'passed' | 'open')[] = [
@@ -72,7 +73,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
       accessibilityLabel={[
         name ? `Your card: ${name}` : 'Your card, not filled in yet',
         username ? `@${username}` : null,
-        `Step ${current + 1} of ${BOXES.length}: ${BOXES[current]}`,
+        `Step ${current + 1} of ${names.length}: ${names[current]}`,
         interests.length ? `${interests.length} interests stuck on` : null,
       ]
         .filter(Boolean)
@@ -116,7 +117,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
       </View>
 
       <View style={[styles.boxes, { left: pad, bottom: small ? 9 : 18, gap: small ? 4 : 12 }]}>
-        {BOXES.map((label, index) => (
+        {names.map((label, index) => (
           <View key={label} style={styles.boxCell}>
             <View style={{ width: small ? 17 : 24, height: small ? 17 : 24 }}>
               {index === current ? <View style={styles.now} /> : null}
@@ -134,7 +135,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
         {/* Five words will not fit side by side once they are larger: the one being filled in is named. */}
         {small || bigger === 0 ? null : (
           <Text style={[styles.boxLabel, { alignSelf: 'center' }]} maxFontSizeMultiplier={PLAIN}>
-            {BOXES[current]}
+            {names[current]}
           </Text>
         )}
       </View>

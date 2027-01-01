@@ -15,10 +15,11 @@ const browse = async (who: Actor, args = '', params: unknown[] = []) =>
   (await who.rows(`select title from browse_community(${args})`, params)).map((r) => r.title).sort();
 
 describe('community lists', () => {
-  test('are readable by anyone signed in, except across a block', async () => {
-    for (const who of [w.olive, w.fern, w.sid, w.gemma, w.newt]) {
+  test('are readable by anyone with an account, except across a block', async () => {
+    for (const who of [w.olive, w.fern, w.sid, w.gemma]) {
       expect(await browse(who)).toEqual(['OLIVE-PUBLIC', 'Official peaks']);
     }
+    expect(await browse(w.newt)).toEqual([]);
     expect(await browse(w.blake)).toEqual(['Official peaks']);
     expect(await w.blake.rows('select 1 from items where collection_id = $1', [w.community])).toEqual([]);
     expect(await w.sid.rows('select * from collection_interests')).toHaveLength(1);
@@ -102,7 +103,7 @@ describe('community lists', () => {
     const copy = await w.sid.value('select save_community_list($1)', [w.community]);
     expect(await w.sid.value('select save_community_list($1)', [w.community])).toBe(copy);
     expect(await w.sid.rows('select visibility, owner_id from trackers where id = $1', [copy])).toEqual([
-      { visibility: 'private', owner_id: w.sid.id },
+      { visibility: 'groups', owner_id: w.sid.id },
     ]);
     expect(await w.olive.rows('select 1 from trackers where id = $1', [copy])).toEqual([]);
     // Editing the copy leaves the original alone.

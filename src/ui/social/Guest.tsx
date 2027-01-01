@@ -20,7 +20,7 @@ export function useCanMeet(): boolean {
 const GAINS = [
   'See what friends have been up to, and what you’ve both done.',
   'Keep a list together. Anyone can tick; each tick says who.',
-  'Nobody sees any of your lists until you say so.',
+  'You choose who can see each of your lists, and can keep any of them private.',
 ];
 
 /** Why this needs an account, and the way to get one. */

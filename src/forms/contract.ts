@@ -200,6 +200,8 @@ export interface PlainListProps extends ListFormProps {
   onAddItem(title: string): void;
   /** Remove an item. Only one that `isCustom` is true for can be removed. */
   onRemoveItem(itemId: ItemId): void;
+  /** What to say before that, where it is not simply that everything on it goes too: on a group's list. */
+  lossOf?(items: readonly ItemView[]): string;
   /**
    * True for items that are the user's to change: all of a list they keep, but
    * on a ready-made set only what they added.

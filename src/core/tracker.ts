@@ -4,6 +4,7 @@ import { isPicture, picturePart, picturesOf } from './pictures';
 import { commitRating, scoreOf, type Comparison } from './rating';
 import { dueStatus, isCalendarDate, isClockTime } from './schedule/calendar';
 import { shortlistOf, withShortlist } from './shortlist';
+import { keepMarks } from './social/told';
 import type {
   Collection,
   Due,
@@ -153,7 +154,7 @@ export function untick(tracker: Tracker, itemId: ItemId): Tracker {
   if (existing.letterboxd?.link) entry.letterboxd = { link: existing.letterboxd.link };
   return {
     ...tracker,
-    entries: { ...tracker.entries, [itemId]: entry },
+    entries: { ...tracker.entries, [itemId]: keepMarks(existing, entry) },
     queue: [itemId, ...tracker.queue.filter((id) => id !== itemId)],
     ...(tracker.shortlist && { shortlist: [itemId, ...tracker.shortlist.filter((id) => id !== itemId)] }),
     ratings: removeFromRatings(tracker.ratings, itemId),

@@ -1,3 +1,5 @@
+import type { PersonCard } from '@/services/backend/types';
+
 import {
   ago, dayHeading, inCommonLine, pastTense, problemOf, sentenceList, suggestionReason, waitWords,
 } from '../words';
@@ -19,8 +21,12 @@ test('entries are filed by day, then month', () => {
 
 test('lists and reasons', () => {
   expect(sentenceList(['a', 'b', 'c'])).toBe('a, b and c');
-  expect(suggestionReason(['Rachel Marlowe'], ['films'])).toBe('Friends with Rachel. You both like films');
-  expect(suggestionReason([], ['football', 'pubs'])).toBe('Likes football and pubs and bars, like you');
+  const why = (names: string[], sharedInterests: string[], mutualUnnamed = false) =>
+    suggestionReason({ mutualFriends: names.map((displayName) => ({ displayName }) as PersonCard), mutualUnnamed, sharedInterests });
+  expect(why(['Rachel Marlowe'], ['films'])).toBe('Friends with Rachel. You both like films');
+  expect(why([], ['football', 'pubs'])).toBe('Likes football and pubs and bars, like you');
+  // Whose friend they are is only for their friends to see.
+  expect(why([], [], true)).toBe('You have a friend in common');
   expect(inCommonLine(['films'], ['films', 'tv'], 1)).toBe('You both like films · 1 list in common');
   expect(inCommonLine([], ['tv'], 0)).toBe('');
 });

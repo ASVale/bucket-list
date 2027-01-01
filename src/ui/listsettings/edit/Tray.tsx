@@ -32,6 +32,8 @@ export interface TrayProps {
   onMove: (section: string | undefined) => void;
   onTag: (tag: string, on: boolean) => void;
   onDelete: () => void;
+  /** What deleting them takes with it, where that is not simply everything on them. */
+  loss?: string;
   onClear: () => void;
   /** Stands beside the list, so it is there before anything is chosen. */
   standing: boolean;
@@ -60,7 +62,7 @@ export function Tray(props: TrayProps) {
     return (
       <ConfirmSlip
         question={`Delete ${countLabel}?`}
-        consequence={lossOf(chosen, props.doneWord)}
+        consequence={props.loss ?? lossOf(chosen, props.doneWord)}
         confirmLabel="Delete"
         cancelLabel="Keep"
         onCancel={() => onJob(null)}

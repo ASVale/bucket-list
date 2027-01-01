@@ -4,7 +4,7 @@ import { good, join, MINUTE, refused, setUp, type Setup } from '../../testing';
 import type { CommentTarget } from '../../types';
 import { JOSS, PRIYA, RACHEL } from '../people';
 import { STATE_KEY } from '../ports';
-import { PUB_WALK_GROUP, RACHEL_GROUP, RACHEL_PUBS, WALK_PUBS } from '../world';
+import { OTHER_GROUP, PUB_WALK_GROUP, RACHEL_GROUP, RACHEL_PUBS, WALK_PUBS } from '../world';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -52,13 +52,13 @@ describe('putting one of my lists in a group', () => {
     expect((await progress(group, listId)).doneThemselves).toEqual({
       [swim]: [{ person: expect.objectContaining({ id: me }), at: '2026-12-01T12:00:00.000Z' }],
     });
-    expect(await good(t.backend.sharing.get('swims'))).toMatchObject({ visibility: 'private', inGroups: [{ groupId: group, listId }] });
+    expect(await good(t.backend.sharing.get('swims'))).toMatchObject({ visibility: 'groups', inGroups: [{ groupId: group, listId }] });
     expect(await good(t.backend.groupLists.add(group, 'swims'))).toEqual({ listId, added: false, personalId: 'swims' });
   });
 
   it('is what choosing a group in the sharing settings does', async () => {
     const group = await newGroup();
-    expect(await good(t.backend.sharing.setVisibility('swims', 'group', group))).toMatchObject({ visibility: 'private', inGroups: [{ groupId: group }] });
+    expect(await good(t.backend.sharing.setVisibility('swims', 'group', group))).toMatchObject({ visibility: 'groups', inGroups: [{ groupId: group }] });
   });
 
   it('works for two groups at once, and a thing done with both counts once', async () => {
@@ -155,15 +155,58 @@ describe('who has done a thing themselves', () => {
     expect((await progress(RACHEL_GROUP, RACHEL_PUBS)).doneThemselves).toEqual({});
   });
 
-  it('never carries a note or a rating of mine', async () => {
+  it('says nothing at all of a list I have made private, which a group still ticks', async () => {
     const own = t.lists.get('pubs')!;
     const itemId = own.tracker.queue[0]!;
     const tracker = setNote(tick(own.tracker, itemId, new Date(t.clock.now)), itemId, 'SECRET');
     t.lists.own.set('pubs', { ...own, tracker, mine: ownProgress(tracker) });
-    const answer = await progress(RACHEL_GROUP, RACHEL_PUBS);
-    expect(answer.doneThemselves).toHaveProperty(itemId);
-    expect(JSON.stringify(answer)).not.toContain('SECRET');
+    const mine = (rows: { person: { id: string } }[] | undefined) => (rows ?? []).filter(({ person }) => person.id === me);
+    const open = await progress(RACHEL_GROUP, RACHEL_PUBS);
+    expect(mine(open.doneThemselves[itemId])).toHaveLength(1);
+    expect(mine(open.words[itemId])).toMatchObject([{ note: 'SECRET' }]);
+    expect(await good(t.backend.sharing.get('pubs'))).toMatchObject({ readers: [{ id: RACHEL }] });
+
+    await good(t.backend.sharing.setVisibility('pubs', 'private'));
+    const shut = await progress(RACHEL_GROUP, RACHEL_PUBS);
+    expect(Object.values(shut.doneThemselves).flatMap(mine)).toEqual([]);
+    expect(Object.values(shut.words).flatMap(mine)).toEqual([]);
+    expect(JSON.stringify(shut)).not.toContain('SECRET');
     expect(t.written()).not.toContain('SECRET');
+    // Linked still, one way.
+    expect(shut.personalId).toBe('pubs');
+    expect(await good(t.backend.sharing.get('pubs'))).toMatchObject({ visibility: 'private', readers: [], inGroups: [{ groupId: RACHEL_GROUP }] });
+    const other = own.tracker.queue[1]!;
+    expect((await good(t.backend.sharing.setGroupTick(RACHEL_GROUP, RACHEL_PUBS, other, true))).alsoTicked).toMatchObject({ listId: 'pubs' });
+
+    await good(t.backend.sharing.setVisibility('pubs', 'groups'));
+    expect(mine((await progress(RACHEL_GROUP, RACHEL_PUBS)).words[itemId])).toMatchObject([{ note: 'SECRET' }]);
+  });
+});
+
+describe('what everybody thought', () => {
+  it('has the ratings and notes of the others, the same each time, and never a picture or a visit', async () => {
+    const { words, ticks } = await progress(RACHEL_GROUP, 'films');
+    expect(words['past-lives']).toEqual([expect.objectContaining({ person: expect.objectContaining({ id: RACHEL }), sentiment: 'loved', note: expect.any(String) })]);
+    const all = Object.values(words).flat();
+    expect(all.filter((one) => one.sentiment).length).toBeGreaterThan(5);
+    for (const one of all) {
+      expect(['person', 'note', 'sentiment', 'score']).toEqual(expect.arrayContaining(Object.keys(one)));
+      if (one.score !== undefined) expect(one.score).toBeGreaterThan(1);
+    }
+    for (const [itemId, those] of Object.entries(words)) if (those.some((one) => one.sentiment)) expect(ticks).toHaveProperty(itemId);
+    expect((await progress(RACHEL_GROUP, 'films')).words).toEqual(words);
+  });
+
+  it('does not have somebody rate a thing the moment it is ticked, and nothing from anybody blocked', async () => {
+    const { words, list } = await progress(RACHEL_GROUP, 'films');
+    const fresh = list.items.find(({ id }) => !words[id])!.id;
+    expect((await good(t.backend.sharing.setGroupTick(RACHEL_GROUP, 'films', fresh, true))).words[fresh]).toBeUndefined();
+    await good(t.backend.friends.block(RACHEL));
+    expect((await progress(RACHEL_GROUP, 'films')).words).toEqual({});
+  });
+
+  it('is asked for by members only', async () => {
+    expect(await refused(t.backend.sharing.groupProgress(OTHER_GROUP, 'films'))).toEqual({ kind: 'not-found' });
   });
 });
 
@@ -324,7 +367,7 @@ describe('an account from before groups had lists of their own', () => {
     const { listId, personalId } = walk.lists[0]!;
     expect(listId).not.toBe('pubs');
     expect(personalId).toBe('pubs');
-    expect(t.lists.get('pubs')).toMatchObject({ visibility: 'private' });
+    expect(t.lists.get('pubs')).toMatchObject({ visibility: 'groups' });
     const target: CommentTarget = { on: 'item', groupId: PUB_WALK_GROUP, listId, itemId: 'the-dove' };
     expect((await good(t.backend.comments.list(target))).items.map((one) => one.body)).toEqual(['Meet here']);
     expect(await good(t.backend.comments.counts(PUB_WALK_GROUP, listId))).toMatchObject({ 'the-mayflower': 2 });

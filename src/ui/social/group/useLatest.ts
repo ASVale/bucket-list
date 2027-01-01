@@ -15,16 +15,16 @@ export interface Latest {
 }
 
 /**
- * The last thing said on a group's list, or null. The service has no answer to that
- * of its own yet, so it is the newest of what was said about a few things.
+ * The last thing said on a group's list, or null: the newest of what was said about a few
+ * things, for a service that does not send it with the list. Null for one that does.
  */
-export function useLatestComment(groupId: string, listId: CollectionId, lastTicked: ItemId | undefined): Latest | null {
+export function useLatestComment(groupId: string | null, listId: CollectionId, lastTicked: ItemId | undefined): Latest | null {
   const userId = useSession((state) => state.session?.userId);
   const { data: counts } = useCommentCounts(groupId, listId);
   const ids = worthALook(counts ?? {}, lastTicked).join('\n');
   const keys = useMemo(
-    () => (userId && ids ? ids.split('\n') : []).map((itemId) => {
-      const target: CommentTarget = { on: 'item', groupId, listId, itemId };
+    () => (userId && groupId && ids ? ids.split('\n') : []).map((itemId) => {
+      const target: CommentTarget = { on: 'item', groupId: groupId!, listId, itemId };
       return { itemId, target, key: `comments/${commentTargetKey(target, userId!)}` };
     }),
     [userId, ids, groupId, listId],

@@ -105,9 +105,19 @@ function GuestErase() {
   );
 }
 
-/** In the preview, lists live on the device whoever is signed in. Said plainly. */
+/** In the preview, lists live on the device whoever is signed in; with a server, in the account. Said plainly. */
 function WhoseLists({ guest = false }: { guest?: boolean }) {
-  if (!flags.demoBackend) return null;
+  if (!flags.demoBackend) {
+    return (
+      <Card title="Whose lists are these?" colour="#FFF1A8" tilt={0.6}>
+        <Text style={scrapText.body}>
+          {guest
+            ? 'This device’s, and nowhere else. If it is lost, so are they. With an account they are saved, and the same on every device you use.'
+            : 'Yours. They are saved in your account, and are the same on every device you sign in on. Pictures you have added stay on the device you added them on.'}
+        </Text>
+      </Card>
+    );
+  }
   return (
     <Card title="Whose lists are these?" colour="#FFF1A8" tilt={0.6}>
       <Text style={scrapText.body}>
@@ -134,15 +144,21 @@ function SignOut() {
     const result = await signOut(lists);
     setBusy(false);
     setAsking(false);
-    if (!result.ok) setProblem(problemOf(result.error, 'You are still signed in and your lists are still here.'));
+    if (result.ok) return;
+    setProblem(
+      !flags.demoBackend && result.error.kind === 'offline'
+        ? 'Your last changes haven’t reached your account, so nothing has been taken off this device. Try again when you have a connection, or sign out and keep the lists here.'
+        : problemOf(result.error, 'You are still signed in and your lists are still here.'),
+    );
   };
 
   return (
     <View style={styles.leaving}>
       <Card title="Sign out">
         <Text style={scrapText.body}>
-          Your account stays: your name, friends, groups, comments and anything you published. Sign in with the same
-          email address to come back to it.
+          {flags.demoBackend
+            ? 'Your account stays: your name, friends, groups, comments and anything you published. Sign in with the same email address to come back to it.'
+            : 'Your account stays, with your lists, friends and groups. Sign in with the same Google account to come back to it. Your other devices stay signed in.'}
         </Text>
         <Text style={[scrapText.strong, styles.question]} accessibilityRole="header">
           And the {countOf(count, 'list')} on this device?
@@ -150,13 +166,17 @@ function SignOut() {
         <View accessibilityRole="radiogroup" accessibilityLabel="What happens to the lists on this device">
           <Choice
             label="Keep my lists on this device"
-            line="Lists, ticks, notes, badges and settings stay. Whoever uses the app here next can see them."
+            line={flags.demoBackend
+              ? 'Lists, ticks, notes, badges and settings stay. Whoever uses the app here next can see them.'
+              : 'Whoever uses the app here next can see them. They never go into anyone else’s account.'}
             on={lists === 'keep'}
             onPress={() => setLists('keep')}
           />
           <Choice
             label="Remove them from this device"
-            line="Lists, ticks, notes, badges and settings are erased, and the example lists come back. Your account holds no copy, so export them first if you want one."
+            line={flags.demoBackend
+              ? 'Lists, ticks, notes, badges and settings are erased, and the example lists come back. Your account holds no copy, so export them first if you want one.'
+              : 'For a device that isn’t only yours. Your account keeps them, and they come back when you sign in. Pictures you added here are only here, and go for good: export them first if you want them.'}
             on={lists === 'remove'}
             onPress={() => setLists('remove')}
           />
@@ -176,7 +196,9 @@ function SignOut() {
           consequence={
             lists === 'keep'
               ? 'Your lists and notes stay on this device for anyone who uses it.'
-              : `This erases ${countOf(count, 'list')} and everything on them. It cannot be undone.`
+              : flags.demoBackend
+                ? `This erases ${countOf(count, 'list')} and everything on them. It cannot be undone.`
+                : `This takes ${countOf(count, 'list')} off this device. They stay in your account. Pictures you added here are erased, which cannot be undone.`
           }
           confirmLabel={busy ? 'Signing out…' : lists === 'keep' ? 'Sign out now' : 'Erase and sign out'}
           cancelLabel="Stay signed in"

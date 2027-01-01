@@ -16,7 +16,7 @@ import { useLayout } from '../layout';
 import { InkButton, TextButton } from '../sketch/buttons';
 import { MiniObject, objectFit } from '../styles/MiniObject';
 import { colors, space } from '../tokens';
-import { HOME, pathTo, type DeskThing } from './flow';
+import { firstPage, HOME, pathTo, type DeskThing } from './flow';
 import { Landing } from './Landing';
 import { exampleThing, formOf } from './looks';
 import { Problem } from './StepPage';
@@ -116,7 +116,7 @@ export function WelcomeStep() {
         )}
       </LiveView>
       {problem ? <Problem>{problem}</Problem> : null}
-      <InkButton label="Get started" onPress={() => router.push(pathTo('age'))} />
+      <InkButton label="Get started" onPress={() => router.push(pathTo(firstPage()))} />
       <TextButton
         label="Have a look round first"
         accessibilityLabel="Have a look round first, without an account"

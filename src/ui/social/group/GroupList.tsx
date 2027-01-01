@@ -4,11 +4,13 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactElem
 import { FlatList, Pressable, StyleSheet, Text, View, type FlatListInstance, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { leftLastTime, type AlsoTicked, type CollectionId, type ItemId, type ItemView } from '@/core';
+import { leftLastTime, olderWords as olderWordsOn, type AlsoTicked, type CollectionId, type ItemId, type ItemView } from '@/core';
 import { getForm } from '@/forms/registry';
+import { score as formatScore } from '@/forms/shared/dates';
 import { Grain } from '@/forms/shared/Grain';
 import { haptic } from '@/forms/shared/haptics';
 import type { PersonCard } from '@/services/backend/types';
+import { useLive } from '@/state/live';
 import { useCommentCounts, useGroups } from '@/state/social';
 import { useStore } from '@/state/store';
 import { useCollection, useListMeta, type ListState } from '@/state/useList';
@@ -23,7 +25,7 @@ import { ConfirmSlip } from '../../sheets/ConfirmSlip';
 import { openOnList } from '../../shell/openOnList';
 import { useStageDimensions, useTellFrontUp } from '../../shell/stage';
 import { useWordSize } from '../../sketch/useWordSize';
-import { TextButton } from '../../sketch/buttons';
+import { PencilButton, TextButton } from '../../sketch/buttons';
 import { PencilField } from '../../sketch/PencilField';
 import { colors, minTouch, space } from '../../tokens';
 import { useBack } from '../bits';
@@ -33,9 +35,10 @@ import { dressOf, facesOf, SHEET, type Dress } from './dress';
 import { ListMenu } from './ListMenu';
 import { useFace, usePeople } from './people';
 import { Artwork, Mark, MarkButton, Rise, TickBox, Toast, toastKey, type ToastWords } from './pieces';
+import { ScoreRing } from './ScoreRing';
 import { alsoLine, takeOffLine, useGroupList, useHeldOrder, type Ticked } from './useGroupList';
 import { putAwayTold, showAs, useTold } from './view';
-import { doneHead, doneThemselves, linkedTo, moreTo, nameOf, SHOWN, tickedBy, tickFor, todoHead } from './words';
+import { between, doneHead, doneThemselves, linkedTo, moreTo, nameOf, OLDER_HEAD, olderWords, OWN_PRIVATE, SHOWN, tickedBy, tickFor, todoHead } from './words';
 
 /** To-do things shown before the rest are folded away, so that what has been done is in reach. */
 const FEW = 5;
@@ -53,6 +56,7 @@ const SIDE = 62;
  * away, and is remembered (`view.ts`).
  */
 export function GroupList({ listId, groupId, writing }: { listId: CollectionId; groupId: string; writing: boolean }) {
+  useLive(true);
   const { list, progress, tickOf, tick, untick } = useGroupList(groupId, listId);
   const dress = dressOf(list?.collection.formId);
   const lettered = useFontsReady(facesOf(dress));
@@ -178,11 +182,16 @@ function Page({ list, groupId, dress, progress, tickOf, tick, untick, writing }:
       <Line
         item={item} tick={tickOf(item)} themselves={item.status === 'todo' ? (progress.data?.doneThemselves[item.id] ?? NOBODY) : NOBODY}
         comments={counts?.[item.id] ?? 0} fresh={fresh === item.id} myId={people.myId} people={people.count} now={now} names={dress.names}
-        onTick={press} onOpen={open} listId={listId}
+        scores={item.status === 'done' ? scoresOf(item) : NO_SCORES} onTick={press} onOpen={open} listId={listId}
       />
     );
   };
   const open = (item: ItemView) => openOnList(listId, item.id);
+  // One's own is the one on this device, which is newer.
+  const scoresOf = (item: ItemView) => [
+    ...(progress.data?.words[item.id] ?? []).flatMap(({ person, score }) => (person.id === people.myId || score === undefined ? [] : [score])),
+    ...(item.score === undefined || kind === 'checklist' ? [] : [item.score]),
+  ];
 
   const { completed = 0, left: leftIds } = list.tracker.rounds ?? {};
   const again = kind === 'checklist' && list.stats.done > 0 ? <StartAgain listId={listId} allDone={list.stats.todo === 0} /> : null;
@@ -191,6 +200,7 @@ function Page({ list, groupId, dress, progress, tickOf, tick, untick, writing }:
   const top = (
     <>
       {collection.formId === 'plain' ? null : <Design list={list} title={collection.title} onPress={() => showAs(listId, 'dressed')} />}
+      <OlderWords />
       <Told list={list} groupId={groupId} myId={people.myId} onMore={() => setMenu(true)} />
       <AddOrFind text={text} onText={setText} onAdd={add} already={already} writing={writing} />
       {progress.error && !progress.data ? (
@@ -252,11 +262,14 @@ function Told({ list, groupId, myId, onMore }: { list: ListState; groupId: strin
   const { id } = list.collection;
   const told = useTold(id);
   const mine = useCollection(useListMeta(id)?.personalId ?? undefined);
+  const isPrivate = useListMeta(mine?.id)?.visibility === 'private';
   const summary = useGroups().data?.find((one) => one.id === groupId)?.lists.find((one) => one.listId === id);
-  if (told || !mine || !summary || summary.addedBy?.id === myId) return null;
+  // One thing at a time.
+  const older = useStore((state) => { const { notes, ratings } = olderWordsOn(state); return notes + ratings; });
+  if (told || older > 0 || !mine || !summary || summary.addedBy?.id === myId) return null;
   return (
     <View style={styles.told}>
-      <Text maxFontSizeMultiplier={PLAIN} style={styles.toldText}>{linkedTo(mine.title)} {SHOWN}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.toldText}>{linkedTo(mine.title)} {isPrivate ? OWN_PRIVATE : SHOWN}</Text>
       <View style={styles.toldButtons}>
         <TextButton label="All right" onPress={() => putAwayTold(id)} />
         <TextButton label="Change that" onPress={onMore} />
@@ -265,6 +278,28 @@ function Told({ list, groupId, myId, onMore }: { list: ListState; groupId: strin
   );
 }
 
+/** Asked once, of whoever had written anything when nobody was to see it. Until then, and after a no, nobody does. */
+function OlderWords() {
+  const notes = useStore((state) => olderWordsOn(state).notes);
+  const ratings = useStore((state) => olderWordsOn(state).ratings);
+  if (notes + ratings === 0) return null;
+  const answer = (share: boolean) => () => {
+    haptic.tap();
+    useStore.getState().answerOlderWords(share);
+  };
+  return (
+    <View style={styles.told}>
+      <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.olderHead}>{OLDER_HEAD}</Text>
+      <Text maxFontSizeMultiplier={PLAIN} style={styles.toldText}>{olderWords({ notes, ratings })}</Text>
+      <View style={styles.answers}>
+        <PencilButton label="Keep them private" onPress={answer(false)} style={styles.answer} />
+        <PencilButton label="Let them see" onPress={answer(true)} style={styles.answer} />
+      </View>
+    </View>
+  );
+}
+
+const NO_SCORES: number[] = [];
 const NOBODY: { person: PersonCard; at: string }[] = [];
 
 function Header({ list, dress, company, groupId, onMenu }: {
@@ -375,8 +410,8 @@ const Head = memo(function Head({ title, count: n }: { title: string; count: num
 });
 
 /** One thing: the box ticks it for everybody, its name opens it, and so does the number of comments. */
-function Line({ item, tick, themselves, comments, fresh, myId, people, now, names, onTick, onOpen }: {
-  item: ItemView; tick: Ticked | null; themselves: { person: PersonCard; at: string }[]; comments: number; fresh: boolean;
+function Line({ item, tick, themselves, scores, comments, fresh, myId, people, now, names, onTick, onOpen }: {
+  item: ItemView; tick: Ticked | null; themselves: { person: PersonCard; at: string }[]; scores: number[]; comments: number; fresh: boolean;
   myId: string; people: number; now: Date; names: string; listId: string;
   onTick: (item: ItemView) => void; onOpen: (item: ItemView) => void;
 }) {
@@ -385,6 +420,7 @@ function Line({ item, tick, themselves, comments, fresh, myId, people, now, name
   const own = useMemo(() => doneThemselves(themselves.map(({ person }) => person), myId), [themselves, myId]);
   const says = done ? tickedBy(tick, myId, now) : '';
   const face = useFace(done ? (tick.by ?? null) : (themselves[0]?.person ?? null));
+  const score = scores.length ? scores.reduce((sum, one) => sum + one, 0) / scores.length : null;
   const talk = comments ? count(comments, 'comment') : 'no comments';
   return (
     <View style={[styles.line, fresh && { backgroundColor: SHEET.fresh }]}>
@@ -395,7 +431,7 @@ function Line({ item, tick, themselves, comments, fresh, myId, people, now, name
         <TickBox ticked={done} ink={SHEET.name} />
       </Pressable>
       <Pressable
-        accessibilityRole="button" accessibilityLabel={[item.title, under, says, own, talk].filter(Boolean).join('. ')} accessibilityHint="Opens it, with its comments"
+        accessibilityRole="button" accessibilityLabel={[item.title, under, says, own, score !== null && between(formatScore(score), scores.length), talk].filter(Boolean).join('. ')} accessibilityHint="Opens it, with its comments"
         onPress={() => { haptic.tap(); onOpen(item); }} style={({ pressed }) => [styles.open, { opacity: pressed ? 0.6 : 1 }]}>
         <View style={styles.words}>
           <Text maxFontSizeMultiplier={PLAIN} style={[styles.name, { fontFamily: names }, names !== font.dmSerif.regular && styles.nameSans]}>{item.title}</Text>
@@ -416,6 +452,7 @@ function Line({ item, tick, themselves, comments, fresh, myId, people, now, name
             </>
           )}
         </View>
+        {score === null ? null : <ScoreRing value={score} size="row" colour={SHEET.count} seed={item.title.length} />}
         <View style={styles.talk}>
           {comments ? (
             <>
@@ -432,6 +469,9 @@ function Line({ item, tick, themselves, comments, fresh, myId, people, now, name
 const styles = StyleSheet.create({
   told: { paddingHorizontal: 20, paddingTop: space.md, paddingBottom: 2, borderBottomWidth: 1, borderBottomColor: SHEET.rule, backgroundColor: 'rgba(255,255,255,0.45)' },
   toldText: { fontFamily: font.inter.regular, fontSize: 14.5, lineHeight: 21, color: SHEET.name, maxWidth: 620 },
+  olderHead: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: SHEET.name, marginBottom: 2 },
+  answers: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, maxWidth: 460, marginTop: space.md, marginBottom: space.md },
+  answer: { flexGrow: 1, flexBasis: 140, paddingHorizontal: 6 },
   toldButtons: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl },
   fill: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 6, paddingRight: 10, paddingBottom: 12 },

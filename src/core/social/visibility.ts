@@ -14,11 +14,11 @@ export type Relationship = 'self' | 'friend' | 'stranger' | 'blocked';
 /** Who may see a person's bio, interests, lists and activity. */
 export type ProfileVisibility = 'private' | 'friends' | 'public';
 
-/** Who may see a list and progress on it. Lists start `private`. */
+/** Who may see a list and progress on it. Lists start as `groups`. */
 export type ListVisibility = Visibility;
 
 const PROFILE_VISIBILITIES: Record<ProfileVisibility, true> = { private: true, friends: true, public: true };
-const LIST_VISIBILITIES: Record<ListVisibility, true> = { private: true, friends: true, group: true, public: true };
+const LIST_VISIBILITIES: Record<ListVisibility, true> = { private: true, groups: true, friends: true, group: true, public: true };
 
 /** For values from outside the type checker: saved data, or a service. */
 export const isProfileVisibility = (value: unknown): value is ProfileVisibility =>
@@ -80,13 +80,15 @@ export function canBeDiscovered(viewer: Viewer, owner: PrivacyChoices): boolean 
 /**
  * A person's list and their progress on it. The list's own setting decides:
  * sharing a list with friends is a choice in itself, whatever the profile says.
- * Notes are never part of what is shown, whoever is looking.
+ * Notes are not part of what friends or the public are shown. A group is told of a
+ * person's own list only through its own: see `canTellGroups` and `told.ts`.
  */
 export function canSeeTracker(viewer: Viewer, visibility: ListVisibility): boolean {
   if (viewer.relationship === 'self') return true;
   if (viewer.relationship === 'blocked') return false;
   switch (visibility) {
     case 'private':
+    case 'groups':
       return false;
     case 'friends':
       return viewer.relationship === 'friend';
@@ -98,6 +100,17 @@ export function canSeeTracker(viewer: Viewer, visibility: ListVisibility): boole
       return false;
   }
 }
+
+/**
+ * Whether the groups whose lists are linked to this one are told what is done on it, when,
+ * how it was and what its owner wrote. Only what is named, so an unknown setting tells nothing.
+ */
+export const canTellGroups = (visibility: ListVisibility | undefined): boolean =>
+  visibility === 'groups' || visibility === 'friends' || visibility === 'public';
+
+/** Whether anybody can open the list itself, other than the person whose it is. */
+export const isOpenToOthers = (visibility: ListVisibility | undefined): boolean =>
+  visibility === 'friends' || visibility === 'group' || visibility === 'public';
 
 /** A group, its members and its lists are visible to its members only. */
 export function canSeeGroup(isMember: boolean): boolean {

@@ -33,6 +33,10 @@ export const STATE_KEY = 'bucket-list/backend';
 /** Only used where there is no secure storage (the web). */
 export const WEB_SESSION_KEY = 'bucket-list/session-token';
 const SECURE_SESSION_KEY = 'bucket-list.session';
+/** With a server: what keeps somebody signed in to it, and with an ending, what is kept while they are at Google's page. */
+export const SERVER_SESSION_KEY = 'bucket-list/server-session';
+/** With a server: the invitation somebody came with, until they have an account. */
+export const INVITATION_KEY = 'bucket-list/invitation';
 
 export const deviceStorage: KeyValueStorage = {
   getItem: (key) => AsyncStorage.getItem(key),

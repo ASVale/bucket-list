@@ -117,7 +117,7 @@ describe('3: how much one account can put in', () => {
       }
       expect(await refused(t.backend.sharing.setVisibility(id, 'group', group.id))).toEqual(tooLong);
       expect(await refused(t.backend.community.publish(id, publishing))).toEqual(tooLong);
-      expect(t.lists.get(id)?.visibility).toBe('private');
+      expect(t.lists.get(id)?.visibility).toBe('groups');
     }
     listWith('full', many(CAPS.items_on_a_list));
     await good(t.backend.sharing.setVisibility('full', 'friends'));
@@ -187,7 +187,9 @@ describe('3: how much one account can put in', () => {
     const { listId } = await good(t.backend.groupLists.add(group.id, 'ours'));
     // It is on the group's list on this device, for me.
     expect(t.lists.get(listId)!.tracker.entries.i0!.note).toBe('ONLY FOR ME');
-    // What the group holds has ticks and names, and no place for a note or a visit.
+    // The group reads it from my list. What it holds has ticks and names, and no place for a note or a visit.
+    expect((await good(t.backend.sharing.groupProgress(group.id, listId))).words.i0).toMatchObject([{ note: 'ONLY FOR ME' }]);
+    await good(t.backend.sharing.setVisibility('ours', 'private'));
     expect(JSON.stringify(await good(t.backend.sharing.groupProgress(group.id, listId)))).not.toContain('ONLY FOR ME');
     expect(t.storage.data.get(STATE_KEY)).not.toContain('ONLY FOR ME');
   });
@@ -208,7 +210,7 @@ describe('8: what strangers can be shown', () => {
     for (const [put, fields] of wrong) {
       put();
       expect(await refused(t.backend.sharing.setVisibility('one', 'public'))).toEqual({ kind: 'invalid', fields });
-      expect(t.lists.get('one')?.visibility).toBe('private');
+      expect(t.lists.get('one')?.visibility).toBe('groups');
       // Friends may be shown it.
       await good(t.backend.sharing.setVisibility('one', 'friends'));
     }

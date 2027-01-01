@@ -15,6 +15,7 @@ import { getBackend } from '@/services/backend';
 import { socialCache } from '@/services/backend/cache';
 import type {
   BackendError,
+  CameBack,
   ChangeTopic,
   CodeRequest,
   DataExport,
@@ -69,6 +70,12 @@ interface SessionState extends Saved {
   verifyCode(email: string, code: string): Promise<Result<SignedIn>>;
   continueAsGuest(): Promise<Result<SignedIn>>;
 
+  // With a server behind the app, instead of the two about codes. Without one they fail.
+  /** Leave for Google's page. */
+  goToGoogle(): Promise<Result<null>>;
+  /** Back from it, with the address they came back to; null to look again after putting something right. */
+  backFromGoogle(address: string | null): Promise<Result<CameBack>>;
+
   // Onboarding, a step at a time. Avatar and interests also work for guests.
   chooseUsername(username: string, displayName: string): Promise<Result<MyProfile>>;
   /** Only when the person says they are 16 or over and accepts the terms. */
@@ -100,6 +107,8 @@ interface SessionState extends Saved {
 }
 
 const OPTIONAL: OptionalStep[] = ['avatar', 'interests', 'starter'];
+
+const NO_GOOGLE = { ok: false, error: { kind: 'failed' } } as const;
 
 /** Work out where someone stands from what is known about them. */
 function placeOf(
@@ -137,6 +146,8 @@ const TOPIC_KEYS: Record<ChangeTopic, string[]> = {
   activity: ['feed/'],
 };
 
+/** Hears once, for as long as the app is open, of being signed out or in by something else. */
+let watching = false;
 let stopListening: (() => void) | null = null;
 
 /** Hear about other people's doings only while somebody is signed in. */
@@ -167,6 +178,15 @@ export const useSession = create<SessionState>()(
         const noticeChanged = standing.status === 'signed-in' && isNoticeNews(profile?.privacyVersion ?? null);
         set({ session, profile, passed, startError: null, ...standing, noticeChanged });
         listen(session?.kind === 'account');
+      };
+
+      const arrived = ({ session, profile, isNew }: SignedIn) => {
+        // Coming from guest mode, these have been chosen already.
+        const steps: OptionalStep[] = [
+          ...(profile.avatarId ? (['avatar'] as const) : []),
+          ...(profile.interests.length > 0 ? (['interests'] as const) : []),
+        ];
+        place(session, profile, isNew ? { userId: session.userId, steps } : get().passed);
       };
 
       const pass = (step: OptionalStep) => {
@@ -205,8 +225,23 @@ export const useSession = create<SessionState>()(
             set({ startError: { kind: 'failed' } });
             return;
           }
-          // Asked together: waiting for one and then the other shows at start-up.
           const { auth, profiles } = getBackend();
+          if (auth.google) {
+            if (!watching) {
+              watching = true;
+              auth.google.onChange(() => void get().start());
+            }
+            const here = await auth.google.here();
+            if (!here.ok) {
+              set({ startError: here.error });
+              return;
+            }
+            if (here.value) {
+              place(here.value.session, here.value.profile);
+              return;
+            }
+          }
+          // Asked together: waiting for one and then the other shows at start-up.
           const [session, profile] = await Promise.all([auth.currentSession(), profiles.mine()]);
           if (!session.ok) {
             set({ startError: session.error });
@@ -224,15 +259,16 @@ export const useSession = create<SessionState>()(
 
         verifyCode: async (email, code) => {
           const result = await getBackend().auth.verifyEmailCode(email, code);
-          if (result.ok) {
-            const { session, profile, isNew } = result.value;
-            // Coming from guest mode, these have been chosen already.
-            const steps: OptionalStep[] = [
-              ...(profile.avatarId ? (['avatar'] as const) : []),
-              ...(profile.interests.length > 0 ? (['interests'] as const) : []),
-            ];
-            place(session, profile, isNew ? { userId: session.userId, steps } : get().passed);
-          }
+          if (result.ok) arrived(result.value);
+          return result;
+        },
+
+        goToGoogle: async () => (await getBackend().auth.google?.begin()) ?? NO_GOOGLE,
+        backFromGoogle: async (address) => {
+          const { google } = getBackend().auth;
+          if (!google) return NO_GOOGLE;
+          const result = await (address === null ? google.carryOn() : google.finish(address));
+          if (result.ok && result.value.how === 'signed-in') arrived(result.value.signedIn);
           return result;
         },
 
@@ -244,7 +280,15 @@ export const useSession = create<SessionState>()(
 
         chooseUsername: async (username, displayName) =>
           keep(await getBackend().profiles.update({ username, displayName })),
-        confirmAge: async () => keep(await getBackend().auth.confirmAgeAndTerms()),
+        confirmAge: async () => {
+          const result = await getBackend().auth.confirmAgeAndTerms();
+          const { session, profile } = get();
+          if (!result.ok && result.error.kind === 'invalid' && result.error.fields.username && profile) {
+            // A server takes the name only now, and somebody has it: it is still to be chosen.
+            place(session, { ...profile, username: null });
+          }
+          return keep(result);
+        },
         abandonSignUp: async () => {
           const result = await getBackend().auth.abandonSignUp();
           // Someone using the app as a guest has nothing to abandon, and stays one.

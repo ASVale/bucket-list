@@ -7,6 +7,7 @@ import { font } from '@/theme/fonts';
 import { PLAIN } from '@/ui/a11y/textScale';
 
 import { useWordSize } from '../sketch/useWordSize';
+import { WhoReads } from '../social/group/WhoReads';
 import { colors } from '../tokens';
 
 const LINE = 34;
@@ -23,9 +24,15 @@ function saveNote(listId: string, itemId: string, draft: string) {
 
 /**
  * The user's own note, in their handwriting, on ruled lines. Saved when the
- * field loses focus and when the sheet closes, however it is closed.
+ * field loses focus and when the sheet closes, however it is closed. Under it is
+ * who can read it: every place a note is written has to say.
  */
-export function NoteField({ listId, item }: { listId: string; item: ItemView }) {
+export function NoteField({ listId, item, toRate }: {
+  listId: string;
+  item: ItemView;
+  /** It is being rated as well, so who would see that is said too. */
+  toRate?: boolean;
+}) {
   // null = not being edited, so the saved note shows (it may change elsewhere).
   const [draft, setDraft] = useState<string | null>(null);
   const [lines, setLines] = useState(MIN_LINES);
@@ -43,37 +50,40 @@ export function NoteField({ listId, item }: { listId: string; item: ItemView }) 
   useEffect(() => flush, [flush]);
 
   return (
-    <View style={styles.paper}>
-      {Array.from({ length: lines }, (_, index) => (
-        <View
-          key={index}
-          style={[styles.rule, focused && styles.ruleFocused, { top: (index + 1) * line - 1 }]}
+    <View>
+      <View style={styles.paper}>
+        {Array.from({ length: lines }, (_, index) => (
+          <View
+            key={index}
+            style={[styles.rule, focused && styles.ruleFocused, { top: (index + 1) * line - 1 }]}
+          />
+        ))}
+        <TextInput maxFontSizeMultiplier={PLAIN}
+          accessibilityLabel={`Your note about ${item.title}`}
+          multiline
+          scrollEnabled={false}
+          value={draft ?? item.note ?? ''}
+          placeholder="Jot something down…"
+          placeholderTextColor={colors.pencil}
+          selectionColor={colors.ink}
+          onChangeText={(text) => {
+            unsaved.current = text;
+            setDraft(text);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => {
+            setFocused(false);
+            flush();
+            setDraft(null);
+          }}
+          onContentSizeChange={(event) => {
+            const needed = Math.round(event.nativeEvent.contentSize.height / line);
+            setLines(Math.max(MIN_LINES, needed));
+          }}
+          style={[styles.input, { minHeight: lines * line }]}
         />
-      ))}
-      <TextInput maxFontSizeMultiplier={PLAIN}
-        accessibilityLabel={`Your note about ${item.title}`}
-        multiline
-        scrollEnabled={false}
-        value={draft ?? item.note ?? ''}
-        placeholder="Jot something down…"
-        placeholderTextColor={colors.pencil}
-        selectionColor={colors.ink}
-        onChangeText={(text) => {
-          unsaved.current = text;
-          setDraft(text);
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => {
-          setFocused(false);
-          flush();
-          setDraft(null);
-        }}
-        onContentSizeChange={(event) => {
-          const needed = Math.round(event.nativeEvent.contentSize.height / line);
-          setLines(Math.max(MIN_LINES, needed));
-        }}
-        style={[styles.input, { minHeight: lines * line }]}
-      />
+      </View>
+      <WhoReads listId={listId} itemId={itemId} toRate={toRate} />
     </View>
   );
 }

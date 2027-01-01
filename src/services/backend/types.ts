@@ -34,6 +34,7 @@ import type {
   RecipeDetails,
   Sentiment,
   Wording,
+  Words,
 } from '@/core';
 
 export type { Page, PageRequest };
@@ -114,7 +115,13 @@ export type NotAllowedReason =
   /** They turned down a request from you in the last 30 days, or you took one back in the last 7. */
   | 'asked-recently'
   /** As many as one person may have, or may put into groups. */
-  | 'too-many-lists';
+  | 'too-many-lists'
+  /** Signing up needs an invitation that has not been used, withdrawn or run out. */
+  | 'needs-invitation'
+  /** It is the one you made. */
+  | 'own-invitation'
+  /** Ten that nobody has used yet is the most one person can have. */
+  | 'too-many-invitations';
 
 export type BackendError =
   | { kind: 'not-signed-in' }
@@ -318,6 +325,8 @@ export interface DataExport {
    * lists as stored), by storage key.
    */
   otherStoredData: Record<string, unknown>;
+  /** With an account on the server: everything it holds about you, as it holds it. */
+  onTheServer?: Record<string, unknown>;
 }
 
 export interface ExportedList {
@@ -331,6 +340,10 @@ export interface ExportedList {
     doneAt?: string;
     howWasIt?: Sentiment;
     note?: string;
+    /** Which of the two above your groups are not shown, because of when they were written. */
+    keptFromGroups?: ('note' | 'rating')[];
+    /** Which of them are copies of what you wrote on the other of two linked lists. */
+    copied?: ('note' | 'rating')[];
     /** Your own picture of it: a file beside this one, when the copy is a folder. */
     picture?: { file: string; addedAt: string };
     /** Times you went back since, oldest first. */
@@ -412,6 +425,93 @@ export interface AuthArea {
   eraseDevice(): Promise<Result<null>>;
   /** Everything held about the person; `omitted` names what is not, and why. */
   exportMyData(): Promise<Result<DataExport>>;
+  /** Only with a server behind the app. There the two about email codes always fail. */
+  readonly google?: GoogleArea;
+  /** Likewise. */
+  readonly invitations?: InvitationsArea;
+}
+
+/** What came of being sent back by Google. */
+export type CameBack =
+  /** Carry on: with signing up if `isNew`, or straight in. */
+  | { how: 'signed-in'; signedIn: SignedIn }
+  /** They closed Google's page, or said no there. */
+  | { how: 'gave-up' }
+  /** Google knows them, but they have no account and no invitation that still works. Nothing is kept of them. */
+  | { how: 'not-invited' }
+  /**
+   * The lists of whoever was signed in here before are still on this device. They must not
+   * go to this person's account: see `takeOffOthersLists`. `saved`: the other account has
+   * all of them, as far as the app knows.
+   */
+  | { how: 'others-lists'; lists: number; saved: boolean }
+  /** It began in another browser, or too long ago. Start again. */
+  | { how: 'lost' };
+
+/** Signing in with Google. Nobody has a password. */
+export interface GoogleArea {
+  /**
+   * Leave for Google's own page. It works only as far as leaving: what comes next is
+   * another load of the app, at `/signed-in`. Errors: `offline`.
+   */
+  begin(): Promise<Result<null>>;
+  /** Back from Google, with the address they came back to. */
+  finish(address: string): Promise<Result<CameBack>>;
+  /** Look again where `finish` left off, after `takeOffOthersLists` or a failure. */
+  carryOn(): Promise<Result<CameBack>>;
+  /**
+   * Who is signed in, for when the app starts; null when nobody is. Without a connection
+   * it answers from what was kept, so that somebody signed in can open their lists.
+   */
+  here(): Promise<Result<SignedIn | null>>;
+  /** Tells when somebody was signed out, or in, by something else: another tab, or the server. */
+  onChange(listener: () => void): () => void;
+  /** Take the lists off this device that belong to whoever was signed in before, and nothing else. */
+  takeOffOthersLists(): Promise<Result<null>>;
+  /** What signing in here will do to what is on this device. For saying so beforehand. */
+  before(): Promise<{ demo: boolean; others: boolean }>;
+  /** Send whatever is waiting on this device. False if it did not all go. */
+  saveAll(): Promise<boolean>;
+}
+
+export interface InvitationSeen {
+  /** By name and nothing else. Null when it comes from whoever set the app up. */
+  invitedBy: string | null;
+  /** It is to one of their groups as well. */
+  toGroup: boolean;
+  /** You made it yourself. */
+  yours: boolean;
+}
+
+export interface MyInvitation {
+  id: string;
+  /** The group it was made from, if any. */
+  group: { id: GroupId; name: string } | null;
+  madeAt: string;
+  expiresAt: string;
+}
+
+/** Links that let one person make an account, and make them your friend. */
+export interface InvitationsArea {
+  /** Remember the code somebody came with, until they have an account or give up. */
+  hold(code: string): Promise<void>;
+  held(): Promise<string | null>;
+  drop(): Promise<void>;
+  /** Needs no account. `not-found`: used, withdrawn, run out, or never one at all. */
+  look(code: string): Promise<Result<InvitationSeen>>;
+  /**
+   * The link is shown this once: the server keeps no copy of it. It works for one person,
+   * for 14 days. Errors: `not-allowed` (`too-many-invitations`), `rate-limited`.
+   */
+  make(groupId?: GroupId): Promise<Result<{ id: string; link: string; expiresAt: string }>>;
+  /** The ones nobody has used yet, newest first. */
+  mine(): Promise<Result<MyInvitation[]>>;
+  withdraw(id: string): Promise<Result<null>>;
+  /**
+   * For somebody who has an account: be friends with whoever made it, and be asked into the
+   * group. Errors: `not-found`, `not-allowed` (`own-invitation`).
+   */
+  accept(code: string): Promise<Result<{ friendId: UserId; groupId: GroupId | null }>>;
 }
 
 export interface ProfilesArea {
@@ -443,8 +543,10 @@ export interface FriendRequest {
 
 export interface FriendSuggestion {
   person: PersonCard;
-  /** Why: at least one of these is not empty. */
+  /** Why: there is at least one reason among these three. */
   mutualFriends: PersonCard[];
+  /** There is a friend in common, and not who: this person shows the rest of their profile to friends only. */
+  mutualUnnamed: boolean;
   sharedInterests: string[];
 }
 
@@ -503,6 +605,12 @@ export interface GroupListSummary {
   addedBy: PersonCard | null;
   /** You put it there, or you run the group. */
   canTakeOut: boolean;
+  /**
+   * The last thing ticked, and the last thing said, if the service sends them along: null
+   * when there is none. Missing where a screen has to ask for each list by itself.
+   */
+  lastTick?: { itemId: ItemId; title: string; at: string; by: PersonCard | null } | null;
+  lastComment?: { id: CommentId; itemId: ItemId; title: string; body: string; createdAt: string; author: PersonCard } | null;
 }
 
 export interface GroupMember {
@@ -599,6 +707,17 @@ export interface ListSharing {
   groupId: GroupId | null;
   /** For a list of your own: the groups whose lists are linked to it. */
   inGroups: { groupId: GroupId; listId: CollectionId }[];
+  /**
+   * Who else can read a note or see a rating on it, by name: the people in its group, or in
+   * those above unless it is Private. Friends and the public never read notes. Show it
+   * where one is written.
+   */
+  readers: PersonCard[];
+}
+
+/** What one person in a group thought of a thing. */
+export interface GroupWords extends Words {
+  person: PersonCard;
 }
 
 export interface SharedListSummary {
@@ -643,7 +762,14 @@ export interface GroupProgress {
    * person and the date. Items nobody has done so are missing.
    */
   doneThemselves: Record<ItemId, { person: PersonCard; at: string }[]>;
-  /** Your own list that it is linked to. */
+  /**
+   * Members' ratings and notes, by name, you among them: written on this list, or on a list
+   * of their own that is linked to it and not Private. Never a picture or a later visit,
+   * never anybody blocked, nor what was written before groups could see it unless whoever
+   * wrote it has said so. Items nobody has rated or written about are missing.
+   */
+  words: Record<ItemId, GroupWords[]>;
+  /** Your own list that it is linked to. A Private one still is: ticks reach it, and nothing leaves it. */
   personalId: CollectionId | null;
 }
 
@@ -666,12 +792,14 @@ export interface FriendWhoHasDone {
 }
 
 export interface SharingArea {
-  /** How one of your lists is shared. Lists start private. */
+  /** How one of your lists is shared. A new one is `groups`: seen by groups that have one linked to it, and nobody else. */
   get(listId: CollectionId): Promise<Result<ListSharing>>;
   /**
    * Choose who sees one of your own lists. `group` needs a `groupId` of a group you are
    * in and is the same as `groupLists.add`: the group gets its own, and who sees yours
-   * is as it was. Errors: `not-allowed` (`group-list`, for a group's).
+   * is as it was. `private` tells nobody anything, and takes back what groups were shown of
+   * it; what a group ticks is still ticked on it. `private` and `groups` need no account.
+   * Errors: `not-allowed` (`group-list`, for a group's).
    */
   setVisibility(
     listId: CollectionId,
@@ -922,4 +1050,9 @@ export interface Backend {
    * is open. Returns a function that stops listening.
    */
   subscribe(listener: (topics: ChangeTopic[]) => void): () => void;
+  /**
+   * Ask what others have done since, on lists too, and tell `subscribe` once it is here.
+   * Only with a server. Asked again while it is under way, or just after, it does nothing.
+   */
+  refresh?(): Promise<void>;
 }

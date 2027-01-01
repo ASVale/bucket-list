@@ -266,6 +266,8 @@ interface RowSlipProps {
   first: boolean;
   last: boolean;
   custom: boolean;
+  /** What goes with it, where that is not simply everything on it. */
+  loss?: string;
   /** Left out where the page cannot set dates. */
   onDue?: (due: Due | null) => void;
   onPickDay?: () => void;
@@ -277,7 +279,7 @@ interface RowSlipProps {
 }
 
 export function RowSlip(props: RowSlipProps) {
-  const { item, ranked, canMove, first, last, custom, onMakeNext, onMove, onRemove, onClose } = props;
+  const { item, ranked, canMove, first, last, custom, loss, onMakeNext, onMove, onRemove, onClose } = props;
   const { onDue, onPickDay, large } = props;
   const [asking, setAsking] = useState(false);
   const [dating, setDating] = useState(false);
@@ -293,7 +295,7 @@ export function RowSlip(props: RowSlipProps) {
             Rub out “{item.title}”?
           </Text>
           <Text maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.small}>
-            {goesWith(item) ?? 'Nothing is ticked, rated or noted on it. It cannot be undone.'}
+            {loss ?? goesWith(item) ?? 'Nothing is ticked, rated or noted on it. It cannot be undone.'}
           </Text>
         </Heading>
         <View style={styles.actions}>

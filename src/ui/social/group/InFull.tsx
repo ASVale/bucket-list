@@ -4,6 +4,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import type { AlsoTicked, CollectionId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
+import { useLive } from '@/state/live';
 import { useGroupProgress } from '@/state/social';
 import { useCollection } from '@/state/useList';
 import { font } from '@/theme/fonts';
@@ -27,6 +28,7 @@ export const useTellTicked = () => useContext(Told);
  * ticked what. The design is drawn under the line, in what room is left.
  */
 export function InFull({ listId, groupId, children }: { listId: CollectionId; groupId: string; children: ReactNode }) {
+  useLive(true);
   const insets = useSafeAreaInsets();
   const { width, height, column } = useStageDimensions();
   const { scale } = useWordSize();
