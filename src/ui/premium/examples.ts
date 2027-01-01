@@ -23,7 +23,7 @@ export function listExample(title: string, done: string, formId: FormId, sharedW
 }
 
 export const filmsExample = {
-  collection: listExample('Films with Rachel', 'watched', 'end-credits', 'Rachel'),
+  collection: listExample('Films', 'watched', 'end-credits', 'Rachel'),
   stats: exampleStats(31, 60),
   next: itemExample('Paddington 2'),
   latest: null,

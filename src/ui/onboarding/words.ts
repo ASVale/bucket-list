@@ -78,7 +78,7 @@ export function usernameProblem(reason: FieldReason): string {
 export function nameProblem(reason: FieldReason): string {
   switch (reason) {
     case 'empty':
-      return 'Write a name for the card. It needn’t be your real one.';
+      return 'Type a name. It needn’t be your real one.';
     case 'too-long':
       return `${LIMITS.displayName} characters is the most that fits.`;
     case 'looks-official':

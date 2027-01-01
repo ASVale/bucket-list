@@ -60,7 +60,7 @@ function MemberCard() {
       <View style={styles.who}>
         <Avatar id={avatarId} size={68} ring />
         <View style={styles.names}>
-          <Text style={styles.print}>Keeper’s card</Text>
+          <Text style={styles.print}>Your profile</Text>
           <Text style={styles.name} numberOfLines={2} maxFontSizeMultiplier={PLAIN}>
             {profile.displayName || 'You'}
           </Text>

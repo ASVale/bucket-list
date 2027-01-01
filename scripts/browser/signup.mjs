@@ -1,9 +1,12 @@
+import { mustBeOnDevice } from './onDevice.mjs';
+
 // Shared helper: take a fresh headless browser through the whole sign-up
 // (welcome → age → email → code from the demo inbox → username → avatar →
 // interests → starter lists) and leave it signed in on the Lists tab.
 // The account is a throwaway that exists only in that browser's storage.
 // `shot(name)` is called at every step if given.
 export async function signUp(page, { email = 'jo.test@example.com', user = 'jo_tests_things', name = 'Jo Tester', shot } = {}) {
+  mustBeOnDevice(page);
   const btn = (n) => page.getByRole('button', { name: n }).first();
   const snap = async (n) => shot && (await shot(n));
   await snap('welcome');
@@ -41,7 +44,7 @@ export async function signUp(page, { email = 'jo.test@example.com', user = 'jo_t
         await page.getByRole('button', { name: new RegExp('^' + label, 'i') }).first().click({ timeout: 1500 }).catch(() => {});
       await page.waitForTimeout(900);
       await snap('interests');
-      const go = page.getByRole('button', { name: /^(Next|Carry on|These|That’s enough|Done)/ }).first();
+      const go = page.getByRole('button', { name: /^(Next|Carry on|Use these|These|That’s enough|Done)/ }).first();
       if (await go.count()) await go.click(); else await btn('None for now').click();
     } else if (at.startsWith('/starter')) {
       await page.waitForTimeout(2000);

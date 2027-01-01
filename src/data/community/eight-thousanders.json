@@ -1,9 +1,9 @@
 {
   "id": "eight-thousanders",
-  "title": "The eight-thousanders",
-  "description": "The fourteen mountains over 8,000 metres. Seeing one from a tea house counts too.",
+  "title": "Peaks over 8,000 metres",
+  "description": "All fourteen, Everest to Shishapangma. Seeing one from a tea house counts too.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "fell-skyline",
   "ranked": false,
   "wording": {
     "done": "seen",

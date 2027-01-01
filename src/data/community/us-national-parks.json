@@ -3,7 +3,7 @@
   "title": "US national parks",
   "description": "All the places with “National Park” on the sign, Acadia to Zion.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

@@ -16,17 +16,17 @@ export const TURN_BACK = /^Turn the card over to /;
  *   pull  the label of something that is pulled out when pressed (PullOut)
  */
 export const LISTS = {
-  films: { title: 'Films with Rachel', form: 'end-credits', tick: /^Roll the credits on .*: watched$/ },
-  recipes: { title: 'Our kitchen', form: 'the-hob', tick: /Turn it off/ },
+  films: { title: 'Films', form: 'end-credits', tick: /^Roll the credits on .*: watched$/ },
+  recipes: { title: 'Recipes', form: 'the-hob', tick: /Turn it off/ },
   countries: { title: 'Countries', form: 'world-map' },
-  grounds: { title: 'The 92', form: 'scarf-rail', tick: /^I’ve been: /, pull: /Not been yet/ },
+  grounds: { title: 'Football teams', form: 'scarf-rail', tick: /^I’ve been: /, pull: /Not been yet/ },
   pubs: { title: 'London pubs', form: 'beer-mats', tick: /^I went: / },
-  swims: { title: 'Waters of the world', form: 'water-map', tick: /^Fill the vial: / },
-  books: { title: 'Books to read', form: 'bedside-books', pull: /, by / },
+  swims: { title: 'Swimming spots', form: 'water-map', tick: /^Fill the vial: / },
+  books: { title: 'Books', form: 'bedside-books', pull: /, by / },
   shopping: { title: 'Weekly shop', form: 'fridge-pad', tick: /to get$/, tickRole: 'checkbox' },
   diy: { title: 'Jobs around the house', form: 'shadow-board', tick: /number \d+/, tickRole: 'checkbox' },
   restaurants: { title: 'Places to eat', form: 'table-map' },
-  tv: { title: 'Series to watch', form: 'tape-shelf', tick: /^Snap the tab: /, pull: /number \d+\. Pull it out$/ },
+  tv: { title: 'TV series', form: 'tape-shelf', tick: /^Snap the tab: /, pull: /number \d+\. Pull it out$/ },
   parks: { title: 'UK National Parks', form: 'contour-map' },
   fells: { title: 'Lake District peaks', form: 'fell-skyline' },
   gifts: { title: 'Gift ideas', form: 'parcel-pile', pull: /to find/ },

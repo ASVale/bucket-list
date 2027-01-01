@@ -223,7 +223,7 @@ export default [
     title: 'Shakespeare’s plays',
     description: 'See or read all of them, Henry VI to The Two Noble Kinsmen.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'bedside-books',
     wording: { done: 'seen', todo: 'to see', noun: 'play' },
     interests: ['theatre', 'books'],
     expected: 38,

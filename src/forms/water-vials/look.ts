@@ -43,6 +43,13 @@ export function lookOf(item: ItemView): Look {
   };
 }
 
+/** What stands in the glass when it is not water: one of these each, by name, so a rack is as mixed as a chemist's. Decoration, and no more. */
+const SPECIMENS = ['#C9A227', '#2F6FB0', '#8A4F9E', '#B5522B', '#4E8F5A', '#C0577A', '#3E9C9C', '#D98B3A', '#6B7F99', '#9AA83C'];
+
+/** The thing with a colour to stand in the rack in, where its list has none for it. */
+export const specimen = (item: ItemView): ItemView =>
+  item.facts?.colour === undefined ? { ...item, facts: { ...item.facts, colour: SPECIMENS[Math.floor(hash(`${item.id}~colour`) * SPECIMENS.length) % SPECIMENS.length] } } : item;
+
 export const css = ([r, g, b]: Look['rgb']) =>
   `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
 

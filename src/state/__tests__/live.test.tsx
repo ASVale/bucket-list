@@ -9,6 +9,8 @@ import { ASK_EVERY_MS, useLive } from '../live';
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
+/** No server unless a test gives one. */
+jest.mock('@/config/server', () => ({ ...jest.requireActual('@/config/server'), server: null }));
 /** In front for as long as it is mounted. */
 jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => mockEffect(effect) }));
 const mockEffect = useEffect;

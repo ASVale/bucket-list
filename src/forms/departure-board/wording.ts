@@ -24,6 +24,8 @@ export interface BoardWords {
   /** Verb for marking one: "Land Japan". */
   land(title: string): string;
   hint(title: string, room: number): string;
+  /** A list of stations has trains on its board, and every other one has planes. */
+  trains: boolean;
 }
 
 /** A word for the status flaps, or something shorter that is just as true. */
@@ -34,6 +36,7 @@ const nine = (text: string, otherwise: string) => {
 
 export function boardWords(collection: Collection): BoardWords {
   const { home, done, Done, todo } = wordsFor(collection, 'departure-board');
+  const trains = /\b(stations?|stops?|railways?|trains?|trams?|tube|metro)\b/i.test(`${collection.wording.noun} ${collection.title}`);
   const hint = (title: string, room: number) => {
     const asked = `${Done} ${title}? Hold its row, or tap here`;
     return asked.length <= room ? asked : home ? 'Hold a row to land it, or tap here' : `Hold a row once ${done}, or tap here`;
@@ -48,7 +51,7 @@ export function boardWords(collection: Collection): BoardWords {
       },
       pickedSign: 'Now boarding', againSign: 'Return trip?',
       nothing: 'Nothing booked yet', complete: 'Every one landed',
-      land: (title) => `Land ${title}`, hint,
+      land: (title) => `Land ${title}`, hint, trains,
     };
   }
   const ticked = nine(done, 'DONE');
@@ -61,6 +64,6 @@ export function boardWords(collection: Collection): BoardWords {
     },
     pickedSign: 'How about', againSign: 'Once more?',
     nothing: 'Nothing here yet', complete: `Every one ${done}`,
-    land: (title) => `Mark ${title} as ${done}`, hint,
+    land: (title) => `Mark ${title} as ${done}`, hint, trains,
   };
 }

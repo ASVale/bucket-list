@@ -107,11 +107,11 @@ export function UsernameStep() {
   return (
     <StepPage
       scroller={scroller}
-      heading="Whose card is it?"
+      heading="What should we call you?"
       footer={
         <View>
           {wrong.saving ? <Problem>{wrong.saving}</Problem> : null}
-          <InkButton label={saving ? 'Writing it down…' : 'That’s me'} onPress={() => void save()} />
+          <InkButton label={saving ? 'Saving…' : 'That’s me'} onPress={() => void save()} />
         </View>
       }>
       <LineField
@@ -145,7 +145,7 @@ export function UsernameStep() {
           after={
             availability.is === 'free' ? (
               <LiveText style={styles.free}>
-                yours
+                free
               </LiveText>
             ) : null
           }

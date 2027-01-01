@@ -86,7 +86,7 @@ export function tellPlan({ add, choose }: PastePlan, noun: string): string {
 /** Room for this much of a list's name in "Add to …". */
 const LONGEST_NAME = 38;
 
-/** "Add to Films with Rachel", with a very long name cut between two words. */
+/** "Add to Lake District peaks", with a very long name cut between two words. */
 export function addToTitle(title: string): string {
   if (title.length <= LONGEST_NAME) return `Add to ${title}`;
   const cut = title.slice(0, LONGEST_NAME);

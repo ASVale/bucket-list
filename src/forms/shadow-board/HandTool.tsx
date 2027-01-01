@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { use, useCallback, useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -20,6 +20,7 @@ import type { Metrics } from './metrics';
 import { KNOCK_MS, ROCK_MS, rockAt, useBoardMotion } from './motion';
 import { toolFor } from './tools/match';
 import type { Hand, Hanging } from './useHanging';
+import { BoardWordsContext } from './wording';
 
 const FLY_MS = 430;
 const RISE_MS = 210;
@@ -54,7 +55,7 @@ export function HandTool({ hand, hanging, metrics: m, home, box, onLand, onStill
   const { finger, held } = hanging;
   const { slot, auto, fromBox } = hand;
   const id = slot.id;
-  const tool = toolFor(slot.item.title, slot.item.tags);
+  const tool = toolFor(slot.item.title, slot.item.tags, use(BoardWordsContext).list);
   const { w, h } = m.tool;
   const lean = hangOf(id);
 

@@ -37,10 +37,10 @@ it('does not keep a recipe that is too long, leaves the old one, and says which'
 
 it('leaves no empty list behind when what was to go on it is turned away', () => {
   const before = store().order;
-  expect(bring({ list: { title: 'Suppers', ...plain } }, [{ item: { title: 'Rice', details: long }, done: false }])).toBeNull();
+  expect(bring({ list: { title: 'Suppers', ...plain }, sees: 'public' }, [{ item: { title: 'Rice', details: long }, done: false }])).toBeNull();
   expect(store().order).toEqual(before);
   expect(over()).toEqual({ what: '“Rice”', why: 'item' });
-  expect(bring({ list: { title: 'Suppers', ...plain } }, [{ item: { title: 'Rice' }, done: false }])?.itemIds).toHaveLength(1);
+  expect(bring({ list: { title: 'Suppers', ...plain }, sees: 'public' }, [{ item: { title: 'Rice' }, done: false }])?.itemIds).toHaveLength(1);
 });
 
 it('has a most of lists, and room again when one goes', () => {

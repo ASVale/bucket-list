@@ -140,8 +140,3 @@ export function placeAlong(
   const group = groupsOf(tab, lists, pinned).find((one) => one.lists.some((list) => list.id === id));
   return group ? moved(group.lists.map((list) => list.id), id, by) : null;
 }
-
-/** Cut into rows of so many. */
-export function inRows<T>(all: readonly T[], across: number): T[][] {
-  return Array.from({ length: Math.ceil(all.length / across) }, (_, row) => all.slice(row * across, (row + 1) * across));
-}

@@ -41,6 +41,7 @@ import { NewButton } from './NewButton';
 import { SearchLine } from './SearchLine';
 import { searchLists } from './search';
 import { placeAlong } from './sections';
+import { BOTH_FROM } from './look';
 import { Slip, slipKey, type SlipWords } from './Slip';
 import { tabOf, useSorts } from './sorts';
 import { forgetSort } from './startList';
@@ -48,8 +49,6 @@ import { tilesFor } from './tiles';
 
 const Arranging = lazy(() => import('./Arranging'));
 
-/** From this much room both sorts are on the page at once, side by side. */
-const BOTH_FROM = 880;
 const WIDEST = 1240;
 /** How soon after the first tab is drawn the other is drawn beside it. */
 const OTHER_MS = 160;
@@ -285,11 +284,9 @@ function Lists() {
             <View style={[styles.line, styles.side, { width: bucketWidth }]}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>{LIST_SORTS.lookBack.many}</Text>
               <View style={styles.search}>{search}</View>
-              <NewButton tab="lookBack" scale={Math.min(k, 1.35)} />
             </View>
             <View style={[styles.line, styles.side, { width: errandsWidth }]}>
               <Text accessibilityRole="header" maxFontSizeMultiplier={PLAIN} style={styles.title}>{LIST_SORTS.errands.many}</Text>
-              <NewButton tab="errands" scale={Math.min(k, 1.35)} />
             </View>
           </View>
         ) : (

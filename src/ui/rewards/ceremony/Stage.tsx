@@ -187,7 +187,7 @@ export function Stage({ unlock, behind, onGone }: { unlock: Unlock; behind: read
               <View style={styles.buttons}>
                 <InkButton
                   style={styles.button}
-                  label="Wear it"
+                  label="Use it"
                   onPress={async () => {
                     const failed = await wear({ kind: unlock.kind as 'title' | 'avatar', id: unlock.refId });
                     if (failed) setProblem(failed);

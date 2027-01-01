@@ -1,9 +1,9 @@
 {
   "id": "national-trails",
-  "title": "National Trails of England and Wales",
-  "description": "The long-distance paths marked with an acorn, coast paths included.",
+  "title": "National Trails",
+  "description": "The long-distance paths of England and Wales, marked with an acorn. Coast paths included.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "fell-skyline",
   "ranked": false,
   "wording": {
     "done": "walked",

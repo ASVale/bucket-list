@@ -26,6 +26,7 @@
 // open sheet. It exits with 1 if anything is dead or an address fails to open.
 import { chromium } from 'playwright-core';
 
+import { onDevice } from './onDevice.mjs';
 import { signUp } from './signup.mjs';
 
 const HOME = 'http://localhost:8081';
@@ -264,6 +265,7 @@ try {
     for (const who of people) {
       const context = await browser.newContext({ viewport: { width, height } });
       const page = await context.newPage();
+await onDevice(page);
       await page.goto(HOME + '/', { waitUntil: 'load', timeout: 120000 });
       await settle(page);
       if (who === 'guest') {

@@ -9,7 +9,8 @@ import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import { OutlineMark } from './Outline';
 import { paper } from './palette';
-import { feet, type Wording } from './wording';
+import { metresOf } from './range/model';
+import { besides, feet, type Wording } from './wording';
 
 export const ROW_H = 68;
 const MARK_W = 78;
@@ -33,28 +34,26 @@ interface Props {
   onPress(id: string): void;
 }
 
-const heightOf = (item: ItemView): number | null => {
-  const value = item.facts?.heightM;
-  return typeof value === 'number' && value > 0 ? value : null;
-};
-
 /** One line of the log: the thing's own outline, its name, which book, how high. */
 export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wide, tight, cramped, onPress }: Props) {
   const text = grown(useWindowDimensions().fontScale, PAINTED);
   const height = Math.round(ROW_H * text);
   const done = item.status === 'done';
-  const metres = heightOf(item);
+  const metres = metresOf(item);
   const guide = w.guide(item.group);
   const when = done ? dayMonthYear(item.doneAt) : '';
   const marks = done ? score(item.score) : '';
   const times = done ? w.times(item) : '';
   // A line that has its date to carry too says only which book, unless there is room for more.
   // On a small phone the date is all there is room for.
-  const under = tight && done && when
+  const under = done && when && (tight || (!guide && !wide))
     ? ''
     : guide
     ? guide.number ? ((done && !wide) || (tight && (isNext || text > 1)) ? `Book ${guide.number}` : `Book ${guide.number} · ${guide.short}`) : guide.name
-    : (metres ? '' : item.subtitle) || '';
+    : besides(item);
+
+  // With nothing else to stand under the name, this does, and leaves the name its whole line.
+  const nextBelow = isNext && (tight || !under);
 
   const spoken = [
     item.title,
@@ -85,10 +84,10 @@ export const Row = memo(function Row({ item, w, heights, quiet, isNext, open, wi
           <Text numberOfLines={tight && text > 1 ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.title, quiet && styles.titleQuiet]}>
             {item.title}
           </Text>
-          {isNext && !tight ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
+          {isNext && !nextBelow ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
         </View>
         <View style={styles.underLine}>
-          {isNext && tight ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
+          {nextBelow ? <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.next}>{w.isNext}</Text> : null}
           {under ? (
             <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.under, quiet && styles.underQuiet]}>
               {under}

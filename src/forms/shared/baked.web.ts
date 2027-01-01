@@ -11,7 +11,8 @@ import { without } from './baseline';
  * are fetched and handed over by the same names (`sheets.ts`).
  *
  * They are in packs: one for what a form paints the same on every phone, one
- * for each width of phone, and a small one for each height it comes in. A pack is fetched whole, because the list on
+ * for each width of phone, a small one for each height it comes in, and one for
+ * the phone drawn in the style picker on a computer. A pack is fetched whole, because the list on
  * show is the person's own, and asking for pictures one by one would say what
  * is on it. Nor can anything of anybody's be in one: they are made from the
  * example lists, in an empty browser.
@@ -26,7 +27,7 @@ const FOLDER = `${process.env.EXPO_BASE_URL ?? ''}/baked/`;
 /** With nothing more arriving for this long, what is missing is painted instead. */
 const STALL_MS = 4000;
 
-/** What the bake writes into the page: form → pack (`all`, `393`, `393x852`) → file. */
+/** What the bake writes into the page: form → pack (`all`, `393`, `393x852`, `picker`) → file. */
 type Shelf = Record<string, Record<string, string> | undefined>;
 /** The head of a pack, after its own length in four bytes. The pictures follow in this order. */
 type Head = [name: string, bytes: number, width: number, height: number][];
@@ -97,26 +98,48 @@ function unpack(name: string): Promise<Pack> {
 }
 
 const packs = new Map<string, Promise<Pack>>();
+/** How wide the phones drawn by style pickers on show are. */
+const drawnPhones: number[] = [];
 
 function packsFor(form: string): Promise<Pack>[] {
   const files = (globalThis as { __baked?: Shelf }).__baked?.[form];
   if (!files) return [];
   const { innerWidth: wide, innerHeight: tall } = window;
-  return [files[wide], files[`${wide}x${tall}`], files.all].filter(Boolean).map((name) => {
+  const names = [files[wide], files[`${wide}x${tall}`], ...drawnPhones.flatMap((width) => [files[width], files.picker]), files.all];
+  return [...new Set(names)].filter((name) => name !== undefined).map((name) => {
     let pack = packs.get(name);
     if (!pack) packs.set(name, (pack = unpack(name)));
     return pack;
   });
 }
 
+/**
+ * The name a sheet has in a pack. They are painted on a phone's screen, and one
+ * with fewer pixels asks for the same sheet at a lower density (`keyOf` in
+ * `sheets.ts`): the finer picture is the same drawing, and is there already.
+ */
+function inPack(pack: Pack, key: string): Entry | undefined {
+  const exact = pack.get(key);
+  if (exact) return exact;
+  const at = key.lastIndexOf('@') + 1;
+  const finer = FINER.filter((density) => density > Number(key.slice(at)));
+  return finer.map((density) => pack.get(key.slice(0, at) + density)).find(Boolean);
+}
+/** The densities forms ask for above the 2 that a screen with one pixel to a point gets. */
+const FINER = [2.5, 3] as const;
+
 export const baked: Baked | null =
   typeof window === 'undefined' || without('baked')
     ? null
     : {
         fetchFor: (form) => void packsFor(form),
+        forPicker(width) {
+          drawnPhones.push(width);
+          return () => void drawnPhones.splice(drawnPhones.indexOf(width), 1);
+        },
         async find(key) {
           for (const pack of packsFor(key.slice(0, key.indexOf('/')))) {
-            const one = (await pack).get(key);
+            const one = inPack(await pack, key);
             const file = await one?.file;
             if (!one || !file) continue;
             const uri = URL.createObjectURL(file);

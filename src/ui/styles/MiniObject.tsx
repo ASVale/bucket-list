@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 
@@ -18,7 +19,7 @@ export function objectFit(formId: FormId, roomWidth: number, roomHeight: number,
 }
 
 /** A list as its object from the home screen, scaled to fit the space given. */
-export function MiniObject({
+export const MiniObject = memo(function MiniObject({
   look,
   formId,
   roomWidth,
@@ -57,4 +58,4 @@ export function MiniObject({
       </View>
     </View>
   );
-}
+});

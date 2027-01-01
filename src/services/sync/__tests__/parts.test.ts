@@ -1,13 +1,15 @@
 /** The small parts keeping lists in step is made of. The whole is tested against the real database in supabase/tests/sync*.dbtest.ts. */
 import { asExample, createTracker, tick, type Collection } from '@/core';
+import { sampleCollections } from '@/data/sample';
 
 import { caller } from '../call';
 import { asAnother, createCopies, inParts } from '../copy';
 import { allOf, CallError } from '../engine';
+import { putTogether } from '../fields';
 import { joined } from '../join';
 import { movedIn, placed } from '../order';
 import { Clock, noteChanges, withDirty } from '../record';
-import type { Lists, One } from '../types';
+import type { Lists, One, Reply } from '../types';
 
 const listOf = (id: string, ids: string[]): Collection => ({
   id, title: `List ${id}`, kind: 'set', formId: 'plain', ranked: false, wording: { done: 'done', todo: 'to do', noun: 'thing' },
@@ -29,6 +31,22 @@ describe('order', () => {
     expect(placed(['c', 'b', 'a'], ['a', 'x', 'b', 'c'], new Set(['x']))).toEqual(['c', 'b', 'a', 'x']);
     expect(placed(['a', 'b'], ['x', 'a', 'b'], new Set(['x']))).toEqual(['x', 'a', 'b']);
     expect(placed(['a', 'b'], ['a', 'b'], new Set())).toEqual(['a', 'b']);
+  });
+});
+
+describe('the name of an example', () => {
+  const films = sampleCollections.find(({ id }) => id === 'films')!;
+  const example: One = { ...oneWith(films), meta: { ...oneWith(films).meta, origin: 'sample' } };
+  const named = (title: string, one = example) => {
+    const l = { title, kind: one.list.kind, form: one.list.formId, ranked: one.list.ranked, words: one.list.wording, target: null, rounds: null, see: 'groups' };
+    return putTogether(one, { to: 2, l } as unknown as Reply, new Set(), { nameOf: () => undefined }).list.title;
+  };
+  it('is the new one where the server has only what it used to be called', () => {
+    expect(named('Films with Rachel')).toBe('Films');
+  });
+  it('stays as they wrote it, and so does a list of their own with the old words', () => {
+    expect(named('Films with Ola')).toBe('Films with Ola');
+    expect(named('Films with Rachel', oneWith({ ...films, id: 'mine' }))).toBe('Films with Rachel');
   });
 });
 

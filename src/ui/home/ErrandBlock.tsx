@@ -21,8 +21,10 @@ import { errandLook, lettersOf, type ErrandLook } from './errandLook';
 import { ErrandPaper } from './ErrandPaper';
 import { doFirst, dueMark, shownNow, sideNote, type Held } from './errandPicks';
 import { Faces, useCompany } from './Faces';
+import { Grip } from './Grip';
+import type { Carry } from './grips';
 import { ICONS } from './look';
-import { menuOn, type OpenMenu } from './menu';
+import { MENU_ACTION, menuOn, STEP_ACTIONS, stepOf, type OpenMenu } from './menu';
 import { slipKey, type SlipWords } from './Slip';
 import { BOX, GOING_MS, letters, ROW_ROOM, TickRow } from './TickRow';
 import { useToday } from './useToday';
@@ -38,12 +40,15 @@ interface JustTicked extends Held<ItemView> {
 const NONE: never[] = [];
 
 /** One list of errands on its own paper: the next few things on it, to be ticked where they are. */
-export const ErrandBlock = memo(function ErrandBlock({ collection, few, onMenu, onSlip }: {
+export const ErrandBlock = memo(function ErrandBlock({ collection, few, onMenu, onSlip, carry, onStep }: {
   collection: Collection;
   /** How many things to show. */
   few: number;
   onMenu: OpenMenu;
   onSlip: (slip: SlipWords) => void;
+  /** Where it can be picked up by its name and moved. */
+  carry?: Carry;
+  onStep?: (by: -1 | 1) => void;
 }) {
   const { id, title, wording, formId } = collection;
   const router = useRouter();
@@ -127,37 +132,44 @@ export const ErrandBlock = memo(function ErrandBlock({ collection, few, onMenu, 
   const open = () => router.push(listPath(id));
   const spoken = [title, example ? 'example' : null, company?.words, list && total === 0 ? 'nothing on it yet' : count].filter(Boolean).join(', ');
 
+  const head = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      accessibilityHint="Opens the whole list. Press and hold to move, pin or archive it"
+      accessibilityActions={onStep ? MENU_AND_STEPS : MENU}
+      onAccessibilityAction={({ nativeEvent }) => {
+        const by = stepOf(nativeEvent.actionName);
+        if (by) onStep?.(by);
+        else if (nativeEvent.actionName === MENU_ACTION.name) onMenu(collection);
+      }}
+      onPressIn={() => {
+        haptic.tap();
+        preloadForm(formId);
+      }}
+      onPress={open}
+      onLongPress={carry ? undefined : ({ nativeEvent }) => onMenu(collection, nativeEvent)}
+      delayLongPress={420}
+      style={({ pressed }) => [styles.head, headOf[look.cut], look.cut === 'board' && sign(look.band), big && styles.headWraps, pressed && styles.pressed]}>
+      {look.doodle ? <Doodle name={look.doodle} size={25} color={look.cut === 'tag' ? '#7A5A2C' : '#6F6A60'} /> : null}
+      <View style={[styles.name, big && styles.nameWraps]}>
+        <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)} style={[letters(look.title), styles.title]}>{title}</Text>
+        {company ? <Faces company={company} size={24} style={look.cut === 'board' ? styles.facesOnBoard : undefined} /> : null}
+      </View>
+      <View style={styles.count}>
+        <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)} style={letters(look.count)}>{count}</Text>
+        <Svg width={9} height={14} viewBox="8 4 9 16">
+          <Path d={ICONS.on} fill="none" stroke={look.count.colour} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+        </Svg>
+      </View>
+    </Pressable>
+  );
+
   return (
     <View {...menuOn((at) => onMenu(collection, at))} style={!lettered && styles.unlettered}>
       <ErrandPaper look={look}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={spoken}
-          accessibilityHint="Opens the whole list. Press and hold to move, pin or archive it"
-          accessibilityActions={MENU}
-          onAccessibilityAction={({ nativeEvent }) => {
-            if (nativeEvent.actionName === 'menu') onMenu(collection);
-          }}
-          onPressIn={() => {
-            haptic.tap();
-            preloadForm(formId);
-          }}
-          onPress={open}
-          onLongPress={({ nativeEvent }) => onMenu(collection, nativeEvent)}
-          delayLongPress={420}
-          style={({ pressed }) => [styles.head, headOf[look.cut], look.cut === 'board' && sign(look.band), big && styles.headWraps, pressed && styles.pressed]}>
-          {look.doodle ? <Doodle name={look.doodle} size={25} color={look.cut === 'tag' ? '#7A5A2C' : '#6F6A60'} /> : null}
-          <View style={[styles.name, big && styles.nameWraps]}>
-            <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)} style={[letters(look.title), styles.title]}>{title}</Text>
-            {company ? <Faces company={company} size={24} style={look.cut === 'board' ? styles.facesOnBoard : undefined} /> : null}
-          </View>
-          <View style={styles.count}>
-            <Text maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)} style={letters(look.count)}>{count}</Text>
-            <Svg width={9} height={14} viewBox="8 4 9 16">
-              <Path d={ICONS.on} fill="none" stroke={look.count.colour} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-            </Svg>
-          </View>
-        </Pressable>
+        {/* By its name and not by what is on it, which is ticked and swiped. */}
+        {carry ? <Grip id={id} carry={carry} onHeld={(at) => onMenu(collection, at)}>{head}</Grip> : head}
 
         {shown.map((item) => {
           const now = held.find((one) => one.item.id === item.id);
@@ -199,7 +211,8 @@ export const ErrandBlock = memo(function ErrandBlock({ collection, few, onMenu, 
   );
 });
 
-const MENU = [{ name: 'menu', label: 'Move, pin, archive or settings' }];
+const MENU = [MENU_ACTION];
+const MENU_AND_STEPS = [MENU_ACTION, ...STEP_ACTIONS];
 
 /** The next empty line. Press it to write on it; it stays, for the thing after that. */
 function AddLine({ look, title, onAdd, onDone }: {

@@ -16,7 +16,7 @@ import { useFormTab } from '../shared/tabs';
 import { Book } from './Book';
 import { Card } from './Card';
 import { ChaseButton, Deck, type GuideTally } from './Deck';
-import { layoutFor, TABS_H } from './metrics';
+import { layoutFor, TABS_H, type Layout } from './metrics';
 import { Names } from './Names';
 import { paper, sky } from './palette';
 import { project } from './range/eye';
@@ -36,6 +36,22 @@ const markOf = (range: Range | null, id: string | null): Mark | null => {
   return place ? { across: acrossOf(place.column), depth: depthOf(place.band), heightM: place.heightM } : null;
 };
 
+/**
+ * Where made-up hills are first looked at from: the next one in the middle of
+ * what the book leaves of the picture, or as near to that as has hills, and not
+ * the bare plain past the last of them, on both sides of it.
+ */
+function facing(range: Range, ahead: Mark | null, { beside, column, book, lens }: Layout): number {
+  const tops = Object.values(range.places).map((place) => acrossOf(place.column));
+  const [first, last] = [Math.min(...tops), Math.max(...tops)];
+  const [left, right] = beside ? [column.left, book.left] : [0, lens.width];
+  const perPixel = ((ahead?.depth ?? depthOf(range.bands / 2)) - STAND_BACK) / lens.focal;
+  const half = ((right - left) / 2) * perPixel * 0.8;
+  const middle = (first + last) / 2;
+  const x = last - first < half * 2 ? middle : Math.min(last - half, Math.max(first + half, ahead?.across ?? middle));
+  return x + (lens.width / 2 - (left + right) / 2) * perPixel;
+}
+
 export default function FellSkyline(props: ListFormProps) {
   const { collection, items, todo, shortlist, rest, done, next, stats, actions } = props;
   const { width, height, column, fontScale } = useStageDimensions();
@@ -46,6 +62,8 @@ export default function FellSkyline(props: ListFormProps) {
   const w = useMemo(() => wording(collection), [collection.id, title, said.noun, said.done, said.todo]);
   const layout = useMemo(() => layoutFor(width, height, insets, column, grown(fontScale, PAINTED)), [width, height, insets, column, fontScale]);
   const keepsList = hasShortlist(collection);
+  // A long name is lettered smaller, to go in whole between the buttons.
+  const nameSize = Math.max(15, Math.min(width < 350 ? 16.5 : 23, (layout.column.width - 156) / (title.length * 0.47)));
 
   const tabs = useFormTab(props);
   const [flying, setFlying] = useState(false);
@@ -96,14 +114,14 @@ export default function FellSkyline(props: ListFormProps) {
     stoodOn.current = range.key;
     if (first) {
       const ahead = markOf(range, nextId);
-      flight.flyTo({ x: ahead?.across ?? widthOf(range) / 2, z: STAND_BACK, zoom: 1 }, 0);
+      flight.flyTo({ x: range.direction ? (ahead?.across ?? widthOf(range) / 2) : facing(range, ahead, layout), z: STAND_BACK, zoom: 1 }, 0);
     } else {
       // Turned round: whatever was being looked at is looked at still, from its other side.
       const to = keep.current ? viewOf(range, keep.current, Math.max(1.3, flight.zoom.get())) : null;
       flight.flyTo(to ?? { x: widthOf(range) / 2, z: STAND_BACK, zoom: 1 }, 0);
     }
     veil.set(reduced ? 0 : withTiming(0, { duration: 480 }));
-  }, [range, nextId, flight, veil, reduced]);
+  }, [range, nextId, flight, veil, reduced, layout]);
 
   // The picture is composed for the page it shares: under the header and over the book, or all of the room.
   // A card that comes up from the foot of the page takes the book's place, and the picture makes room for it as it does for the book.
@@ -265,8 +283,8 @@ export default function FellSkyline(props: ListFormProps) {
       return at < 0 ? GUIDES.length : at;
     };
     const out = [...seen.values()];
-    return w.home ? out.sort((a, b) => order(a.name) - order(b.name)) : out;
-  }, [items, w.home]);
+    return w.lakeland ? out.sort((a, b) => order(a.name) - order(b.name)) : out;
+  }, [items, w.lakeland]);
   const groupOf = useCallback((id: string) => byId.get(id)?.group, [byId]);
   const toGuide = useCallback(
     (guide: GuideTally) => {
@@ -336,7 +354,7 @@ export default function FellSkyline(props: ListFormProps) {
       <View pointerEvents="box-none" style={[styles.header, { ...layout.header, left: layout.column.left, width: layout.column.width }]}>
         <ChromeButton kind="back" onPress={actions.back} color={paper.ink} background={glass} />
         <View pointerEvents="none" style={styles.titles}>
-          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={[styles.title, width < 350 && styles.titleSmall]}>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={[styles.title, { fontSize: nameSize }]}>
             {collection.title}
           </Text>
           <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.tally}>{w.tally(stats.done, stats.total)}</Text>
@@ -449,7 +467,6 @@ const styles = StyleSheet.create({
   room: { flex: 1, backgroundColor: sky.low, overflow: 'hidden' },
   header: { position: 'absolute', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, gap: 6 },
   titles: { flex: 1, minWidth: 0, alignItems: 'center' },
-  titleSmall: { fontSize: 16.5 },
   title: { fontFamily: font.dmSerif.regular, fontSize: 23, lineHeight: 27, color: paper.ink, letterSpacing: 0.2 },
   tally: { fontFamily: font.sofia.bold, fontSize: 12.5, letterSpacing: 1.6, textTransform: 'uppercase', color: paper.ink, opacity: 0.72, marginTop: -1 },
   hint: {

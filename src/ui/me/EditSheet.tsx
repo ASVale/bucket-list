@@ -35,7 +35,7 @@ const WHO: readonly { id: ProfileVisibility; label: string; note: string }[] = [
 export function EditSheet() {
   const profile = useSession((state) => state.profile);
   const close = useBack('/me');
-  if (!profile) return <Sheet eyebrow="Your card" title="Edit profile" closeLabel="Close" onClose={close} />;
+  if (!profile) return <Sheet eyebrow="Your profile" title="Edit profile" closeLabel="Close" onClose={close} />;
   // Filled in once from the card as it was; a save closes the sheet.
   return <Form key={profile.id} profile={profile} onClose={close} />;
 }
@@ -98,7 +98,7 @@ function Form({ profile, onClose }: { profile: MyProfile; onClose: () => void })
 
   return (
     <Sheet
-      eyebrow="Your card"
+      eyebrow="Your profile"
       title="Edit profile"
       closeLabel="Close"
       onClose={() => (dirty && !leaving ? setLeaving(true) : onClose())}

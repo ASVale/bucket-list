@@ -23,8 +23,8 @@ export function AccountPrompt({ reason }: { reason?: string }) {
       <View style={styles.keyline} />
       <View style={styles.row}>
         <View style={styles.writing}>
-          <Text style={styles.print}>Keeper’s card</Text>
-          <Text style={styles.name}>could be yours</Text>
+          <Text style={styles.print}>Your account</Text>
+          <Text style={styles.name}>not made yet</Text>
         </View>
         <View style={styles.frame} aria-hidden>
           <Sketch mark="box" dashed color="#A98F5F" strokeWidth={1.2} seed={9} />

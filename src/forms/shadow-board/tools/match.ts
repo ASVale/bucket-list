@@ -17,7 +17,7 @@ const words = (list: string) =>
 const PARTICULAR: readonly Rule[] = [
   // A painting is hung; it is not a coat of paint.
   ['level', words('(?:re)?hang(?:ing)? .*(?:paintings?|pictures?|mirrors?|prints?|frames?|posters?|photos?|art)')],
-  ['tape', words('measur(?:e|es|ing|ements?), sizes?, dimensions?')],
+  ['tape', words('draw(?:ing)? .*(?:plot|plan|bed), measur(?:e|es|ing|ements?), sizes?, dimensions?')],
 
   // Decorating.
   ['scraper', words('(?:re)?grout(?:ing)?, fill(?:er|ing)?, polyfill(?:a)?, (?:re)?plaster(?:ing)?, scrap(?:e|ing), strip(?:ping)?, sand(?:ing)?, skim, cracks?, holes?')],
@@ -30,8 +30,8 @@ const PARTICULAR: readonly Rule[] = [
   ['pliers', words('cables?, wires?, leads?, chains?, fairy lights, aerial, router')],
 
   // Outside.
-  ['lance', words('jet-?wash(?:ing)?, jet wash, pressure-?wash(?:ing)?, hose(?:pipe)?, wash(?:ing)? the (?:car|van|windows?|bins?|patio|decking), patio, driveway')],
-  ['trowel', words('gutters?, guttering, downpipe, plant(?:s|ing)?, pots?, bulbs, weed(?:s|ing)?, dig(?:ging)?, compost, turf, seeds?, cement, concrete, mortar, (?:re)?point(?:ing)?, bricks?, slabs?, paving')],
+  ['lance', words('jet-?wash(?:ing)?, jet wash, pressure-?wash(?:ing)?, hose(?:pipe)?, wash(?:ing)? the (?:car|van|windows?|bins?|patio|decking), patio, driveway, water butt')],
+  ['trowel', words('gutters?, guttering, downpipe, plant(?:s|ing)?, pots?, bulbs, weed(?:s|ing)?, dig(?:ging)?, compost, turf, seeds?, sow(?:ing)?, potato(?:es)?, manure, allotment, cement, concrete, mortar, (?:re)?point(?:ing)?, bricks?, slabs?, paving')],
   ['shears', words('hedges?, prun(?:e|ing), bush(?:es)?, ivy, brambles?, branch(?:es)?, trees?, grass, lawn, mow(?:ing)?, shrubs?, trim(?:ming)? .*(?:garden|hedge)')],
 
   // Pipes.
@@ -62,9 +62,10 @@ const find = (rules: readonly Rule[], text: string): ToolId | null =>
 
 /**
  * The tool for a job. The title is asked first, then its tags, then the title
- * again for a general "fix" or "build"; when nothing says, it is the hammer.
+ * again for a general "fix" or "build", and then the name of the list it is on;
+ * when nothing says, it is the hammer.
  */
-export function toolFor(title: string, tags: readonly string[] = []): ToolId {
+export function toolFor(title: string, tags: readonly string[] = [], list = ''): ToolId {
   const text = title.toLowerCase().replace(/[’`]/g, "'");
   const tagged = tags.join(' , ').toLowerCase();
   return (
@@ -72,6 +73,8 @@ export function toolFor(title: string, tags: readonly string[] = []): ToolId {
     find(PARTICULAR, tagged) ??
     find(GENERAL, text) ??
     find(GENERAL, tagged) ??
+    find(PARTICULAR, list.toLowerCase()) ??
+    find(GENERAL, list.toLowerCase()) ??
     'hammer'
   );
 }

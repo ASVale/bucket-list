@@ -43,7 +43,7 @@ export function TryOnPage({ width, stage }: { width: number; stage: number }) {
             <Pressable
               key={option.id}
               accessibilityRole="tab"
-              accessibilityLabel={`Show Films with Rachel as ${option.label.toLowerCase()}`}
+              accessibilityLabel={`Show Films as ${option.label.toLowerCase()}`}
               aria-selected={on}
               onPress={() => {
                 haptic.thud();

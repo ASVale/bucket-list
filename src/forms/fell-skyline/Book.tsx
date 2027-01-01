@@ -11,6 +11,7 @@ import { haptic } from '../shared/haptics';
 import type { FormTabs } from '../shared/tabs';
 import { TABS_H, type Layout } from './metrics';
 import { paper } from './palette';
+import { metresOf } from './range/model';
 import { Row, ROW_H } from './Row';
 import { GUIDES, type Wording } from './wording';
 
@@ -56,8 +57,6 @@ interface Props {
   onAdd(): void;
 }
 
-const heightOf = (item: ItemView) => (typeof item.facts?.heightM === 'number' ? item.facts.heightM : null);
-
 /** The log book: its three tabs, and under them everything on the list, a line each. */
 export const Book = memo(function Book(props: Props) {
   const { layout, w, tabs, flying, covered, onFly, onRead, sink, items, shortlist, rest, done, next, picked, outlineOf, onOpen, onAdd } = props;
@@ -73,13 +72,14 @@ export const Book = memo(function Book(props: Props) {
       const at = GUIDES.indexOf(name as (typeof GUIDES)[number]);
       return at < 0 ? GUIDES.length : at;
     };
-    if (w.home) names.sort((a, b) => order(a) - order(b));
+    if (w.lakeland) names.sort((a, b) => order(a) - order(b));
     return names.length > 1 ? names : [];
-  }, [items, w.home]);
+  }, [items, w.lakeland]);
   const bands = useMemo(() => {
-    const heights = items.map(heightOf).filter((value): value is number => value !== null);
+    const heights = items.map(metresOf).filter((value): value is number => value !== null);
     if (heights.length < 6) return [];
-    return BANDS.filter(({ from, to }) => heights.some((value) => value >= from && value < to));
+    const some = BANDS.filter(({ from, to }) => heights.some((value) => value >= from && value < to));
+    return some.length > 1 ? some : [];
   }, [items]);
   const chosenGuide = guide && guides.includes(guide) ? guide : null;
   const chosenBand = bands.find(({ id }) => id === band) ?? null;
@@ -88,7 +88,7 @@ export const Book = memo(function Book(props: Props) {
     const keep = (item: ItemView) => {
       if (chosenGuide && item.group !== chosenGuide) return false;
       if (!chosenBand) return true;
-      const height = heightOf(item);
+      const height = metresOf(item);
       return height !== null && height >= chosenBand.from && height < chosenBand.to;
     };
     if (tabs.tab === 'done') return done.filter(keep).map((item) => ({ kind: 'row', key: item.id, item, quiet: false }));
@@ -124,6 +124,8 @@ export const Book = memo(function Book(props: Props) {
   const wide = layout.book.width >= 560;
   const tight = layout.book.width < 360 * text;
   const small = layout.book.width < 360;
+  // Its tab has under half of the book, beside the counts.
+  const short = tight || layout.beside;
   const nextId = next?.id ?? null;
   const renderItem = useCallback(
     ({ item: line }: ListRenderItemInfo<Line>) =>
@@ -215,7 +217,7 @@ export const Book = memo(function Book(props: Props) {
             <Path d="M0.8 5.2C3.4 1.6 6.6 1.3 9.4 6.6 11.2 2.2 14.6 0.9 18.2 3.1" fill="none" stroke={flying ? paper.ink : paper.clothInk} strokeWidth={1.7} strokeLinecap="round" />
           </Svg>
           <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={PAINTED} style={[styles.tabLabel, small && styles.tabLabelTight, flying && styles.tabLabelUp]}>
-            {tight ? w.flyShort : w.fly}
+            {short ? w.flyShort : w.fly}
           </Text>
         </Pressable>
       </View>

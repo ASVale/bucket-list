@@ -3,6 +3,8 @@ import { useSession } from '@/state/session';
 
 import { boxes, detour, firstPage, HOME, pathTo, resetFlow, useFlow, type Page } from '../flow';
 
+/** With no server: the real one is switched on in the config. */
+jest.mock('@/config/server', () => ({ ...jest.requireActual('@/config/server'), server: null }));
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );

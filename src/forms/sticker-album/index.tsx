@@ -20,6 +20,7 @@ import { AlbumPage } from './AlbumPage';
 import { AlbumPages, type AlbumPagesHandle } from './AlbumPages';
 import { BlankAlbum } from './BlankAlbum';
 import { ClosedPacket, CompleteStrip, PageMarks, WantedStrip } from './BottomBits';
+import { FootballContext } from './crest';
 import { SheenContext } from './HoloFoil';
 import { HOW_H, measure, slotRect } from './metrics';
 import { PacketOpening } from './PacketOpening';
@@ -36,6 +37,14 @@ const AFTER_TURN_MS = 680;
  * and hold a slot to stick its sticker in, open a packet to be given one.
  */
 export default function StickerAlbum(props: ListFormProps) {
+  return (
+    <FootballContext value={wordsFor(props.collection, 'sticker-album').home}>
+      <Album {...props} />
+    </FootballContext>
+  );
+}
+
+function Album(props: ListFormProps) {
   const { collection, stats, actions } = props;
   const { width, height, fontScale } = useStageDimensions();
   const larger = grown(fontScale, PAINTED);

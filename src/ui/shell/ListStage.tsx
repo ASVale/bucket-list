@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getForm } from '@/forms/registry';
+import { wordsFor } from '@/forms/words';
 import { hasMap } from '@/maps/kind';
 import { useStore } from '@/state/store';
 import { useList } from '@/state/useList';
@@ -85,7 +86,7 @@ export function ListStage({ id, children }: { id: string; children: ReactNode })
         onHome={onHome}
       />
       <View style={styles.pane}>
-        {fills ? null : <Ground formId={info.id} dark={dark} />}
+        {fills ? null : <Ground formId={info.id} dark={dark} medals={info.id === 'sticker-album' && !!list && !wordsFor(list.collection, info.id).home} />}
         {list && !fills && place.beside ? (
           <Beside list={list} width={place.beside} height={height} top={insets.top} dark={dark} />
         ) : null}

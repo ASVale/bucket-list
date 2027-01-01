@@ -60,7 +60,7 @@ const small: Row[] = [
 
 export const collection: Collection = {
   id: 'swims',
-  title: 'Waters of the world',
+  title: 'Swimming spots',
   kind: 'set',
   formId: 'water-map',
   ranked: false,

@@ -15,7 +15,7 @@ type Example = { collection: Collection; stats: Stats; next: ItemView; latest: I
 
 const club = (title: string, colourA: string, colourB: string) => itemExample(title, { colourA, colourB });
 const grounds: Example = {
-  collection: listExample('The 92', 'got', 'scarf-rail'),
+  collection: listExample('Football teams', 'got', 'scarf-rail'),
   stats: exampleStats(41, 92),
   next: itemExample('Brentford'),
   latest: null,

@@ -4,7 +4,7 @@ const NP = / National Park( and Preserve)?$/;
 /** The height, to within a metre, appears somewhere on the page. */
 function heightOnPage({ title, facts }, text) {
   if (!facts) return [`no agreed height: ${title}`];
-  const m = facts.elevation;
+  const m = facts.heightM ?? facts.elevation;
   const forms = [m - 1, m, m + 1].flatMap((n) => [String(n), n.toLocaleString('en-GB')]);
   return forms.some((form) => new RegExp(`(^|[^\\d,.])${form}(?![\\d,])`).test(text)) ? [] : [`height not on the page: ${title} ${m} m`];
 }
@@ -52,7 +52,7 @@ export default [
     title: 'The Munros',
     description: 'All 282 Scottish mountains over 3,000 feet, highest first. Most people take years.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'fell-skyline',
     wording: { done: 'climbed', todo: 'to climb', noun: 'Munro' },
     interests: ['walking', 'nature'],
     expected: 282,
@@ -63,7 +63,7 @@ export default [
   OPTIONAL { ?i p:P2044/psn:P2044/wikibase:quantityAmount ?elevation }
   OPTIONAL { ?i wdt:P131 ?area . ?area wdt:P31 wd:Q15060255 }
   $LABELS }`,
-    order: (a, b) => (b.facts.elevation ?? 0) - (a.facts.elevation ?? 0) || a.title.localeCompare(b.title, 'en'),
+    order: (a, b) => (b.facts.heightM ?? 0) - (a.facts.heightM ?? 0) || a.title.localeCompare(b.title, 'en'),
     titles: {
       Q24678004: "Bidein a' Ghlas Thuill", // misspelt "Bidean"
       Q20598746: 'Stob Daimh',
@@ -71,10 +71,10 @@ export default [
     },
     item: (g) => {
       const height = g.number('elevation', 6); // two hills have none on record
-      const elevation = height && Math.round(height);
+      const heightM = height && Math.round(height);
       // Several hills share a name: height and council area tell them apart.
-      const where = [elevation && `${elevation.toLocaleString('en-GB')} m`, g.names('areaLabel')].filter(Boolean).join(', ');
-      return { title: g.label, subtitle: where, facts: { elevation }, ...g.coords() };
+      const where = [heightM && `${heightM.toLocaleString('en-GB')} m`, g.names('areaLabel')].filter(Boolean).join(', ');
+      return { title: g.label, subtitle: where, facts: { heightM }, ...g.coords() };
     },
     check: { page: 'List of Munro mountains', countPattern: /there were (\d+) Scottish Munros/, subtitle: false, also: heightOnPage },
   },
@@ -110,7 +110,7 @@ export default [
       page: 'List of Wainwrights',
       countPattern: /There are (\d+) Wainwrights/,
       subtitle: false,
-      also: ({ title, facts }, text) => heightOnPage({ title, facts: facts?.heightM && { elevation: facts.heightM } }, text),
+      also: heightOnPage,
     },
   },
   {
@@ -118,7 +118,7 @@ export default [
     title: 'US national parks',
     description: 'All the places with “National Park” on the sign, Acadia to Zion.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'world-map',
     wording: { done: 'visited', todo: 'to visit', noun: 'park' },
     interests: ['nature', 'walking', 'travel'],
     expected: 64,
@@ -166,7 +166,7 @@ export default [
     title: 'The Seven Summits',
     description: 'The highest mountain on each continent, by the Messner list, with Puncak Jaya for Oceania.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'fell-skyline',
     wording: { done: 'climbed', todo: 'to climb', noun: 'summit' },
     interests: ['walking', 'travel'],
     expected: 7,
@@ -181,16 +181,16 @@ export default [
       Q178167: 'Kosciuszko is on the Bass list; this is the Messner list',
       Q583: 'Mont Blanc is only an alternative to Elbrus',
     },
-    order: (a, b) => b.facts.elevation - a.facts.elevation,
-    item: (g) => ({ title: g.label, facts: { elevation: g.number('elevation', 60) }, ...g.coords() }),
+    order: (a, b) => b.facts.heightM - a.facts.heightM,
+    item: (g) => ({ title: g.label, facts: { heightM: g.number('elevation', 60) }, ...g.coords() }),
     check: { page: 'Seven Summits', also: heightOnPage },
   },
   {
     id: 'eight-thousanders',
-    title: 'The eight-thousanders',
-    description: 'The fourteen mountains over 8,000 metres. Seeing one from a tea house counts too.',
+    title: 'Peaks over 8,000 metres',
+    description: 'All fourteen, Everest to Shishapangma. Seeing one from a tea house counts too.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'fell-skyline',
     wording: { done: 'seen', todo: 'to see', noun: 'mountain' },
     interests: ['walking', 'travel', 'nature'],
     expected: 14,
@@ -200,15 +200,16 @@ export default [
   OPTIONAL { ?i wdt:P625 ?coord } OPTIONAL { ?i p:P2044/psn:P2044/wikibase:quantityAmount ?elevation }
   $LABELS }`,
     order: (a, b) => b.facts.elevation - a.facts.elevation,
+    // Not `heightM`, which the yearly round-up takes for a height somebody climbed: these are to be seen.
     item: (g) => ({ title: g.label, facts: { elevation: g.number('elevation', 40) }, ...g.coords() }),
     check: { page: 'Eight-thousander', also: heightOnPage },
   },
   {
     id: 'national-trails',
-    title: 'National Trails of England and Wales',
-    description: 'The long-distance paths marked with an acorn, coast paths included.',
+    title: 'National Trails',
+    description: 'The long-distance paths of England and Wales, marked with an acorn. Coast paths included.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'fell-skyline',
     wording: { done: 'walked', todo: 'to walk', noun: 'trail' },
     interests: ['walking', 'nature'],
     expected: 17,

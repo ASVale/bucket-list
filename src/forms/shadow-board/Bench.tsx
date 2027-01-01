@@ -88,7 +88,7 @@ export function Bench({ metrics: m, overDone, next, out, hanging, onFind, onSwin
   });
 
   const id = next?.id ?? '';
-  const tool = next ? toolFor(next.item.title, next.item.tags) : null;
+  const tool = next ? toolFor(next.item.title, next.item.tags, copy.list) : null;
   const left = next ? bay : 0;
   const button = w - left;
   const beside = button - 66;

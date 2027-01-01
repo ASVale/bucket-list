@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { countOf, isStaple, planShopping, shoppingKey, shoppingName, type Collection, type ItemId, type RecipeDetails, type ShoppingPlan } from '@/core';
 import { upperFirst } from '@/core/schedule/words';
 import { haptic } from '@/forms/shared/haptics';
+import { showNewList } from '@/state/social';
 import { useStore } from '@/state/store';
 import { useCollections, useList } from '@/state/useList';
 import { font } from '@/theme/fonts';
@@ -79,6 +80,7 @@ function Shop({ list, item, recipe }: AtHand & { recipe: RecipeDetails }) {
     const added = store.addShopping(to, plan.add);
     // There was no room, and a slip on the desk says so.
     if (plan.add.length > 0 && added.length === 0) return;
+    if (target === NEW) void showNewList(to);
     plan.back.forEach(({ id }: { id: ItemId }) => store.untick(to, id));
     haptic.ticked();
     setDone({

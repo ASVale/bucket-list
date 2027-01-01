@@ -2,6 +2,7 @@ import IconDice5 from '@tabler/icons-react-native/IconDice5';
 import IconListDetails from '@tabler/icons-react-native/IconListDetails';
 import IconPlaneArrival from '@tabler/icons-react-native/IconPlaneArrival';
 import IconPlaneDeparture from '@tabler/icons-react-native/IconPlaneDeparture';
+import IconTrain from '@tabler/icons-react-native/IconTrain';
 import IconX from '@tabler/icons-react-native/IconX';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -132,10 +133,12 @@ export function Controls(props: ControlsProps) {
               style={styles.stop}>
               {on ? <View style={styles.stopOn} /> : null}
               <View style={styles.icons}>
-                {value !== 'done' ? (
+                {words.trains ? (
+                  <IconTrain size={18} color={ink} />
+                ) : value !== 'done' ? (
                   <IconPlaneDeparture size={value === 'both' ? 15 : 18} color={ink} />
                 ) : null}
-                {value !== 'todo' ? (
+                {value !== 'todo' && !words.trains ? (
                   <IconPlaneArrival size={value === 'both' ? 15 : 18} color={ink} />
                 ) : null}
               </View>

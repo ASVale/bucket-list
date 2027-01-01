@@ -17,7 +17,7 @@ interface Weave {
 }
 
 /** What each form stands in front of: the same room, carried on past its edges. One that is not here has its room in `ROOMS`. */
-const WEAVES: Partial<Record<FormId, Weave | null>> = {
+const WEAVES: Partial<Record<FormId | 'medals', Weave | null>> = {
   // It paints its own foyer from wall to wall.
   'cinema-tickets': null,
   // The kitchen's panelling, board beside board.
@@ -72,6 +72,17 @@ const WEAVES: Partial<Record<FormId, Weave | null>> = {
       </>
     ),
   },
+  /** An album of anything but football has medals in it, not shields. */
+  medals: {
+    w: 56, h: 72,
+    draw: (
+      <>
+        <Path d="M28 9A15 15 0 0 1 28 39A15 15 0 0 1 28 9Z" fill="#DDD6C1" fillOpacity={0.75} />
+        <Path d="M28 14A10 10 0 0 1 28 34A10 10 0 0 1 28 14Z" fill="#CFC6AC" fillOpacity={0.6} />
+        <Path d="M0 45A15 15 0 0 1 0 75A15 15 0 0 1 0 45ZM56 45A15 15 0 0 1 56 75A15 15 0 0 1 56 45Z" fill="none" stroke="#CFC6AC" strokeOpacity={0.9} strokeWidth={1.4} />
+      </>
+    ),
+  },
   // More of the pub's boards, running the way the table's do.
   'beer-mats': {
     w: 520, h: 216,
@@ -118,10 +129,10 @@ const WEAVES: Partial<Record<FormId, Weave | null>> = {
  * The room a form stands in, drawn from edge to edge of the space beside the
  * rail, and darker towards the corners so that the eye goes to the middle.
  */
-export const Ground = memo(function Ground({ formId, dark }: { formId: FormId; dark: boolean }) {
+export const Ground = memo(function Ground({ formId, dark, medals = false }: { formId: FormId; dark: boolean; medals?: boolean }) {
   // Its own id each time: in a browser, a hidden screen's pattern draws nothing.
   const id = `ground${useId().replace(/\W/g, '')}`;
-  const weave = formId in WEAVES ? WEAVES[formId] : ROOMS[formId];
+  const weave = medals ? WEAVES.medals : formId in WEAVES ? WEAVES[formId] : ROOMS[formId];
   const shade = dark ? '0,0,0' : formId === 'fridge-pad' || formId === 'water-vials' || formId === 'the-hob' ? '20,60,56' : '70,50,20';
   const deep = dark ? 0.46 : 0.17;
   return (

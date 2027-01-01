@@ -21,7 +21,7 @@ describe('resolveFormId', () => {
 
 describe('suggestForm', () => {
   test.each([
-    ['Films with Rachel', 'end-credits'],
+    ['Films', 'end-credits'],
     ['Movies to watch', 'end-credits'],
     ['Recipes to cook', 'the-hob'],
     ['Countries', 'world-map'],

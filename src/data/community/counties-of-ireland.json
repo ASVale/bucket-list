@@ -3,7 +3,7 @@
   "title": "The 32 counties of Ireland",
   "description": "All thirty-two traditional counties of the island, north and south.",
   "kind": "set",
-  "formId": "departure-board",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "been",

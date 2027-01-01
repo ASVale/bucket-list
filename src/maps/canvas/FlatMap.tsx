@@ -91,6 +91,14 @@ const TURNS = 3;
 /** Nothing yet: what a layer holds until its turn comes. */
 const NONE: never[] = [];
 
+/** The most of a name that is written on the map itself: the list and the card have all of it. */
+const NAME_MOST = 28;
+function pinName(title: string, upper = false): string {
+  const [first] = title.split(':');
+  const cut = first.length > NAME_MOST ? `${first.slice(0, first.lastIndexOf(' ', NAME_MOST) + 1 || NAME_MOST).replace(/([\s,–-]+(of|and|the|in|its|de|du|la))*[\s,–-]+$/i, '')}…` : first;
+  return upper ? cut.toUpperCase() : cut;
+}
+
 type Transform = DerivedValue<{ scale: number }[]>;
 
 /** A line that stays the same thickness on screen however far in the map is. */
@@ -880,7 +888,7 @@ export function FlatMap(props: FlatMapProps) {
                   next={node.id === nextId}
                   selected={node.id === selectedId}
                   size={size}
-                  label={named.has(node.id) ? (sheet.pinName?.upper ? node.item.title.toUpperCase() : node.item.title) : null}
+                  label={named.has(node.id) ? pinName(node.item.title, sheet.pinName?.upper) : null}
                   font={naming}
                   halo={halo}
                 />

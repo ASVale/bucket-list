@@ -10,6 +10,7 @@ import { useSession } from '../session';
 import { useStore } from '../store';
 import {
   communityActions,
+  showNewList,
   friendActions,
   groupActions,
   groupListActions,
@@ -243,6 +244,28 @@ it('counts the comments on each thing on a group’s list', async () => {
   await waitFor(() => expect(counts.result.current.data!.alien).toBe(before + 1));
   const none = await renderHook(() => useCommentCounts(null, 'films'));
   expect(none.result.current.data ?? {}).toEqual({});
+});
+
+it('asks for a new list to be seen by everyone, and leaves it as it is where nobody can be asked', async () => {
+  const wording = { done: 'done', todo: 'to do', noun: 'thing' };
+  const make = (title: string) => useStore.getState().createList({ title, kind: 'queue', formId: 'plain', ranked: false, wording })!;
+  const sees = (id: string) => useStore.getState().meta[id]!.visibility;
+  const asked = jest.spyOn(groupActions, 'setVisibility').mockImplementation(async (id, to) => {
+    useStore.getState().setVisibility(id, to);
+    return { ok: true, value: null } as never;
+  });
+  const first = make('Hills');
+  expect(sees(first)).toBe('groups');
+  await showNewList(first);
+  expect(sees(first)).toBe('public');
+  // Private and groups are what the store makes it with: nothing to ask for.
+  const mine = make('Mine');
+  expect(await showNewList(mine, 'private')).toBeNull();
+  expect(asked).toHaveBeenCalledTimes(1);
+  useSession.setState({ status: 'guest', session: null, profile: null });
+  expect(await showNewList(make('No account'))).toBeNull();
+  expect(asked).toHaveBeenCalledTimes(1);
+  asked.mockRestore();
 });
 
 it('reloads what an action changed', async () => {

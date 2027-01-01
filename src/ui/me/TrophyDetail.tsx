@@ -139,7 +139,7 @@ function AwardDetail({ award, progress }: { award: AwardEntry; progress: AwardPr
           <View style={styles.borderInner} />
           <Text style={[styles.certName, { fontFamily: serif(FORMAL[1]) }]} accessibilityRole="header">{award.name}</Text>
           <Text style={styles.certFor}>awarded to</Text>
-          <Text style={styles.certWho}>{name || 'the keeper of these lists'}</Text>
+          <Text style={styles.certWho}>{name || 'the owner of these lists'}</Text>
           <Text style={[styles.citation, { fontFamily: serif(FORMAL[0]) }]}>{award.citation}</Text>
           <View style={styles.certFoot}>
             <Text style={styles.certDate}>{earnedAt ? longDate(earnedAt) : 'Some time ago'}</Text>
@@ -247,7 +247,7 @@ function ComesWith({ match }: { match: (rule: UnlockRule) => boolean }) {
             {on ? (
               <Text style={styles.on}>{kind === 'title' ? 'Your title now' : 'Your avatar now'}</Text>
             ) : mine ? (
-              <PencilButton label="Wear it" accessibilityLabel={`Wear ${name}`} onPress={async () => setProblem(await wear(thing))} style={styles.wearButton} />
+              <PencilButton label="Use it" accessibilityLabel={`Use ${name}`} onPress={async () => setProblem(await wear(thing))} style={styles.wearButton} />
             ) : null}
           </View>
         );

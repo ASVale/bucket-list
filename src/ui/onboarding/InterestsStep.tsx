@@ -74,13 +74,13 @@ export function InterestsStep() {
   return (
     <StepPage
       heading="What are you into?"
-      lead="Pick a few. Three or so gives us something to go on; none is fine too."
+      lead="Pick a few and we’ll suggest lists to match. None is fine too."
       footer={
         <View style={styles.foot}>
           {wide ? null : <Preview things={things} chosen={chosen.length} waiting={waiting} short={layout.height < 620} />}
           {problem ? <Problem>{problem}</Problem> : null}
           <InkButton
-            label={saving ? 'Saving…' : chosen.length === 0 ? 'None for now' : 'Those are mine'}
+            label={saving ? 'Saving…' : chosen.length === 0 ? 'None for now' : 'Use these'}
             onPress={() => void next()}
           />
         </View>
@@ -136,11 +136,11 @@ function Preview(props: { things: DeskThing[]; chosen: number; waiting: boolean;
   const things = props.things.slice(0, 3);
   const words =
     chosen === 0
-      ? 'Whatever you pick turns up here as a list.'
+      ? 'Lists that match what you pick will show here.'
       : things.length > 0
         ? null
         : waiting
-          ? 'Having a look…'
+          ? 'Finding lists…'
           : 'Nothing ready-made for that yet. You can start one yourself.';
   return (
     <View

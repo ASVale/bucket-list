@@ -20,6 +20,8 @@ export interface Topic {
   example: string;
   /** The sample list whose items stand in until there are real ones. */
   sampleId?: string;
+  /** The style that suits it where no style claims the words in the name as its own. */
+  form?: FormId;
 }
 
 const w = (done: string, todo: string, noun: string): Wording => ({ done, todo, noun });
@@ -54,6 +56,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: true,
     wordings: [w('read', 'to read', 'book'), w('finished', 'to start', 'book')],
     example: 'Middlemarch',
+    form: 'bedside-books',
     sampleId: 'books',
   },
   {
@@ -126,6 +129,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: false,
     wordings: [w('walked', 'to walk', 'walk'), w('climbed', 'to climb', 'hill')],
     example: 'Over the top to the next village',
+    form: 'fell-skyline',
     sampleId: 'fells',
   },
   {
@@ -149,6 +153,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: false,
     wordings: [w('got', 'to get', 'item'), w('in the basket', 'to find', 'item')],
     example: 'Semi-skimmed milk',
+    form: 'fridge-pad',
     sampleId: 'shopping',
   },
   {
@@ -159,6 +164,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: false,
     wordings: [w('packed', 'to pack', 'thing'), w('in the bag', 'to find', 'thing')],
     example: 'Phone charger',
+    form: 'fridge-pad',
   },
   {
     id: 'jobs',
@@ -168,6 +174,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: true,
     wordings: [w('done', 'to do', 'job'), w('fixed', 'to fix', 'job')],
     example: 'Bleed the radiators',
+    form: 'shadow-board',
     sampleId: 'diy',
   },
   {
@@ -197,6 +204,7 @@ export const TOPICS: readonly Topic[] = [
     ranked: false,
     wordings: [w('been', 'to go', 'gig'), w('seen', 'to see', 'act')],
     example: 'That tiny upstairs room, front row',
+    form: 'cinema-tickets',
   },
   {
     id: 'parks',
@@ -253,7 +261,8 @@ export function formForName(title: string): FormId {
   const topic = readTopic(title);
   if (topic === ANY_TOPIC) return suggestForm(title);
   const words = title.toLowerCase().match(/[a-zà-ÿ]+/g) ?? [];
-  return suggestForm(words.filter((word) => topic.words.includes(word)).join(' '));
+  const suggested = suggestForm(words.filter((word) => topic.words.includes(word)).join(' '));
+  return suggested === DEFAULT_FORM ? (topic.form ?? DEFAULT_FORM) : suggested;
 }
 
 /** Why a style was suggested, or null when the name gave nothing away. */

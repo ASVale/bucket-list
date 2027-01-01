@@ -8,6 +8,8 @@ import { wordsFor } from '../words';
 /** What is painted, stencilled and said: a workshop's for jobs, the list's own words for anything else. */
 export interface BoardWords {
   home: boolean;
+  /** The list's name, which says what sort of tool a job takes when the job does not. */
+  list: string;
   noun: string;
   /** In the list's own words: "to do". */
   todo: string;
@@ -42,6 +44,7 @@ export function boardWords(collection: Collection): BoardWords {
   if (home) {
     return {
       home,
+      list: collection.title,
       noun,
       todo,
       standing: ({ total, done: got, todo: left }) => {
@@ -69,6 +72,7 @@ export function boardWords(collection: Collection): BoardWords {
   }
   return {
     home,
+    list: collection.title,
     noun,
     todo,
     standing: ({ total, done: got, todo: left }) => {

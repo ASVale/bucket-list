@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { memo, useId } from 'react';
+import { memo, use, useId } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg';
 
+import { FootballContext } from './crest';
 import { C } from './palette';
 
 export interface PaperProps {
@@ -16,6 +17,7 @@ export interface PaperProps {
 /** One album page before anything is stuck in it: stock, dots, artwork, gutter. */
 export const Paper = memo(function Paper({ width: w, height: h, number, reverse = false }: PaperProps) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const football = use(FootballContext);
   const u = w / 100;
   const middle = h * 0.47;
   return (
@@ -26,7 +28,8 @@ export const Paper = memo(function Paper({ width: w, height: h, number, reverse 
             <Circle cx={4} cy={4} r={0.85} fill="#1B1B1B" fillOpacity={reverse ? 0.05 : 0.085} />
           </Pattern>
         </Defs>
-        {/* Pitch markings, printed big and pale behind the stickers. */}
+        {/* Pitch markings, printed big and pale behind the stickers; rings or rays in an album of anything else. */}
+        {football ? (
         <G fill="none" stroke={C.print} strokeWidth={u * 1.1} opacity={reverse ? 0.7 : 1}>
           {number % 2 === 1 ? (
             <>
@@ -43,6 +46,20 @@ export const Paper = memo(function Paper({ width: w, height: h, number, reverse 
             </>
           )}
         </G>
+        ) : number % 2 === 1 ? (
+          <G fill="none" stroke={C.print} opacity={reverse ? 0.7 : 1}>
+            {[16, 34, 54, 76, 100, 126].map((r, i) => (
+              <Circle key={r} cx={w * 0.82} cy={h * 0.2} r={u * r} strokeWidth={u * (1 + i * 0.7)} />
+            ))}
+          </G>
+        ) : (
+          <G fill={C.print} opacity={reverse ? 0.45 : 0.62}>
+            {Array.from({ length: 9 }, (_, i) => {
+              const at = (turn: number) => `${w * 0.1 + Math.cos((turn * Math.PI) / 36) * h * 1.3} ${h - Math.sin((turn * Math.PI) / 36) * h * 1.3}`;
+              return <Path key={i} d={`M${w * 0.1} ${h} L${at(i * 2)} L${at(i * 2 + 1)} Z`} />;
+            })}
+          </G>
+        )}
         <Rect width={w} height={h} fill={`url(#d${id})`} />
       </Svg>
       {/* The page dips into the binding on the left and rounds off on the right. */}

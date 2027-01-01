@@ -13,6 +13,8 @@ import { haptic } from '@/forms/shared/haptics';
 import { isRoomFor, useSaving } from '@/state/saving';
 import { TEXT_LIMITS, useStore } from '@/state/store';
 import { useList, useListMeta } from '@/state/useList';
+import { useDraft } from '@/ui/newlist/draft';
+import { WhoSeesLine } from '@/ui/newlist/WhoSeesLine';
 import { font } from '@/theme/fonts';
 import { grown, PAINTED, PLAIN } from '@/ui/a11y/textScale';
 import { DeskPaper } from '@/ui/launcher/DeskPaper';
@@ -190,7 +192,7 @@ export function BringIn() {
   const make = () => {
     if (!ready || !library || made.current) return;
     if (!something || !fits) return haptic.warned();
-    const brought = bringFilms(to ? { listId: to } : { list: { title, ...NEW_LIST } }, library.films);
+    const brought = bringFilms(to ? { listId: to } : { list: { title, ...NEW_LIST }, sees: useDraft.getState().visibility }, library.films);
     if (!brought) return;
     made.current = true;
     haptic.slam();
@@ -228,10 +230,10 @@ export function BringIn() {
 
   const footer = done || (to && (fixed || !target)) || !leaves ? null : (
     <View style={[styles.footer, { paddingHorizontal: pad, paddingBottom: insets.bottom + space.md }]}>
+      {step === 'file' || to ? null : <WhoSeesLine />}
       <InkButton
         label={step === 'file' ? 'Next' : !hydrated ? 'Fetching your lists…' : !ready ? 'Working it out…' : !fits ? 'Too much to keep here' : bringFilmsLabel(sorted)}
         onPress={() => (step === 'file' ? goTo('check') : make())}
-        style={styles.fill}
       />
     </View>
   );
@@ -455,7 +457,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xl, marginTop: space.sm },
   input: { minHeight: 52, padding: 0, marginTop: space.sm, fontFamily: font.inter.bold, fontSize: 22, letterSpacing: -0.5, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.ink },
   underName: { minHeight: 44, justifyContent: 'center' },
-  footer: { flexDirection: 'row', paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.rule, backgroundColor: colors.card },
+  footer: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.rule, backgroundColor: colors.card },
   close: { position: 'absolute', zIndex: 5 },
   closePaper: { ...StyleSheet.absoluteFill, margin: 3, backgroundColor: colors.card },
   closeButton: { minHeight: 44, paddingVertical: space.sm, paddingHorizontal: space.md },

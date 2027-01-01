@@ -7,6 +7,7 @@
 // Needs the dev server on http://localhost:8081. Exits with 1 if any check fails.
 import { chromium } from 'playwright-core';
 
+import { onDevice } from './onDevice.mjs';
 import { signUp } from './signup.mjs';
 
 const [out] = process.argv.slice(2);
@@ -25,6 +26,7 @@ for (const [width, height] of [[393, 852], [1180, 820]]) {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const page = await browser.newPage({ viewport: { width, height } });
+await onDevice(page);
     const check = (what, ok, saw) => {
       if (!ok) failed += 1;
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${width}: ${what}${ok ? '' : `, saw ${JSON.stringify(saw)}`}`);

@@ -22,7 +22,7 @@ export const IN_PAGE = String.raw`
 
   // When the home screen's lists are in the page, and when the opening card has gone from over them.
   const look = () => {
-    if (P.homeAt === null && document.querySelector('[role="button"][aria-label*=" of "]')) P.homeAt = performance.now();
+    if (P.homeAt === null && document.querySelector('[role="button"][aria-label$=", example"]')) P.homeAt = performance.now();
     if (P.coverGoneAt === null && document.getElementById('root')) {
       const cover = document.getElementById('first-paint');
       if (!cover || cover.style.opacity === '0') P.coverGoneAt = performance.now();

@@ -53,7 +53,7 @@ export function RecipeTin() {
         <Rect x={38} y={112} width={92} height={46} rx={2} fill="#F6EDD8" />
         <Path d="M41 115H127V155H41Z" fill="none" stroke="#A3392A" strokeWidth={1} />
       </Svg>
-      <T style={styles.label}>Our kitchen</T>
+      <T style={styles.label}>Recipes</T>
       <T style={styles.count}>23 cooked</T>
     </View>
   );

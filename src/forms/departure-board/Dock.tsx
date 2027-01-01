@@ -204,6 +204,7 @@ export function ArrivalsSign({
       detail={doneSign === Done ? collection.title : Done}
       count={`${count} ${landed}`}
       height={metrics.signHeight}
+      trains={metrics.words.trains}
       grown={metrics.grown}
     />
   );

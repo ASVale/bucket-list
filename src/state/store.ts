@@ -154,7 +154,7 @@ export interface ListMeta {
   tookOff?: readonly ItemId[];
   archived: boolean;
   /**
-   * A ready-made set (The 92, every Tube station): its items stay as they came,
+   * A ready-made set (Football teams, every Tube station): its items stay as they came,
    * so that people ticking it off are ticking the same things. Decided when the
    * list arrives and undone only by `makeOwn`, not by what kind it is called later.
    */
@@ -181,7 +181,7 @@ export interface NewList {
   wording: Wording;
   /** Titles, or items without ids. Blank titles are skipped. */
   items?: readonly (string | Omit<Item, 'id'>)[];
-  /** `groups` unless it is said. Friends and everyone are for `groupActions.setVisibility`, which checks. */
+  /** `groups` unless it is said. Friends and everyone are for `showNewList` and `groupActions.setVisibility`, which check. */
   visibility?: 'private' | 'groups';
 }
 

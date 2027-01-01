@@ -31,6 +31,7 @@ import type { ListFormProps } from '../contract';
 import { shiftAt, useRack, type RackShelf } from '../engines/rack';
 import { pickWords } from '../shared/pickWords';
 import { haptic } from '../shared/haptics';
+import { wordsFor } from '../words';
 import { CarriedVial } from './CarriedVial';
 import { Droplet, useDroplet } from './Droplet';
 import { EmptyRack } from './EmptyRack';
@@ -38,6 +39,7 @@ import { FieldNotes } from './FieldNotes';
 import { Header } from './Header';
 import { LabPaper } from './LabPaper';
 import { metricsFor, REGULAR, shelfLeft } from './layout';
+import { specimen } from './look';
 import { palette } from './palette';
 import { PickTag } from './PickTag';
 import { PoolSwitch, type Pool } from './PoolSwitch';
@@ -57,6 +59,16 @@ const HEADING = 104;
 const DOCK_BESIDE = 128;
 const DOCK_STACKED = 226;
 
+/** The list as it stands in the rack: with something other than water in the glass, where it is not a list of waters. */
+function useStock(props: ListFormProps, coloured: boolean): ListFormProps {
+  const { items, done, todo } = props;
+  const stock = useMemo(
+    () => (coloured ? { items: items.map(specimen), done: done.map(specimen), todo: todo.map(specimen) } : { items, done, todo }),
+    [coloured, items, done, todo],
+  );
+  return { ...props, ...stock };
+}
+
 /** Wild swims as a naturalist's rack: every swim is a corked vial of that water. */
 export default function WaterVials(props: ListFormProps) {
   const { collection, stats, next, done, actions } = props;
@@ -70,7 +82,9 @@ export default function WaterVials(props: ListFormProps) {
   const room = height - insets.top - HEADING - (beside ? DOCK_BESIDE : DOCK_STACKED);
   const m = useMemo(() => metricsFor(width, soloHeight, room, stats.total, text), [width, soloHeight, room, stats.total, text]);
   const { perShelf } = m;
-  const rack = useRack(props, { perShelf, factKey: 'tempC' });
+  const { home } = wordsFor(collection, 'water-vials');
+  const stocked = useStock(props, !home);
+  const rack = useRack(stocked, { perShelf, factKey: 'tempC' });
   const { title } = collection;
   const { noun, done: doneWord, todo: todoWord } = collection.wording;
   // Every vial is handed these, so they must not change with each tick.

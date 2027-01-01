@@ -60,7 +60,7 @@ export interface SlotProps {
 export const Slot = memo(function Slot({ slot, metrics: m, x, w, boardY, tag, landed, glowing, hanging, onOpen }: SlotProps) {
   const words = use(BoardWordsContext);
   const { item, got, isNext } = slot;
-  const tool = toolFor(item.title, item.tags);
+  const tool = toolFor(item.title, item.tags, words.list);
   const { toolX, tagX, labelW, labelX } = placeInSlot(m, w, tag !== null && !got);
   const { finger, held, takeHeld, hangUp } = hanging;
   const open = useCallback(() => onOpen(item.id), [item.id, onOpen]);

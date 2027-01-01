@@ -34,7 +34,7 @@ export function TitlesSheet() {
     return [TITLES.filter(({ id }) => have.has(id)), TITLES.filter(({ id }) => !have.has(id))];
   }, [mine]);
   return (
-    <Sheet eyebrow="Sewn to your card" title="Your title" closeLabel="Done" onClose={close}>
+    <Sheet eyebrow="On your profile" title="Your title" closeLabel="Done" onClose={close}>
       <Entry>
         <LiveView style={[styles.preview, big && styles.previewTall]} arrives={false} accessible accessibilityLabel={`Your title is ${titleById(worn)?.name ?? ''}`}>
           <Avatar id={avatar} size={62} ring />
@@ -74,7 +74,7 @@ export function TitlesSheet() {
         </View>
       </Entry>
       {locked.length > 0 ? (
-        <Entry label={`Still to come, ${locked.length}`}>
+        <Entry label={`Still to earn, ${locked.length}`}>
           <View style={styles.list}>
             {locked.map(({ id, name: title, rule }) => (
               <View key={id} style={styles.lockedRow} accessible accessibilityLabel={`${title}. ${ruleText(rule)}`}>

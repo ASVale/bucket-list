@@ -20,8 +20,8 @@ export interface CommunityListEntry {
 export const communityLists: CommunityListEntry[] = [
   {
     id: "un-member-states",
-    title: "Every UN member state",
-    description: "All 193 members of the United Nations, one country at a time.",
+    title: "Every country in the UN",
+    description: "All 193 members of the United Nations, one at a time.",
     kind: "set",
     formId: "world-map",
     wording: {
@@ -90,10 +90,10 @@ export const communityLists: CommunityListEntry[] = [
   },
   {
     id: "world-heritage-uk",
-    title: "World Heritage Sites in the United Kingdom",
+    title: "World Heritage Sites in the UK",
     description: "Every UNESCO World Heritage Site in the United Kingdom, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -117,7 +117,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "World Heritage Sites in Italy",
     description: "Every UNESCO World Heritage Site in Italy, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -141,7 +141,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "World Heritage Sites in France",
     description: "Every UNESCO World Heritage Site in France, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -165,7 +165,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "World Heritage Sites in Spain",
     description: "Every UNESCO World Heritage Site in Spain, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -189,7 +189,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "World Heritage Sites in Japan",
     description: "Every UNESCO World Heritage Site in Japan, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -213,7 +213,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "World Heritage Sites in Greece",
     description: "Every UNESCO World Heritage Site in Greece, including those shared with a neighbour.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -237,7 +237,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "Seven wonders of the ancient world",
     description: "One still stands. For the other six, stand where they stood.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -285,7 +285,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "Anglican cathedrals of England",
     description: "Every Church of England cathedral, from Truro to Newcastle. Evensong recommended.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -309,7 +309,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "The 32 counties of Ireland",
     description: "All thirty-two traditional counties of the island, north and south.",
     kind: "set",
-    formId: "departure-board",
+    formId: "world-map",
     wording: {
       done: "been",
       todo: "to visit",
@@ -357,7 +357,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "The Munros",
     description: "All 282 Scottish mountains over 3,000 feet, highest first. Most people take years.",
     kind: "set",
-    formId: "plain",
+    formId: "fell-skyline",
     wording: {
       done: "climbed",
       todo: "to climb",
@@ -405,7 +405,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "US national parks",
     description: "All the places with “National Park” on the sign, Acadia to Zion.",
     kind: "set",
-    formId: "plain",
+    formId: "world-map",
     wording: {
       done: "visited",
       todo: "to visit",
@@ -454,7 +454,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "The Seven Summits",
     description: "The highest mountain on each continent, by the Messner list, with Puncak Jaya for Oceania.",
     kind: "set",
-    formId: "plain",
+    formId: "fell-skyline",
     wording: {
       done: "climbed",
       todo: "to climb",
@@ -475,10 +475,10 @@ export const communityLists: CommunityListEntry[] = [
   },
   {
     id: "eight-thousanders",
-    title: "The eight-thousanders",
-    description: "The fourteen mountains over 8,000 metres. Seeing one from a tea house counts too.",
+    title: "Peaks over 8,000 metres",
+    description: "All fourteen, Everest to Shishapangma. Seeing one from a tea house counts too.",
     kind: "set",
-    formId: "plain",
+    formId: "fell-skyline",
     wording: {
       done: "seen",
       todo: "to see",
@@ -500,10 +500,10 @@ export const communityLists: CommunityListEntry[] = [
   },
   {
     id: "national-trails",
-    title: "National Trails of England and Wales",
-    description: "The long-distance paths marked with an acorn, coast paths included.",
+    title: "National Trails",
+    description: "The long-distance paths of England and Wales, marked with an acorn. Coast paths included.",
     kind: "set",
-    formId: "plain",
+    formId: "fell-skyline",
     wording: {
       done: "walked",
       todo: "to walk",
@@ -757,7 +757,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "Shakespeare’s plays",
     description: "See or read all of them, Henry VI to The Two Noble Kinsmen.",
     kind: "set",
-    formId: "plain",
+    formId: "bedside-books",
     wording: {
       done: "seen",
       todo: "to see",
@@ -781,7 +781,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "The chemical elements",
     description: "All 118, hydrogen to oganesson. See, hold or handle what you safely can.",
     kind: "set",
-    formId: "plain",
+    formId: "water-vials",
     wording: {
       done: "seen",
       todo: "to see",
@@ -802,10 +802,10 @@ export const communityLists: CommunityListEntry[] = [
   },
   {
     id: "messier-objects",
-    title: "The Messier objects",
-    description: "Charles Messier’s 110 galaxies, nebulae and star clusters. A small telescope will find them all.",
+    title: "Galaxies, nebulae and star clusters",
+    description: "The 110 on Charles Messier’s list. A small telescope will find them all.",
     kind: "set",
-    formId: "plain",
+    formId: "sticker-album",
     wording: {
       done: "seen",
       todo: "to find",
@@ -828,7 +828,7 @@ export const communityLists: CommunityListEntry[] = [
     title: "The 88 constellations",
     description: "Every constellation in the sky. You will need to cross the equator.",
     kind: "set",
-    formId: "plain",
+    formId: "sticker-album",
     wording: {
       done: "spotted",
       todo: "to spot",
@@ -872,10 +872,10 @@ export const communityLists: CommunityListEntry[] = [
   },
   {
     id: "marathon-majors",
-    title: "World Marathon Majors",
-    description: "The big city marathons, from Boston to Tokyo.",
+    title: "Big city marathons",
+    description: "The World Marathon Majors, from Boston to Tokyo.",
     kind: "set",
-    formId: "plain",
+    formId: "scarf-rail",
     wording: {
       done: "run",
       todo: "to run",

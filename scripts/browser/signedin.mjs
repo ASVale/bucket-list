@@ -1,6 +1,7 @@
 // Sign up in headless Chrome, then screenshot a list of paths while signed in.
 // Usage (Git Bash): MSYS_NO_PATHCONV=1 node scripts/browser/signedin.mjs <outDir> <WxH> [--steps] <path> [<path> ...]
 import { chromium } from 'playwright-core';
+import { onDevice } from './onDevice.mjs';
 import { signUp } from './signup.mjs';
 const args = process.argv.slice(2);
 const steps = args.includes('--steps');
@@ -8,6 +9,7 @@ const [outDir, size, ...paths] = args.filter((a) => a !== '--steps');
 const [width, height] = size.split('x').map(Number);
 const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
+await onDevice(page);
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
 page.on('pageerror', (e) => errors.push('PAGEERROR ' + String(e).slice(0, 300)));

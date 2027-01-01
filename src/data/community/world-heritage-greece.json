@@ -3,7 +3,7 @@
   "title": "World Heritage Sites in Greece",
   "description": "Every UNESCO World Heritage Site in Greece, including those shared with a neighbour.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

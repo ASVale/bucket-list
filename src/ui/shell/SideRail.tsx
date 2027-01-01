@@ -1,12 +1,13 @@
 import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { Grain } from '@/forms/shared/Grain';
 import { haptic } from '@/forms/shared/haptics';
 import { font } from '@/theme/fonts';
 
+import { BOTH_FROM } from '../home/look';
 import { NewButton } from '../home/NewButton';
 import { colors, space } from '../tokens';
 import type { TabBadges, TabName } from './badges';
@@ -31,9 +32,11 @@ export function SideRail({ badges, wide, insets, front, onGo }: {
 }) {
   const path = usePathname();
   const { k } = useLarger();
-  // The home page has its own, and there is no starting another while one is being made.
-  const starts = path !== '/' && path !== '/new';
   const width = wide ? RAIL.wide : RAIL.narrow;
+  // The home page has one of its own beside the sort it is showing. Where it shows both there is only
+  // this one, for a list of either. And there is no starting another while one is being made.
+  const both = useWindowDimensions().width - width - insets.left >= BOTH_FROM;
+  const starts = path !== '/new' && (path !== '/' || both);
   return (
     <View style={[styles.rail, { width: width + insets.left, paddingLeft: insets.left }]}>
       <Grain opacity={0.14} frequency={0.85} blendMode="srcOver" style={styles.grain} />

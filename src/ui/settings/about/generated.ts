@@ -781,7 +781,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-29"
   },
   {
-    "title": "The eight-thousanders",
+    "title": "Peaks over 8,000 metres",
     "items": 14,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",
@@ -813,7 +813,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-28"
   },
   {
-    "title": "World Marathon Majors",
+    "title": "Big city marathons",
     "items": 8,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",
@@ -821,7 +821,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-29"
   },
   {
-    "title": "The Messier objects",
+    "title": "Galaxies, nebulae and star clusters",
     "items": 110,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",
@@ -837,7 +837,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-29"
   },
   {
-    "title": "National Trails of England and Wales",
+    "title": "National Trails",
     "items": 17,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",
@@ -933,7 +933,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-28"
   },
   {
-    "title": "Every UN member state",
+    "title": "Every country in the UN",
     "items": 193,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",
@@ -1005,7 +1005,7 @@ export const LIST_SOURCES: ListSource[] = [
     "retrieved": "2026-12-28"
   },
   {
-    "title": "World Heritage Sites in the United Kingdom",
+    "title": "World Heritage Sites in the UK",
     "items": 35,
     "source": "Wikidata",
     "url": "https://www.wikidata.org/",

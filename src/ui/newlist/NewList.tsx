@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { FormId } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
-import { groupActions } from '@/state/social';
+import { showNewList } from '@/state/social';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 import { DeskPaper } from '@/ui/launcher/DeskPaper';
@@ -15,6 +15,7 @@ import { useLayout } from '@/ui/layout';
 
 import { DISMISS_ON_DRAG } from '../keyboard';
 import { InkButton, PencilButton, TextButton } from '../sketch/buttons';
+import { fetchStyleLettering } from '../styles/ahead';
 import { orderStyles } from '../styles/info';
 import { lookOfDraft } from '../styles/previewData';
 import { StyleCatalogue } from '../styles/StyleCatalogue';
@@ -29,6 +30,7 @@ import { SortStep } from './SortStep';
 import { Stage } from './Stage';
 import { StepTabs } from './StepTabs';
 import { settle, styleReason } from './topics';
+import { WhoSeesLine } from './WhoSeesLine';
 import { useModal } from '../a11y/useModal';
 
 const HEADINGS: Record<Step, string> = {
@@ -57,6 +59,8 @@ export function NewList() {
   const beside = size === 'regular';
   const typing = useKeyboardUp();
 
+  // The pictures in the style step are lettered by the time it opens.
+  useEffect(fetchStyleLettering, []);
   const draft = useDraft();
   const { step, items } = draft;
   const settled = settle(draft);
@@ -154,9 +158,8 @@ export function NewList() {
       leaving.current = setTimeout(() => router.replace(href), reduced ? 0 : MADE_MS);
     };
     const { visibility } = current;
-    if (visibility !== 'friends' && visibility !== 'public') return leave();
-    void groupActions.setVisibility(id, visibility).then((result) => {
-      if (result.ok) leave();
+    void showNewList(id, visibility).then((result) => {
+      if (!result || result.ok) leave();
       // It is made, and its settings say why not everybody can see it.
       else router.replace(`/list/${id}/settings?tried=${visibility}` as Href);
     });
@@ -205,6 +208,9 @@ export function NewList() {
 
   const footer = (
     <View style={[styles.footer, { paddingHorizontal: pad, paddingBottom: typing ? space.sm : insets.bottom + space.md }]}>
+      {/* Out of the way of a keyboard: it was there before, and is again after. */}
+      {typing ? null : <WhoSeesLine />}
+      <View style={styles.buttons}>
       {last ? null : (
         <TextButton
           label="Make it now"
@@ -218,6 +224,7 @@ export function NewList() {
         onPress={last ? askToMake : next}
         style={styles.next}
       />
+      </View>
     </View>
   );
 
@@ -409,11 +416,9 @@ const styles = StyleSheet.create({
     paddingTop: space.xl,
     paddingBottom: space.sm,
   },
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.lg,
-    paddingTop: space.md,
+    paddingTop: space.sm,
     borderTopWidth: 1,
     borderTopColor: colors.rule,
     backgroundColor: colors.card,

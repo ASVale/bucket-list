@@ -1,4 +1,5 @@
 import IconPlane from '@tabler/icons-react-native/IconPlane';
+import IconTrain from '@tabler/icons-react-native/IconTrain';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -130,7 +131,11 @@ export function Readout({
       </View>
       {stats.total > 0 ? (
         <Animated.View style={[styles.plane, plane]}>
-          <IconPlane size={18} color={colour.board} fill={colour.landed} strokeWidth={1.4} />
+          {words.trains ? (
+            <IconTrain size={20} color={colour.landed} strokeWidth={1.8} />
+          ) : (
+            <IconPlane size={18} color={colour.board} fill={colour.landed} strokeWidth={1.4} />
+          )}
         </Animated.View>
       ) : null}
     </View>

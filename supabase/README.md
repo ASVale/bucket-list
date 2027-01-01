@@ -76,7 +76,7 @@ The tests run the real SQL in a real Postgres, but not Supabase's own parts: the
 | Friend requests and friendships | The two people | The sender asks, only the other person accepts, either ends it |
 | Blocks | Only the person who blocked | The person who blocked |
 | Private list | The owner. Groups are told nothing of it | The owner |
-| A list for "My groups", as a new one is | The owner. Members of a group whose list it is linked to: what is done, notes and ratings, never the list itself | The owner |
+| A list for "My groups", which every row starts as; the app then asks for "Everyone" on a new list | The owner. Members of a group whose list it is linked to: what is done, notes and ratings, never the list itself | The owner |
 | Friends list | The owner and accepted friends | The owner |
 | Public list | Anyone who has finished signing up. Where a recipe came from: friends only | The owner |
 | Group list | Members | Members tick and edit; whoever put it there and the group's owner can take it out |

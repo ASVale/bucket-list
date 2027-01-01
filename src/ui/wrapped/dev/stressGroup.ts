@@ -110,7 +110,7 @@ export function stressedGroup(stat: GroupStat, how: string | undefined, story: G
       const [one] = stat.data.lists;
       const n = Number(how) || (how === 'long' ? 3 : 2);
       const people = crowd(12);
-      const names = ['Films with Rachel', 'London pubs', 'Walks before lunch', 'Books', 'Places to eat', 'Countries', 'UK National Parks', 'Waters of the world', 'Gift ideas'];
+      const names = ['Films', 'London pubs', 'Walks before lunch', 'Books', 'Places to eat', 'Countries', 'UK National Parks', 'Swimming spots', 'Gift ideas'];
       const lists = Array.from({ length: n }, (_, at) => ({ ...one, added: 9 - at, cast: { ...one.cast, collectionId: `made-up-${at}`, listTitle: how === 'long' && at !== 1 ? LONG_LIST : names[at] }, first: { ...one.first, by: at === 3 ? null : people[(at * 5 + 2) % 12] } }));
       return resaid(stat, { lists }, story, { quiet: how === 'quiet' });
     }
@@ -133,7 +133,7 @@ export function stressedGroup(stat: GroupStat, how: string | undefined, story: G
     case 'group-next': {
       const [one] = stat.data.next;
       const titles = ['Ye Olde Cheshire Cheese', 'Sca Fell', 'Dune', 'Algeria', 'Middlemarch'];
-      const lists = ['London pubs', 'Lake District peaks', 'Films with Rachel', 'Countries', 'Books'];
+      const lists = ['London pubs', 'Lake District peaks', 'Films', 'Countries', 'Books'];
       const next = Array.from({ length: Number(how) || 5 }, (_, at) => ({ ...one, itemId: `made-up-${at}`, title: how === 'long' ? LONG_THING : titles[at], cast: { ...one.cast, collectionId: `made-up-${at}`, listTitle: how === 'long' ? LONG_LIST : lists[at] }, left: 12 + at }));
       if (how === 'empty') return { ...stat, data: { next: next.slice(0, 3) }, ...sayGroup.nextEmpty({ next: next.slice(0, 3) }, { voice: { period: story.period, offset: zoneOffset('UTC') }, groupName: story.group.name, quiet: true }) };
       return resaid(stat, { ...stat.data, next }, story);

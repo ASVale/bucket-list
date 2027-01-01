@@ -17,7 +17,7 @@ export function FellsMiniature({ collection, done = [], width, height, press }: 
   const k = useLettering();
   const id = useArtId('sun');
   const u = artUnit(width, height);
-  const name = setName(collection.title, { width: width - 22 * u, height: height * 0.44, ratio: 0.47, leading: 1.04, min: 13, max: 32 * u * k, lines: 2 });
+  const name = setName(collection.title, { width: width - 22 * u, height: height * 0.44, ratio: 0.53, leading: 1.04, min: 13, max: 32 * u * k, lines: 2 });
   const foot = Math.round(name.lines * name.size * 1.04 + 13 * u);
   const sun = 36 * u;
   const rise = useAnimatedStyle(() => ({ transform: [{ translateY: press.get() * -9 }] }));

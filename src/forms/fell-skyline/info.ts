@@ -19,8 +19,8 @@ export const info: FormInfo = {
   stage: { regular: 760, edgeToEdge: true },
   drawnFor: 'fells',
   topics: [
-    'fell', 'fells', 'mountain', 'mountains', 'hill', 'hills', 'peak', 'peaks', 'wainwright', 'wainwrights',
-    'munro', 'munros',
+    'fell', 'fells', 'mountain', 'mountains', 'hill', 'hills', 'peak', 'peaks', 'summit', 'summits', 'wainwright', 'wainwrights',
+    'munro', 'munros', 'walk', 'walks', 'walking', 'hike', 'hikes', 'hiking', 'trail', 'trails',
   ],
 };
 

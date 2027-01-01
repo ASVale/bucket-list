@@ -39,6 +39,13 @@ const PHONES = [
   '360x780', '360x640', '375x629', '375x667', '384x700', '390x664', '390x844', '393x659', '393x852', '393x727',
   '402x681', '402x874', '411x731', '412x839', '414x715', '428x746', '430x739', '430x932', '440x763',
 ];
+/**
+ * The style picker on a computer shows each style on a drawn phone this wide
+ * (`PHONE` in src/ui/styles/LiveForm.tsx), with room at its top and bottom that
+ * the lists themselves are not given here. What it paints beyond that width's
+ * own pack goes in one more for each form, called `picker`.
+ */
+const PICKER = { width: '393', window: { width: 1280, height: 800 } };
 /** Browsers at once. */
 const TOGETHER = 4;
 /** A list is done when nothing more has been kept for this long... */
@@ -84,30 +91,50 @@ const kept = (page, pictures) => page.evaluate(async (whole) => {
   }
 }, pictures);
 
-/** One phone's visit: every sheet it painted, list by list. */
+/** Wait until nothing more is being kept. How many there are then. */
+async function still(page, before) {
+  let [count, since] = [before, Date.now()];
+  while (Date.now() - since < (count > before ? STILL_MS : NONE_MS)) {
+    await page.waitForTimeout(500);
+    const now = (await kept(page, false)).length;
+    if (now !== count) [count, since] = [now, Date.now()];
+  }
+  return count;
+}
+
+/** One phone's visit: every sheet it painted, list by list. Or the style picker's, on a computer, style by style. */
 async function visit(url, size, take, lists) {
+  const picker = size === 'picker';
   const [width, height] = size.split('x').map(Number);
   const painted = [];
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
-    const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
+    const context = await browser.newContext(
+      picker ? { viewport: PICKER.window, deviceScaleFactor: 3 } : { viewport: { width, height }, deviceScaleFactor: 3, hasTouch: true, isMobile: true },
+    );
     const page = await context.newPage();
     await page.goto(`${url}/`, { waitUntil: 'networkidle' });
     await page.getByText('Have a look round first').first().click();
-    await page.locator('[role="button"][aria-label*=" of "]').first().waitFor();
+    await page.locator('[role="button"][aria-label$=", example"]').first().waitFor();
     // Being a guest is written down a moment later. Gone before that, the next page is the welcome again.
     await page.waitForTimeout(2500);
     await page.goto(`${url}/`);
-    await page.locator('[role="button"][aria-label*=" of "]').first().waitFor();
+    await page.locator('[role="button"][aria-label$=", example"]').first().waitFor();
     let before = 0;
-    for (const id of lists) {
-      await page.goto(`${url}/list/${id}`);
-      let [count, since] = [before, Date.now()];
-      while (Date.now() - since < (count > before ? STILL_MS : NONE_MS)) {
-        await page.waitForTimeout(500);
-        const now = (await kept(page, false)).length;
-        if (now !== count) [count, since] = [now, Date.now()];
+    if (picker) {
+      // A name that says nothing of a topic, so each style wears the examples it was drawn for.
+      await page.goto(`${url}/new?title=List`);
+      await page.getByRole('tab', { name: /^Style/ }).click();
+      const plates = page.locator('[role="button"][aria-label*="To tick:"]');
+      await plates.first().waitFor();
+      for (let at = 0; at < (await plates.count()); at++) {
+        await plates.nth(at).click();
+        before = await still(page, before);
       }
+    }
+    for (const id of picker ? [] : lists) {
+      await page.goto(`${url}/list/${id}`);
+      const count = await still(page, before);
       if (count > before) painted.push(id);
       before = count;
     }
@@ -142,7 +169,7 @@ async function bake() {
     // The first finds out which lists have any, and waits a long time for those that have not.
     const [first, ...others] = sizes;
     const which = await at(first, lists);
-    await inTurn(others, (size) => at(size, which));
+    await inTurn([...others, ...(widths.includes(PICKER.width) ? ['picker'] : [])], (size) => at(size, which));
   } finally {
     await host.close();
   }
@@ -161,6 +188,11 @@ async function bake() {
   };
   for (const [form, by] of Object.entries(found)) {
     const short = sizes.filter((size) => !by[size]);
+    // A style none of the example lists wears: the picker alone has shown it.
+    if (short.length === sizes.length) {
+      write(form, 'picker', by.picker);
+      continue;
+    }
     if (short.length) throw new Error(`${form} painted nothing at ${short.join(', ')}: run it again`);
     /** What was painted at every one of these sizes. */
     const shared = (some) => new Set(by[some[0]].map(({ key }) => key).filter((key) => some.every((size) => by[size].some((one) => one.key === key))));
@@ -171,6 +203,7 @@ async function bake() {
       const wide = shared(heights);
       write(form, width, by[heights[0]].filter(({ key }) => wide.has(key) && !everywhere.has(key)));
       for (const size of heights) write(form, size, by[size].filter(({ key }) => !wide.has(key)));
+      if (width === PICKER.width) write(form, 'picker', (by.picker ?? []).filter(({ key }) => !wide.has(key)));
     }
   }
   const html = readFileSync(index, 'utf8');
@@ -180,7 +213,7 @@ async function bake() {
 
 /** A build says which sizes it was baked for in its packs' names; one with nothing of its own height is known by its width. */
 const bakedSizes = (shelf) => {
-  const all = [...new Set(Object.values(shelf).flatMap(Object.keys))].filter((which) => which !== 'all');
+  const all = [...new Set(Object.values(shelf).flatMap(Object.keys))].filter((which) => which !== 'all' && which !== 'picker');
   return all.filter((which) => which.includes('x') || !all.some((one) => one.startsWith(`${which}x`)));
 };
 
@@ -196,7 +229,7 @@ function packsIn() {
     total += Object.values(sizes).reduce((sum, size) => sum + size, 0);
     const costs = baked.map((size) => (sizes.all ?? 0) + (sizes[widthOf(size)] ?? 0) + (size.includes('x') ? sizes[size] ?? 0 : 0));
     const kb = (size) => Math.round(size / 1024);
-    console.log(`${form.padEnd(14)} a phone fetches ${kb(Math.min(...costs))} to ${kb(Math.max(...costs))} KB (${kb(sizes.all ?? 0)} of it the same for all)`);
+    console.log(`${form.padEnd(14)} a phone fetches ${kb(Math.min(...costs))} to ${kb(Math.max(...costs))} KB (${kb(sizes.all ?? 0)} of it the same for all), the picker ${kb(sizes.picker ?? 0)} KB of its own`);
   }
   console.log(`${(total / 1e6).toFixed(1)} MB of packs in all`);
   return shelf;
@@ -206,12 +239,14 @@ async function check() {
   const shelf = packsIn();
   const host = await serve(dir, port, base);
   // Those that have a pack. A list whose sheets are all found paints none, and is given the long wait.
-  const asked = lists.filter((id) => shelf[LISTS[id].form]);
+  const onPhones = (form) => Object.keys(shelf[form] ?? {}).some((which) => which !== 'picker');
+  const asked = lists.filter((id) => onPhones(LISTS[id].form));
   let wrong = 0;
   try {
     const some = bakedSizes(shelf).map((size) => (size.includes('x') ? size : sizes.find((one) => widthOf(one) === size)));
-    await inTurn([...new Set([some[0], some[some.length >> 1]])], async (size) => {
-      const painted = (await visit(host.url, size, false, asked)).sheets.filter(({ key }) => shelf[formOf(key)]);
+    const picker = Object.values(shelf).some((files) => files.picker) ? ['picker'] : [];
+    await inTurn([...new Set([some[0], some[some.length >> 1], ...picker])], async (size) => {
+      const painted = (await visit(host.url, size, false, asked)).sheets.filter(({ key }) => (size === 'picker' ? shelf[formOf(key)] : onPhones(formOf(key))));
       wrong += painted.length;
       console.log(`${size}, with the packs: ${painted.length} sheets still painted${painted.length ? `: ${painted.slice(0, 5).map(({ key }) => key).join(', ')}` : ''}`);
     });

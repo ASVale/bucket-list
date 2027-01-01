@@ -70,13 +70,13 @@ export function AvatarStep() {
 
   return (
     <StepPage
-      heading="Pick a stamp for it"
-      lead="These eight are yours to choose from. Change it whenever you like."
+      heading="Pick a picture"
+      lead="It goes beside your name. You can change it later."
       footer={
         <View>
           {problem ? <Problem>{problem}</Problem> : null}
           {chosen ? (
-            <InkButton label={saving ? 'Sticking it down…' : 'Stick it down'} onPress={() => void next()} />
+            <InkButton label={saving ? 'Saving…' : 'Use this one'} onPress={() => void next()} />
           ) : (
             <TextButton label="Leave it blank for now" onPress={skip} style={styles.skip} />
           )}
@@ -114,14 +114,14 @@ export function AvatarStep() {
                 <Avatar id={avatar.id} size={Math.round(width * 0.72)} />
               </View>
               <Lined style={[styles.name, on && styles.gone]} numberOfLines={2}>
-                {on ? 'yours' : avatar.name}
+                {on ? 'picked' : avatar.name}
               </Lined>
             </Pressable>
           );
         })}
       </View>
 
-      <View style={styles.tease} accessible accessibilityLabel={`${EARNED.length} more stamps are earned by ticking things off.`}>
+      <View style={styles.tease} accessible accessibilityLabel={`${EARNED.length} more pictures are earned by ticking things off.`}>
         <View style={styles.row}>
           {EARNED.slice(0, TEASED).map((avatar, index) => (
             <Avatar

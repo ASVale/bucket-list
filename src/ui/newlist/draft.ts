@@ -13,6 +13,7 @@ interface DraftState extends Choices {
   items: Item[];
   /** Half-typed line on the "first things" page. */
   line: string;
+  /** Everyone, unless they say otherwise. What comes of it is for `showNewList`. */
   visibility: OwnVisibility;
   setTitle(title: string): void;
   /** Fill the name in from a ready-written label, forgetting earlier choices. */
@@ -39,7 +40,7 @@ const BLANK: Choices & { step: Step; items: Item[]; line: string; visibility: Ow
   step: 'name',
   items: [],
   line: '',
-  visibility: 'groups',
+  visibility: 'public',
 };
 
 let serial = 0;

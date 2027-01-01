@@ -254,6 +254,7 @@ interface CellProps {
 const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag, colour, onPress, onFlag }: CellProps) {
   const done = item.status === 'done';
   const times = 1 + (item.visits?.length ?? 0);
+  const long = item.title.length > 32;
   const state = done ? 'done' : isNext ? 'next' : item.shortlisted && canFlag ? 'short' : 'todo';
   const facts = done
     ? [stamp(item.doneAt), item.score === undefined ? '' : score(item.score), times > 1 ? `×${times}` : ''].filter(Boolean).join('  ·  ')
@@ -277,7 +278,7 @@ const Cell = memo(function Cell({ item, words, quiet, isNext, selected, canFlag,
         style={({ pressed }) => [styles.cellMain, { opacity: pressed ? 0.6 : 1 }]}>
         <Bead id={item.id} state={state} colour={colour} />
         <View style={styles.cellWords}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={[styles.name, quiet && !isNext && styles.nameQuiet]}>
+          <Text numberOfLines={long ? 2 : 1} maxFontSizeMultiplier={PAINTED} style={[styles.name, quiet && !isNext && styles.nameQuiet, long && styles.nameLong]}>
             {item.title}
           </Text>
           {facts ? (
@@ -338,6 +339,8 @@ const styles = StyleSheet.create({
   cellMain: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8 },
   cellWords: { flex: 1 },
   name: { fontFamily: font.jost.semibold, fontSize: 16, lineHeight: 21, color: POSTER.cream },
+  // Two lines, and what is said under them, in the height of a row.
+  nameLong: { fontSize: 13.5, lineHeight: 15.5 },
   nameQuiet: { fontFamily: font.jost.medium, color: '#C4CCDF' },
   facts: { fontFamily: font.dmMono.medium, fontSize: 10.5, lineHeight: 14, letterSpacing: 0.3, color: POSTER.soft },
   thumb: { marginRight: 8 },

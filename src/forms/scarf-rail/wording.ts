@@ -88,7 +88,7 @@ export function railWords(collection: Collection): RailWords {
       pickedDone: 'Been before. Back again?',
       noneDone: 'No scarves yet. You never forget your first.',
       allDone: 'Every hook taken. Every pie eaten.',
-      woven: (total) => (total === 92 ? 'DONE THE 92' : `ALL ${total} DONE`),
+      woven: (total) => `ALL ${total} DONE`,
       masthead: 'Souvenir programme',
       notBeen: 'Not been yet',
     };

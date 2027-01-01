@@ -377,7 +377,7 @@ export function createActivity(engine: Engine, world: World): ActivityArea {
         const collection = await world.original(listId);
         if (!collection) continue;
         const about = { id: listId, title: collection.title, wording: collection.wording };
-        // "Films with Rachel" is the user's name for it, not a friend's.
+        // What the user calls it is not what a friend does.
         if (collection.sharedWith) about.title = list.title;
         const progress = world.progress(friend.id, list, collection.items);
         for (const item of collection.items) {

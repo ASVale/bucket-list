@@ -14,7 +14,7 @@ export type Relationship = 'self' | 'friend' | 'stranger' | 'blocked';
 /** Who may see a person's bio, interests, lists and activity. */
 export type ProfileVisibility = 'private' | 'friends' | 'public';
 
-/** Who may see a list and progress on it. Lists start as `groups`. */
+/** Who may see a list and progress on it. A new one starts as `public`: see `showNewList` in `src/state/social.ts`. */
 export type ListVisibility = Visibility;
 
 const PROFILE_VISIBILITIES: Record<ProfileVisibility, true> = { private: true, friends: true, public: true };

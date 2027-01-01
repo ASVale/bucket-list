@@ -85,6 +85,11 @@ export default function PlainList(props: PlainListProps) {
 
   const scroll = useAnimatedRef<Animated.ScrollView>();
   const field = useRef<ComponentRef<typeof TextInput>>(null);
+  const firstField = useRef<ComponentRef<typeof TextInput>>(null);
+  /** Writing on the page itself, as one does on an empty one. The slip's own line is put away meanwhile. */
+  const [onPage, setOnPage] = useState(false);
+  const empty = items.length === 0;
+  const pageLine = empty || onPage;
   const sizes = useRef({ title: 90, toolbar: 46, view: 600, y: 0 });
   const [viewHeight, setViewHeight] = useState(600);
   const keyboardUp = useKeyboardUp();
@@ -103,8 +108,9 @@ export default function PlainList(props: PlainListProps) {
   const mainTop = showParts ? (tall.chosen ?? PART_HEADING) : 0;
   const mainEnd =
     mainTop + (main.length > 0 ? main.length * rowHeight : showParts || mainNote ? (tall.note ?? rowHeight) : 0);
-  const restTop = mainEnd + (tall.rest ?? PART_HEADING);
-  const doneTop = (rest.length > 0 ? restTop + rest.length * rowHeight : mainEnd) + (tall.done ?? PART_HEADING);
+  const lineEnd = mainEnd + (pageLine ? rowHeight : 0);
+  const restTop = lineEnd + (tall.rest ?? PART_HEADING);
+  const doneTop = (rest.length > 0 ? restTop + rest.length * rowHeight : lineEnd) + (tall.done ?? PART_HEADING);
 
   const placeOf = useCallback(
     (id: ItemId): number | null => {
@@ -300,7 +306,7 @@ export default function PlainList(props: PlainListProps) {
     if (!startWriting) return;
     // Once the page has arrived: a keyboard rising mid-slide makes both stutter.
     const timer = setTimeout(() => {
-      field.current?.focus();
+      (firstField.current ?? field.current)?.focus();
       startWriting.begun();
     }, 450);
     return () => clearTimeout(timer);
@@ -391,14 +397,6 @@ export default function PlainList(props: PlainListProps) {
             </View>
 
             <View>
-              {items.length === 0 ? (
-                <FirstLine
-                  metrics={metrics}
-                  noun={wording.noun}
-                  onPress={() => field.current?.focus()}
-                />
-              ) : null}
-
               {nothingMatches ? (
                 <PageNote
                   metrics={metrics}
@@ -440,6 +438,17 @@ export default function PlainList(props: PlainListProps) {
               ) : (
                 <WindowedRows items={main} top={0} controlFor={controlFor} />
               )}
+
+              {pageLine ? (
+                <FirstLine
+                  field={firstField}
+                  metrics={metrics}
+                  noun={wording.noun}
+                  empty={empty}
+                  onAdd={add}
+                  onWriting={setOnPage}
+                />
+              ) : null}
 
               {rest.length > 0 ? (
                 <>
@@ -571,7 +580,7 @@ export default function PlainList(props: PlainListProps) {
                 onClose={() => store.setState({ selected: null })}
                 large={large}
               />
-            ) : (
+            ) : pageLine ? null : (
               <WriteLine
                 field={field}
                 margin={metrics.margin}

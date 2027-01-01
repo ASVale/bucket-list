@@ -13,7 +13,7 @@ export const privacyPolicy: LegalPage = {
     {
       kind: 'bullets',
       items: [
-        'Friends and strangers see none of your lists unless you choose to share them.',
+        'A new list can be seen by everyone who uses the app, unless you choose otherwise. You can change who sees each of your lists at any time.',
         'Only people in your groups can see your notes. You can make any list of your own private, and then nobody sees anything on it.',
         'We do not sell your data. There are no adverts, and we do not track you.',
         'You can download your data or delete your account in the app at any time.',
@@ -53,7 +53,7 @@ export const privacyPolicy: LegalPage = {
       items: [
         '**Everyone with an account** can see your username, display name, avatar and title. They appear next to comments and published lists, even if your profile is private.',
         '**Your bio, interests, level and badges**: only you, until you choose friends or everyone.',
-        '**Each list** has one setting for who can see it: Private, My groups, Friends or Everyone. It starts as My groups: only a group of yours that has the same list is told anything about it.',
+        '**Each list** has one setting for who can see it: Private, My groups, Friends or Everyone. It starts as Everyone: anybody with an account can see what is on it, what you have ticked, when, and how you rated it. You are told so as you make it, and can change it then or later. Lists you had before 1 January 2027, and the examples the app comes with, stay as they were.',
         '**When you share a list with friends or everyone**, they see what you have ticked, when, and how you rated it. They never see your notes, or what you have planned.',
         "**If a group has a list like one of yours**, the two are linked. People in the group can see which of those things you have done yourself, and when, with your ratings and notes. They never see your pictures, or your notes about going again.",
         "**On a group's own list**, people in the group see what you tick, rate and write there. If you leave, they no longer see your ratings and notes.",

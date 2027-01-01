@@ -1,5 +1,7 @@
 import Svg, { Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import { MEDAL } from './crest';
+
 // A plain shield, 40 × 46. Deliberately nobody's badge.
 export const SHIELD = 'M2.5 3 H37.5 V24 C37.5 34 28.5 40.5 20 44 C11.5 40.5 2.5 34 2.5 24 Z';
 export const LEFT = 'M20 3 H2.5 V24 C2.5 34 11.5 40.5 20 44 Z';
@@ -10,7 +12,7 @@ export const RIGHT = 'M20 3 H37.5 V24 C37.5 34 28.5 40.5 20 44 Z';
  * from the foot, its two colours in a stripe with a small plain shield, a
  * keyline, and the sheen of the coating.
  */
-export function Overprint({ id, a, b, tint: wash, shiny, x, y, width: w, height: h, badge }: {
+export function Overprint({ id, a, b, tint: wash, shiny, x, y, width: w, height: h, badge, round = false }: {
   id: string;
   a: string;
   b: string;
@@ -21,6 +23,8 @@ export function Overprint({ id, a, b, tint: wash, shiny, x, y, width: w, height:
   width: number;
   height: number;
   badge: number;
+  /** A medal and not a shield: the album is not of football. */
+  round?: boolean;
 }) {
   const stripe = Math.max(2, h * 0.035);
   const scale = badge / 46;
@@ -46,10 +50,10 @@ export function Overprint({ id, a, b, tint: wash, shiny, x, y, width: w, height:
       <Rect width={w} height={h} fill={`url(#c${id})`} />
       <Rect x={0.5} y={0.5} width={w - 1} height={h - 1} fill="none" stroke="#1B1B1B" strokeOpacity={0.35} strokeWidth={1} />
       <G transform={`translate(${w * 0.035} ${h - badge - stripe}) scale(${scale})`}>
-        <Path d={SHIELD} fill="#fff" stroke="#fff" strokeWidth={6} strokeLinejoin="round" />
-        <Path d={LEFT} fill={a} />
-        <Path d={RIGHT} fill={b} />
-        <Path d={SHIELD} fill="none" stroke="#1B1B1B" strokeOpacity={0.8} strokeWidth={2.4} />
+        <Path d={round ? MEDAL : SHIELD} fill="#fff" stroke="#fff" strokeWidth={6} strokeLinejoin="round" />
+        <Path d={round ? MEDAL : LEFT} fill={a} />
+        {round ? null : <Path d={RIGHT} fill={b} />}
+        <Path d={round ? MEDAL : SHIELD} fill="none" stroke="#1B1B1B" strokeOpacity={0.8} strokeWidth={2.4} />
       </G>
     </Svg>
   );

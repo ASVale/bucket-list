@@ -16,7 +16,8 @@ import { dayMonthYear, score } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import { CAIRN, PENNANT, POLE, shapeOf, SunWash, useWashId } from './Outline';
 import { land, paper, sky } from './palette';
-import { feet, type Wording } from './wording';
+import { metresOf } from './range/model';
+import { besides, feet, type Wording } from './wording';
 
 const DRAWING_H = 132;
 /** How long a finger has to stay on the top. */
@@ -54,7 +55,7 @@ export const Card = memo(function Card(props: Props) {
   const done = item.status === 'done';
   const inner = width - 28;
   const shape = useMemo(() => shapeOf(heights, inner, DRAWING_H, undefined, 34, 8), [heights, inner]);
-  const metres = typeof item.facts?.heightM === 'number' && item.facts.heightM > 0 ? item.facts.heightM : null;
+  const metres = metresOf(item);
   const prominence = typeof item.facts?.prominenceM === 'number' ? item.facts.prominenceM : null;
   const guide = w.guide(item.group);
   const when = done ? dayMonthYear(item.doneAt) : '';
@@ -124,6 +125,8 @@ export const Card = memo(function Card(props: Props) {
             <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.guide}>
               {guide.number ? `Book ${guide.number} · ${guide.name}` : guide.name}
             </Text>
+          ) : metres && besides(item) ? (
+            <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.guide}>{besides(item)}</Text>
           ) : null}
           <Text numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={PAINTED} accessibilityRole="header" style={styles.title}>
             {item.title}

@@ -1,13 +1,13 @@
 import type { ItemView } from '@/core';
 
-import { HEIGHT_STEP_M, type Place, type Range } from './model';
+import { HEIGHT_STEP_M, metresOf, type Place, type Range } from './model';
 
 /**
  * Hills for things that have no ground of their own: every thing on a list
  * that is not the Lake District fells, and anything a person adds to that one.
  * Each is made from its name, so it is the same hill tomorrow; its height is
- * the thing's own (`facts.heightM`) when it has one. These are not real places
- * and nothing says they are.
+ * the thing's own when it has one. These are not real places and nothing says
+ * they are.
  */
 
 /** A number from 0 to 1 out of a piece of text, and the same one every time. */
@@ -40,9 +40,12 @@ const ROWS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 const APART = 30;
 const MARGIN = 34;
 
-const heightOf = (item: ItemView): number => {
-  const known = item.facts?.heightM;
-  if (typeof known === 'number' && known > 0) return Math.min(1000, known);
+/** As high as a top can be drawn. Where a list goes higher, all of it is drawn smaller, so that the tallest still is. */
+const TALLEST = 1000;
+
+const heightOf = (item: ItemView, scale: number): number => {
+  const known = metresOf(item);
+  if (known) return known * scale;
   return 330 + Math.round(chance(item.id, 7) * 520);
 };
 
@@ -69,8 +72,13 @@ export function invented(items: readonly ItemView[], seed: string): Range {
   for (const item of items) if (!order.has(item.group ?? '')) order.set(item.group ?? '', order.size);
   const sorted = [...items].sort((a, b) => order.get(a.group ?? '')! - order.get(b.group ?? '')!);
 
-  const slots = Math.max(1, Math.ceil(sorted.length / ROWS.length));
+  // A short list is spread along its ridges too, and not stood one behind another in a heap.
+  const full = Math.max(1, Math.ceil(sorted.length / ROWS.length));
+  const slots = Math.max(full, Math.min(4, Math.ceil(sorted.length / 3)));
+  const each = slots === full ? ROWS.length : Math.ceil(sorted.length / slots);
+  const step = Math.floor(ROWS.length / each);
   const columns = Math.max(150, MARGIN * 2 + slots * APART);
+  const from = (columns - slots * APART) / 2;
   const metres = Array.from({ length: BANDS }, () => new Float32Array(columns));
 
   // The lie of the land before any hill stands on it.
@@ -84,14 +92,15 @@ export function invented(items: readonly ItemView[], seed: string): Range {
     }
   }
 
+  const scale = Math.min(1, TALLEST / Math.max(1, ...sorted.map((item) => metresOf(item) ?? 0)));
   const places: Record<string, Place> = {};
   sorted.forEach((item, index) => {
-    const slot = Math.floor(index / ROWS.length);
+    const slot = Math.floor(index / each);
     // Not a staircase from front to back: each slot deals its rows out in its own order.
-    const turn = (index % ROWS.length + Math.floor(chance(String(slot), salt) * ROWS.length) * 3 + slot * 7) % ROWS.length;
+    const turn = ((index % each) * step + Math.floor(chance(String(slot), salt) * ROWS.length) * 3 + slot * 7) % ROWS.length;
     const band = ROWS[turn];
-    const centre = Math.round(MARGIN + slot * APART + APART / 2 + (chance(item.id, 11) - 0.5) * APART * 0.55);
-    const height = heightOf(item);
+    const centre = Math.round(from + slot * APART + APART / 2 + (chance(item.id, 11) - 0.5) * APART * 0.55);
+    const height = heightOf(item, scale);
     const half = Math.round(9 + chance(item.id, 12) * 6 + height / 130);
     // Its own highest point, whatever its neighbours on the ridge are doing: two things never share a top.
     let top = 0;

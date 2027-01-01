@@ -40,6 +40,7 @@ export const HELD_BACK = {
   'scarf-rail/Scarf': { most: 1, why: 'The date is woven on the scarf’s label and the name is knitted in; its button says both.' },
   'shadow-board/Bench': { most: 1.1, why: '“Swing the lamp” is stencilled across the lid of the box.' },
   'shadow-board/Top': { most: 1.18, why: 'The enamel sign, and the tags on the rail under it, leave no more height.' },
+  'sticker-album/AlbumPage': { most: 1.19, why: 'The name of the list stands beside the page number, in the height of one line.' },
   'tape-shelf/Telly': { most: 1, why: 'Lettering on the set and the clock of the deck: pictures of things.' },
   'tape-shelf/Spine': { most: 1, why: 'A long title already fills the spine of its tape.' },
   'water-vials/VialLabel': { most: 1, why: 'The longest word already fills the label tied round the neck.' },

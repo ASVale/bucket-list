@@ -32,7 +32,7 @@ const rows: Row[] = [
 
 export const collection: Collection = {
   id: 'recipes',
-  title: 'Our kitchen',
+  title: 'Recipes',
   kind: 'queue',
   formId: 'the-hob',
   ranked: false,

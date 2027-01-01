@@ -1,9 +1,9 @@
 {
   "id": "messier-objects",
-  "title": "The Messier objects",
-  "description": "Charles Messier’s 110 galaxies, nebulae and star clusters. A small telescope will find them all.",
+  "title": "Galaxies, nebulae and star clusters",
+  "description": "The 110 on Charles Messier’s list. A small telescope will find them all.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "sticker-album",
   "ranked": false,
   "wording": {
     "done": "seen",

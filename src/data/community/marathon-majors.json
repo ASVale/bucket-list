@@ -1,9 +1,9 @@
 {
   "id": "marathon-majors",
-  "title": "World Marathon Majors",
-  "description": "The big city marathons, from Boston to Tokyo.",
+  "title": "Big city marathons",
+  "description": "The World Marathon Majors, from Boston to Tokyo.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "scarf-rail",
   "ranked": false,
   "wording": {
     "done": "run",

@@ -194,7 +194,7 @@ function PageChoices() {
           onChange={(shareActivity) => void save({ shareActivity })}
         />
         <Text style={[scrapText.quiet, styles.after]}>
-          Each list has its own “Who can see it”, in that list’s settings. They all start as “My groups”: only people in a group with the same list see what you do on it. “Private” shows it to nobody.
+          Each list has its own “Who can see it”, in that list’s settings. A new list starts as “Everyone”: anybody using the app can see what is on it, what you have ticked and when, and your ratings. “Private” shows it to nobody.
         </Text>
       </Card>
       <Outcome tone="problem">{problem}</Outcome>

@@ -4,6 +4,11 @@ import { toolFor } from '../tools/match';
 import { TOOL_IDS, TOOLS, type ToolId } from '../tools/shapes';
 
 describe('toolFor', () => {
+  test('a job that says nothing of itself takes after its list', () => {
+    expect(TOOL_IDS).toContain(toolFor('Meet the neighbours', undefined, 'Starting an allotment'));
+    expect(toolFor('Meet the neighbours', undefined, 'Starting an allotment')).not.toBe(toolFor('Meet the neighbours'));
+  });
+
   test.each<[string, ToolId]>([
     ['Paint the skirting', 'brush'],
     ['Paint the spare room', 'roller'],

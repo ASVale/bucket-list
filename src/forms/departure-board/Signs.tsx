@@ -1,5 +1,6 @@
 import IconPlaneArrival from '@tabler/icons-react-native/IconPlaneArrival';
 import IconPlaneDeparture from '@tabler/icons-react-native/IconPlaneDeparture';
+import IconTrain from '@tabler/icons-react-native/IconTrain';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -17,15 +18,17 @@ export interface SignProps {
   height: number;
   /** The detail is long: smaller, over two lines. */
   long?: boolean;
+  /** Over a list of stations. */
+  trains: boolean;
   /** How much bigger than usual its words are; it is as much taller. */
   grown: number;
 }
 
 /** An overhead airport sign. */
-export function Sign({ kind, title, detail, count, height, long = false, grown }: SignProps) {
+export function Sign({ kind, title, detail, count, height, long = false, trains, grown }: SignProps) {
   const lit = kind === 'departures';
   const ink = lit ? colour.ink : colour.yellow;
-  const Icon = lit ? IconPlaneDeparture : IconPlaneArrival;
+  const Icon = trains ? IconTrain : lit ? IconPlaneDeparture : IconPlaneArrival;
   const small = height < 52 * grown;
   return (
     <View style={[styles.sign, { height }, lit ? styles.lit : styles.outlined]}>

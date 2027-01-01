@@ -35,7 +35,7 @@ beforeEach(() => {
 afterAll(() => disconnect());
 
 it('makes the list with its history, and holds no ceremony for it', () => {
-  const brought = bring({ list }, old)!;
+  const brought = bring({ list, sees: 'public' }, old)!;
   const { trackers } = useStore.getState();
   const tracker = trackers[brought.listId];
   expect(trackers[brought.listId].customItems.map(({ title }) => title))
@@ -78,7 +78,7 @@ it('leaves what was already waiting for its ceremony waiting', () => {
   useRewardsStore.setState({ announced: [] });
   const waiting = refreshRewards().unlocks.map(({ id }) => id);
   expect(waiting.length).toBeGreaterThan(0);
-  const { unlocks } = bring({ list: { ...list, title: 'Another' } }, old)!;
+  const { unlocks } = bring({ list: { ...list, title: 'Another' }, sees: 'public' }, old)!;
   for (const id of waiting) expect(announced()).not.toContain(id);
   // Nor does the summary claim it.
   expect(unlocks.filter(({ id }) => waiting.includes(id))).toEqual([]);
@@ -90,7 +90,7 @@ it.each(Array.from({ length: 12 }, (_, seed) => [seed]))('takes the whole list a
   const { order } = useStore.getState();
   const { points } = refreshRewards();
   const logged = events();
-  const brought = bring({ list }, old)!;
+  const brought = bring({ list, sees: 'public' }, old)!;
   takeBack(brought);
   expect(useStore.getState().order).toEqual(order);
   expect(useStore.getState().trackers[brought.listId]).toBeUndefined();

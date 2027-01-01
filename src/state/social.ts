@@ -325,10 +325,29 @@ async function andReload<T>(action: Promise<Result<T>>, ...prefixes: string[]): 
   return result;
 }
 
+/** Whether there is somebody for others to see the lists of: a finished account, with its username and the age check done. */
+export const canMeet = ({ status, onboarding }: ReturnType<typeof useSession.getState>): boolean =>
+  status === 'signed-in' || (status === 'onboarding' && onboarding.username && onboarding.age);
+
+/**
+ * Every list somebody makes or adds starts as one that everyone can see (Alex, 1 January
+ * 2027), unless they chose otherwise while making it. The store makes it for their groups
+ * alone, and this asks for the rest: where there is no account or no signal, or its words
+ * may not be shown to everybody, it stays as it was made. Null when there was nothing to ask.
+ */
+export async function showNewList(listId: CollectionId, to: ListSharing['visibility'] = 'public') {
+  if ((to !== 'public' && to !== 'friends') || !canMeet(useSession.getState())) return null;
+  return groupActions.setVisibility(listId, to);
+}
+
 export const communityActions = {
   /** Then go to `/list/${listId}`. */
-  saveCopy: (id: string, formId?: FormId) =>
-    andReload(getBackend().community.saveCopy(id, formId), 'community/', 'profile/'),
+  saveCopy: async (id: string, formId?: FormId) => {
+    const result = await andReload(getBackend().community.saveCopy(id, formId), 'community/', 'profile/');
+    // Waited for, so that it cannot undo something they choose for the list a moment later.
+    if (result.ok && result.value.added) await showNewList(result.value.listId);
+    return result;
+  },
   publish: (listId: CollectionId, input: PublishInput) =>
     andReload(getBackend().community.publish(listId, input), 'community/', 'feed/mine'),
   unpublish: (id: string) => andReload(getBackend().community.unpublish(id), 'community/', 'feed/mine'),

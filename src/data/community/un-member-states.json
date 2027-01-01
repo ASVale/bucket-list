@@ -1,7 +1,7 @@
 {
   "id": "un-member-states",
-  "title": "Every UN member state",
-  "description": "All 193 members of the United Nations, one country at a time.",
+  "title": "Every country in the UN",
+  "description": "All 193 members of the United Nations, one at a time.",
   "kind": "set",
   "formId": "world-map",
   "ranked": false,

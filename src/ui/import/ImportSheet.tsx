@@ -20,6 +20,7 @@ import { DISMISS_ON_DRAG } from '../keyboard';
 import { useDraft } from '../newlist/draft';
 import { overBy } from '../newlist/NameStep';
 import { Stage } from '../newlist/Stage';
+import { WhoSeesLine } from '../newlist/WhoSeesLine';
 import { DividerTabs } from '../newlist/StepTabs';
 import { styleReason } from '../newlist/topics';
 import { ConfirmSlip } from '../sheets/ConfirmSlip';
@@ -219,7 +220,7 @@ export function ImportSheet() {
     const brought = bring(
       to
         ? { listId: to }
-        : { list: { title, kind, formId, ranked, wording: { done: doneWord, todo, noun }, items: first.map((item) => item.title) } },
+        : { list: { title, kind, formId, ranked, wording: { done: doneWord, todo, noun }, items: first.map((item) => item.title) }, sees: useDraft.getState().visibility },
       rows.rows,
     );
     if (!brought) return;
@@ -266,11 +267,11 @@ export function ImportSheet() {
 
   const footer = done || (to && fixed) ? null : source ? (
     <View style={[styles.footer, { paddingHorizontal: pad, paddingBottom: insets.bottom + space.md }]}>
+      {last && !to ? <WhoSeesLine /> : null}
       <InkButton
         label={!last ? 'Next' : !hydrated ? 'Fetching your lists…' : !fresh ? 'Working it out…' : count === 0 ? 'Nothing to bring in' : !fits ? 'No room for it' : to ? bringLabel(count, noun) : 'Make my list'}
         accessibilityLabel={last && !to && fresh && fits && count > 0 ? `Make my list, with ${bringLabel(count, noun).replace(/^Bring in /, '')}` : undefined}
         onPress={() => (last ? make() : mayGo(steps[at + 1]) ? goTo(steps[at + 1]) : undefined)}
-        style={styles.fill}
       />
     </View>
   ) : null;
@@ -486,7 +487,7 @@ const styles = StyleSheet.create({
   card: { flex: 1, backgroundColor: colors.card, boxShadow: '0px -3px 12px rgba(40,28,10,0.16)' },
   heading: { fontFamily: font.inter.bold, fontSize: 24, lineHeight: 30, letterSpacing: -0.6, color: colors.ink, marginBottom: space.md },
   plain: { fontFamily: font.inter.regular, fontSize: 16, lineHeight: 23, color: colors.pencil },
-  footer: { flexDirection: 'row', paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.rule, backgroundColor: colors.card },
+  footer: { paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.rule, backgroundColor: colors.card },
   close: { position: 'absolute', zIndex: 5 },
   closePaper: { ...StyleSheet.absoluteFill, margin: 3, backgroundColor: colors.card },
   closeButton: { minHeight: 44, paddingVertical: space.sm, paddingHorizontal: space.md },

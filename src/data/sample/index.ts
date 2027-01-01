@@ -25,6 +25,19 @@ const samples = [
 
 export const sampleCollections: Collection[] = samples.map((sample) => sample.collection);
 
+/**
+ * What an example was called before 1 January 2027. The server keeps the name a list had
+ * when it was last sent, so one that was never renamed would come back with the old one.
+ */
+const FORMERLY: Record<CollectionId, string> = {
+  films: 'Films with Rachel', recipes: 'Our kitchen', grounds: 'The 92',
+  swims: 'Waters of the world', books: 'Books to read', tv: 'Series to watch',
+};
+
+/** The name of an example as it is now, where `title` is only what it used to ship with. */
+export const sampleTitle = (id: CollectionId, title: string): string =>
+  (title === FORMERLY[id] && sampleCollections.find((one) => one.id === id)?.title) || title;
+
 export const sampleSeeds: Record<CollectionId, TrackerSeed> = Object.fromEntries(
   samples.map(({ collection: { id }, seed }: { collection: Collection; seed: TrackerSeed }) => [
     id,

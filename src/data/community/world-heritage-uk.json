@@ -1,9 +1,9 @@
 {
   "id": "world-heritage-uk",
-  "title": "World Heritage Sites in the United Kingdom",
+  "title": "World Heritage Sites in the UK",
   "description": "Every UNESCO World Heritage Site in the United Kingdom, including those shared with a neighbour.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

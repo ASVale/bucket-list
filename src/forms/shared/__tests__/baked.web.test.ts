@@ -78,6 +78,24 @@ describe('artwork painted when the app was built', () => {
     expect(await lid).toBeNull();
   });
 
+  it('has the finer picture of a sheet for a screen with fewer pixels, and never a coarser one', async () => {
+    send(packOf({ 'hob/pan@2.5': 'fine', 'hob/lid@3': 'finer', 'hob/jar@1.5': 'coarse' }));
+    expect(await baked.find('hob/pan@2')).toMatchObject({ uri: 'blob:1' });
+    expect(await baked.find('hob/lid@2')).toMatchObject({ uri: 'blob:2' });
+    expect(await baked.find('hob/jar@2')).toBeNull();
+  });
+
+  it('looks in the packs of a phone drawn in a larger window, for as long as it is there', async () => {
+    world.window = { innerWidth: 1280, innerHeight: 800 };
+    const stop = baked.forPicker(393);
+    const pan = baked.find('hob/pan@2');
+    send(packOf({ 'hob/pan@2': 'the pan' }));
+    expect(await pan).toMatchObject({ uri: 'blob:1' });
+    stop();
+    expect(await baked.find('hob/pan@2')).toBeNull();
+    expect(asked).toEqual(['/baked/hob-393.aa.bin']);
+  });
+
   it('asks for nothing in a build that was not baked, or at a width that was not', async () => {
     world.window = { innerWidth: 1024, innerHeight: 768 };
     expect(await baked.find('hob/pan@2')).toBeNull();

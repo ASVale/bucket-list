@@ -2,7 +2,7 @@
 import { validateUsername } from '@/core';
 
 /** When there is no name to go on (or none in letters a username can use). */
-const PLAIN = ['pencil_case', 'tick_by_tick', 'list_keeper', 'sunday_lists', 'one_more_tick', 'paperclip_pal'];
+const PLAIN = ['pencil_case', 'tick_by_tick', 'list_maker', 'sunday_lists', 'one_more_tick', 'paperclip_pal'];
 
 /** Best first, all allowed, none twice. Whether they are free is not known yet. */
 export function usernameIdeas(displayName: string): string[] {

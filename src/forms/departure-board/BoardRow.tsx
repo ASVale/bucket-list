@@ -1,4 +1,5 @@
 import IconPlane from '@tabler/icons-react-native/IconPlane';
+import IconTrain from '@tabler/icons-react-native/IconTrain';
 import { memo, useCallback, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -195,6 +196,7 @@ export const BoardRow = memo(function BoardRow({
             to={statusX + (status.pitch * 9) / 2 - 15}
             exit={width + 20}
             rowHeight={rowHeight}
+            train={words.trains}
           />
         ) : null}
       </Pressable>
@@ -228,17 +230,19 @@ interface PlaneProps {
   to: number;
   exit: number;
   rowHeight: number;
+  /** On rails: it comes along the row and stops at the status. */
+  train: boolean;
 }
 
 /** Comes in high on the left, loses height, and touches down on the status. */
-function Plane({ drag, taxi, threshold, from, to, exit, rowHeight }: PlaneProps) {
+function Plane({ drag, taxi, threshold, from, to, exit, rowHeight, train }: PlaneProps) {
   const top = rowHeight / 2 - 15;
   const plane = useAnimatedStyle(() => {
     const along = taxi.get() > 0 ? 1 : Math.min(1, drag.get() / threshold);
     const x = interpolate(along, [0, 1], [from, to]) + taxi.get() * (exit - to);
-    const height = interpolate(along, [0, 0.8, 1], [17, 5, 0]);
+    const height = train ? 0 : interpolate(along, [0, 0.8, 1], [17, 5, 0]);
     // Nose down on the approach, a flare just before the wheels touch.
-    const pitch = interpolate(along, [0, 0.7, 0.88, 1], [9, 9, -5, 0]);
+    const pitch = train ? 0 : interpolate(along, [0, 0.7, 0.88, 1], [9, 9, -5, 0]);
     return {
       opacity: interpolate(along, [0, 0.12], [0, 1], 'clamp') * (1 - Math.pow(taxi.get(), 4)),
       transform: [
@@ -257,6 +261,13 @@ function Plane({ drag, taxi, threshold, from, to, exit, rowHeight }: PlaneProps)
       transform: [{ translateX: x + (1 - along) * 12 }, { translateY: 3 + (1 - along) * 9 }],
     };
   });
+  if (train) {
+    return (
+      <Animated.View pointerEvents="none" style={[styles.plane, { top }, plane]}>
+        <IconTrain size={30} color={colour.white} strokeWidth={1.8} />
+      </Animated.View>
+    );
+  }
   return (
     <>
       <Animated.View pointerEvents="none" style={[styles.plane, { top }, shadow]}>

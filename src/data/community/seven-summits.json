@@ -3,7 +3,7 @@
   "title": "The Seven Summits",
   "description": "The highest mountain on each continent, by the Messner list, with Puncak Jaya for Oceania.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "fell-skyline",
   "ranked": false,
   "wording": {
     "done": "climbed",
@@ -23,12 +23,12 @@
   },
   "itemCount": 7,
   "items": [
-    {"id":"mount-everest","title":"Mount Everest","facts":{"elevation":8848},"lat":27.9881,"lng":86.925},
-    {"id":"aconcagua","title":"Aconcagua","facts":{"elevation":6962},"lat":-32.6531,"lng":-70.0117},
-    {"id":"denali","title":"Denali","facts":{"elevation":6190},"lat":63.0691,"lng":-151.0063},
-    {"id":"mount-kilimanjaro","title":"Mount Kilimanjaro","facts":{"elevation":5895},"lat":-3.0667,"lng":37.3592},
-    {"id":"mount-elbrus","title":"Mount Elbrus","facts":{"elevation":5642},"lat":43.3525,"lng":42.4379},
-    {"id":"mount-vinson","title":"Mount Vinson","facts":{"elevation":4892},"lat":-78.5253,"lng":-85.6172},
-    {"id":"puncak-jaya","title":"Puncak Jaya","facts":{"elevation":4884},"lat":-4.0833,"lng":137.1833}
+    {"id":"mount-everest","title":"Mount Everest","facts":{"heightM":8848},"lat":27.9881,"lng":86.925},
+    {"id":"aconcagua","title":"Aconcagua","facts":{"heightM":6962},"lat":-32.6531,"lng":-70.0117},
+    {"id":"denali","title":"Denali","facts":{"heightM":6190},"lat":63.0691,"lng":-151.0063},
+    {"id":"mount-kilimanjaro","title":"Mount Kilimanjaro","facts":{"heightM":5895},"lat":-3.0667,"lng":37.3592},
+    {"id":"mount-elbrus","title":"Mount Elbrus","facts":{"heightM":5642},"lat":43.3525,"lng":42.4379},
+    {"id":"mount-vinson","title":"Mount Vinson","facts":{"heightM":4892},"lat":-78.5253,"lng":-85.6172},
+    {"id":"puncak-jaya","title":"Puncak Jaya","facts":{"heightM":4884},"lat":-4.0833,"lng":137.1833}
   ]
 }

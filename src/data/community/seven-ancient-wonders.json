@@ -3,7 +3,7 @@
   "title": "Seven wonders of the ancient world",
   "description": "One still stands. For the other six, stand where they stood.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

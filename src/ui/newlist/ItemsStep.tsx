@@ -14,7 +14,6 @@ import { PencilField } from '../sketch/PencilField';
 import { colors, minTouch, space } from '../tokens';
 import { useDraft } from './draft';
 import { readLines, tellLines } from './paste';
-import { WhoSees } from './WhoSees';
 import type { Settled } from './topics';
 import { Lined } from '../Lined';
 import { LiveView } from '../a11y/Live';
@@ -120,7 +119,6 @@ export function ItemsStep({
             <Text style={styles.hint}>Rather not start from nothing?</Text>
             <TextButton label="Find a ready-made list" onPress={onBrowse} />
           </View>
-          <WhoSees />
         </View>
       }
     />

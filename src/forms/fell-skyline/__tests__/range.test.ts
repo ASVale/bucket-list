@@ -141,6 +141,18 @@ describe('hills that are made up', () => {
     expect(missed.map(({ id }) => id)).toEqual([]);
   });
 
+  test('higher than these hills can be drawn, all are drawn smaller; an elevation does for a height', () => {
+    const { places } = invented([item('everest', { facts: { elevation: 8848 } }), item('vinson', { facts: { heightM: 4892 } })], 'all');
+    expect(places.everest.heightM).toBeLessThanOrEqual(1010);
+    expect(places.vinson.heightM / places.everest.heightM).toBeCloseTo(4892 / 8848, 1);
+  });
+
+  test('a short list is spread along the ridges', () => {
+    const { places } = invented(Array.from({ length: 7 }, (_, at) => item(`top-${at}`)), 'all');
+    const columns = Object.values(places).map(({ column }) => column);
+    expect(Math.max(...columns) - Math.min(...columns)).toBeGreaterThan(40);
+  });
+
   test('nothing at all makes no ground, and one thing makes one hill', () => {
     expect(Object.keys(invented([item('only')], 'all').places)).toEqual(['only']);
   });

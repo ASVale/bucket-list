@@ -4,6 +4,7 @@ import { suggestForm } from '@/forms/catalogue';
 import {
   ANY_TOPIC,
   cleanWord,
+  formForName,
   QUICK_STARTS,
   readTopic,
   settle,
@@ -54,6 +55,19 @@ describe('topics', () => {
       expect(topicById(start.topicId)).toBeDefined();
       expect(readTopic(start.title).id).toBe(start.topicId);
     }
+  });
+});
+
+describe('formForName', () => {
+  test('no ready-written name leads to the plain style', () => {
+    expect(QUICK_STARTS.filter(({ title }) => formForName(title) === 'plain')).toEqual([]);
+  });
+
+  test('a topic no style claims has one of its own', () => {
+    expect(formForName('Things to pack')).toBe('fridge-pad');
+    expect(formForName('Gigs I have been to')).toBe('cinema-tickets');
+    expect(formForName('Comics')).toBe('bedside-books');
+    expect(formForName('Flumph wibble')).toBe('plain');
   });
 });
 

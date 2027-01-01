@@ -46,7 +46,7 @@ const rows: Row[] = [
 
 export const collection: Collection = {
   id: 'films',
-  title: 'Films with Rachel',
+  title: 'Films',
   kind: 'queue',
   formId: 'end-credits',
   ranked: true,

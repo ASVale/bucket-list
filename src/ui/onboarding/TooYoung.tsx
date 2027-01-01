@@ -79,8 +79,8 @@ export function TooYoung({ onMistake }: { onMistake: () => void }) {
       }>
       <View style={styles.words}>
         <Text style={styles.body}>
-          The lists themselves are not going anywhere. Tear the tickets, stick in the stickers, make your own: all
-          of it works without an account, and it stays on this device.
+          The lists themselves are not going anywhere. Use the ones that are here or make your own: all of it
+          works without an account, and it stays on this device.
         </Text>
         {started && cleared ? (
           <LiveText style={styles.body}>

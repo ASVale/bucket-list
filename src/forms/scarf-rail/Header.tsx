@@ -35,15 +35,17 @@ export function Header({ title, m, tabs, groups, all, only, onOnly, onBack, onAd
   const usual = title.length > 22 ? 24 : title.length > 14 ? 29 : 40;
   // Large, a middling name is lettered to fit its line, or goes on two.
   const room = (m.wide ? at.x - 8 : m.width - 90) - 70;
-  const size = Math.max(24, Math.min(usual, room / (title.length * 0.5 * m.grown)));
-  const lines = title.length > 22 || title.length * 0.5 * size * m.grown > room + 1 ? 2 : 1;
+  const fit = Math.max(24, Math.min(usual, room / (title.length * 0.5 * m.grown)));
+  const lines = title.length > 22 || title.length * 0.5 * fit * m.grown > room + 1 ? 2 : 1;
+  // Two lines over the tabs are no taller than the room above them.
+  const size = lines === 2 && !m.wide ? Math.min(fit, (at.y - top) / (2 * 1.16 * m.grown)) : fit;
   const tall = groups.length > 1 ? h : chips + 10;
   return (
     <View style={[styles.header, { height: tall }]}>
       <SheetImage sheet={panelSheet(m.width, tall, 'foot')} />
       <View style={[styles.top, { top, width: m.wide ? at.x - 8 : m.width, height: at.y > top + 20 ? at.y - top : at.h + (at.y - top) * 2 }]}>
         <ChromeButton kind="back" color={C.cream} onPress={onBack} />
-        <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.title, { fontSize: size, lineHeight: size * 1.22 }]}>{title}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={PAINTED} numberOfLines={lines} style={[styles.title, { fontSize: size, lineHeight: size * (lines === 2 ? 1.16 : 1.22) }]}>{title}</Text>
         {m.wide ? null : (
           <View style={styles.pair}>
             <ChromeButton kind="add" color={C.cream} onPress={onAdd} />

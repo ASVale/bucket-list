@@ -56,20 +56,20 @@ export function AvatarSheet() {
     </View>
   );
   return (
-    <Sheet eyebrow="The photo on your card" title="Your avatar" closeLabel="Done" onClose={close}>
+    <Sheet eyebrow="The picture on your profile" title="Your avatar" closeLabel="Done" onClose={close}>
       <Entry>
         <LiveView style={[styles.preview, big && styles.previewTall]} arrives={false}>
           {shown ? <Avatar id={shown.id} size={118} ring locked={locked} /> : null}
           <View style={big ? undefined : styles.previewText}>
-            <Text style={styles.name}>{locked ? 'Somebody you haven’t met' : shown?.name}</Text>
-            <Text style={styles.rule}>{shown ? (locked ? ruleText(shown.rule) : 'On your card now.') : ''}</Text>
+            <Text style={styles.name}>{locked ? 'Not earned yet' : shown?.name}</Text>
+            <Text style={styles.rule}>{shown ? (locked ? ruleText(shown.rule) : 'This is your picture now.') : ''}</Text>
           </View>
         </LiveView>
         <ProblemLine error={problem} />
       </Entry>
       <Entry label={`Yours, ${mine.length}`}>{grid(AVATARS.filter(({ id }) => have.has(id)))}</Entry>
       {mine.length < AVATARS.length ? (
-        <Entry label={`Still to meet, ${AVATARS.length - mine.length}`}>
+        <Entry label={`Still to earn, ${AVATARS.length - mine.length}`}>
           <Text style={styles.note}>Tap one to see how to get it.</Text>
           {grid(AVATARS.filter(({ id }) => !have.has(id)))}
         </Entry>

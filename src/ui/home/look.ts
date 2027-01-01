@@ -4,6 +4,8 @@ import { colors } from '../tokens';
 
 /** Sizes the home page is laid out by. */
 export const TILE = { width: 169.5, height: 128, across: 14, down: 22 } as const;
+/** From this much room both sorts are on the page at once, side by side, and the one New button is the side rail's. */
+export const BOTH_FROM = 880;
 /** Things to do shown of each errands list. */
 export const FEW = 3;
 

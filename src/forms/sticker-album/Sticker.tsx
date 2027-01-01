@@ -1,6 +1,6 @@
-import { memo, useId } from 'react';
+import { memo, use, useId } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { ItemView } from '@/core';
 import { font } from '@/theme/fonts';
@@ -8,6 +8,7 @@ import { Art } from '@/ui/pictures/Art';
 import { useArtwork } from '@/ui/pictures/useArtwork';
 
 import { useGrown } from '../engines/useGrown';
+import { FootballContext, MEDAL, medalOf, medalWords } from './crest';
 import { HoloFoil } from './HoloFoil';
 import { LEFT, Overprint, RIGHT, SHIELD } from './Overprint';
 import { C, coloursOf, isShiny, numberOf, panelStrength, shortName, strongest, tint } from './palette';
@@ -44,7 +45,7 @@ export interface StickerProps {
   position: number;
 }
 
-/** The front of a sticker: white border, tinted panel, two-tone shield or a picture, name. */
+/** The front of a sticker: white border, tinted panel, two-tone shield (or a medal, or a picture), name. */
 export const Sticker = memo(function Sticker({
   item,
   width: w,
@@ -54,7 +55,9 @@ export const Sticker = memo(function Sticker({
   position,
 }: StickerProps) {
   const id = useSvgId();
-  const [a, b] = coloursOf(item);
+  const football = use(FootballContext);
+  const medal = football ? null : medalWords(item, position);
+  const [a, b] = football || item.facts?.colourA !== undefined ? coloursOf(item) : medalOf(item.id);
   const shiny = isShiny(item.id);
   const main = strongest(a, b);
   const art = useArtwork(item, 'crests');
@@ -66,8 +69,8 @@ export const Sticker = memo(function Sticker({
   // Every size here has the bigger writing worked in, the small sticker's by being a bigger sticker.
   const grown = useGrown();
   const size = large ? w * 0.115 * grown : Math.min(w * 0.155, (w > 105 * grown ? 19 : 14.5) * grown);
-  const label = large ? item.title : shortName(item);
-  const nameSize = fitted(label, size, w - edge * 3, large ? w * 0.115 * 0.7 : undefined);
+  const label = medal && !large ? medal.name : large ? item.title : shortName(item);
+  const nameSize = fitted(label, size, w - edge * 3, large ? w * 0.115 * 0.7 : medal ? size * 0.55 : undefined);
   const caption = large ? size * 2.9 : size * 1.5;
   const panelW = w - edge * 2;
   const panelH = h - edge - caption;
@@ -112,7 +115,16 @@ export const Sticker = memo(function Sticker({
             />
           ))}
         </G>
-        {art ? null : (
+        {art ? null : medal ? (
+          <G transform={`translate(${shieldX} ${shieldY}) scale(${scale})`}>
+            <Path d={MEDAL} fill="#1B1B1B" opacity={0.18} transform="translate(0.8 1.6)" />
+            <Path d={MEDAL} fill={b} />
+            <Circle cx={20} cy={23} r={16.2} fill={a} />
+            <Circle cx={20} cy={23} r={14.4} fill="none" stroke={b} strokeOpacity={0.65} strokeWidth={0.7} />
+            <Path d="M5.6 15.6 A16.2 16.2 0 0 1 34.4 15.6 C26 15.6 13 19 6.8 32.4 A16.2 16.2 0 0 1 5.6 15.6 Z" fill={`url(#g${id})`} opacity={0.7} />
+            <Path d={MEDAL} fill="none" stroke="#1B1B1B" strokeOpacity={0.72} strokeWidth={1.2} />
+          </G>
+        ) : (
         <G transform={`translate(${shieldX} ${shieldY}) scale(${scale})`}>
           <Path d={SHIELD} fill="#1B1B1B" opacity={0.18} transform="translate(0.8 1.6)" />
           <Path d={LEFT} fill={a} />
@@ -122,6 +134,11 @@ export const Sticker = memo(function Sticker({
         </G>
         )}
       </Svg>
+      {medal && !art ? (
+        <View style={[styles.letters, { top: shieldY, height: shieldH }]}>
+          <Text allowFontScaling={false} style={[styles.lettersText, { fontSize: shieldH * Math.min(0.4, 1.08 / Math.max(1, medal.letters.length)) }]}>{medal.letters}</Text>
+        </View>
+      ) : null}
       {crest ? (
         <View style={{ position: 'absolute', left: (w - shieldH) / 2, top: shieldY }}>
           <Art art={crest} width={shieldH} height={shieldH} contain />
@@ -132,7 +149,7 @@ export const Sticker = memo(function Sticker({
           <View style={[styles.photo, { left: edge + band, top: edge + band, borderRadius: large ? 5 : 2 }]}>
             <Art art={photo} width={panelW - band * 2} height={panelH - band * 2} />
           </View>
-          <Overprint id={id} a={a} b={b} tint={main} shiny={shiny} x={edge + band} y={edge + band} width={panelW - band * 2} height={panelH - band * 2} badge={badge} />
+          <Overprint id={id} a={a} b={b} tint={main} shiny={shiny} x={edge + band} y={edge + band} width={panelW - band * 2} height={panelH - band * 2} badge={badge} round={!football} />
         </>
       ) : null}
       {large ? (
@@ -162,6 +179,7 @@ export const Sticker = memo(function Sticker({
 
 /** The back of a sticker: grey-white print, face down out of the packet. A picture, there for a moment: its words stay as drawn. */
 export function StickerBack({ width: w, height: h, title }: { width: number; height: number; title: string }) {
+  const football = use(FootballContext);
   const lines = Math.ceil(h / 26);
   return (
     <View style={[styles.sticker, { width: w, height: h, borderRadius: 9, backgroundColor: '#F4F2EC' }]}>
@@ -171,7 +189,7 @@ export function StickerBack({ width: w, height: h, title }: { width: number; hei
         ))}
         <Rect x={9} y={9} width={w - 18} height={h - 18} rx={4} fill="none" stroke="#B9B3A0" strokeWidth={1.2} />
         <G transform={`translate(${w / 2 - w * 0.2} ${h * 0.2}) scale(${w / 100})`}>
-          <Path d={SHIELD} fill="#F4F2EC" stroke="#8D8672" strokeWidth={1.4} />
+          <Path d={football ? SHIELD : MEDAL} fill="#F4F2EC" stroke="#8D8672" strokeWidth={1.4} />
         </G>
       </Svg>
       <View style={styles.backText}>
@@ -201,6 +219,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.25,
     textAlign: 'center',
   },
+  letters: { position: 'absolute', left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  lettersText: { fontFamily: font.outfit.extrabold, color: '#FFFDF4', letterSpacing: -0.4, includeFontPadding: false, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1.5 },
   ground: { fontFamily: font.outfit.semibold, color: '#4A4638', textAlign: 'center' },
   number: { position: 'absolute', fontFamily: font.mono.bold, color: C.ink },
   photo: { position: 'absolute', overflow: 'hidden' },

@@ -4,7 +4,7 @@ import { sampleCollections } from '@/data/sample';
 
 import { withWords } from '../Faces';
 import { doFirst, dueMark, listDue, shownNow, sideNote } from '../errandPicks';
-import { bucketSections, errandOrder, headingOf, inRows, moved, placeAlong } from '../sections';
+import { bucketSections, errandOrder, headingOf, moved, placeAlong } from '../sections';
 import { split, tabOf } from '../sorts';
 import { tilesFor } from '../tiles';
 
@@ -117,7 +117,6 @@ describe('tiles', () => {
     expect(tile.width + beside).toBeCloseTo(353);
     expect(beside).toBeGreaterThan(150);
   });
-  it('are cut into rows', () => expect(inRows([1, 2, 3], 2)).toEqual([[1, 2], [3]]));
 });
 
 describe('what to do next', () => {

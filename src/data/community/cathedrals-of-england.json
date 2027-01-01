@@ -3,7 +3,7 @@
   "title": "Anglican cathedrals of England",
   "description": "Every Church of England cathedral, from Truro to Newcastle. Evensong recommended.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

@@ -46,7 +46,7 @@ const items: Item[] = rows.map(([id, title, group, year, seasons, colour]) => {
 
 export const collection: Collection = {
   id: 'tv',
-  title: 'Series to watch',
+  title: 'TV series',
   kind: 'queue',
   formId: 'tape-shelf',
   ranked: true,

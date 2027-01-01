@@ -1,7 +1,7 @@
 import { pluralOf } from '@/core/schedule/words';
 import { INTERESTS } from '@/core/social/interests';
 import { createTracker } from '@/core/tracker';
-import type { Collection } from '@/core/types';
+import type { Collection, FormId } from '@/core/types';
 import { catalogue } from '@/forms/catalogue';
 
 import { communityLists } from '..';
@@ -56,6 +56,19 @@ const counts: Record<string, number> = {
   'marathon-majors': 8,
 };
 
+/**
+ * Forms chosen for what they are and not for what they are of: specimens in
+ * vials, spines on a shelf, an album with a numbered space for everything.
+ */
+const PICKED: Partial<Record<string, FormId>> = {
+  'chemical-elements': 'water-vials',
+  'messier-objects': 'sticker-album',
+  constellations: 'sticker-album',
+  'marathon-majors': 'scarf-rail',
+  'shakespeare-plays': 'bedside-books',
+  'tube-stations': 'departure-board',
+};
+
 /** Lists that are not of places, so have no coordinates. */
 const NOT_PLACES = ['films', 'books', 'theatre'];
 const placeless = ['national-trails', 'marathon-majors', 'chemical-elements', 'messier-objects', 'constellations'];
@@ -86,13 +99,19 @@ describe.each(communityLists.map((list) => [list.id, list] as const))('%s', (id,
     expect([list.wording.done, list.wording.todo, list.wording.noun].every(Boolean)).toBe(true);
   });
 
-  // A list wears a dress drawn from its own topic, or none: no football crest on
-  // the US states. This is what stands for it on the shop's shelf.
+  // A list wears a dress drawn from its own topic, or one picked for it by hand:
+  // no football crest on the US states. This is what stands for it on the shop's
+  // shelf, so none is left in the plain one.
   it('wears a form that suits its topic', () => {
+    expect(list.formId).not.toBe('plain');
+    if (PICKED[id]) {
+      expect(list.formId).toBe(PICKED[id]);
+      return;
+    }
     const about = `${list.title} ${pluralOf(list.wording.noun)} ${list.interests.join(' ')}`.toLowerCase().split(/[^a-z]+/);
     const { alsoAtHome = [], topics: own } = catalogue[list.formId];
     const topics = [...own, ...alsoAtHome];
-    expect(list.formId === 'plain' || about.some((word) => topics.includes(word))).toBe(true);
+    expect(about.some((word) => topics.includes(word))).toBe(true);
   });
 
   it('records its source', () => {
@@ -130,7 +149,7 @@ describe.each(communityLists.map((list) => [list.id, list] as const))('%s', (id,
     const thisYear = new Date().getFullYear();
     expect(facts.filter(([key, year]) => key === 'year' && !(Number(year) >= 1896 && Number(year) <= thisYear))).toEqual([]);
     expect(facts.filter(([key, iso]) => key === 'iso2' && !/^[A-Z]{2}$/.test(String(iso)))).toEqual([]);
-    expect(facts.filter(([key, m]) => key === 'elevation' && !(Number(m) >= 914 && Number(m) <= 8850))).toEqual([]);
+    expect(facts.filter(([key, m]) => (key === 'elevation' || (key === 'heightM' && id !== 'wainwrights')) && !(Number(m) >= 914 && Number(m) <= 8850))).toEqual([]);
   });
 
   it('makes a tracker', () => {

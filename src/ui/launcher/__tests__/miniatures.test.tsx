@@ -52,7 +52,7 @@ const FORMS: readonly FormId[] = [
 const SIZES = [[137, 104], [169.5, 128], [208, 157], [158, 172], [331, 118]] as const;
 
 describe.each(FORMS)('%s', (formId) => {
-  it.each(['The 92', 'World Heritage Sites in Greece'])('says "%s", all of it, and nothing else', async (title) => {
+  it.each(['Football teams', 'World Heritage Sites in Greece'])('says "%s", all of it, and nothing else', async (title) => {
     for (const [width, height] of SIZES) {
       const { unmount } = await render(<Drawn formId={formId} title={title} width={width} height={height} />);
       expect([width, written()]).toEqual([width, title.toLowerCase().replace(/\s/g, '')]);

@@ -9,6 +9,11 @@ import type { Picture } from './picture';
 export interface Baked {
   /** Start fetching a form's artwork: its list has just been pressed. */
   fetchFor(form: string): void;
+  /**
+   * The style picker is open on a computer, showing lists on a drawn phone this wide: look in
+   * its packs and the phone's too, whatever the window. Returns the way to stop.
+   */
+  forPicker(width: number): () => void;
   /** The sheet of this name, once it is in. Null if it was not made ahead or cannot be had: paint it. Never rejects. */
   find(key: string): Promise<Picture | null>;
 }

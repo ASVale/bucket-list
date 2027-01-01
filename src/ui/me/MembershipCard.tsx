@@ -54,7 +54,7 @@ export function MembershipCard({ width }: { width: number }) {
           </Svg>
         </Pressable>
         <View style={styles.writing}>
-          <Text style={styles.print} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)}>Keeper’s card</Text>
+          <Text style={styles.print} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(1)}>{guest ? 'Profile' : 'Your profile'}</Text>
           <View style={styles.nameLine}>
             <Text style={styles.name} maxFontSizeMultiplier={PLAIN} numberOfLines={lines(2)}>{name}</Text>
           </View>

@@ -24,6 +24,8 @@ import {
   type Visit,
 } from '@/core';
 
+import { sampleTitle } from '@/data/sample';
+
 import { movedIn, placed } from './order';
 import type { BandRows, Change, ItemRow, Key, Kind, Meta, One, Reply } from './types';
 
@@ -312,7 +314,7 @@ export function putTogether(one: One, reply: Reply, dirty: ReadonlySet<Key>, { s
     const pick = <T>(field: string, now: T, then: T) => (has('list', field) ? then : now);
     list = {
       ...list,
-      title: pick('title', l.title, list.title),
+      title: pick('title', meta.origin === 'sample' ? sampleTitle(list.id, l.title) : l.title, list.title),
       kind: pick('kind', l.kind as Collection['kind'], list.kind),
       formId: pick('form', l.form as Collection['formId'], list.formId),
       ranked: pick('ranked', l.ranked, list.ranked),

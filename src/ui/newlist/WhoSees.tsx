@@ -6,20 +6,24 @@ import { PLAIN } from '@/ui/a11y/textScale';
 
 import { LiveText } from '../a11y/Live';
 import { SHARING } from '../listsettings/words';
+import { TextButton } from '../sketch/buttons';
 import { Sketch } from '../sketch/Sketch';
 import { useCanMeet } from '../social/Guest';
 import { colors, minTouch, space } from '../tokens';
 import { useDraft } from './draft';
 
 /** Who can see the list being made. The answer is ringed, as on a paper form. Friends and everyone need an account. */
-export function WhoSees() {
+export function WhoSees({ onDone }: { onDone: () => void }) {
   const can = useCanMeet();
   const value = useDraft((state) => state.visibility);
   const choices = SHARING.filter(({ visibility }) => can || visibility === 'private' || visibility === 'groups');
   const chosen = choices.find(({ visibility }) => visibility === value) ?? choices[1];
   return (
     <View style={styles.all}>
-      <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.head}>Who can see it</Text>
+      <View style={styles.top}>
+        <Text maxFontSizeMultiplier={PLAIN} accessibilityRole="header" style={styles.head}>Who can see it</Text>
+        <TextButton label="Done" accessibilityLabel="Done choosing who can see it" onPress={onDone} />
+      </View>
       <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Who can see this list">
         {choices.map(({ visibility, title, short }) => {
           const on = visibility === chosen.visibility;
@@ -46,7 +50,8 @@ export function WhoSees() {
 }
 
 const styles = StyleSheet.create({
-  all: { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: space.md, marginTop: space.md },
+  all: { paddingBottom: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   head: { fontFamily: font.inter.semibold, fontSize: 16, lineHeight: 22, color: colors.ink },
   row: { flexDirection: 'row', flexWrap: 'wrap', marginLeft: -9 },
   answer: { minHeight: minTouch, paddingHorizontal: 9, justifyContent: 'center' },

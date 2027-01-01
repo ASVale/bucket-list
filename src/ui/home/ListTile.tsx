@@ -18,7 +18,7 @@ import { useToday } from './useToday';
 const NONE: never[] = [];
 
 /** One bucket list: the thing it looks like, with who keeps it with you and what is due on it. */
-export const ListTile = memo(function ListTile({ collection, width, height, beside = 0, arrived = false, onMenu }: {
+export const ListTile = memo(function ListTile({ collection, width, height, beside = 0, arrived = false, onMenu, onStep }: {
   collection: Collection;
   width: number;
   height: number;
@@ -27,6 +27,8 @@ export const ListTile = memo(function ListTile({ collection, width, height, besi
   /** Only just added: it is seen to arrive. */
   arrived?: boolean;
   onMenu: OpenMenu;
+  /** Where it can be picked up and moved: a place earlier or later. Holding it is then seen to by whatever it is held by. */
+  onStep?: (by: -1 | 1) => void;
 }) {
   const reduced = useReducedMotion();
   const press = useSharedValue(0);
@@ -48,6 +50,7 @@ export const ListTile = memo(function ListTile({ collection, width, height, besi
           also={[company?.words, due?.spoken].filter(Boolean).join(', ') || null}
           press={press}
           onMenu={(event?: GestureResponderEvent) => onMenu(collection, event?.nativeEvent)}
+          onStep={onStep}
         />
         {company ? <Faces company={company} style={styles.faces} /> : null}
         {due ? <DueTag mark={due} /> : null}

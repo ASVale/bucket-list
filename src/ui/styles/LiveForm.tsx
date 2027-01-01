@@ -7,7 +7,8 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 import type { FormId } from '@/core';
 import type { ListFormActions, PlainListProps } from '@/forms/contract';
 import PlainList from '@/forms/plain';
-import { getForm } from '@/forms/registry';
+import { getForm, preloadForm } from '@/forms/registry';
+import { baked } from '@/forms/shared/baked';
 import { font } from '@/theme/fonts';
 import { useLayout } from '@/ui/layout';
 import { StageProvider } from '@/ui/shell/stage';
@@ -31,7 +32,7 @@ const INERT: ListFormActions = {
 const never = () => false;
 
 const BEZEL = 7;
-/** The phone drawn when the list is not being looked at on one. */
+/** The phone drawn when the list is not being looked at on one. scripts/bake/bake.mjs paints its artwork ahead (`PICKER`). */
 const PHONE = { width: 393, height: 830 };
 const PHONE_INSETS = { top: 26, right: 0, bottom: 10, left: 0 };
 /** Long enough for the press that asked for it to be seen first. */
@@ -69,8 +70,13 @@ export function LiveForm({
   const height = screen.height * scale;
   const radius = Math.min(34, 46 * scale);
 
+  // Before anything of the form's is asked for.
+  useEffect(() => (onPhone ? undefined : baked?.forPicker(PHONE.width)), [onPhone]);
+
   const [shown, setShown] = useState<FormId | null>(null);
   useEffect(() => {
+    // Its code, lettering and artwork can be on their way in the meantime.
+    preloadForm(formId);
     const timer = setTimeout(() => setShown(formId), MOUNT_AFTER_MS);
     return () => clearTimeout(timer);
   }, [formId]);

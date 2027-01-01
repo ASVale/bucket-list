@@ -203,7 +203,7 @@ describe('the stats only a group has', () => {
     expect(corners.data.corners.map(({ member, list, count, of }) => [member.name, list.collectionId, count, of])).toEqual([
       ['Joss', 'pubs', 7, 7], ['Morgan', 'films', 5, 8], ['Priya', 'fells', 6, 9], ['Tomasz', 'countries', 4, 5],
     ]);
-    expect(corners.line).toBe('Joss: London pubs, 7. Priya: Lake District peaks, 6. Tomasz: Countries, 4. You: Films with Rachel, 5.');
+    expect(corners.line).toBe('Joss: London pubs, 7. Priya: Lake District peaks, 6. Tomasz: Countries, 4. You: Films, 5.');
 
     // Everybody on the one list: no corners to speak of.
     const oneList = groupWrapped({
@@ -229,7 +229,7 @@ describe('the stats only a group has', () => {
   it('says which lists were begun, and by whom', () => {
     const begun = get(rich, 'begun')!;
     expect(begun.data.lists.map(({ cast }) => cast.collectionId)).toEqual(['films']);
-    expect(begun.headline).toBe('You got Films with Rachel going');
+    expect(begun.headline).toBe('You got Films going');
     expect(begun.line).toBe('First on it: Arrival, on 14 March.');
   });
 
@@ -366,7 +366,6 @@ describe('thin and empty groups', () => {
       .filter(({ stat }) => stat !== opening)
       .map(({ stat }) => `${stat.headline} ${stat.line} ${stat.spoken}`)
       .join(' ')
-      .replaceAll('Films with Rachel', 'Films')
       .replaceAll('Rachel and you', 'the group');
     expect(after).not.toContain('Rachel');
     expect(rest.length).toBeGreaterThan(0);
@@ -377,7 +376,7 @@ describe('the lines to share', () => {
   it('are counts and list titles under the group’s name, and name no member', () => {
     expect(rich.summary.lines).toEqual([
       'The Sunday lot, 2026: 30 things done between four of us across 4 lists.',
-      'Most on: London pubs (12), Lake District peaks (7), Films with Rachel (6).',
+      'Most on: London pubs (12), Lake District peaks (7), Films (6).',
       'Longest run: 8 weeks.',
       'Furthest apart: 19,580 km.',
       'Type: Walks for the lunch.',

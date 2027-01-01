@@ -54,7 +54,7 @@ it('are in the copy of the data, with the shortlist', async () => {
   const others = kept.filter(({ title }) => title !== 'The Mayflower');
   expect(others.map(({ title }) => title).sort()).toEqual(['The Blackfriar', 'The Harp']);
   expect(others.every(({ fromExample }) => fromExample)).toBe(true);
-  const films = (await good(t.backend.auth.exportMyData())).lists.find(({ title }) => title === 'Films with Rachel')!;
+  const films = (await good(t.backend.auth.exportMyData())).lists.find(({ title }) => title === 'Films')!;
   expect(films.items.some(({ onShortlist }) => onShortlist)).toBe(false);
 });
 

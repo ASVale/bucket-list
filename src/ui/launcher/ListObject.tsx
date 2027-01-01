@@ -9,6 +9,7 @@ import { haptic } from '@/forms/shared/haptics';
 import { useStore } from '@/state/store';
 import { useList } from '@/state/useList';
 
+import { MENU_ACTION, STEP_ACTIONS, stepOf } from '../home/menu';
 import { listPath } from '../shell/openOnList';
 import { miniatureFor } from './miniatures';
 import { useOurs } from './useOurs';
@@ -19,7 +20,8 @@ export function useSpokenList(collection: Collection): string {
   return example ? `${collection.title}, example` : collection.title;
 }
 
-const MENU = [{ name: 'menu', label: 'Move, pin, archive or settings' }];
+const MENU = [MENU_ACTION];
+const MENU_AND_STEPS = [MENU_ACTION, ...STEP_ACTIONS];
 
 /** One list as the thing it looks like, wired to its data and to the route. */
 export const ListObject = memo(function ListObject({
@@ -30,6 +32,7 @@ export const ListObject = memo(function ListObject({
   also,
   press: shared,
   onMenu,
+  onStep,
 }: {
   collection: Collection;
   width: number;
@@ -42,6 +45,8 @@ export const ListObject = memo(function ListObject({
   press?: SharedValue<number>;
   /** Pressed and held, or asked for by a screen reader (then with no event). */
   onMenu?: (event?: GestureResponderEvent) => void;
+  /** Where it can be dragged: a place earlier or later. Pressing and holding it is then no business of this. */
+  onStep?: (by: -1 | 1) => void;
 }) {
   const router = useRouter();
   const reduced = useReducedMotion();
@@ -57,9 +62,11 @@ export const ListObject = memo(function ListObject({
       accessibilityRole="button"
       accessibilityLabel={also ? `${label}, ${also}` : label}
       accessibilityHint={onMenu ? 'Opens this list. Press and hold to move, pin or archive it' : 'Opens this list'}
-      accessibilityActions={onMenu ? MENU : undefined}
+      accessibilityActions={onStep ? MENU_AND_STEPS : onMenu ? MENU : undefined}
       onAccessibilityAction={({ nativeEvent }: AccessibilityActionEvent) => {
-        if (nativeEvent.actionName === 'menu') onMenu?.();
+        const by = stepOf(nativeEvent.actionName);
+        if (by) onStep?.(by);
+        else if (nativeEvent.actionName === MENU_ACTION.name) onMenu?.();
       }}
       onPressIn={() => {
         haptic.tap();
@@ -69,7 +76,7 @@ export const ListObject = memo(function ListObject({
       }}
       onPressOut={() => press.set(withSpring(0, { damping: 13, stiffness: 190 }))}
       onPress={() => router.push(listPath(collection.id))}
-      onLongPress={onMenu}
+      onLongPress={onStep ? undefined : onMenu}
       delayLongPress={420}
       hitSlop={reach ? { right: reach } : undefined}
       style={({ pressed }) => ({ width, height, opacity: reduced && pressed ? 0.7 : 1 })}>

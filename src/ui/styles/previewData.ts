@@ -45,6 +45,32 @@ function look(collection: Collection, items: ItemView[], examples: boolean): Lis
   };
 }
 
+/**
+ * Whether two looks show the same list, whatever style each is in. A look is
+ * made anew with every choice, and a page of objects need not be drawn again
+ * because one of them was chosen.
+ */
+export function sameList(a: ListLook, b: ListLook): boolean {
+  if (a === b) return true;
+  const one = { ...a.collection, formId: null, wording: null, items: null };
+  const other = { ...b.collection, formId: null, wording: null, items: null };
+  return (
+    a.examples === b.examples &&
+    alike(one, other) &&
+    alike(a.collection.wording, b.collection.wording) &&
+    alike(a.collection.items, b.collection.items) &&
+    a.items.length === b.items.length &&
+    a.items.every((item, at) => alike(item, b.items[at]))
+  );
+}
+
+/** The same things under the same names, one level down. */
+function alike(a: object, b: object): boolean {
+  if (a === b) return true;
+  const [left, right] = [Object.entries(a), b as Record<string, unknown>];
+  return left.length === Object.keys(b).length && left.every(([name, value]) => name in b && Object.is(value, right[name]));
+}
+
 /** A list that exists, exactly as it stands. */
 export function lookOf(collection: Collection, items: ItemView[]): ListLook {
   return look(collection, items, false);

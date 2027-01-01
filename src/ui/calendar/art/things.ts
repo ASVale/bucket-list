@@ -72,7 +72,7 @@ function film(it: Thing, big: boolean): string {
     `<path d="M4.5 25H66" stroke="#fff" stroke-opacity=".7" stroke-width="1"/></g>`;
 }
 
-// Our kitchen: the pan it was made in, from above.
+// Recipes: the pan it was made in, from above.
 const METAL: Record<Vessel, [string, string, string]> = { steel: ['#EEF1F3', '#B4BBC1', '#6D757C'], volcano: ['#F08A4B', '#CF4F1F', '#7E2A0C'], teal: ['#4FA79A', '#1F6E67', '#0C3B38'], copper: ['#EDB487', '#B9683A', '#6A3314'], skillet: ['#5B5F63', '#2C2F33', '#111315'], enamel: ['#FFFFFF', '#EFEBDD', '#27518F'], bowl: ['#FFFFFF', '#EFEBDD', '#27518F'], dish: ['#F08A4B', '#CF4F1F', '#7E2A0C'], tagine: ['#EDB487', '#B9683A', '#6A3314'], wok: ['#5B5F63', '#2C2F33', '#111315'], tin: ['#EEF1F3', '#B4BBC1', '#6D757C'] };
 function morsel(b: Bit, x: number, y: number, turn: number): string {
   const s = b.s * 31;

@@ -218,9 +218,9 @@ describe('community lists', () => {
   it('can be filtered and searched, newest first', async () => {
     const titles = async (query: Parameters<ReturnType<typeof community>['browse']>[0]) =>
       (await good(community().browse({ limit: 50, ...query }))).items.map((list) => list.title);
-    expect(await titles({ interests: ['swimming'] })).toEqual(['Waters to swim']);
+    expect(await titles({ interests: ['swimming'] })).toEqual(['Swimming spots']);
     expect(await titles({ search: 'PÚBS london' })).toEqual(['Forty London pubs']);
-    expect(await titles({ search: 'gardening' })).toEqual(['First year on an allotment']);
+    expect(await titles({ search: 'gardening' })).toEqual(['Starting an allotment']);
     expect(await titles({ search: 'zzz' })).toEqual([]);
     expect((await titles({ sort: 'new' }))[0]).toBe('Rainy Sunday jobs');
     const dates = (await good(community().browse({ limit: 50 }))).items.map((list) => list.publishedAt);

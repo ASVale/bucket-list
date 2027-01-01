@@ -20,6 +20,9 @@ export const cardHeight = (width: number) => Math.max(222, Math.round(width * 0.
 const STOCK = '#F6E8C6';
 const PRINT = '#5E4522';
 
+/** As many stickers as the card shows; any more are counted beside them. */
+const MOST = 4;
+
 const titles = new Map(TITLES.map((title) => [title.id, title.name]));
 
 /**
@@ -58,8 +61,8 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
   const pad = small ? 12 : 22;
   const face = small ? 58 : Math.round(width * 0.27);
   const sticker = small ? 31 : 46;
-  const most = small ? 4 : 7;
-  const shown = interests.slice(-most);
+  const shown = interests.slice(0, MOST);
+  const more = interests.length - shown.length;
   // Deeper for larger words: the lines written on it are all still there.
   const bigger = grown(useWindowDimensions().fontScale, PLAIN) - 1;
   const height = small ? 116 + Math.round(bigger * 62) : cardHeight(width) + Math.round(bigger * 90);
@@ -71,10 +74,10 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
     <View
       accessible
       accessibilityLabel={[
-        name ? `Your card: ${name}` : 'Your card, not filled in yet',
+        name ? `Your profile: ${name}` : 'Your profile, not filled in yet',
         username ? `@${username}` : null,
         `Step ${current + 1} of ${names.length}: ${names[current]}`,
-        interests.length ? `${interests.length} interests stuck on` : null,
+        interests.length ? `${interests.length} ${interests.length === 1 ? 'interest' : 'interests'} picked` : null,
       ]
         .filter(Boolean)
         .join('. ')}
@@ -83,7 +86,7 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
       <View style={styles.row}>
         <View style={styles.writing}>
           <Text style={[styles.print, small && { fontSize: 11, lineHeight: 14 }]} maxFontSizeMultiplier={PLAIN} numberOfLines={1}>
-            Keeper’s card
+            Your profile
           </Text>
           <View style={[styles.nameLine, { minHeight: small ? 28 : 46, marginTop: small ? 1 : space.sm }]}>
             <Text
@@ -140,13 +143,8 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
         )}
       </View>
 
-      {/* Stuck on along the edge, the newest on top. */}
-      <View style={[styles.stickers, small ? { right: 6, bottom: -7 } : { right: -14, bottom: -20 }]}>
-        {interests.length > most ? (
-          <Text style={styles.more} maxFontSizeMultiplier={PLAIN}>
-            +{interests.length - most}
-          </Text>
-        ) : null}
+      {/* Stuck on along the edge: the first few, then how many more there are. */}
+      <View style={[styles.stickers, small ? { right: 6, bottom: -7 } : { right: -14, bottom: -29 }]}>
         {shown.map((id, index) => (
           <Landing
             key={id}
@@ -158,6 +156,16 @@ export function KeeperCard({ page, width, small = false }: { page: Page; width: 
             <InterestSticker id={id} size={sticker} />
           </Landing>
         ))}
+        {more > 0 ? (
+          // Put down again at each new number, so that every pick is seen to do something.
+          <Landing key={`+${more}`} height={small ? -50 : 10} turn={-30} tilt={4} scale={1.6} style={{ marginLeft: -sticker * 0.16 }}>
+            <View style={[styles.more, { minWidth: sticker, height: sticker, borderRadius: sticker / 2 }]}>
+              <Text style={[styles.moreCount, !small && { fontSize: 17, lineHeight: 22 }]} maxFontSizeMultiplier={PLAIN}>
+                +{more}
+              </Text>
+            </View>
+          </Landing>
+        ) : null}
       </View>
     </View>
   );
@@ -194,5 +202,12 @@ const styles = StyleSheet.create({
   dash: { position: 'absolute', left: '28%', right: '28%', top: '46%', height: 2, backgroundColor: PRINT, transform: [{ rotate: '-8deg' }] },
   boxLabel: { fontFamily: font.mono.regular, fontSize: 11, lineHeight: 14, color: PRINT },
   stickers: { position: 'absolute', flexDirection: 'row', alignItems: 'center' },
-  more: { fontFamily: font.mono.bold, fontSize: 11, color: PRINT, marginRight: 3 },
+  more: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    backgroundColor: '#FFFFFF',
+    boxShadow: '1px 2px 2px rgba(60,40,20,0.22)',
+  },
+  moreCount: { fontFamily: font.mono.bold, fontSize: 13, lineHeight: 17, color: PRINT },
 });

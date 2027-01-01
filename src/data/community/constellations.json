@@ -3,7 +3,7 @@
   "title": "The 88 constellations",
   "description": "Every constellation in the sky. You will need to cross the equator.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "sticker-album",
   "ranked": false,
   "wording": {
     "done": "spotted",

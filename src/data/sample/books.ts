@@ -44,7 +44,7 @@ const rows: Row[] = [
 
 export const collection: Collection = {
   id: 'books',
-  title: 'Books to read',
+  title: 'Books',
   kind: 'queue',
   formId: 'bedside-books',
   ranked: true,

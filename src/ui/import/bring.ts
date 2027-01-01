@@ -9,7 +9,9 @@ import type { Collection, Tracker } from '@/core';
 import type { Arrival } from '@/core/import';
 import { refreshRewards, useRewardsStore, withoutRewards } from '@/state/rewards';
 import { useSaving } from '@/state/saving';
+import { showNewList } from '@/state/social';
 import { useStore, type NewList } from '@/state/store';
+import type { OwnVisibility } from '@/ui/listsettings/words';
 
 export interface Brought {
   listId: string;
@@ -30,7 +32,8 @@ export interface Brought {
 
 const eventsNow = () => useRewardsStore.getState().log.events.map((event) => JSON.stringify(event));
 
-export type Onto = { list: NewList } | { listId: string };
+/** A new list, with who is to see it, or one that is there. */
+export type Onto = { list: NewList; sees: OwnVisibility } | { listId: string };
 
 /** Rows of a spreadsheet. */
 export const bring = (onto: Onto, arrivals: readonly Arrival[]): Brought | null =>
@@ -45,7 +48,7 @@ export function bringWith(onto: Onto, put: (listId: string) => string[]): Brough
   let itemIds: string[] = [];
   useSaving.setState({ over: null });
   withoutRewards(() => {
-    listId = 'list' in onto ? useStore.getState().createList(onto.list) : onto.listId;
+    listId = 'list' in onto ? useStore.getState().createList({ ...onto.list, visibility: onto.sees === 'private' ? 'private' : 'groups' }) : onto.listId;
     if (listId) itemIds = put(listId);
     // Turned away for its size, and a slip says so: no empty list is left behind for it.
     if (listId && useSaving.getState().over) {
@@ -57,6 +60,7 @@ export function bringWith(onto: Onto, put: (listId: string) => string[]): Brough
   if (id && 'list' in onto) {
     // Making a list is something they did just now.
     useRewardsStore.getState().record({ type: 'created-list', at: Date.now(), collectionId: id });
+    void showNewList(id, onto.sees);
   }
   const after = refreshRewards();
   const had = new Set(before.unlocks.map((unlock) => unlock.id));

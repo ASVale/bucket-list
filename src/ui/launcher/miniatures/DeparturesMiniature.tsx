@@ -1,8 +1,10 @@
 import IconPlaneDeparture from '@tabler/icons-react-native/IconPlaneDeparture';
+import IconTrain from '@tabler/icons-react-native/IconTrain';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import { boardWords } from '@/forms/departure-board/wording';
 import { font } from '@/theme/fonts';
 
 import { artUnit } from '../art/Words';
@@ -12,8 +14,9 @@ import type { MiniatureProps } from '../types';
 /** The narrowest flap a letter can still be read on. */
 const NARROWEST = 8;
 
-/** Countries: a split-flap board under the sign for departures, the list's name on its flaps. Held down, they ripple. */
+/** Countries: a split-flap board under the sign for departures (of trains, for a list of stations), the list's name on its flaps. Held down, they ripple. */
 export function DeparturesMiniature({ collection, ours, width, height, press }: MiniatureProps) {
+  const Sign = boardWords(collection).trains ? IconTrain : IconPlaneDeparture;
   const u = artUnit(width, height);
   const pad = Math.round(9 * u);
   const gap = 1.5;
@@ -41,7 +44,7 @@ export function DeparturesMiniature({ collection, ours, width, height, press }: 
   return (
     <View style={[styles.board, { width, height, padding: pad }]}>
       <View style={[styles.sign, { height: signH }, ours && styles.second]}>
-        <IconPlaneDeparture size={signH * 0.76} color="#0B0B0C" strokeWidth={2.2} />
+        <Sign size={signH * 0.76} color="#0B0B0C" strokeWidth={2.2} />
         <Svg width={signH * 0.6} height={signH * 0.6} viewBox="0 0 12 12"><Path d="M3 1.5H10.5V9M10.2 1.8L1.8 10.2" stroke="#0B0B0C" strokeWidth={2} fill="none" /></Svg>
       </View>
       <View style={[styles.rows, { height: room, gap }]}>

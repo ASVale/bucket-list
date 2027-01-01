@@ -6,7 +6,7 @@ import { flags } from '@/config/flags';
 import { countOf, isExamplePicture } from '@/core';
 import { haptic } from '@/forms/shared/haptics';
 import type { BackendError } from '@/services/backend/types';
-import { groupListActions, useGroups } from '@/state/social';
+import { groupListActions, showNewList, useGroups } from '@/state/social';
 import { useStore, type ListMeta } from '@/state/store';
 import type { ListState } from '@/state/useList';
 
@@ -114,9 +114,10 @@ export function Housekeeping({ list, meta, onAsk }: { list: ListState; meta: Lis
     <Scrap title="Housekeeping" tilt={0.3}>
       <Job
         label="Make a copy"
-        text="The same things on it, none of them ticked. Private, whoever sees this one."
+        text="The same things on it, none of them ticked. Whoever can see this one can see the copy."
         onPress={() => {
           const copy = useStore.getState().duplicateList(id);
+          if (copy) void showNewList(copy, meta.visibility);
           if (copy) router.replace(`/list/${copy}/settings` as never);
         }}
       />

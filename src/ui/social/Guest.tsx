@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useMyAvatar } from '@/state/myLook';
 import { useSession } from '@/state/session';
+import { canMeet } from '@/state/social';
 import { font } from '@/theme/fonts';
 
 import { AccountPrompt } from '../onboarding/AccountPrompt';
@@ -14,7 +15,7 @@ import { PaperDoll } from './PaperDoll';
 
 /** Friends need a finished account: a username, and the age check done. */
 export function useCanMeet(): boolean {
-  return useSession((state) => state.status === 'signed-in' || (state.status === 'onboarding' && state.onboarding.username && state.onboarding.age));
+  return useSession(canMeet);
 }
 
 const GAINS = [

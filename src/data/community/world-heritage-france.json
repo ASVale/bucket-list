@@ -3,7 +3,7 @@
   "title": "World Heritage Sites in France",
   "description": "Every UNESCO World Heritage Site in France, including those shared with a neighbour.",
   "kind": "set",
-  "formId": "plain",
+  "formId": "world-map",
   "ranked": false,
   "wording": {
     "done": "visited",

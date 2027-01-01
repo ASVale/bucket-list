@@ -64,6 +64,7 @@ export function TopSigns(props: TopSignsProps) {
               title={pick.item.status === 'done' ? words.againSign : words.pickedSign}
               detail={pick.item.title}
               height={signHeight}
+              trains={words.trains}
               grown={grown}
             />
           </Animated.View>
@@ -75,7 +76,8 @@ export function TopSigns(props: TopSignsProps) {
             long={detail.length > room}
             count={count}
             height={signHeight}
-              grown={grown}
+            trains={words.trains}
+            grown={grown}
           />
         )}
         <LinearGradient

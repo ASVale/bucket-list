@@ -322,9 +322,11 @@ export default function WorldMap(props: ListFormProps) {
     />
   ) : null;
 
+  // More than one line holds between the buttons: two smaller ones, in the same strip.
+  const long = collection.title.length * 15 > (panel?.width ?? layout.width) - (panel ? 160 : timeline ? 212 : 168);
   const title = (
     <View style={styles.titles}>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={[styles.title, !panel && layout.width < 360 && styles.titleSmall]}>
+      <Text accessibilityRole="header" numberOfLines={long ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.6} maxFontSizeMultiplier={PAINTED} style={[styles.title, !panel && layout.width < 360 && styles.titleSmall, long && styles.titleLong]}>
         {collection.title.toUpperCase()}
       </Text>
       <Text numberOfLines={1} maxFontSizeMultiplier={PAINTED} style={styles.progress}>
@@ -501,6 +503,7 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingTop: 6 },
   titles: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   title: { fontFamily: font.jost.bold, fontSize: 16, lineHeight: 21, letterSpacing: 3.6, paddingLeft: 3.6, color: POSTER.goldPale, textAlign: 'center' },
+  titleLong: { fontSize: 12.5, lineHeight: 15, letterSpacing: 1.7, paddingLeft: 1.7 },
   titleSmall: { fontSize: 13.5, letterSpacing: 2.2, paddingLeft: 2.2 },
   progress: { fontFamily: font.dmMono.medium, fontSize: 10, lineHeight: 15, letterSpacing: 0.2, color: POSTER.soft, textAlign: 'center' },
   knobs: { position: 'absolute', zIndex: 2 },

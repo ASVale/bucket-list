@@ -13,6 +13,7 @@ import { warmWorldOutlines, worldOutlines } from '@/maps/world/shapes';
 import { useWorld } from '@/maps/world/useWorld';
 
 import type { Edges, Layout } from './metrics';
+import { mostOf } from './most';
 
 /** How close the whole world may be brought. */
 const CLOSEST = 40;
@@ -82,7 +83,8 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
 
   const limits = useMemo<ViewLimits>(() => {
     if (!scene) return NOWHERE;
-    if (!scene.limits.edge) return scene.limits;
+    // A part of the world is kept between the title and the drawer too, and not in the middle of what they cover.
+    if (!scene.limits.edge) return { ...scene.limits, edge: { top: over.top + 20, right: over.right + 8, bottom: cover + 20, left: over.left + 8 } };
     // Close enough, on the whole world, to tell two neighbouring islands of the Caribbean apart.
     const maxK = scene.kind === 'world' ? Math.max(scene.limits.maxK, CLOSEST) : scene.limits.maxK;
     return { ...scene.limits, maxK, edge: { top: over.top, right: over.right + 8, bottom: cover, left: over.left + 8 } };
@@ -94,14 +96,18 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
   const [opened, setOpened] = useState<{ room: string; home: View } | null>(null);
   let home = opened && opened.room === room ? opened.home : UNIT;
   if (scene && room && opened?.room !== room) {
+    const aired = { top: margin.top + 24, right: margin.right + 60, bottom: margin.bottom + 30, left: margin.left + 24 };
     if (scene.kind === 'world') {
       const xs: number[] = [];
       for (const region of scene.regions.values()) if (region.item.status === 'done') xs.push(region.x);
       for (const node of scene.nodes) if (node.item.status === 'done') xs.push(node.x);
       const startLimits: ViewLimits = { ...scene.limits, edge: { top: margin.top, right: margin.right + 8, bottom: margin.bottom, left: margin.left + 8 } };
-      home = openingView(scene, startLimits, margin, xs.length > 0 ? median(xs) : null);
+      // Nearly all of them in one country, and a few a whole ocean away: it opens on the country.
+      const most = mostOf([...scene.regions.values(), ...scene.nodes], 4);
+      home = most ? frameBox(most, limits, aired) : openingView(scene, startLimits, margin, xs.length > 0 ? median(xs) : null);
     } else {
-      home = scene.home;
+      const most = mostOf([...scene.regions.values(), ...scene.nodes]);
+      home = most ? frameBox(most, limits, aired) : scene.home;
     }
     setOpened({ room, home });
   }
@@ -133,7 +139,7 @@ export function useAtlas(input: { collection: Collection; items: ItemView[]; lay
     // The sheet is named by its key: a new object for the same sheet is not a new sheet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fineWorld, sheetKey]);
-  if (worldwide && !fine && scene && camera.settled.k >= Math.max(FINE_FROM, home.k * 1.9)) setFine(true);
+  if (worldwide && !fine && scene && (home.k >= FINE_FROM * 2 || camera.settled.k >= Math.max(FINE_FROM, home.k * 1.9))) setFine(true);
 
   // The list goes, or comes back: what was in the middle of the map stays there. The whole
   // world grows to fill the page, and is as it was again unless it was moved in or out meanwhile.

@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -13,9 +13,10 @@ import { miniatureFor } from '@/ui/launcher/miniatures';
 
 import { Sketch } from '../sketch/Sketch';
 import { colors, space, type } from '../tokens';
+import { fetchStyleLettering } from './ahead';
 import { orderStyles, styleAccess, styleInfo } from './info';
 import { MiniObject, objectFit } from './MiniObject';
-import { lookIn, type ListLook } from './previewData';
+import { lookIn, sameList, type ListLook } from './previewData';
 
 export interface SuggestedStyle {
   formId: FormId;
@@ -37,20 +38,43 @@ export interface StyleCatalogueProps {
   width: number;
 }
 
+/** As many objects as are in view when the catalogue opens, on most screens. They come with it. */
+const AT_ONCE = 3;
+/** And then this many at a time. */
+const A_TURN = 2;
+
 /**
  * Every style as the object it would put on the home screen, wearing this
  * list's own name and progress. Objects swap sides down the page, like plates
- * in a printed catalogue.
+ * in a printed catalogue. The words are all there at once; the objects further
+ * down follow a couple at a time, each in a space already its size, so that opening
+ * the catalogue does not hold the page up.
  */
 export function StyleCatalogue(props: StyleCatalogueProps) {
-  const { look, sampleId, current, currentLabel = 'In use', suggested, open, onOpen, width } = props;
+  const { sampleId, current, currentLabel = 'In use', suggested, open, width } = props;
+  // Choosing one gives a new look and a new `onOpen`. Only what differs is drawn again.
+  const [look, setLook] = useState(props.look);
+  if (look !== props.look && !sameList(look, props.look)) setLook(props.look);
+  const latest = useRef(props.onOpen);
+  useLayoutEffect(() => {
+    latest.current = props.onOpen;
+  });
+  const onOpen = useCallback((formId: FormId) => latest.current(formId), []);
   // The order is settled when the catalogue opens: choosing must not shuffle it.
   const suggestedId = suggested?.formId ?? null;
   const ids = useMemo(() => orderStyles(suggestedId, null), [suggestedId]);
+  const [drawn, setDrawn] = useState(AT_ONCE);
+  const all = drawn >= ids.length;
+  useEffect(() => {
+    if (all) return;
+    const timer = setTimeout(() => setDrawn((count) => count + A_TURN));
+    return () => clearTimeout(timer);
+  }, [drawn, all]);
+  useEffect(fetchStyleLettering, []);
   let halves = 0;
   return (
     <View>
-      {ids.map((formId) => {
+      {ids.map((formId, at) => {
         const wide = miniatureFor(formId).span === 'wide';
         const mirrored = !wide && halves++ % 2 === 1;
         return (
@@ -65,6 +89,7 @@ export function StyleCatalogue(props: StyleCatalogueProps) {
             current={current === formId}
             currentLabel={currentLabel}
             open={open === formId}
+            drawn={at < drawn}
             reason={suggestedId === formId ? (suggested?.reason ?? null) : null}
             onOpen={onOpen}
           />
@@ -91,18 +116,20 @@ interface PlateProps {
   current: boolean;
   currentLabel: string;
   open: boolean;
+  /** Its object's turn has come. Until then there is the space for it. */
+  drawn: boolean;
   reason: string | null;
   onOpen: (formId: FormId) => void;
 }
 
 const Plate = memo(function Plate(props: PlateProps) {
-  const { formId, look, sampleId, width, wide, mirrored, current, currentLabel, open, reason, onOpen } = props;
+  const { formId, look, sampleId, width, wide, mirrored, current, currentLabel, open, drawn, reason, onOpen } = props;
   const reduced = useReducedMotion();
   const locked = useEntitlements((state) => !canChooseStyle(state.entitlements, styleAccess(formId)));
   const press = useSharedValue(0);
   const info = styleInfo(formId);
   const { name } = catalogue[formId];
-  const worn = useMemo(() => lookIn(look, formId, sampleId), [look, formId, sampleId]);
+  const worn = useMemo(() => (drawn ? lookIn(look, formId, sampleId) : null), [drawn, look, formId, sampleId]);
 
   const roomWidth = wide ? width - space.sm * 2 : Math.min(168, width * 0.42);
   const roomHeight = wide ? 150 : 168;
@@ -138,14 +165,16 @@ const Plate = memo(function Plate(props: PlateProps) {
         open && styles.open,
       ]}>
       <View style={{ width: roomWidth, height: fit.height * fit.scale, alignItems: 'center' }}>
-        <MiniObject
-          look={worn}
-          formId={formId}
-          roomWidth={roomWidth}
-          roomHeight={roomHeight}
-          maxScale={1.15}
-          press={press}
-        />
+        {worn ? (
+          <MiniObject
+            look={worn}
+            formId={formId}
+            roomWidth={roomWidth}
+            roomHeight={roomHeight}
+            maxScale={1.15}
+            press={press}
+          />
+        ) : null}
       </View>
       <View style={wide ? styles.wordsBelow : styles.words}>
         <View style={styles.nameRow}>

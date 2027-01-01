@@ -24,6 +24,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: () => {} }), router: { push: () => {} } }));
+jest.mock('../Grip', () => ({ Grip: ({ children }: { children: unknown }) => children }));
 jest.mock('@/forms/shared/Grain', () => ({ Grain: () => null }));
 jest.mock('@/theme/loading', () => ({ useObjectFonts: () => true, useFontsReady: () => true }));
 jest.mock('@/forms/registry', () => ({ preloadForm: () => {} }));

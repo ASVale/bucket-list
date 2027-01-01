@@ -38,12 +38,12 @@ function sameNumbers(found, raw) {
   ];
 }
 
-const unesco = ({ id, place, qid, expected, countPattern, pick, exclude, titles, page, placeAt }) => ({
+const unesco = ({ id, place, short = place, qid, expected, countPattern, pick, exclude, titles, page, placeAt }) => ({
   id,
-  title: `World Heritage Sites in ${place}`,
+  title: `World Heritage Sites in ${short}`,
   description: `Every UNESCO World Heritage Site in ${place}, including those shared with a neighbour.`,
   kind: 'set',
-  formId: 'plain',
+  formId: 'world-map',
   wording: { done: 'visited', todo: 'to visit', noun: 'site' },
   interests: ['travel', 'history'],
   expected,
@@ -68,8 +68,8 @@ const unesco = ({ id, place, qid, expected, countPattern, pick, exclude, titles,
 export default [
   {
     id: 'un-member-states',
-    title: 'Every UN member state',
-    description: 'All 193 members of the United Nations, one country at a time.',
+    title: 'Every country in the UN',
+    description: 'All 193 members of the United Nations, one at a time.',
     kind: 'set',
     formId: 'world-map',
     wording: { done: 'been', todo: 'to visit', noun: 'country' },
@@ -141,7 +141,7 @@ export default [
     check: { page: 'List of states and territories of the United States', countPattern: /(\d+|fifty) states/i },
   },
   unesco({
-    id: 'world-heritage-uk', place: 'the United Kingdom', qid: 'Q145', expected: 35,
+    id: 'world-heritage-uk', place: 'the United Kingdom', short: 'the UK', qid: 'Q145', expected: 35,
     countPattern: /There are (\d+) World Heritage Sites/,
     exclude: { Q2021552: 'Liverpool was taken off the list in 2021' },
     titles: {
@@ -233,7 +233,7 @@ export default [
     title: 'Seven wonders of the ancient world',
     description: 'One still stands. For the other six, stand where they stood.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'world-map',
     wording: { done: 'visited', todo: 'to visit', noun: 'wonder' },
     interests: ['history', 'travel'],
     expected: 7,
@@ -278,7 +278,7 @@ export default [
     title: 'Anglican cathedrals of England',
     description: 'Every Church of England cathedral, from Truro to Newcastle. Evensong recommended.',
     kind: 'set',
-    formId: 'plain',
+    formId: 'world-map',
     wording: { done: 'visited', todo: 'to visit', noun: 'cathedral' },
     interests: ['history', 'cities'],
     expected: 42,
@@ -298,7 +298,7 @@ export default [
     title: 'The 32 counties of Ireland',
     description: 'All thirty-two traditional counties of the island, north and south.',
     kind: 'set',
-    formId: 'departure-board',
+    formId: 'world-map',
     wording: { done: 'been', todo: 'to visit', noun: 'county' },
     interests: ['travel'],
     expected: 32,

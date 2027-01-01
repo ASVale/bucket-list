@@ -14,8 +14,8 @@ export function wording(collection: ListFormProps['collection']) {
   const pick = pickWords(collection);
   return {
     ...words,
-    /** The cartouche. The list's own name, broken in two where it is the one it was drawn for. */
-    title: home && /national parks/i.test(collection.title) ? (['The National Parks', 'of Great Britain'] as const) : ([collection.title, 'laid down & coloured by hand'] as const),
+    /** The cartouche. The list's own name, broken in two where it is the one it was drawn for, and not another country's. */
+    title: home && /^((the|our|my|all|uk|british) )*national parks( (of|in) (the uk|britain|great britain|the united kingdom))?$/i.test(collection.title.trim()) ? (['The National Parks', 'of Great Britain'] as const) : ([collection.title, 'laid down & coloured by hand'] as const),
     tally: (done: number, total: number) =>
       total === 0 ? 'nothing on the sheet yet' : done === total ? `all ${total} coloured in` : `${done} of ${total} coloured in`,
     mapLabel: (done: number, total: number) =>

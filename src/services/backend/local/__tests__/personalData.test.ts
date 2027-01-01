@@ -54,7 +54,7 @@ describe('exporting', () => {
       blocked: [{ username: 'mina_k' }],
       comments: [{ on: 'Forty London pubs', body: 'Good list' }],
       reports: [{ about: 'user', reason: 'spam', details: 'too many messages' }],
-      savedCommunityLists: [{ title: 'A picnic nobody regrets' }],
+      savedCommunityLists: [{ title: 'Picnic packing list' }],
       publishedLists: [{ title: 'Jobs', description: 'Mine' }],
       badgesShared: [{ badgeId: 'stub-collector' }],
       otherStoredData: { 'bucket-list/rewards': { level: 3 } },
@@ -64,11 +64,11 @@ describe('exporting', () => {
     expect(data.lists).toHaveLength(lists.own.size);
     const dove = data.lists.find((list) => list.title === 'London pubs')!.items.find((item) => item.title === 'The Dove');
     expect(dove).toMatchObject({ note: 'Sit outside' });
-    const films = data.lists.find((list) => list.title === 'Films with Rachel')!;
+    const films = data.lists.find((list) => list.title === 'Films')!;
     expect(films.items.find((item) => item.title === 'Dune')).toMatchObject({
       status: 'done', howWasIt: 'loved', note: 'Rachel wants the sandworm on a mug.',
     });
-    const kitchen = data.lists.find((list) => list.title === 'Our kitchen')!;
+    const kitchen = data.lists.find((list) => list.title === 'Recipes')!;
     expect(kitchen.items.find((item) => item.title === 'Shakshuka')!.recipe).toMatchObject({
       serves: 2, ingredients: expect.arrayContaining([{ quantity: '4', name: 'eggs' }]), method: expect.any(Array),
     });
@@ -94,8 +94,8 @@ describe('exporting', () => {
       pendingCode: { expiresAt: '2026-12-29T12:11:00.000Z', triesLeft: 5 },
     });
     const comment = `A comment by ${theirs.author.username}`;
-    expect(data.reports.map(({ what }) => what)).toEqual(['mina_k', 'A picnic nobody regrets', comment]);
-    expect(data.hiddenFromYou.map(({ what }) => what)).toEqual(['A picnic nobody regrets', comment]);
+    expect(data.reports.map(({ what }) => what)).toEqual(['mina_k', 'Picnic packing list', comment]);
+    expect(data.hiddenFromYou.map(({ what }) => what)).toEqual(['Picnic packing list', comment]);
     expect(data.publishedLists[0]).toMatchObject({ interests: ['diy'] });
     expect(data.publishedLists[0]!.items.length).toBeGreaterThan(0);
     expect(data.groups.find((group) => group.role === 'invited')).toMatchObject({

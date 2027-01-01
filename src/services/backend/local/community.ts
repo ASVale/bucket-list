@@ -49,7 +49,7 @@ const starterDetails: Record<CollectionId, { title: string; description: string;
     interests: ['travel'],
   },
   grounds: {
-    title: 'The 92',
+    title: 'Football teams',
     description: 'A match at every ground in the top four divisions in England and Wales.',
     interests: ['football', 'sport'],
   },
@@ -79,7 +79,7 @@ const starterDetails: Record<CollectionId, { title: string; description: string;
     interests: ['walking', 'nature'],
   },
   swims: {
-    title: 'Waters to swim',
+    title: 'Swimming spots',
     description: 'Lakes, lidos, rivers and sea. Check locally that it is safe and allowed before you get in.',
     interests: ['swimming', 'nature'],
   },

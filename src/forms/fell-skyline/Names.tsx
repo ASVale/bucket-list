@@ -9,7 +9,7 @@ import { grown, PAINTED } from '@/ui/a11y/textScale';
 import { paper } from './palette';
 import { project } from './range/eye';
 import { namesInView, type Named } from './range/find';
-import type { Range } from './range/model';
+import { metresOf, type Range } from './range/model';
 import { useMoved, type Flight } from './useFlight';
 
 interface Props {
@@ -28,8 +28,10 @@ interface Props {
 }
 
 const MAX_W = 168;
+/** As wide as a height is, for a top with a name as short as K2. */
+const LEAST_W = 56;
 const TAG_H = 30;
-const widthFor = (title: string, text: number) => Math.min(MAX_W, Math.max(46, title.length * 6.9 + 18)) * text;
+const widthFor = (title: string, text: number) => Math.min(MAX_W, Math.max(62, title.length * 6.9 + 18)) * text;
 
 /**
  * The names of the nearest great tops, on paper tags that ride above them as
@@ -95,12 +97,12 @@ const Name = memo(function Name({ at, item, text, flight, chosen }: { at: Named;
   });
 
   const done = item.status === 'done';
-  const metres = typeof item.facts?.heightM === 'number' ? item.facts.heightM : null;
+  const metres = metresOf(item);
   return (
     <Animated.View style={[styles.name, { width }, style]}>
-      <View style={[styles.tag, { height: tall, maxWidth: MAX_W * text }, done && styles.tagDone, chosen && styles.tagChosen]}>
+      <View style={[styles.tag, { height: tall, minWidth: LEAST_W * text, maxWidth: MAX_W * text }, done && styles.tagDone, chosen && styles.tagChosen]}>
         <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.title, chosen && styles.titleChosen]}>{item.title}</Text>
-        {metres ? <Text maxFontSizeMultiplier={PAINTED} style={[styles.metres, chosen && styles.metresChosen]}>{metres} m</Text> : null}
+        {metres ? <Text maxFontSizeMultiplier={PAINTED} numberOfLines={1} style={[styles.metres, chosen && styles.metresChosen]}>{metres} m</Text> : null}
       </View>
       <View style={[styles.leader, { height: lift - 2 }]} />
     </Animated.View>

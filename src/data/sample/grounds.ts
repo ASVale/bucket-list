@@ -133,7 +133,7 @@ const items: Item[] = divisions
 
 export const collection: Collection = {
   id: 'grounds',
-  title: 'The 92',
+  title: 'Football teams',
   kind: 'set',
   formId: 'scarf-rail',
   ranked: false,

@@ -120,6 +120,12 @@ export function joined(first: Range, second: Range, gap = 26): Range {
   };
 }
 
+/** How high a thing is, where its list says: in metres, or null. */
+export function metresOf({ facts }: Pick<ItemView, 'facts'>): number | null {
+  const known = facts?.heightM ?? facts?.elevation;
+  return typeof known === 'number' && known > 0 ? known : null;
+}
+
 /** The things of a list that have a place on some ground, and those that have none. */
 export function sortOut(items: readonly ItemView[], places: Record<string, Place> | undefined) {
   const placed: ItemView[] = [];

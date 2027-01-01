@@ -7,7 +7,7 @@ import { haptic } from '@/forms/shared/haptics';
 import type { CommunityListSummary } from '@/services/backend';
 import { untouchedExamples } from '@/state/examples';
 import { useSession } from '@/state/session';
-import { communityActions, useCommunity, useGroups } from '@/state/social';
+import { canMeet, communityActions, useCommunity, useGroups } from '@/state/social';
 import { useStore } from '@/state/store';
 import { font } from '@/theme/fonts';
 
@@ -62,6 +62,7 @@ export function StarterStep() {
   const lists = useStore((state) => state.lists);
   const interests = useSession((state) => state.profile?.interests) ?? NONE;
   const matching = useCommunity({ interests });
+  const seen = useSession(canMeet);
   const groups = useGroups();
   const server = hasServer();
   const [keep, setKeep] = useState(!server);
@@ -153,6 +154,14 @@ export function StarterStep() {
       footer={
         <View>
           {problem ? <Problem>{problem}</Problem> : null}
+          {/* Every new list starts that way, so it is said before the lists are theirs. */}
+          {seen && chosen.length > 0 ? (
+            <Text style={styles.seen}>
+              {chosen.length === 1
+                ? 'Everyone can see it. You can change that in its settings.'
+                : 'Everyone can see them. You can change that in each list’s settings.'}
+            </Text>
+          ) : null}
           <InkButton
             label={
               adding
@@ -292,6 +301,7 @@ const styles = StyleSheet.create({
   titled: { alignSelf: 'flex-start' },
   title: { fontFamily: font.inter.semibold, fontSize: 14.5, lineHeight: 19, color: colors.ink },
   count: { fontFamily: font.inter.regular, fontSize: 13, lineHeight: 18, color: '#5E594F' },
+  seen: { fontFamily: font.inter.regular, fontSize: 14, lineHeight: 20, color: '#5E594F', marginBottom: space.sm },
   nothing: { gap: space.xs, paddingVertical: space.md },
   nothingText: { fontFamily: font.caveat.bold, fontSize: 24, lineHeight: 29, color: colors.ink },
   examples: { marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.rule },

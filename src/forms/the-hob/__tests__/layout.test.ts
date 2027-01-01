@@ -4,7 +4,7 @@ import { answerRoom, layoutHob } from '../layout';
 import { doneRows, placeRows, toDoRows, type HobRow } from '../rows';
 import { wordsOn } from '../wording';
 
-const collection = { title: 'Our kitchen', topic: 'recipe', wording: { todo: 'to try', done: 'cooked', noun: 'recipe', nouns: 'recipes' } } as unknown as Parameters<typeof wordsOn>[0];
+const collection = { title: 'Recipes', topic: 'recipe', wording: { todo: 'to try', done: 'cooked', noun: 'recipe', nouns: 'recipes' } } as unknown as Parameters<typeof wordsOn>[0];
 const words = wordsOn(collection);
 const items = (count: number, from = 1) =>
   Array.from({ length: count }, (_, i) => ({ id: `i${i + from}`, title: `Dish ${i + from}`, status: 'todo', rank: i + from }) as unknown as ItemView);

@@ -1,4 +1,4 @@
-import { memo, useEffect } from 'react';
+import { memo, use, useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -15,6 +15,7 @@ import { font } from '@/theme/fonts';
 import { PAINTED } from '@/ui/a11y/textScale';
 
 import { useGrown } from '../engines/useGrown';
+import { FootballContext, MEDAL, medalWords } from './crest';
 import { C, numberOf, shortName } from './palette';
 import { SHIELD_PATH } from './Sticker';
 
@@ -39,6 +40,8 @@ export const EmptySlot = memo(function EmptySlot({
   spotlight,
 }: EmptySlotProps) {
   const reduced = useReducedMotion();
+  const football = use(FootballContext);
+  const { letters, name } = football ? { letters: numberOf(item, position), name: shortName(item) } : medalWords(item, position);
   const pulse = useSharedValue(0);
 
   useEffect(() => {
@@ -55,7 +58,9 @@ export const EmptySlot = memo(function EmptySlot({
   const line = wanted ? C.blue : C.slotLine;
   // Bigger writing comes with a bigger space, so it is worked in here and not scaled again.
   const grown = useGrown();
-  const nameSize = Math.min(w * 0.148, (w > 105 * grown ? 18 : 13.5) * grown);
+  // A long word is set smaller, and not broken in two.
+  const longest = Math.max(...name.split(/\s+/).map((word) => word.length));
+  const nameSize = Math.min(w * 0.148, (w > 105 * grown ? 18 : 13.5) * grown, (w - 8) / (longest * 0.5));
   const shield = Math.min(h * 0.74, w * 0.78) / 46;
 
   return (
@@ -75,17 +80,17 @@ export const EmptySlot = memo(function EmptySlot({
           strokeDasharray="4.5 3.2"
         />
         <G transform={`translate(${w / 2 - 20 * shield} ${h * 0.49 - 23 * shield}) scale(${shield})`}>
-          <Path d={SHIELD_PATH} fill="#D9D2BC" fillOpacity={0.34} />
+          <Path d={football ? SHIELD_PATH : MEDAL} fill="#D9D2BC" fillOpacity={0.34} />
         </G>
       </Svg>
       <View style={styles.text}>
         <Text allowFontScaling={false} style={[styles.number, { fontSize: Math.min(w * 0.22, (w > 105 * grown ? 25 : 19) * grown) }, wanted && { color: C.blue }]}>
-          {numberOf(item, position)}
+          {letters}
         </Text>
         <Text allowFontScaling={false}
           numberOfLines={2}
           style={[styles.name, { fontSize: nameSize, lineHeight: nameSize * 1.06 }, wanted && { color: C.blueDeep }]}>
-          {shortName(item)}
+          {name}
         </Text>
       </View>
       {wanted ? (

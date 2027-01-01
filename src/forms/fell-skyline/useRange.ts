@@ -4,7 +4,7 @@ import type { ItemView } from '@/core';
 import { loadOutlines, loadView, OUTLINE_SAMPLES, OUTLINE_WIDTH_M, type Direction } from '@/data/terrain/lakes';
 
 import { invented } from './range/invented';
-import { COLUMN_M, heightAt, HEIGHT_STEP_M, joined, sortOut, surveyed, type Range } from './range/model';
+import { COLUMN_M, heightAt, HEIGHT_STEP_M, joined, metresOf, sortOut, surveyed, type Range } from './range/model';
 
 /**
  * The ground for a list. The Lake District's own, from one of four sides, when
@@ -66,7 +66,7 @@ export function useRange(items: readonly ItemView[], lakeland: boolean, directio
   const waiting = lakeland && !survey;
 
   // What the ground depends on is who is on the list, not what they have done.
-  const who = items.map((item) => `${item.id}:${item.group ?? ''}:${item.facts?.heightM ?? ''}`).join('|');
+  const who = items.map((item) => `${item.id}:${item.group ?? ''}:${metresOf(item) ?? ''}`).join('|');
   const range = useMemo(() => {
     if (waiting) return null;
     const { placed, adrift } = sortOut(items, survey?.places);

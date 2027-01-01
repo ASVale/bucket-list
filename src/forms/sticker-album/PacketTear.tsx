@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { use, useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
@@ -22,6 +22,7 @@ import { dayMonth } from '../shared/dates';
 import { haptic } from '../shared/haptics';
 import type { Metrics } from './metrics';
 import { PacketArt } from './PacketArt';
+import { FootballContext } from './crest';
 import { C, numberOf } from './palette';
 import { Slant } from './Slant';
 import { SHIELD_PATH, Sticker, StickerBack } from './Sticker';
@@ -52,6 +53,7 @@ export interface PacketTearProps {
 
 /** One packet, from arriving to the sticker lying face up. */
 export function PacketTear({ slot, sequence, width: w, height: h, top, screen, title, revealed }: PacketTearProps) {
+  const football = use(FootballContext);
   const reduced = useReducedMotion();
   const packW = w * 1.16;
   const packH = h * 1.12;
@@ -221,9 +223,11 @@ export function PacketTear({ slot, sequence, width: w, height: h, top, screen, t
               {title}
             </Slant>
             <View style={[styles.roundel, { width: packW * 0.44, height: packW * 0.44 }]}>
-              <Svg width={packW * 0.3} height={packW * 0.345} viewBox="0 0 40 46" style={styles.roundelShield}>
-                <Path d={SHIELD_PATH} fill="#DCE6FA" />
-              </Svg>
+              {football ? (
+                <Svg width={packW * 0.3} height={packW * 0.345} viewBox="0 0 40 46" style={styles.roundelShield}>
+                  <Path d={SHIELD_PATH} fill="#DCE6FA" />
+                </Svg>
+              ) : null}
               <Text allowFontScaling={false} style={[styles.flash, { fontSize: packW * 0.15 }]}>{flash}</Text>
             </View>
             <Text allowFontScaling={false} style={[styles.small, { fontSize: packW * 0.058 }]}>One sticker inside</Text>

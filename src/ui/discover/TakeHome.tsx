@@ -38,6 +38,7 @@ export function TakeHome({ list, formId, onStyle }: {
   const ownId = useStore((state) => personalCopyOf(state, list.id));
   const have = ownId !== null;
   const putAway = useListMeta(ownId ?? '')?.archived ?? false;
+  const can = useCanMeet();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<BackendError | null>(null);
   const [said, setSaid] = useState<string | null>(null);
@@ -66,7 +67,7 @@ export function TakeHome({ list, formId, onStyle }: {
   const add = () => during(async () => {
     if (!(await take())) return;
     haptic.slam();
-    setSaid('Added to your lists.');
+    setSaid(can ? 'Added to your lists. Everyone can see it, until you change that in its settings.' : 'Added to your lists.');
   });
   const open = () => during(async () => {
     // Your own published list is among your lists under another id.
