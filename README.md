@@ -24,10 +24,11 @@ Do this before you start ticking, and then always open it from the icon. On an i
 
 This is a prototype.
 
-- **Your lists stay in the browser you use, on that one device.** Nothing is sent to a server, because there isn't one yet.
-- **Two people cannot see each other's lists yet.** The friends, groups and comments in the app are invented, to show how it will look.
-- **Clearing your browser's site data deletes your lists.** A private window forgets them when you close it, and Safari may clear them if you have not opened the app for a week or so.
-- **Signing in is a demonstration.** Any email address works, no email is sent, and the code appears on the screen.
+- **You can use it without an account.** Then your lists stay in the browser you use, on that one device. Clearing your browser's site data deletes them, a private window forgets them when you close it, and Safari may clear them if you have not opened the app for a week or so.
+- **Accounts are by invitation.** You need an invitation from somebody who has one, and you sign in with Google.
+- **With an account, your lists are saved on a server in London**, private ones too, so that they are the same on every device you sign in on. Photos you add stay on the device you added them on.
+- **A new list can be seen by everyone with an account**, unless you choose otherwise. You can change who sees it as you make it, or later. Friends and groups need an account.
+- **What you type may be looked up.** On a list of films, series or books, the title is sent to a service that knows about them, such as Wikipedia, to fill in the rest. You can turn this off in Settings. Posters, club badges and pictures of pubs come straight from the sites that hold them.
 - **It has only been checked in Chrome on a computer**, at the size of a phone. Safari, and real phones, have not been tried.
 - The first visit downloads several megabytes, so use Wi-Fi if you can.
 
